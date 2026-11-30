@@ -4,6 +4,26 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/),
 versionnage [SemVer](https://semver.org/lang/fr/). Ce journal ne décrit QUE ce
 qui est réellement livré.
 
+## [0.1.0-beta.37.1] - 2026-11-30
+
+### Corrigé
+- **Ligne d'article vide non imprimée.** Une ligne enregistrée mais sans nature ni
+  quantité (photo prise sur la ligne vide d'office, ligne vidée après coup, « + Ligne
+  d'article » laissé vide) n'apparaît plus sur le PDF ni dans le récapitulatif de
+  signature (même contexte worker). Une ligne avec seulement une nature ou seulement
+  une quantité reste imprimée. Les photos de ces lignes sont conservées.
+
+### Technique
+- Worker seul : filtre SQL + `pdf.lignes_imprimables()`. Gabarit `lv.html` inchangé :
+  TEMPLATE_VERSION identique, pas de prewarm. Contexte identique pour les lettres sans
+  ligne vide (aucun re-rendu inutile) ; seules les lettres concernées (3 non signées en
+  prod au 30/11, aucune signée) sont re-rendues à la demande.
+- Front inchangé (reste 0.1.0-beta.37), aucune migration.
+
+### Tests
+- Worker : filtrage (vide, nature seule, quantité seule), contexte inchangé pour les
+  lignes remplies, `build_context` (PDF + récap) sans la ligne vide, filtre SQL présent.
+
 ## [0.1.0-beta.37] - 2026-11-30
 
 ### Ajouté

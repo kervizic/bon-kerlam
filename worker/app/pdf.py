@@ -165,6 +165,22 @@ def site_label(site_nom: str, societe_nom: str) -> str:
     return nom
 
 
+def lignes_imprimables(rows) -> list[dict[str, Any]]:
+    """beta.37.1 : lignes d'article à imprimer (PDF + récap). Écarte les lignes sans
+    nature ni quantité. `article_id` sert au filtre puis est retiré : le contexte
+    (donc l'empreinte de contenu du cache PDF) reste identique pour les lettres sans
+    ligne vide -> aucun re-rendu inutile."""
+    out = []
+    for row in rows or []:
+        ligne = dict(row)
+        article_id = ligne.pop("article_id", None)
+        quantite = ligne.get("quantite")
+        if article_id is None and (quantite is None or str(quantite).strip() == ""):
+            continue
+        out.append(ligne)
+    return out
+
+
 def build_context(lv_id: int) -> dict[str, Any]:
     """Construit le contexte du gabarit depuis la base (sans commentaire interne)."""
     lv = db.query_one(
@@ -289,16 +305,20 @@ def build_context(lv_id: int) -> dict[str, Any]:
         # Destinataire du tour affiché seulement s'il diffère de l'en-tête (texte libre).
         dest = (tour.get("destinataire") or "").strip()
         tour["destinataire_nom"] = dest or None
-        tour["lignes"] = db.query(
+        # beta.37.1 : une ligne enregistrée mais VIDE (ni nature ni quantité : photo
+        # prise sur la ligne vide d'office, ligne vidée après coup) n'est imprimée ni
+        # sur le PDF ni dans le récap de signature (même contexte).
+        tour["lignes"] = lignes_imprimables(db.query(
             """
-            SELECT a.nom AS nom, tl.quantite, tl.unite
+            SELECT a.nom AS nom, tl.quantite, tl.unite, tl.article_id
               FROM bon.tour_lignes tl
               LEFT JOIN bon.articles a ON a.id = tl.article_id
              WHERE tl.tour_id = %s
+               AND (tl.article_id IS NOT NULL OR tl.quantite IS NOT NULL)
              ORDER BY tl.id
             """,
             (tour["id"],),
-        )
+        ))
         for ligne in tour["lignes"]:
             ligne["unite_aff"] = unite_label(ligne.get("unite"), ligne.get("quantite"))
             # Quantité au format FR sans zéros inutiles (« 12 », « 3,5 »). Jamais « 12.000 ».
