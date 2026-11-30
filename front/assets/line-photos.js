@@ -163,20 +163,52 @@ export function createLinePhotos({ api, getContext, demo = false, onCountChange 
   }
 
   /* ---------------------------------------------------------- rendu -- */
-  function mountLine(rowNode, { tour, ligne }) {
-    const ligneId = String(ligne.id);
+  // beta.37 : `ensure` (facultatif) enregistre une ligne encore brouillon (et son
+  // tour) au 1er appui sur l'appareil photo, puis renvoie { tour, ligne } réels.
+  // Le choix Avant / Après s'ouvre ensuite : le clic sur le champ fichier reste
+  // dans un geste utilisateur (exigence iOS).
+  function mountLine(rowNode, { tour, ligne, ensure = null }) {
     const btn = rowNode.querySelector(".btn-photo-ligne");
     const strip = rowNode.querySelector(".ligne-photos");
     const badge = rowNode.querySelector(".lp-count");
     if (!btn || !strip) return;
-    strip.dataset.ligneId = ligneId;
-    lines.set(ligneId, { row: rowNode, strip, badge, tourId: tour.id });
-    btn.addEventListener("click", () => openTypeSheet(ligneId, tour.id));
+    let ids = null;
+    const bind = (t, l) => {
+      ids = { ligneId: String(l.id), tourId: t.id };
+      strip.dataset.ligneId = ids.ligneId;
+      lines.set(ids.ligneId, { row: rowNode, strip, badge, tourId: t.id });
+      renderLine(ids.ligneId);
+    };
+    if (tour && ligne && ligne.id != null) bind(tour, ligne);
+    let ensuring = null;
+    btn.addEventListener("click", async () => {
+      if (!ids) {
+        if (!ensure) return;
+        if (!ensuring) {
+          ensuring = Promise.resolve()
+            .then(ensure)
+            .then((r) => { if (r && r.tour && r.ligne && r.ligne.id != null) bind(r.tour, r.ligne); })
+            .finally(() => { ensuring = null; });
+        }
+        try {
+          await ensuring;
+        } catch (e) {
+          return; // `ensure` informe lui-même l'utilisateur
+        }
+        if (!ids) return;
+      }
+      openTypeSheet(ids.ligneId, ids.tourId);
+    });
     strip.addEventListener("click", (ev) => {
       const t = ev.target.closest(".lp-thumb");
-      if (t) openViewer(ligneId, t.dataset.photoId);
+      if (t && ids) openViewer(ids.ligneId, t.dataset.photoId);
     });
-    renderLine(ligneId);
+  }
+
+  // beta.37 : nombre de photos d'une ligne (une ligne avec photo n'est jamais
+  // remplacée par la reprise du dernier chargement).
+  function countForLine(ligneId) {
+    return ligneId == null ? 0 : photosOf(ligneId).length;
   }
 
   // Dernière ligne montée pour cet id (un re-rendu des tours la remplace ; la
@@ -437,5 +469,5 @@ export function createLinePhotos({ api, getContext, demo = false, onCountChange 
     kick();
   }
 
-  return { init, loadLv, mountLine, countForTour, flush: () => queue.flush(), _countByType: countByType };
+  return { init, loadLv, mountLine, countForTour, countForLine, flush: () => queue.flush(), _countByType: countByType };
 }

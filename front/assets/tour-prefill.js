@@ -60,3 +60,51 @@ export function uniteLabel(code, quantite) {
   };
   return map[code] || code || "";
 }
+
+/* ------------------------------------------------------------- beta.37 -- */
+
+// Ligne d'article « brouillon » affichée d'office sur un tour sans ligne : non
+// enregistrée tant qu'elle est vide (absente du PDF / récap, jamais bloquante).
+export function newDraftLigne() {
+  return { id: null, article_id: null, quantite: null, unite: "t", _draft: true };
+}
+
+// Une ligne brouillon ne s'enregistre que si elle porte une nature ou une
+// quantité (la seule unité ne suffit pas : c'est la valeur par défaut).
+export function draftLigneDoitEtreEnregistree(values) {
+  return !isLigneVide(values);
+}
+
+// Tour précédent (ordre le plus élevé) parmi les entrées { tour } de la lettre.
+export function tourPrecedent(entries) {
+  let best = null;
+  for (const e of entries || []) {
+    const t = e && e.tour ? e.tour : e;
+    if (!t || t.deleted_at) continue;
+    if (!best || Number(t.ordre || 0) > Number(best.ordre || 0)
+      || (Number(t.ordre || 0) === Number(best.ordre || 0) && Number(t.id || 0) > Number(best.id || 0))) best = t;
+  }
+  return best;
+}
+
+// Champs de chargement d'un NOUVEAU tour repris du déchargement du tour
+// précédent (site permanent OU adresse de chantier). null si le précédent n'a
+// pas de lieu de déchargement : on laisse alors le chargement vide.
+export function chargementDepuisPrecedent(prev) {
+  if (!prev) return null;
+  const site = prev.site_dechargement_id != null ? prev.site_dechargement_id : null;
+  const adresse = prev.dechargement_adresse ? prev.dechargement_adresse : null;
+  if (site == null && !adresse) return null;
+  return {
+    site_chargement_id: site,
+    chargement_adresse: adresse,
+    chargement_lat: adresse && prev.dechargement_lat != null ? prev.dechargement_lat : null,
+    chargement_lon: adresse && prev.dechargement_lon != null ? prev.dechargement_lon : null,
+  };
+}
+
+// Clé du lieu de chargement d'un tour (détecte un changement pendant une requête).
+export function cleChargement(tour) {
+  const t = tour || {};
+  return `${t.site_chargement_id != null ? t.site_chargement_id : ""}|${String(t.chargement_adresse || "").trim().toLowerCase()}`;
+}

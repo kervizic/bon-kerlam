@@ -8,6 +8,11 @@ import {
   peutReprendre,
   lignesReprises,
   uniteLabel,
+  newDraftLigne,
+  draftLigneDoitEtreEnregistree,
+  tourPrecedent,
+  chargementDepuisPrecedent,
+  cleChargement,
 } from "./tour-prefill.js";
 
 test("isLigneVide : ni article ni quantité = vide", () => {
@@ -65,4 +70,56 @@ test("uniteLabel : pluriel benne et unités connues", () => {
   assert.equal(uniteLabel("unite", 2), "unités");
   assert.equal(uniteLabel("big_bag", 2), "big bags");
   assert.equal(uniteLabel("inconnue", 1), "inconnue");
+});
+
+/* ------------------------------------------------------------- beta.37 -- */
+
+test("beta.37 : ligne brouillon = vide, non enregistrée, remplaçable par une reprise", () => {
+  const d = newDraftLigne();
+  assert.equal(d.id, null);
+  assert.equal(d.unite, "t");
+  assert.equal(isLigneVide(d), true);
+  // Elle n'est pas dans entry.lignes : la liste reste reprenable.
+  assert.equal(peutReprendre([]), true);
+  assert.notEqual(newDraftLigne(), d, "un nouvel objet à chaque appel");
+});
+
+test("beta.37 : brouillon enregistré seulement avec nature ou quantité", () => {
+  assert.equal(draftLigneDoitEtreEnregistree({ article_id: null, quantite: "" }), false);
+  assert.equal(draftLigneDoitEtreEnregistree({ article_id: null, quantite: "", unite: "benne" }), false);
+  assert.equal(draftLigneDoitEtreEnregistree({ article_id: "3", quantite: "" }), true);
+  assert.equal(draftLigneDoitEtreEnregistree({ article_id: null, quantite: "2,5" }), true);
+});
+
+test("beta.37 : tour précédent = ordre le plus élevé (hors supprimés)", () => {
+  assert.equal(tourPrecedent([]), null);
+  const a = { id: 1, ordre: 1 }, b = { id: 2, ordre: 2 }, c = { id: 3, ordre: 3, deleted_at: "x" };
+  assert.equal(tourPrecedent([{ tour: b }, { tour: a }, { tour: c }]), b);
+  assert.equal(tourPrecedent([a, b]), b, "accepte aussi des tours nus");
+});
+
+test("beta.37 : chargement du tour N = déchargement du tour N-1 (site)", () => {
+  assert.deepEqual(
+    chargementDepuisPrecedent({ site_chargement_id: 6, site_dechargement_id: 13 }),
+    { site_chargement_id: 13, chargement_adresse: null, chargement_lat: null, chargement_lon: null },
+  );
+});
+
+test("beta.37 : chargement du tour N = déchargement du tour N-1 (adresse de chantier + GPS)", () => {
+  assert.deepEqual(
+    chargementDepuisPrecedent({ dechargement_adresse: "18 rue du Chantier", dechargement_lat: 48.8, dechargement_lon: 2.7 }),
+    { site_chargement_id: null, chargement_adresse: "18 rue du Chantier", chargement_lat: 48.8, chargement_lon: 2.7 },
+  );
+});
+
+test("beta.37 : rien à reprendre si le tour précédent n'a pas de déchargement", () => {
+  assert.equal(chargementDepuisPrecedent(null), null);
+  assert.equal(chargementDepuisPrecedent({ site_chargement_id: 6 }), null);
+  assert.equal(chargementDepuisPrecedent({ dechargement_adresse: "" }), null);
+});
+
+test("beta.37 : clé de chargement (changement détecté pendant la requête)", () => {
+  assert.equal(cleChargement({ site_chargement_id: 13 }), cleChargement({ site_chargement_id: 13, chargement_adresse: null }));
+  assert.notEqual(cleChargement({ site_chargement_id: 13 }), cleChargement({ site_chargement_id: 6 }));
+  assert.equal(cleChargement({ chargement_adresse: " Rue A " }), cleChargement({ chargement_adresse: "rue a" }));
 });

@@ -487,6 +487,8 @@ Un utilisateur peut cumuler **chauffeur ET bureau** (gérants qui conduisent). M
 ### 11.3 Pré-remplissage des tours
 À la création d'un nouveau tour, le **lieu de chargement** est pré-rempli avec le **lieu de déchargement du tour précédent** (modifiable). Le **premier tour** du bon reste vierge.
 
+Depuis beta.37 : le pré-remplissage est fait par l'appli dès l'ajout (site **ou** adresse de chantier du tour N-1, s'il est renseigné ; le trigger serveur reste en filet) et déclenche la **reprise des lignes du dernier chargement** à ce lieu (beta.34) tant que les lignes sont vides ou reprises. Chaque tour sans ligne affiche d'office une **ligne d'article vide**, non enregistrée tant qu'elle est vide (absente du PDF / récap, jamais bloquante) ; une nature, une quantité ou une photo l'enregistre (avec le tour au besoin).
+
 ### 11.4 Documents réglementaires du chauffeur (bureau uniquement) - RETIRÉ en beta.36.1, remplacé par « Mes documents » (beta.36)
 - Permis (numéro, visite médicale) + **catégories datées** (validité par catégorie) ; carte **FCO / code 95** (numéro, délivrance, expiration) ; **carte conducteur** chronotachygraphe (numéro, expiration, **date du dernier téléchargement**) ; **CACES** (type ex. R490/R482, catégories, expiration ; plusieurs par chauffeur).
 - Scans recto/verso dans un bucket Storage **privé** `chauffeur-docs` ; politiques Storage **bureau uniquement** ; accès par **URL signées courtes**.

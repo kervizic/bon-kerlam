@@ -837,12 +837,25 @@ export async function workerLvRecap(lvId) {
   if (DEMO) {
     const lv = byId(demoDb.lettres_voiture, lvId) || {};
     const cl = byId(demoDb.clients, lv.client_id) || {};
+    // beta.37 : tours et lignes réellement enregistrés (comme le worker, qui lit la
+    // base) -> une ligne brouillon jamais enregistrée n'y figure pas.
+    const siteNom = (id) => (byId(demoDb.sites, id) || {}).nom || "";
+    const artNom = (id) => (byId(demoDb.articles, id) || {}).nom || "";
+    const dbTours = demoDb.tours
+      .filter((t) => String(t.lv_id) === String(lvId) && !t.deleted_at)
+      .sort((a, b) => a.ordre - b.ordre)
+      .map((t) => ({
+        chargement_nom: siteNom(t.site_chargement_id), chargement_adresse: t.chargement_adresse || "",
+        dechargement_nom: siteNom(t.site_dechargement_id), dechargement_adresse: t.dechargement_adresse || "",
+        lignes: demoDb.tour_lignes.filter((l) => String(l.tour_id) === String(t.id))
+          .map((l) => ({ nom: artNom(l.article_id), quantite_aff: l.quantite == null ? "" : String(l.quantite).replace(".", ","), unite_aff: l.unite || "" })),
+      }));
     return {
       lv: { numero: lv.numero || "#" + lvId, date: "11/11/2026",
         expediteur: cl.raison_sociale || "Client démo", destinataire: cl.raison_sociale || "Client démo",
         projets_aff: "Régie Franciliane", heures_aff: "7h00–16h00" },
       prestations: [{ libelle: "Jour de régie avec chauffeur", quantite_aff: "1", unite_aff: "jour", materiel: "20 t 8×4 bi-benne grue" }],
-      tours: [{ chargement_nom: "Cemex · Ivry béton", chargement_adresse: "Quai Marcel Boyer, 94200 Ivry",
+      tours: dbTours.length ? dbTours : [{ chargement_nom: "Cemex · Ivry béton", chargement_adresse: "Quai Marcel Boyer, 94200 Ivry",
         dechargement_nom: "Veolia · Noisy", dechargement_adresse: "2 rue de la Plaine, 93160 Noisy",
         lignes: [{ nom: "Grave", quantite_aff: "12", unite_aff: "t" }] }],
     };

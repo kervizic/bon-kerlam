@@ -4,6 +4,51 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/),
 versionnage [SemVer](https://semver.org/lang/fr/). Ce journal ne décrit QUE ce
 qui est réellement livré.
 
+## [0.1.0-beta.37] - 2026-11-30
+
+### Ajouté
+- **Ligne d'article affichée d'office.** Un tour ajouté avec « + », le tour vide
+  affiché à l'ouverture d'une lettre (et tout tour encore sans ligne) montrent
+  directement une première ligne d'article vide. Comme le tour vide : **non
+  enregistrée tant qu'elle est vide**, absente du PDF et du récapitulatif, aucun
+  champ rouge, rien de bloquant. Une nature ou une quantité saisie l'enregistre
+  (avec le tour s'il ne l'était pas encore). « + Ligne d'article » est conservé pour
+  les lignes suivantes (tant que la ligne vide est là, il la cible au lieu d'en
+  créer une deuxième).
+- **Photo sur la ligne vide** : l'icône appareil photo est utilisable tout de
+  suite ; la ligne (et au besoin la lettre et le tour) s'enregistre alors
+  automatiquement pour rattacher la photo. Une ligne portant une photo n'est jamais
+  remplacée par la reprise du dernier chargement.
+
+### Changé
+- **Lieu de chargement = lieu de déchargement du tour précédent, côté appli.** À
+  l'ajout du tour n°N (N ≥ 2), le site ou l'adresse de chantier de déchargement du
+  tour N-1 (s'il est renseigné) devient le lieu de chargement, modifiable. Ce
+  pré-remplissage déclenche la **reprise des lignes du dernier chargement à ce lieu**
+  (beta.34) : la ligne vide d'office est remplacée par les lignes reprises (exemple :
+  tour 1 Cemex → Veolia, « + » → tour 2 au départ de Veolia avec « 1 benne DIB »).
+  Une saisie manuelle n'est jamais écrasée (ligne saisie, chargement changé à la
+  main, changement de lieu pendant la requête). Le tour n°1 est inchangé. Le trigger
+  serveur beta.28 reste en place (même règle si le chargement n'est pas fourni) et
+  garde la proposition de la dernière adresse de chantier en livraison : aucun
+  conflit. « Inverser » inchangé. Aucun nouveau message.
+- Le tour vide d'ouverture devient un tour réel **sur place** (même carte) au premier
+  choix ou à la première saisie, sans re-rendu.
+
+### Tests
+- JS : ligne brouillon, enregistrement seulement avec nature ou quantité, tour
+  précédent, chargement repris (site, adresse + GPS, rien si pas de livraison).
+- E2E WebKit iPhone + Chromium (`scripts/e2e_tours.py`, clair + sombre) : ligne vide
+  visible sans rien enregistrer ; tour 1 Cemex → Veolia puis « + » → chargement
+  Veolia + lignes reprises ; ligne vide absente des données du récap ; Inverser ;
+  saisie manuelle jamais écrasée ; photo sur la ligne vide → lettre, tour et ligne
+  enregistrés.
+- Démo : un ancien chargement au départ de Veolia (lettre signée KER-03040) ; le
+  récap démo reflète les tours et lignes réellement enregistrés.
+
+### Déploiement
+- Front seul (aucune migration, worker inchangé).
+
 ## [0.1.0-beta.36.1] - 2026-11-28
 
 ### Retiré

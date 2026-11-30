@@ -218,19 +218,23 @@ export const LETTRES_VOITURE = [
   },
 ];
 
-const nextTourId = makeCounter(2);
+const nextTourId = makeCounter(3);
 export const TOURS = [
   // beta.28 : le déchargement du 1er tour est une ADRESSE DE CHANTIER libre (pas un
   // site permanent) -> alimente « Chantiers récents » et illustre la saisie libre.
   { id: 1, lv_id: 1, ordre: 1, heure_depart: nowIsoAt(7, 45), gps_lat: null, gps_lon: null, site_chargement_id: 1, site_dechargement_id: null, dechargement_adresse: "18 rue du Chantier, 77400 Lagny-sur-Marne", dechargement_lat: 48.8773, dechargement_lon: 2.705, expediteur: null, destinataire: null, deleted_at: null, created_at: nowIsoAt(7, 45) },
   { id: 2, lv_id: 2, ordre: 1, heure_depart: nowIsoAt(7, 0), gps_lat: null, gps_lon: null, site_chargement_id: 4, site_dechargement_id: 2, expediteur: null, destinataire: null, deleted_at: null, created_at: nowIsoAt(7, 0) },
+  // beta.37 : un chargement passé au départ de Veolia (lettre signée KER-03040)
+  // -> reprise de ses lignes quand un tour part de Veolia (beta.34 / beta.37).
+  { id: 3, lv_id: 5, ordre: 1, heure_depart: null, gps_lat: null, gps_lon: null, site_chargement_id: 13, site_dechargement_id: 2, expediteur: null, destinataire: null, deleted_at: null, created_at: nowIsoAt(6, 30) },
 ];
 
-const nextLigneId = makeCounter(3);
+const nextLigneId = makeCounter(4);
 export const TOUR_LIGNES = [
   { id: 1, tour_id: 1, article_id: 1, quantite: 3.5, unite: "t" },
   { id: 2, tour_id: 1, article_id: 2, quantite: 1, unite: "m3" },
   { id: 3, tour_id: 2, article_id: 4, quantite: 20, unite: "unite" },
+  { id: 4, tour_id: 3, article_id: 5, quantite: 1, unite: "benne" },
 ];
 
 /* ---------------------------------------------------- Prestations d'une lettre */

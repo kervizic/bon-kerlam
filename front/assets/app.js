@@ -160,8 +160,11 @@ import {
   recentChantiers, buildCompletion, swapPatch, addressPatch, sitePatch,
   endpointLabel, endpointLatLon, coordsForText,
 } from "./tour-address.js?v=334";
-import { peutReprendre, lignesReprises, uniteLabel } from "./tour-prefill.js?v=340";
-import { createLinePhotos } from "./line-photos.js?v=350";
+import {
+  peutReprendre, lignesReprises, uniteLabel, isLigneVide, newDraftLigne,
+  draftLigneDoitEtreEnregistree, tourPrecedent, chargementDepuisPrecedent, cleChargement,
+} from "./tour-prefill.js?v=370";
+import { createLinePhotos } from "./line-photos.js?v=370";
 import { createMyDocuments } from "./my-documents.js?v=360";
 import { strokesBBox, exportLayout } from "./signature-pad.js?v=332";
 // pdf-viewer.js (et pdf.js) chargés en import DYNAMIQUE à la 1re ouverture (g).
@@ -2305,11 +2308,15 @@ async function loadToursFor(lv) {
   await refreshWeightGauge();
 }
 
-async function renderTourCard(entry) {
+// beta.37 : `reuse` = carte du tour brouillon à promouvoir SUR PLACE en tour réel
+// (pas de re-rendu : la saisie en cours dans sa ligne brouillon est conservée).
+async function renderTourCard(entry, { reuse = null } = {}) {
   const { tour, lignes } = entry;
   const tpl = document.getElementById("tpl-tour");
-  const node = tpl.content.firstElementChild.cloneNode(true);
+  const node = reuse || tpl.content.firstElementChild.cloneNode(true);
+  if (reuse) delete node.dataset.draft;
   node.dataset.tourId = tour.id;
+  node._entry = entry;
   node.querySelector(".tour-card-title").textContent = `Tour n°${tour.ordre}`;
 
   const chargementSel = node.querySelector(".f-site-chargement");
@@ -2321,8 +2328,8 @@ async function renderTourCard(entry) {
   // beta.28 : extrémités = site permanent OU adresse de chantier libre ; inversion.
   wireTourEndpoints(node, { tour });
 
-  node.querySelector(".btn-delete-tour").addEventListener("click", () => handleDeleteTour(entry, node));
-  node.querySelector(".btn-add-ligne").addEventListener("click", () => handleAddLigne(entry, node));
+  node.querySelector(".btn-delete-tour").onclick = () => handleDeleteTour(entry, node);
+  node.querySelector(".btn-add-ligne").onclick = () => handleAddLigne(entry, node);
 
   // beta.22.3 : repli MANUEL (tous ouverts par défaut) + ligne de résumé quand replié.
   const collapseBtn = node.querySelector(".tour-collapse");
@@ -2339,14 +2346,18 @@ async function renderTourCard(entry) {
     summaryEl.textContent = (q > 0 ? `${trajet} · ${frQty(q)} ${uniteLabel(unite, q)}` : trajet) + photosTxt;
   };
   node._buildSummary = buildSummary;
-  collapseBtn.addEventListener("click", () => {
+  collapseBtn.onclick = () => {
     const collapsed = node.classList.toggle("is-collapsed");
     collapseBtn.setAttribute("aria-expanded", String(!collapsed));
     if (collapsed) { buildSummary(); summaryEl.hidden = false; } else { summaryEl.hidden = true; }
-  });
+  };
+
+  if (reuse) return node; // lignes (brouillon comprise) déjà rendues, déjà en place
 
   const lignesList = node.querySelector(".lignes-list");
   for (const ligne of lignes) renderLigneRow(lignesList, entry, ligne);
+  // beta.37 : un tour sans ligne affiche d'office une 1re ligne d'article vide.
+  if (!lignes.length) renderDraftLigneRow(node, () => entry);
 
   // Affichage du plus RÉCENT en haut : on insère en tête (la numérotation `ordre`
   // reste chronologique ; le PDF ordonne 1 -> N).
@@ -2355,10 +2366,30 @@ async function renderTourCard(entry) {
   return node;
 }
 
-function renderLigneRow(lignesList, entry, ligne) {
+// beta.37 : ligne d'article vide affichée d'office (tour ajouté, tour vide
+// d'ouverture, tour sans ligne). Non enregistrée tant qu'elle est vide : absente du
+// PDF / récap, aucun champ rouge. Saisie d'une nature / quantité ou photo -> la
+// ligne (et au besoin le tour) s'enregistre. `getEntry` renvoie (ou crée) l'entrée
+// { tour, lignes } du tour. Jamais sur une lettre signée (immuable).
+function renderDraftLigneRow(cardNode, getEntry) {
+  if (state.lv && state.lv.statut === "signee") return null;
+  const lignesList = cardNode.querySelector(".lignes-list");
+  if (!lignesList || lignesList.querySelector('.ligne-row[data-draft-ligne="1"]')) return null;
+  return renderLigneRow(lignesList, null, newDraftLigne(), { getEntry });
+}
+
+// Valeurs saisies dans une ligne (brouillon ou non), au format isLigneVide.
+function ligneRowValues(row) {
+  const art = row.querySelector(".f-ligne-article");
+  const qte = row.querySelector(".f-ligne-quantite");
+  return { article_id: art && art.value ? art.value : null, quantite: qte ? qte.value : null };
+}
+
+function renderLigneRow(lignesList, entry, ligne, { getEntry = null } = {}) {
   const tpl = document.getElementById("tpl-ligne");
   const node = tpl.content.firstElementChild.cloneNode(true);
-  node.dataset.ligneId = ligne.id;
+  if (ligne.id != null) node.dataset.ligneId = ligne.id;
+  else node.dataset.draftLigne = "1";
 
   const articleSel = node.querySelector(".f-ligne-article");
   populateSelect(articleSel, state.refs.articles, (a) => a.id, (a) => a.nom, "Article…");
@@ -2376,9 +2407,42 @@ function renderLigneRow(lignesList, entry, ligne) {
   const uniteSel = node.querySelector(".f-ligne-unite");
   uniteSel.value = ligne.unite || "t";
 
-  wireAutosaveField(articleSel, { table: "tour_lignes", id: ligne.id, field: "article_id", transform: toIntOrNull });
-  wireAutosaveField(qteInput, { table: "tour_lignes", id: ligne.id, field: "quantite", transform: parseFrFloat });
-  wireAutosaveField(uniteSel, { table: "tour_lignes", id: ligne.id, field: "unite" });
+  // beta.37 : une ligne brouillon (id null) est créée en base à la 1re valeur utile
+  // (nature ou quantité) ou à la 1re photo ; une seule création même si plusieurs
+  // champs s'enregistrent en même temps.
+  const resolveEntry = getEntry || (async () => entry);
+  let creating = null;
+  const ensureLigne = () => {
+    if (ligne.id != null) return Promise.resolve(ligne.id);
+    if (!creating) {
+      creating = (async () => {
+        const e = await resolveEntry();
+        if (!e || !e.tour || e.tour.id == null) throw new Error("tour non enregistré");
+        const row = await createLigne({ tour_id: e.tour.id, unite: uniteSel.value || "t" });
+        delete ligne._draft;
+        Object.assign(ligne, row);
+        entry = e;
+        if (!e.lignes.includes(ligne)) e.lignes.push(ligne);
+        node.dataset.ligneId = ligne.id;
+        delete node.dataset.draftLigne;
+        pushServerUndo();
+        return ligne.id;
+      })().catch((err) => {
+        creating = null;
+        showToast("Ligne non enregistrée pour le moment (hors ligne ?).");
+        throw err;
+      });
+    }
+    return creating;
+  };
+  const ensureIfFilled = async () => {
+    if (ligne.id != null) return ligne.id;
+    if (!draftLigneDoitEtreEnregistree(ligneRowValues(node))) return null; // reste brouillon
+    return ensureLigne();
+  };
+  wireAutosaveField(articleSel, { table: "tour_lignes", ensureId: ensureIfFilled, field: "article_id", transform: toIntOrNull });
+  wireAutosaveField(qteInput, { table: "tour_lignes", ensureId: ensureIfFilled, field: "quantite", transform: parseFrFloat });
+  wireAutosaveField(uniteSel, { table: "tour_lignes", ensureId: ensureIfFilled, field: "unite" });
 
   // Ces 3 champs déclenchent une remise en cache hors-ligne (autosave 600ms).
   // beta.34 : toute édition manuelle « verrouille » la ligne (plus jamais écrasée
@@ -2396,13 +2460,31 @@ function renderLigneRow(lignesList, entry, ligne) {
     }
   });
 
-  node.querySelector(".btn-delete-ligne").addEventListener("click", () => handleDeleteLigne(entry, ligne, node));
+  node.querySelector(".btn-delete-ligne").addEventListener("click", async () => {
+    if (ligne.id == null && creating) { try { await creating; } catch (e) { /* reste brouillon */ } }
+    if (ligne.id == null) { node.remove(); return; } // brouillon : rien en base
+    handleDeleteLigne(entry, ligne, node);
+  });
 
   lignesList.appendChild(node);
-  linePhotos.mountLine(node, { tour: entry.tour, ligne }); // beta.35
+  // beta.35 : photos ; beta.37 : sur une ligne brouillon, la photo enregistre
+  // d'abord la ligne (et le tour) pour pouvoir la rattacher.
+  linePhotos.mountLine(node, {
+    tour: entry ? entry.tour : null,
+    ligne,
+    ensure: async () => {
+      await ensureLigne();
+      ligne._userTouched = true; // ligne porteuse de photo : jamais remplacée
+      return { tour: entry.tour, ligne };
+    },
+  });
+  return node;
 }
 
 async function handleAddLigne(entry, cardNode) {
+  // beta.37 : une ligne vide est déjà affichée -> on la cible (pas de 2e ligne vide).
+  const draftRow = cardNode.querySelector('.ligne-row[data-draft-ligne="1"]');
+  if (draftRow) { focusLigneRow(draftRow); return; }
   try {
     const ligne = await createLigne({ tour_id: entry.tour.id, unite: "t" });
     entry.lignes.push(ligne);
@@ -2413,6 +2495,11 @@ async function handleAddLigne(entry, cardNode) {
     console.error(err);
     alert("Impossible d'ajouter la ligne pour le moment (hors ligne ?). La création d'une ligne nécessite un aller-retour réseau.");
   }
+}
+
+function focusLigneRow(row) {
+  const target = row.querySelector(".cb-input") || row.querySelector(".f-ligne-quantite");
+  try { row.scrollIntoView({ block: "nearest" }); if (target) target.focus(); } catch (e) { /* ignore */ }
 }
 
 async function handleDeleteLigne(entry, ligne, node) {
@@ -2444,7 +2531,12 @@ async function handleDeleteTour(entry, node) {
 async function createTourEntry() {
   const lvId = await ensureLv();
   const ordre = state.tours.length + 1;
-  const tour = await createTour({ lv_id: lvId, ordre });
+  // beta.37 : tour n°N (N >= 2) -> chargement = déchargement du tour N-1 (site ou
+  // adresse de chantier), s'il est renseigné. Le trigger serveur (beta.28) fait la
+  // même chose quand le chargement n'est pas fourni et garde la main sur la
+  // livraison (dernière adresse de chantier) : aucun conflit.
+  const prefill = chargementDepuisPrecedent(tourPrecedent(state.tours)) || {};
+  const tour = await createTour({ lv_id: lvId, ordre, ...prefill });
   const entry = { tour, lignes: [] };
   state.tours.push(entry);
   try {
@@ -2471,6 +2563,11 @@ async function addTour() {
     const first = node && node.querySelector(".site-display");
     if (first) { try { first.scrollIntoView({ block: "nearest" }); first.focus(); } catch (e) { /* ignore */ } }
     await refreshWeightGauge();
+    // beta.37 : chargement pré-rempli -> reprise des lignes du dernier chargement à
+    // ce lieu (beta.34), la ligne vide d'office étant remplacée.
+    if (entry.tour.site_chargement_id != null || entry.tour.chargement_adresse) {
+      maybeReprendreChargement(node, entry.tour).catch(() => {});
+    }
   } catch (err) {
     console.error(err);
     alert("Impossible de créer le tour pour le moment (hors ligne ?). La création nécessite un aller-retour réseau.");
@@ -2492,33 +2589,49 @@ async function renderDraftTour() {
   populateSelect(chargementSel, siteOptions, (s) => s.id, (s) => s.nom, "Choisir un site…");
   populateSelect(dechargementSel, siteOptions, (s) => s.id, (s) => s.nom, "Choisir un site…");
 
-  let materializing = false;
+  // beta.37 : le tour est promu SUR PLACE (même carte) ; une seule création même
+  // si plusieurs actions la déclenchent (saisie de la ligne + choix d'un lieu).
+  let materializing = null;
+  const ensureTour = () => {
+    if (!materializing) {
+      materializing = (async () => {
+        const entry = await createTourEntry();
+        await renderTourCard(entry, { reuse: node });
+        return entry;
+      })().catch((err) => { materializing = null; throw err; });
+    }
+    return materializing;
+  };
   const materialize = async (apply) => {
-    if (materializing) return;
-    materializing = true;
+    let entry;
     try {
-      const entry = await createTourEntry();
-      node.remove();
-      const realNode = await renderTourCard(entry);
-      if (apply) await apply(entry, realNode);
-      await refreshWeightGauge();
+      entry = await ensureTour();
     } catch (err) {
-      materializing = false;
       console.error(err);
       alert("Impossible de créer le tour pour le moment (hors ligne ?).");
+      return null;
     }
+    if (apply) await apply(entry, node);
+    await refreshWeightGauge();
+    return entry;
   };
 
   // beta.28 : la saisie (site ou adresse de chantier) matérialise le tour au 1er
   // choix (le brouillon n'est pas persisté tant qu'on n'a rien choisi).
   wireTourEndpoints(node, { tour: null, materialize });
 
-  node.querySelector(".btn-delete-tour").addEventListener("click", () => node.remove());
-  node.querySelector(".btn-add-ligne").addEventListener("click", () =>
-    materialize(async (entry, realNode) => handleAddLigne(entry, realNode)));
+  node.querySelector(".btn-delete-tour").onclick = () => node.remove();
+  node.querySelector(".btn-add-ligne").onclick = () => {
+    const draftRow = node.querySelector('.ligne-row[data-draft-ligne="1"]');
+    if (draftRow) { focusLigneRow(draftRow); return; } // rien à créer pour l'instant
+    materialize(async (entry, realNode) => handleAddLigne(entry, realNode));
+  };
   // le brouillon n'a pas de repli (toujours ouvert) : on neutralise le chevron.
   const col = node.querySelector(".tour-collapse");
-  if (col) col.addEventListener("click", (e) => e.preventDefault());
+  if (col) col.onclick = (e) => e.preventDefault();
+
+  // beta.37 : 1re ligne d'article vide affichée d'office (non enregistrée).
+  renderDraftLigneRow(node, ensureTour);
 
   document.getElementById("tours-list").prepend(node);
   initTooltips(node);
@@ -5067,18 +5180,25 @@ async function applyTourPatch(node, tour, which, patch) {
 // cas d'échec (hors ligne, lieu sans historique), on ne fait simplement rien.
 async function maybeReprendreChargement(node, tour) {
   const entry = state.tours.find((e) => e && e.tour && e.tour.id === tour.id);
-  if (!entry || !peutReprendre(entry.lignes)) return;
+  // beta.37 : la ligne vide d'office compte comme vide (remplacée) ; mais une ligne
+  // brouillon déjà saisie, ou une ligne portant une photo, n'est jamais remplacée.
+  const remplacable = () => peutReprendre(entry.lignes)
+    && !entry.lignes.some((l) => l && linePhotos.countForLine(l.id) > 0)
+    && !Array.from(node.querySelectorAll('.ligne-row[data-draft-ligne="1"]')).some((r) => !isLigneVide(ligneRowValues(r)));
+  if (!entry || !remplacable()) return;
   const siteId = tour.site_chargement_id != null ? tour.site_chargement_id : null;
   const adresse = tour.chargement_adresse || null;
   if (siteId == null && !adresse) return;
+  const cle = cleChargement(tour);
 
   let rows = [];
   try { rows = await rpcDernierChargementLignes(siteId, adresse, tour.id); }
   catch (e) { return; }
   const patchs = lignesReprises(rows);
   if (!patchs.length) return;
-  // Re-vérifier après l'aller-retour réseau (l'utilisateur a pu saisir entre-temps).
-  if (!peutReprendre(entry.lignes)) return;
+  // Re-vérifier après l'aller-retour réseau (l'utilisateur a pu saisir ou changer
+  // de lieu entre-temps : la reprise du nouveau lieu est alors lancée à part).
+  if (!remplacable() || cleChargement(tour) !== cle) return;
 
   const lignesListEl = node.querySelector(".lignes-list");
   // Retire les lignes vides/reprises existantes (jamais une ligne saisie : garanti
@@ -5103,6 +5223,8 @@ async function maybeReprendreChargement(node, tour) {
     const lieu = endpointLabel(tour, "chargement", siteLabelById, "");
     showReprisHint(node, lieu);
     await refreshWeightGauge();
+  } else {
+    renderDraftLigneRow(node, () => entry); // tout a échoué : ligne vide d'office
   }
 }
 
@@ -6352,6 +6474,7 @@ async function boot() {
   // la capture « fiche contact avec ⓘ ». Jamais exposé hors démo.
   if (isDemoMode()) window.openQuickCreate = openQuickCreate;
   if (isDemoMode()) window.bonDocs = myDocs; // e2e beta.36 (état du scanner)
+  if (isDemoMode()) window.bonState = state; // e2e beta.37 (lettre / tours ouverts)
 
   // `?theme=clair|sombre` (uniquement actif sous ?demo=1, cf. demoThemeParam())
   // force le thème pour les captures CI, par-dessus la préférence localStorage.
