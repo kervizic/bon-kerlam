@@ -212,6 +212,10 @@ def scenario_manual(ctx, name):
         check(t1.locator(".ligne-row").count() == 1, f"{name}: « + Ligne » cible la ligne vide (pas de doublon)")
         check(page.evaluate(STORED)["lv"] is None, f"{name}: « + Ligne » sur la ligne vide n'enregistre rien")
         # Saisie d'une quantité -> la ligne (et le tour) s'enregistrent.
+        # « + Ligne » ouvre la liste d'articles (focus) : on la ferme (Échap), comme le
+        # tap du doigt hors de la liste, avant de saisir la quantité.
+        page.keyboard.press("Escape")
+        page.wait_for_timeout(150)
         draft.locator(".f-ligne-quantite").fill("5")
         expect(page.locator("#tours-list .tour-card[data-tour-id]")).to_have_count(1, timeout=6000)
         t1 = page.locator("#tours-list .tour-card[data-tour-id]").first
