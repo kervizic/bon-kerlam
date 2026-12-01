@@ -64,6 +64,12 @@ def make_build(dst: Path, tag: str, rev: str) -> None:
 
 
 class Handler(http.server.SimpleHTTPRequestHandler):
+    def do_GET(self):
+        # Pas de 304 sur la date (résolution 1 s : N et N+1 sont écrits dans la même
+        # seconde). En prod, nginx revalide par ETag (taille + date), différent entre versions.
+        del self.headers["If-Modified-Since"]
+        super().do_GET()
+
     def translate_path(self, path):
         self.directory = str(STATE["root"])
         return super().translate_path(path)
