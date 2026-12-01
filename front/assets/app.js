@@ -4860,11 +4860,11 @@ async function loadChauffeursScreen() {
 }
 
 function renderChauffeurCard(c, startOpen = false) {
-  const alerteJours = getAlerteJours();
   return createAccordionCard({
     title: c.nom,
     subtitle: c.email || "",
-    metaHtml: (statusPillHtml(c.fco_echeance, alerteJours) || "") + (c.date_sortie ? '<span class="status-pill status-expired">Parti le ' + escapeHtml(formatDateFr(c.date_sortie)) + "</span>" : ""),
+    // beta.38.2 : plus de pastille FCO saisie à la main (échéances = documents du chauffeur).
+    metaHtml: c.date_sortie ? '<span class="status-pill status-expired">Parti le ' + escapeHtml(formatDateFr(c.date_sortie)) + "</span>" : "",
     startOpen,
     bodyBuilder: (body, card) => {
       const grid = document.createElement("div");
@@ -4886,13 +4886,9 @@ function renderChauffeurCard(c, startOpen = false) {
       wireAutosaveField(camionSel, { table: "chauffeurs", id: c.id, field: "camion_id", transform: toIntOrNull });
       grid.appendChild(fieldBlock("Camion attribué", camionSel));
 
-      const fcoInput = makeTextInput("date", c.fco_echeance);
-      wireAutosaveField(fcoInput, { table: "chauffeurs", id: c.id, field: "fco_echeance" });
-      grid.appendChild(fieldBlock("Échéance FCO / code 95", fcoInput));
-
-      const carteInput = makeTextInput("date", c.carte_echeance);
-      wireAutosaveField(carteInput, { table: "chauffeurs", id: c.id, field: "carte_echeance" });
-      grid.appendChild(fieldBlock("Échéance carte conducteur", carteInput));
+      // beta.38.2 : « Échéance FCO / code 95 » et « Échéance carte conducteur » retirées
+      // (doublon des documents) ; résumé en lecture seule dans la section Documents.
+      // Colonnes conservées en base (alertes du tableau de bord, /worker/alertes).
 
       const navSel = makeSelectInput(
         [{ value: "google_maps", label: "Google Maps" }, { value: "waze", label: "Waze" }, { value: "apple_plans", label: "Plans (Apple)" }],
@@ -5911,9 +5907,6 @@ function closeNavDrawer() {
 }
 
 async function navigate(route, { skipLoader = false } = {}) {
-  // beta.38.1 : les documents des chauffeurs sont dans la fiche Chauffeur (admin) ;
-  // l'ancienne adresse (#/documents-chauffeurs) reste un raccourci vers cet écran.
-  if (route === "documents-chauffeurs") route = hasRole("admin") && hasRole("bureau") ? "chauffeurs" : "mes-documents";
   if (!ROUTES.includes(route)) route = defaultRouteForMode();
   maybeSwitchModeForRoute(route); // cohérence mode <-> contenu (utilisateurs bureau)
   resetUndo(); // on quitte le formulaire courant : la pile d'annulation repart de zéro
@@ -6612,7 +6605,7 @@ async function openDemoScreen(name) {
     chauffeurs: "chauffeurs", planning: "planning", projets: "projets",
     clients: "clients", sites: "sites", camions: "camions", articles: "articles",
     prestations: "prestations", utilisateurs: "utilisateurs", reglages: "reglages",
-    "mes-documents": "mes-documents", "documents-chauffeurs": "documents-chauffeurs",
+    "mes-documents": "mes-documents",
   };
   if (name === "tour") {
     await navigate("today");

@@ -14,15 +14,26 @@ qui est réellement livré.
   rechargement manuel. Désormais **une seule version de build** (`?v=<rev>`) sur tous
   les modules et styles, changée à chaque mise en ligne (script
   `scripts/bump_asset_version.py`, contrôle en CI) : jamais de mélange N / N+1.
-- Mise à jour automatique : rechargement UNE fois, au moment sûr, et plus
-  seulement hors champ actif : aussi **après l'enregistrement des saisies en
-  attente** (plus aucune perte de la dernière saisie). Garde-fou de démarrage : si
-  un de nos fichiers échoue avant le démarrage, récupération immédiate (désinscription
-  du service worker + vidage des caches + rechargement unique, sans boucle).
+- Mise à jour automatique : rechargement UNE fois, au moment sûr : hors champ actif
+  ET **après l'enregistrement des saisies en attente** (plus de perte de la dernière
+  saisie). Garde-fou de démarrage : si un de nos fichiers échoue avant le démarrage,
+  récupération immédiate (désinscription du service worker + vidage des caches +
+  rechargement unique, sans boucle).
 - « Mes documents » de l'admin n'affiche plus (et ne met plus en cache) les
   documents des chauffeurs : uniquement les siens.
+- **Type d'un document changé par erreur** : toucher une pastille de type en
+  modification changeait et enregistrait le type (permis d'Andy passé en FCO / FIMO,
+  remis en « Permis de conduire » en prod). En modification, le type est affiché (pas
+  de pastilles ; « Changer de type » avec confirmation) ; à la création, la pastille
+  choisie est bien sélectionnée. Ouvrir / fermer sans rien toucher n'enregistre rien.
+  « Enregistré » discret dans l'en-tête.
 
 ### Changé
+- **Suppression d'un document depuis la liste** (Mes documents et fiche Chauffeur) :
+  téléphone : glisser la carte vers la gauche -> Corbeille rouge (même geste que les
+  lettres, rien d'automatique) ; ordinateur : petite corbeille au survol de la carte ;
+  toujours confirmée (« Supprimer ce document ? »). Plus de gros bouton rouge dans la
+  fenêtre d'édition (petite corbeille dans l'en-tête).
 - **« + Retour » intuitif** : bouton pleine largeur sous les lignes de l'aller,
   « + Retour chargé : <déchargement> → <chargement> » (grisé tant que les lieux ne
   sont pas remplis), infobulle ⓘ. Avec un retour, le tour affiche deux blocs titrés
@@ -30,9 +41,13 @@ qui est réellement livré.
 - **Recto + verso ensemble** : miniatures côte à côte sur la carte d'un document ;
   « Montrer » affiche les deux faces (côte à côte sur grand écran, l'une sous l'autre
   sur téléphone), zoom indépendant sur chacune.
-- Type « FCO / FIMO » renommé **« Carte CQC (FCO/FIMO) »**.
-- Entrée « Documents des chauffeurs » retirée de Réglages et des menus (les documents
-  sont dans la fiche Chauffeur). « Mes documents » reste.
+- Types : **« Carte CQC (FCO/FIMO) »** et **« Carte conducteur (chronotachygraphe) »**.
+- Entrée « Documents des chauffeurs » retirée de Réglages, du menu latéral et du menu
+  Plus, ainsi que son ancienne adresse (les documents sont dans la fiche Chauffeur).
+- Fiche Chauffeur : champs « Échéance FCO / code 95 » et « Échéance carte conducteur »
+  retirés (doublon des documents) ; échéances affichées en lecture seule depuis les
+  documents (Carte CQC, Carte conducteur) pour l'admin. Colonnes conservées en base
+  (encore lues par les alertes du tableau de bord et /worker/alertes ; vides en prod).
 
 ### Ajouté
 - **Documents d'une fiche chauffeur sans compte** (chauffeur sans accès à l'appli) :
@@ -49,9 +64,11 @@ qui est réellement livré.
   simulée, en-têtes de cache de prod) : pas de rechargement pendant une saisie,
   rechargement unique après enregistrement, N+1 cohérente, aucune page blanche ; et
   sans service worker (cache HTTP seul).
+- E2E suppression (glissement tactile WebKit iPhone, survol souris Chromium), type
+  verrouillé en modification, documents (recto + verso ensemble, zoom indépendant,
+  fiche sans compte, échéances en lecture seule, menus), aller / retour (bouton, blocs).
 - SQL 0038 (fiche : admin seul, propriétaire unique immuable, chemins, plafond,
-  cascade + purge, down) ; e2e aller / retour (bouton, blocs titrés), documents
-  (recto + verso ensemble, zoom indépendant, fiche sans compte).
+  cascade + purge, down).
 
 ## [0.1.0-beta.38.1] - 2026-12-01
 

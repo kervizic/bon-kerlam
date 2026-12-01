@@ -148,6 +148,17 @@ PINCH = """() => {
   return [sc('recto'), sc('verso')];
 }"""
 
+# beta.38.2 : glissement tactile vers la GAUCHE d'une carte de document (pointer events
+# « touch », comme un doigt sur iPhone) -> révèle la Corbeille rouge.
+SWIPE_LEFT = """(card) => {
+  const r = card.getBoundingClientRect(); const y = r.top + r.height / 2;
+  const ev = (type, x) => card.dispatchEvent(new PointerEvent(type, {pointerId: 7, clientX: x, clientY: y,
+    bubbles: true, cancelable: true, pointerType: 'touch', isPrimary: true}));
+  ev('pointerdown', r.right - 20);
+  for (let i = 1; i <= 8; i++) ev('pointermove', r.right - 20 - i * 22);
+  ev('pointerup', r.right - 20 - 8 * 22);
+}"""
+
 IDB_COUNT = """async () => {
   const count = (db, store) => new Promise((res) => {
     const r = indexedDB.open(db, 1);
@@ -214,6 +225,25 @@ def run(ctx, name, img, pdf):
         sheet = page.locator("#doc-sheet")
         expect(sheet).to_be_visible()
         check(sheet.locator('input[name="doc-type"][value="permis"]').is_checked(), f"{name}: permis par défaut")
+        # beta.38.2 : à la création, cliquer (souris) / toucher (iPhone) une pastille sélectionne
+        # VISIBLEMENT le type : pastille cochée, titre et aide courte du type.
+        def pick_type(label):
+            chip = sheet.locator("label.chip-radio").filter(has_text=label)
+            chip.tap() if "webkit" in name else chip.click()
+            page.wait_for_timeout(150)
+        pick_type("Carte conducteur")
+        check(sheet.locator('input[value="carte_conducteur"]').is_checked()
+              and "Carte conducteur (chronotachygraphe)" in sheet.locator("#doc-sheet-title").inner_text()
+              and "chronotachygraphe" in sheet.locator(".doc-type-hint").inner_text(),
+              f"{name}: pastille « Carte conducteur » sélectionnée, titre + aide")
+        pick_type("Carte CQC")
+        check("CQC" in sheet.locator(".doc-type-hint").inner_text(), f"{name}: aide CQC distincte")
+        pick_type("Permis")
+        check(sheet.locator('input[value="permis"]').is_checked()
+              and sheet.locator("#doc-sheet-title").inner_text() == "Nouveau document : Permis de conduire",
+              f"{name}: retour au permis")
+        check(sheet.locator(".btn-danger").count() == 0 and sheet.locator("#btn-doc-delete").is_hidden(),
+              f"{name}: pas de bouton Supprimer à la création")
         capture(page, "recto", "camera", img)
         scanner = page.locator("#doc-scanner")
         expect(scanner).to_be_visible(timeout=10000)
@@ -362,7 +392,7 @@ def run(ctx, name, img, pdf):
             marc.locator(".entity-card-head").click()
             cards = marc.locator(".chauffeur-docs .doc-card")
             expect(cards).to_have_count(2, timeout=8000)
-            check(marc.locator(".chauffeur-docs .doc-dot.is-soon").count() == 1,
+            check(marc.locator(".chauffeur-docs .doc-card .doc-dot.is-soon").count() == 1,
                   f"{name}/{theme}: fiche chauffeur, pastille orange")
             marc.locator(".chauffeur-docs").evaluate("el => el.scrollIntoView({block: 'start'})")
             page.wait_for_timeout(300)
@@ -390,17 +420,44 @@ def run(ctx, name, img, pdf):
             .map(x => [x.owner_id, x.libelle]); }""".replace("__DATA_JS__", DATA_JS))
         check(owner == [[1, "R490 cat. A"]], f"{name}: document ajouté par l'admin, propriétaire = Marc ({owner})")
         # Modification puis suppression par l'admin.
+        stamp = page.evaluate("""async () => { const d = await import('__DATA_JS__');
+          return (await d.listDocumentsChauffeur(1)).filter(x => x.numero === 'CAC-381')
+            .map(x => JSON.stringify(x)); }"""
+                              .replace("__DATA_JS__", DATA_JS))
         added.locator(".doc-card-main").click()
         expect(sheet).to_be_visible(timeout=5000)
+        # beta.38.2 : en modification, type affiché (pas de pastilles), petite corbeille en en-tête.
+        check(sheet.locator(".doc-types").is_hidden() and sheet.locator(".doc-type-current").inner_text() == "CACES",
+              f"{name}: type affiché, non modifiable par erreur")
+        check(sheet.locator("#btn-doc-delete").is_visible() and sheet.locator(".btn-danger").count() == 0,
+              f"{name}: corbeille discrète en en-tête, plus de gros bouton Supprimer")
+        sheet.locator(".doc-sheet-close").click()
+        page.wait_for_timeout(500)
+        again = page.evaluate("""async () => { const d = await import('__DATA_JS__');
+          return (await d.listDocumentsChauffeur(1)).filter(x => x.numero === 'CAC-381')
+            .map(x => JSON.stringify(x)); }"""
+                              .replace("__DATA_JS__", DATA_JS))
+        check(again == stamp, f"{name}: ouvrir / fermer sans action n'enregistre rien")
+        added.locator(".doc-card-main").click()
+        expect(sheet).to_be_visible(timeout=5000)
+        sheet.locator(".doc-type-change").click()  # confirmation acceptée (dialog)
+        check(sheet.locator(".doc-types").is_visible(), f"{name}: « Changer de type » après confirmation")
         sheet.locator("#doc-numero").fill("CAC-381-B")
         sheet.locator("#doc-numero").dispatch_event("change")
-        page.wait_for_timeout(700)
+        expect(sheet.locator(".doc-save-state")).to_have_text("Enregistré", timeout=5000)
+        page.screenshot(path=str(OUT / f"beta382-{name}-fiche-document-edition.png"))
         sheet.locator(".doc-sheet-close").click()
         modif = marc.locator(".chauffeur-docs .doc-card").filter(has_text="CAC-381-B")
         expect(modif).to_have_count(1, timeout=8000)
-        modif.locator(".doc-card-main").click()
-        expect(sheet).to_be_visible(timeout=5000)
-        sheet.locator("#btn-doc-delete").click()
+        # beta.38.2 : suppression depuis la liste - iPhone : glisser à gauche -> Corbeille
+        # rouge (rien d'automatique) ; ordinateur : corbeille au survol. Toujours confirmée.
+        check(modif.locator(".doc-card-del").is_hidden(), f"{name}: pas de corbeille de survol au doigt")
+        modif.evaluate(SWIPE_LEFT)
+        action = marc.locator(".doc-swipe.is-swiped .doc-delete-action")
+        expect(action).to_be_visible(timeout=3000)
+        check(cards.count() == 3, f"{name}: glissement seul -> aucune suppression automatique")
+        page.screenshot(path=str(OUT / f"beta382-{name}-glisser-corbeille.png"))
+        action.click()  # confirmation « Supprimer ce document ? » acceptée (dialog)
         expect(cards).to_have_count(2, timeout=8000)
         # beta.38.2 : fiche SANS compte (aucun accès à l'appli) : documents rattachés à la fiche.
         hugo = page.locator("#list-chauffeurs .entity-card").filter(has_text="Hugo")
@@ -418,17 +475,37 @@ def run(ctx, name, img, pdf):
           return (await d.listDocumentsChauffeur(null, 3)).map(x => [x.owner_id, x.chauffeur_id, x.numero,
             x.recto_path.split('/')[0]]); }""".replace("__DATA_JS__", DATA_JS))
         check(fiche == [[None, 3, "FICHE-382", "c"]], f"{name}: document rattaché à la fiche sans compte ({fiche})")
-        # L'ancienne adresse mène à l'écran Chauffeurs (admin).
-        page.goto(f"{BASE}?demo=1&screen=documents-chauffeurs&role=admin", wait_until="load")
-        expect(page.locator("#view-chauffeurs")).to_be_visible(timeout=10000)
-        # Bureau sans rôle admin : pas de section Documents ; ancienne adresse -> « Mes documents ».
+        # beta.38.2 : plus de champs d'échéance saisis dans la fiche ; résumé en lecture seule.
+        check(marc.locator("input[type=date]").count() == 0, f"{name}: fiche sans champs d'échéance")
+        ech = marc.locator(".chauffeur-docs-echeances")
+        check(ech.count() == 1 and "Carte conducteur" in ech.inner_text(),
+              f"{name}: échéances lues dans les documents ({ech.inner_text() if ech.count() else '-'})")
+        # Menus : plus d'entrée « Documents des chauffeurs » (les documents sont dans la fiche).
+        check(page.get_by_text("Documents des chauffeurs").count() == 0, f"{name}: entrée de menu retirée")
+        # Ordinateur (souris) : corbeille au survol de la carte, puis confirmation.
+        if "webkit" not in name:
+            desk = ctx.browser.new_context(viewport={"width": 1280, "height": 900}, service_workers="block")
+            dp = desk.new_page()
+            dp.on("dialog", lambda d: d.accept())
+            dp.goto(f"{BASE}?demo=1&screen=chauffeurs&role=admin&theme=clair", wait_until="load")
+            dm = dp.locator("#list-chauffeurs .entity-card").filter(has_text="Marc Dubreuil")
+            dm.locator(".entity-card-head").click()
+            dcards = dm.locator(".chauffeur-docs .doc-card")
+            expect(dcards).to_have_count(2, timeout=8000)
+            check(dcards.first.locator(".doc-card-del").is_hidden(), f"{name}: corbeille masquée hors survol")
+            dcards.first.locator(".doc-thumbs").hover()
+            expect(dcards.first.locator(".doc-card-del")).to_be_visible(timeout=3000)
+            dp.screenshot(path=str(OUT / f"beta382-{name}-survol-corbeille.png"))
+            dcards.first.locator(".doc-card-del").click()
+            expect(dcards).to_have_count(1, timeout=8000)
+            check(True, f"{name}: suppression au survol (souris) après confirmation")
+            desk.close()
+        # Bureau sans rôle admin : pas de section Documents.
         page.goto(f"{BASE}?demo=1&screen=chauffeurs&role=bureau", wait_until="load")
         marc_b = page.locator("#list-chauffeurs .entity-card").filter(has_text="Marc Dubreuil")
         expect(marc_b).to_have_count(1, timeout=10000)
         marc_b.locator(".entity-card-head").click()
         check(marc_b.locator(".chauffeur-docs").count() == 0, f"{name}: bureau sans admin, pas de documents")
-        page.goto(f"{BASE}?demo=1&screen=documents-chauffeurs&role=bureau", wait_until="load")
-        expect(page.locator("#view-mes-documents")).to_be_visible(timeout=10000)
         # 10. Session expirée + aucun réseau : écran de connexion -> documents en cache
         #     montrables (lecture seule). Hors démo ; toute requête non locale bloquée
         #     (aucun appel à l'API réelle). Chromium seul (cf. émulation WebKit).

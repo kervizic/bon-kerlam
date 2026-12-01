@@ -16,7 +16,7 @@
  */
 
 import {
-  DOC_TYPES, docTitle, typeLabel, expiryStatus, formatDateFr, filePath, thumbOf, isPdfPath,
+  DOC_TYPES, TYPE_HINTS, docTitle, typeLabel, expiryStatus, formatDateFr, filePath, thumbOf, isPdfPath,
   rowOf, sortDocs, wantedFiles, syncCache, mergeDocs, purgeLocal as purgeStores,
 } from "./doc-store.js?v=382";
 import { createPhotoQueue, idbStore, memoryStore } from "./photo-queue.js?v=382";
@@ -25,6 +25,7 @@ import {
   fileToImageData, toCanvas,
 } from "./doc-scanner.js?v=382";
 import { toJpegBlob, blobToDataUrl } from "./photo-watermark.js?v=382";
+import { attachSwipe, closeOpenSwipe } from "./swipe-actions.js?v=382";
 
 const MAX_PDF_BYTES = 10 * 1024 * 1024;
 const THUMB_SIDE = 360;
@@ -42,6 +43,7 @@ const svg = (paths) =>
   `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths}</svg>`;
 const ICON_FILE = '<path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/>';
 const ICON_PENDING = '<circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>';
+const ICON_TRASH = '<path d="M3 6h18"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/>';
 const ICON_EYE = '<path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/>';
 
 /**
@@ -217,6 +219,55 @@ export function createMyDocuments({ api, getContext, demo = false, onError = () 
     return card;
   }
 
+  // beta.38.2 : suppression d'un document depuis la liste. Téléphone : glisser la carte
+  // vers la GAUCHE révèle une Corbeille rouge (même geste / style que les lettres,
+  // beta.21 ; rien d'automatique) ; ordinateur : petite corbeille au survol. Toujours
+  // confirmée.
+  function swipeWrap(card, doc, onDelete) {
+    const clip = document.createElement("div");
+    clip.className = "lv-swipe doc-swipe";
+    card.classList.add("lv-swipe-content");
+    const panel = document.createElement("div");
+    panel.className = "lv-row-actions";
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "lv-row-action lv-row-action-corbeille is-danger doc-delete-action";
+    btn.setAttribute("aria-label", `Supprimer : ${docTitle(doc)}`);
+    btn.innerHTML = `${svg(ICON_TRASH)}<span>Corbeille</span>`;
+    btn.addEventListener("click", async (e) => {
+      e.stopPropagation();
+      closeOpenSwipe();
+      if (!window.confirm("Supprimer ce document ?")) return;
+      await onDelete(doc);
+    });
+    panel.appendChild(btn);
+    // Ordinateur : petite corbeille sur la carte, visible au survol / focus (CSS).
+    const hover = document.createElement("button");
+    hover.type = "button";
+    hover.className = "doc-card-del";
+    hover.setAttribute("aria-label", `Supprimer : ${docTitle(doc)}`);
+    hover.innerHTML = svg(ICON_TRASH);
+    hover.addEventListener("click", async (e) => {
+      e.stopPropagation();
+      if (!window.confirm("Supprimer ce document ?")) return;
+      await onDelete(doc);
+    });
+    card.appendChild(hover);
+    clip.append(card, panel);
+    clip.style.setProperty("--actions-w", "84px");
+    const coarse = (window.matchMedia && window.matchMedia("(hover: none)").matches) || ("ontouchstart" in window);
+    attachSwipe(clip, card, panel, { panelWidth: () => panel.offsetWidth || 84, pointerCoarse: !!coarse });
+    return clip;
+  }
+
+  // Suppression d'un de MES documents (file d'envoi, hors ligne compris).
+  async function deleteOwn(doc) {
+    try {
+      for (const o of (await queue.list()).filter((x) => x.docId === doc.id)) await queue.remove(o.id);
+    } catch (e) { /* file indisponible */ }
+    await enqueue({ kind: "delete", docId: doc.id });
+  }
+
   function localUrlFor(doc) {
     return (p) => (p && doc.files && doc.files[p]) || null;
   }
@@ -228,11 +279,11 @@ export function createMyDocuments({ api, getContext, demo = false, onError = () 
     const empty = document.getElementById("docs-empty");
     if (empty) empty.hidden = docs.length > 0;
     for (const doc of docs) {
-      host.appendChild(cardNode(doc, {
+      host.appendChild(swipeWrap(cardNode(doc, {
         urlFor: localUrlFor(doc), editable: true,
         onShow: (d) => openViewer(d, { files: d.files, canDelete: false }),
         onEdit: (d) => openSheet(d),
-      }));
+      }), doc, deleteOwn));
     }
   }
 
@@ -247,6 +298,8 @@ export function createMyDocuments({ api, getContext, demo = false, onError = () 
     sheet.el = el;
     sheet.target = target;
     sheet.exists = !!doc;
+    sheet.typeLocked = !!doc;
+    sheet.typeUnlocked = false;
     sheet.docId = doc ? doc.id : uuid();
     sheet.draft = doc
       ? { ...rowOf(doc), files: { ...(doc.files || {}), ...(files || {}) } }
@@ -282,8 +335,8 @@ export function createMyDocuments({ api, getContext, demo = false, onError = () 
   function fillSheet() {
     const el = sheet.el;
     const d = sheet.draft;
-    el.querySelector("#doc-sheet-title").textContent = sheet.exists ? docTitle(d) : "Nouveau document";
     el.querySelectorAll('input[name="doc-type"]').forEach((r) => { r.checked = r.value === d.type; });
+    setSaveState("");
     el.querySelector("#doc-libelle").value = d.libelle || "";
     el.querySelector("#doc-numero").value = d.numero || "";
     el.querySelector("#doc-expiration").value = d.expiration || "";
@@ -292,7 +345,29 @@ export function createMyDocuments({ api, getContext, demo = false, onError = () 
     renderFaces();
   }
 
+  // beta.38.2 : titre + type. À la création : pastilles (type visiblement sélectionné,
+  // titre « Nouveau document : <type> », aide courte). En modification : type affiché,
+  // pastilles masquées (aucun changement par erreur) sauf « Changer de type » confirmé.
+  function updateTypeUi() {
+    const el = sheet.el;
+    const d = sheet.draft;
+    const locked = sheet.typeLocked && !sheet.typeUnlocked;
+    el.querySelector(".doc-types").hidden = locked;
+    const line = el.querySelector(".doc-type-line");
+    line.hidden = !locked;
+    line.querySelector(".doc-type-current").textContent = typeLabel(d.type);
+    el.querySelector(".doc-type-hint").textContent = TYPE_HINTS[d.type] || "";
+    el.querySelector("#doc-sheet-title").textContent = sheet.typeLocked ? docTitle(d) : `Nouveau document : ${typeLabel(d.type)}`;
+  }
+
+  // Confirmation discrète de l'enregistrement automatique (comme le reste de l'appli).
+  function setSaveState(text) {
+    const st = sheet.el && sheet.el.querySelector(".doc-save-state");
+    if (st) st.textContent = text;
+  }
+
   function updateLibelleField() {
+    updateTypeUi();
     const t = sheet.draft.type;
     const wrap = sheet.el.querySelector("#doc-libelle-field");
     wrap.hidden = !(t === "caces" || t === "autre");
@@ -328,13 +403,15 @@ export function createMyDocuments({ api, getContext, demo = false, onError = () 
     for (const [k, v] of Object.entries(newFiles)) files[k] = v;
     sheet.exists = true;
     sheet.el.querySelector("#btn-doc-delete").hidden = false;
-    sheet.el.querySelector("#doc-sheet-title").textContent = docTitle(d);
+    setSaveState("Enregistrement…");
     if (sheet.target) {
       const who = d._fiche != null ? { owner_id: null, chauffeur_id: d._fiche } : { owner_id: d._owner };
-      await sheet.target.send({ kind: "upsert", docId: d.id, row: { ...rowOf(d), ...who }, files });
+      const ok = await sheet.target.send({ kind: "upsert", docId: d.id, row: { ...rowOf(d), ...who }, files });
+      if (sheet.draft === d) setSaveState(ok === false ? "Non enregistré" : "Enregistré");
       return;
     }
     await enqueue({ kind: "upsert", docId: d.id, row: rowOf(d), files });
+    if (sheet.draft === d) setSaveState(navigator.onLine === false ? "Enregistré (envoi en attente)" : "Enregistré");
   }
 
   function readFields() {
@@ -780,8 +857,9 @@ export function createMyDocuments({ api, getContext, demo = false, onError = () 
       ownerId: account && account.owner_id != null ? account.owner_id : null,
       chauffeurId,
       send: (op) => {
-        chain = chain.then(() => api.send(op)).catch((err) => {
+        chain = chain.then(() => api.send(op)).then(() => true).catch((err) => {
           onError(`Document non enregistré : ${(err && err.message) || "réseau"}`);
+          return false;
         });
         return chain;
       },
@@ -803,11 +881,24 @@ export function createMyDocuments({ api, getContext, demo = false, onError = () 
       return;
     }
     host.textContent = "";
+    // beta.38.2 : échéances en lecture seule, tirées des documents (pas de saisie).
+    const ech = [["fco_fimo", "Carte CQC"], ["carte_conducteur", "Carte conducteur"]]
+      .map(([t, lbl]) => {
+        const dates = rows.filter((r) => r.type === t && r.expiration).map((r) => r.expiration).sort();
+        return dates.length ? { lbl, doc: { expiration: dates[dates.length - 1] } } : null;
+      })
+      .filter(Boolean);
+    if (ech.length) {
+      const line = document.createElement("p");
+      line.className = "chauffeur-docs-echeances muted";
+      line.innerHTML = ech.map((e) => `<span>${e.lbl} : ${expiryHtml(e.doc)}</span>`).join("");
+      host.appendChild(line);
+    }
     const list = document.createElement("div");
     list.className = "docs-list chauffeur-docs-list";
     if (!rows.length) list.innerHTML = '<p class="muted">Aucun document.</p>';
     for (const r of rows) {
-      list.appendChild(cardNode(r, {
+      list.appendChild(swipeWrap(cardNode(r, {
         urlFor: (p) => urls[p] || null, editable: true,
         onEdit: (d) => openSheet(d, { target, files: urls }),
         onShow: (d) => openViewer(d, {
@@ -818,6 +909,9 @@ export function createMyDocuments({ api, getContext, demo = false, onError = () 
             return true;
           },
         }),
+      }), r, async (doc) => {
+        await target.send({ kind: "delete", docId: doc.id });
+        target.refresh();
       }));
     }
     const add = document.createElement("button");
@@ -855,6 +949,11 @@ export function createMyDocuments({ api, getContext, demo = false, onError = () 
         if (rm) rm.addEventListener("click", removeVerso);
       });
       el.querySelector("#btn-doc-delete").addEventListener("click", deleteDoc);
+      el.querySelector(".doc-type-change").addEventListener("click", () => {
+        if (!sheet.draft || !window.confirm("Changer le type de ce document ?")) return;
+        sheet.typeUnlocked = true;
+        updateTypeUi();
+      });
     }
     for (const kind of ["camera", "gallery", "pdf"]) {
       const input = document.getElementById(`doc-input-${kind}`);

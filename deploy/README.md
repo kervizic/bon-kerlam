@@ -61,6 +61,11 @@ docker compose up -d auth rest storage worker
 docker compose up -d --build worker      # construit l'image worker si non publiée
 ```
 
+Front - à CHAQUE release (beta.38.2) : mettre `rev` de `front/version.json` à jour puis
+lancer `python3 scripts/bump_asset_version.py` (une seule version ?v=<rev> sur tous les
+modules et styles ; contrôlé en CI par `--check`). Sinon un module « immutable » ancien peut
+se mélanger à un app.js neuf -> page blanche après mise à jour.
+
 Front : déposer le contenu de `front/` dans `/opt/bon-kerlam/front` (servi par
 le nginx de l'hôte, cf. `nginx/bon.kerlam.fr.conf`) **ou** `docker compose up -d
 --build front`. Écrire `front/assets/config.js` avec `API_URL`, `ANON_KEY`.

@@ -1738,6 +1738,7 @@ body.photo-viewer-open { overflow: hidden; }
 /* beta.38.1 : section « Documents » de la fiche Chauffeur (admin). */
 .chauffeur-docs { margin: 6px 0 18px; }
 .chauffeur-docs-add { margin-top: 10px; }
+.chauffeur-docs-echeances { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 0 0 8px; font-size: 13px; }
 .doc-add { margin-top: 14px; }
 .doc-card {
   display: flex; align-items: center; gap: 8px;
@@ -1795,7 +1796,6 @@ body.photo-viewer-open { overflow: hidden; }
 .doc-face-actions { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 .doc-face-actions .btn-sm { min-height: 36px; padding: 0 10px; }
 .doc-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 0 12px; }
-.doc-delete { margin-top: 8px; }
 body.doc-overlay-open { overflow: hidden; }
 
 .doc-scanner, .doc-viewer {
@@ -1843,3 +1843,36 @@ body.doc-overlay-open { overflow: hidden; }
 .dv-msg { color: #fff; text-align: center; padding: 24px; }
 .docs-offline-btn { margin-bottom: 16px; }
 .docs-offline-panel { padding: 16px; overflow-y: auto; }
+
+/* beta.38.2 : fenêtre d'un document - corbeille discrète dans l'en-tête (plus de gros
+   bouton rouge), type affiché en modification, aide courte par type, « Enregistré ». */
+#doc-sheet .sheet-header { display: flex; align-items: center; gap: 6px; }
+#doc-sheet .sheet-header h2 { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.doc-save-state { font-size: 12px; white-space: nowrap; }
+#btn-doc-delete { color: var(--text-muted); }
+#btn-doc-delete svg { width: 18px; height: 18px; }
+#btn-doc-delete[hidden] { display: none; }
+.doc-type-line { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 12px; margin: 0 0 8px; font-weight: 600; }
+.doc-type-line[hidden], .doc-types[hidden] { display: none; }
+.doc-type-line .btn-link { min-height: 32px; font-size: 13px; font-weight: 500; color: var(--text-muted); }
+.doc-type-hint { font-size: 13px; margin: 2px 0 10px; }
+.doc-type-hint:empty { display: none; }
+
+/* beta.38.2 : cartes de documents glissables (suppression) - même mécanique que les
+   lettres (.lv-swipe) ; la carte garde son propre cadre. */
+.doc-swipe { border-radius: var(--radius); }
+.doc-swipe + .doc-swipe { margin-top: 0; }
+.doc-swipe .doc-card { background: var(--surface); margin: 0; position: relative; }
+/* Ordinateur : la petite corbeille de la carte (au survol) suffit ; pas de panneau. */
+@media (hover: hover) and (pointer: fine) {
+  .doc-swipe:hover .lv-row-actions { visibility: hidden; }
+}
+/* beta.38.2 : ordinateur - corbeille sur la miniature au survol / focus de la carte. */
+.doc-card { position: relative; }
+.doc-card-del { display: none; position: absolute; top: 4px; left: 4px; width: 32px; height: 32px; padding: 0;
+  align-items: center; justify-content: center; border-radius: 50%; border: 1px solid var(--border);
+  background: var(--surface); color: var(--c-red); cursor: pointer; box-shadow: 0 1px 3px rgba(0, 0, 0, .2); }
+.doc-card-del svg { width: 17px; height: 17px; }
+@media (hover: hover) and (pointer: fine) {
+  .doc-card:hover .doc-card-del, .doc-card:focus-within .doc-card-del { display: inline-flex; }
+}

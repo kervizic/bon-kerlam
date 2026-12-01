@@ -32,6 +32,8 @@ jobs:
           node-version: "20"
       - name: Tests JS (détection + undo)
         run: node --test front/assets/*.test.mjs
+      - name: Version de build unique sur tous les modules / styles (anti page blanche)
+        run: python3 scripts/bump_asset_version.py --check
       - name: Anti-émoji (icônes Lucide uniquement)
         run: python3 scripts/check-no-emoji.py
       - name: Anti-« LV » (libellés « lettre de voiture » en toutes lettres)
@@ -44,8 +46,6 @@ jobs:
         run: python3 scripts/check-no-save-button.py
       - name: Contraste — pas de texte blanc sur l'orange de marque
         run: python3 scripts/check-contrast-orange.py
-      - name: Version de build unique sur tous les modules (anti page blanche, beta.38.2)
-        run: python3 scripts/bump_asset_version.py --check
 
   db-tests:
     name: tests SQL (fonctions + RLS + migrations)
@@ -292,6 +292,18 @@ jobs:
           kill $SRV 2>/dev/null || true
       - name: E2E beta.38.2 mise à jour N -> N+1 sans page blanche (WebKit iPhone + Chromium)
         run: python -u scripts/e2e_update.py all
+      - name: E2E beta.38.2 suppression d'un document (glissement iPhone + survol ordinateur)
+        run: |
+          python -c "import http.server,functools; \
+            Srv=type('S',(http.server.ThreadingHTTPServer,),{'allow_reuse_address':True,'daemon_threads':True}); \
+            H=functools.partial(http.server.SimpleHTTPRequestHandler,directory='front'); \
+            Srv(('127.0.0.1',8085),H).serve_forever()" &
+          SRV=$!
+          for i in $(seq 1 20); do
+            curl -fsS http://127.0.0.1:8085/index.html >/dev/null 2>&1 && break || sleep 1
+          done
+          python -u scripts/e2e_docs_delete.py http://127.0.0.1:8085/index.html all
+          kill $SRV 2>/dev/null || true
       - name: Publication des captures
         if: always()
         uses: actions/upload-artifact@v4
