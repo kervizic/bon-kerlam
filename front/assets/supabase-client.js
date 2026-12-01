@@ -684,11 +684,12 @@ export async function signedUrlsDocuments(paths, expiresInSec = 120) {
   return out;
 }
 
-/** Écran admin : propriétaires ayant des documents (vide si non admin). */
-export async function rpcDocumentsProprietaires() {
-  const { data, error } = await requireClient().rpc("documents_proprietaires");
+/** beta.38.1 : compte (utilisateur) d'une fiche chauffeur, par e-mail - admin seul
+ * (null sinon, ou si le chauffeur n'a pas de compte). */
+export async function rpcDocumentsCompteChauffeur(chauffeurId) {
+  const { data, error } = await requireClient().rpc("documents_compte_chauffeur", { p_chauffeur_id: chauffeurId });
   if (error) throw error;
-  return data || [];
+  return (data && data[0]) || null;
 }
 
 // --------------------------------------------------------------- bon-worker ----

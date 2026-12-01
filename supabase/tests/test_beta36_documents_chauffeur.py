@@ -2,8 +2,8 @@
 
 Vérifie bon.documents_chauffeur / api.documents_chauffeur :
   - RLS : chauffeur A ne voit ni ne modifie ni ne supprime les documents de B ;
-    le bureau (sans rôle admin) ne voit RIEN ; l'admin voit et supprime tout mais
-    ne crée ni ne modifie pour autrui ; anon et non listé : rien ;
+    le bureau (sans rôle admin) ne voit RIEN ; l'admin voit et supprime tout (et,
+    depuis 0037 / beta.38.1, crée et modifie pour autrui : cf. test_beta381) ; anon et non listé : rien ;
   - le rôle admin n'est attribuable/retirable que par un admin (garde-fou) ;
   - cohérence des chemins storage, propriétaire immuable, plafond ;
   - fichiers remplacés / documents supprimés (cascade utilisateur comprise) => file
@@ -116,9 +116,9 @@ def test_admin_lit_et_supprime(conn, actors, ids):
         assert rows[ids["chauffeur"]][0] == 1
         assert str(rows[ids["chauffeur"]][1]) == "2027-01-31"
         assert ids["chauffeur2"] in rows
-        # Lecture seule pour autrui : pas de modification.
+        # beta.38.1 (0037) : l'admin peut aussi modifier pour autrui (fiche chauffeur).
         cur.execute("UPDATE api.documents_chauffeur SET numero = 'X' WHERE id = %s", (da,))
-        assert cur.rowcount == 0
+        assert cur.rowcount == 1
         # Suppression autorisée.
         cur.execute("DELETE FROM api.documents_chauffeur WHERE id = %s", (db,))
         assert cur.rowcount == 1

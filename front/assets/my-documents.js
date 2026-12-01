@@ -4,7 +4,9 @@
  * bouton « Montrer »), feuille d'ajout / modification (enregistrement immédiat,
  * pas de bouton de validation), mode scanner (coins détectés automatiquement puis
  * ajustables, redressement, contraste couleur / N&B, JPEG ~2000 px sans EXIF),
- * visionneuse plein écran (zoom pincé), écran admin en lecture.
+ * visionneuse plein écran (zoom pincé). beta.38.1 : section « Documents » de la
+ * fiche Chauffeur (admin) - mêmes cartes, feuille et visionneuse, pour le compte
+ * du chauffeur (envoi direct, sans le cache ni la file de l'admin).
  *
  * Hors ligne : les documents du propriétaire sont conservés localement
  * (IndexedDB « bon-docs-cache ») pour être montrés sans réseau ; ajouts,
@@ -43,7 +45,7 @@ const ICON_PENDING = '<circle cx="12" cy="12" r="10"/><polyline points="12 6 12 
 const ICON_EYE = '<path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/>';
 
 /**
- * api : { list(ownerId?), send(op), signedUrls(paths), owners() }
+ * api : { list(ownerId?), send(op), signedUrls(paths), account(chauffeurId) }
  * getContext() : { email, userId, isAdmin }
  */
 export function createMyDocuments({ api, getContext, demo = false, onError = () => {} }) {
@@ -228,16 +230,19 @@ export function createMyDocuments({ api, getContext, demo = false, onError = () 
   }
 
   /* ------------------------------------------------- feuille d'édition -- */
-  const sheet = { el: null, docId: null, draft: null, exists: false, side: null, timer: null };
+  // `target` (beta.38.1) : documents d'un AUTRE compte (admin, fiche chauffeur) ->
+  // { ownerId, send(op), refresh() } ; null = « Mes documents » (file + cache).
+  const sheet = { el: null, docId: null, draft: null, exists: false, side: null, timer: null, target: null };
 
-  function openSheet(doc = null) {
+  function openSheet(doc = null, { target = null, files = null } = {}) {
     const el = document.getElementById("doc-sheet");
     if (!el) return;
     sheet.el = el;
+    sheet.target = target;
     sheet.exists = !!doc;
     sheet.docId = doc ? doc.id : uuid();
     sheet.draft = doc
-      ? { ...rowOf(doc), files: { ...(doc.files || {}) } }
+      ? { ...rowOf(doc), files: { ...(doc.files || {}), ...(files || {}) } }
       : { id: sheet.docId, type: "permis", libelle: null, numero: null, expiration: null,
         recto_path: null, verso_path: null, files: {} };
     fillSheet();
@@ -247,11 +252,15 @@ export function createMyDocuments({ api, getContext, demo = false, onError = () 
   function closeSheet() {
     flushFields();
     if (sheet.el) sheet.el.hidden = true;
+    const target = sheet.target;
     sheet.docId = null;
     sheet.draft = null;
+    sheet.target = null;
+    if (target) target.refresh();
   }
 
   function syncSheetFromDocs() {
+    if (sheet.target) return;
     const d = docs.find((x) => x.id === sheet.docId);
     if (!d || !sheet.draft) return;
     sheet.exists = true;
@@ -309,6 +318,10 @@ export function createMyDocuments({ api, getContext, demo = false, onError = () 
     sheet.exists = true;
     sheet.el.querySelector("#btn-doc-delete").hidden = false;
     sheet.el.querySelector("#doc-sheet-title").textContent = docTitle(d);
+    if (sheet.target) {
+      await sheet.target.send({ kind: "upsert", docId: d.id, row: { ...rowOf(d), owner_id: sheet.target.ownerId }, files });
+      return;
+    }
     await enqueue({ kind: "upsert", docId: d.id, row: rowOf(d), files });
   }
 
@@ -341,7 +354,7 @@ export function createMyDocuments({ api, getContext, demo = false, onError = () 
 
   async function setFace(side, { blob, thumb, ext }) {
     const d = sheet.draft;
-    const { userId } = getContext();
+    const userId = sheet.target ? sheet.target.ownerId : getContext().userId;
     if (userId == null) { onError("Profil indisponible."); return; }
     readFields();
     const path = filePath(userId, d.id, uuid(), ext);
@@ -374,6 +387,16 @@ export function createMyDocuments({ api, getContext, demo = false, onError = () 
     clearTimeout(sheet.timer);
     sheet.timer = null;
     const existed = sheet.exists;
+    const target = sheet.target;
+    if (target) {
+      if (sheet.el) sheet.el.hidden = true;
+      sheet.docId = null;
+      sheet.draft = null;
+      sheet.target = null;
+      if (existed) await target.send({ kind: "delete", docId: id });
+      target.refresh();
+      return;
+    }
     // Opérations encore en file pour ce document : inutiles. La suppression est
     // toujours envoyée (sans effet si le document n'avait pas encore atteint le
     // serveur : idempotente), ce qui couvre un envoi en cours au même moment.
@@ -715,78 +738,73 @@ export function createMyDocuments({ api, getContext, demo = false, onError = () 
     }, { passive: false });
   }
 
-  /* ------------------------------------------------------- écran admin -- */
-  async function loadAdmin() {
-    const host = document.getElementById("docs-admin-list");
-    if (!host) return;
-    const title = document.getElementById("docs-admin-title");
-    const back = document.getElementById("btn-docs-admin-back");
-    host.innerHTML = '<p class="entity-empty">Chargement…</p>';
-    if (back) back.hidden = true;
-    if (title) title.textContent = "Documents des chauffeurs";
-    let owners = [];
+  /* ------------------------------ fiche Chauffeur (admin, beta.38.1) -- */
+  // Section « Documents » d'une fiche chauffeur : documents du COMPTE de ce
+  // chauffeur (même e-mail). L'admin les voit, les ajoute, les modifie et les
+  // supprime ; envoi direct (en ligne), sérialisé, puis ré-affichage.
+  async function mountChauffeurDocs(host, { chauffeurId }) {
+    host.innerHTML = '<p class="muted">Chargement…</p>';
+    let account = null;
     try {
-      owners = await api.owners();
+      account = await api.account(chauffeurId);
     } catch (e) {
-      host.innerHTML = '<p class="entity-empty">Liste indisponible (réseau).</p>';
+      host.innerHTML = '<p class="muted">Documents indisponibles (réseau).</p>';
       return;
     }
-    host.textContent = "";
-    if (!owners.length) {
-      host.innerHTML = '<p class="entity-empty">Aucun document.</p>';
+    if (!account || account.owner_id == null) {
+      host.innerHTML = '<p class="muted">Aucun compte dans l\'appli pour cet e-mail : pas de documents.</p>';
       return;
     }
-    for (const o of owners) {
-      const b = document.createElement("button");
-      b.type = "button";
-      b.className = "sheet-item doc-owner";
-      b.dataset.ownerId = o.owner_id;
-      const st = expiryStatus(o.prochaine_expiration);
-      const dot = st === "expired" || st === "soon" ? `<span class="doc-dot is-${st}" aria-hidden="true"></span>` : "";
-      b.innerHTML = `<strong></strong><span>${dot}${o.nb} document${o.nb > 1 ? "s" : ""}</span>`;
-      b.querySelector("strong").textContent = o.nom || o.email;
-      b.addEventListener("click", () => loadAdminOwner(o));
-      host.appendChild(b);
-    }
+    let chain = Promise.resolve();
+    const target = {
+      ownerId: account.owner_id,
+      send: (op) => {
+        chain = chain.then(() => api.send(op)).catch((err) => {
+          onError(`Document non enregistré : ${(err && err.message) || "réseau"}`);
+        });
+        return chain;
+      },
+      refresh: () => { chain.then(() => renderChauffeurDocs(host, target)); },
+    };
+    await renderChauffeurDocs(host, target);
   }
 
-  async function loadAdminOwner(o) {
-    const host = document.getElementById("docs-admin-list");
-    const title = document.getElementById("docs-admin-title");
-    const back = document.getElementById("btn-docs-admin-back");
-    if (title) title.textContent = o.nom || o.email;
-    if (back) back.hidden = false;
-    host.innerHTML = '<p class="entity-empty">Chargement…</p>';
+  async function renderChauffeurDocs(host, target) {
     let rows = [];
     let urls = {};
     try {
-      rows = sortDocs(await api.list(o.owner_id));
-      const thumbs = rows.map((r) => (isPdfPath(r.recto_path) ? null : thumbOf(r.recto_path))).filter(Boolean);
-      urls = await api.signedUrls(thumbs);
+      rows = sortDocs(await api.list(target.ownerId));
+      const thumbs = rows.flatMap((r) => [r.recto_path, r.verso_path])
+        .filter((p) => p && !isPdfPath(p)).map(thumbOf);
+      urls = thumbs.length ? await api.signedUrls(thumbs) : {};
     } catch (e) {
-      host.innerHTML = '<p class="entity-empty">Documents indisponibles (réseau).</p>';
+      host.innerHTML = '<p class="muted">Documents indisponibles (réseau).</p>';
       return;
     }
     host.textContent = "";
-    if (!rows.length) host.innerHTML = '<p class="entity-empty">Aucun document.</p>';
+    const list = document.createElement("div");
+    list.className = "docs-list chauffeur-docs-list";
+    if (!rows.length) list.innerHTML = '<p class="muted">Aucun document.</p>';
     for (const r of rows) {
-      host.appendChild(cardNode(r, {
-        urlFor: (p) => urls[p] || null, editable: false,
+      list.appendChild(cardNode(r, {
+        urlFor: (p) => urls[p] || null, editable: true,
+        onEdit: (d) => openSheet(d, { target, files: urls }),
         onShow: (d) => openViewer(d, {
           canDelete: true,
           onDelete: async (doc) => {
-            try {
-              await api.send({ kind: "delete", docId: doc.id });
-            } catch (e) {
-              onError("Suppression impossible pour le moment.");
-              return false;
-            }
-            loadAdminOwner(o);
+            await target.send({ kind: "delete", docId: doc.id });
+            target.refresh();
             return true;
           },
         }),
       }));
     }
+    const add = document.createElement("button");
+    add.type = "button";
+    add.className = "btn btn-secondary btn-sm chauffeur-docs-add";
+    add.textContent = "+ Ajouter un document";
+    add.addEventListener("click", () => openSheet(null, { target }));
+    host.append(list, add);
   }
 
   /* ------------------------------------------------------- câblage DOM -- */
@@ -821,8 +839,6 @@ export function createMyDocuments({ api, getContext, demo = false, onError = () 
       const input = document.getElementById(`doc-input-${kind}`);
       if (input) input.addEventListener("change", () => onFileChosen(input.files && input.files[0], kind));
     }
-    const back = document.getElementById("btn-docs-admin-back");
-    if (back) back.addEventListener("click", loadAdmin);
     scanner.wire();
     wireViewer();
     const kick = () => queue.flush().catch(() => {});
@@ -895,7 +911,7 @@ export function createMyDocuments({ api, getContext, demo = false, onError = () 
   }
 
   return {
-    init, load, loadAdmin, purgeLocal, warmCache, openSheet, offlineAccess, initOfflineAccess,
+    init, load, mountChauffeurDocs, purgeLocal, warmCache, openSheet, offlineAccess, initOfflineAccess,
     _scanner: scanner, _wantedFiles: wantedFiles, _typeLabel: typeLabel, _types: DOC_TYPES,
   };
 }

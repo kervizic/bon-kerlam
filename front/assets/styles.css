@@ -1731,6 +1731,9 @@ body.has-admin .side-nav li.nav-admin { display: block; }
 .reglages-docs-link strong { display: block; }
 
 .docs-list { display: flex; flex-direction: column; gap: 10px; }
+/* beta.38.1 : section « Documents » de la fiche Chauffeur (admin). */
+.chauffeur-docs { margin: 6px 0 18px; }
+.chauffeur-docs-add { margin-top: 10px; }
 .doc-add { margin-top: 14px; }
 .doc-card {
   display: flex; align-items: center; gap: 8px;
@@ -1765,7 +1768,7 @@ body.has-admin .side-nav li.nav-admin { display: block; }
 .doc-show svg { width: 18px; height: 18px; }
 .doc-owner strong { display: block; font-size: 15px; }
 .doc-owner span { display: inline-flex; align-items: center; gap: 6px; }
-.docs-admin-header { display: flex; align-items: center; justify-content: flex-start; gap: 6px; }
+
 
 .doc-types { border: 0; padding: 0; margin: 0 0 12px; display: flex; flex-wrap: wrap; gap: 8px; }
 .chip-radio {

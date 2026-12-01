@@ -776,21 +776,15 @@ export async function signedUrlsDocuments(paths) {
   }
   return live.signedUrlsDocuments(paths);
 }
-export async function rpcDocumentsProprietaires() {
+export async function rpcDocumentsCompteChauffeur(chauffeurId) {
   if (DEMO) {
     await demoRequireNetwork();
-    if (!demoDb.documents_chauffeur) demoDb.documents_chauffeur = demoDocsSeed();
-    const by = new Map();
-    for (const d of demoDb.documents_chauffeur) {
-      const u = demoDb.utilisateurs.find((x) => x.id === d.owner_id) || { nom: "?", email: "" };
-      const e = by.get(d.owner_id) || { owner_id: d.owner_id, nom: u.nom, email: u.email, nb: 0, prochaine_expiration: null };
-      e.nb += 1;
-      if (d.expiration && (!e.prochaine_expiration || d.expiration < e.prochaine_expiration)) e.prochaine_expiration = d.expiration;
-      by.set(d.owner_id, e);
-    }
-    return Array.from(by.values()).sort((a, b) => String(a.nom).localeCompare(String(b.nom), "fr"));
+    const c = (demoDb.chauffeurs || []).find((x) => String(x.id) === String(chauffeurId));
+    const mail = c && c.email ? String(c.email).trim().toLowerCase() : null;
+    const u = mail ? (demoDb.utilisateurs || []).find((x) => String(x.email).trim().toLowerCase() === mail) : null;
+    return u ? { owner_id: u.id, nom: u.nom, email: u.email, actif: u.actif } : null;
   }
-  return live.rpcDocumentsProprietaires();
+  return live.rpcDocumentsCompteChauffeur(chauffeurId);
 }
 
 /* --------------------------------------------------------------- bon-worker === */

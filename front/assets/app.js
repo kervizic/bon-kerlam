@@ -67,7 +67,7 @@ import {
   listDocumentsChauffeur,
   sendDocumentOp,
   signedUrlsDocuments,
-  rpcDocumentsProprietaires,
+  rpcDocumentsCompteChauffeur,
   createLigne,
   updateLigne,
   deleteLigne,
@@ -166,7 +166,7 @@ import {
   UNITE_PAR_DEFAUT, sensOf, lignesDuSens, lieuDeChargement,
 } from "./tour-prefill.js?v=380";
 import { createLinePhotos } from "./line-photos.js?v=380";
-import { createMyDocuments } from "./my-documents.js?v=360";
+import { createMyDocuments } from "./my-documents.js?v=381";
 import { strokesBBox, exportLayout } from "./signature-pad.js?v=332";
 // pdf-viewer.js (et pdf.js) chargés en import DYNAMIQUE à la 1re ouverture (g).
 import { enhanceSelect, refreshCombobox, ensureOption, normalizeText as cbNormalizeText } from "./combobox.js?v=17";
@@ -583,7 +583,7 @@ const myDocs = createMyDocuments({
     list: listDocumentsChauffeur,
     send: sendDocumentOp,
     signedUrls: signedUrlsDocuments,
-    owners: rpcDocumentsProprietaires,
+    account: rpcDocumentsCompteChauffeur,
   },
   getContext: () => ({
     email: state.profil ? state.profil.email : null,
@@ -598,10 +598,10 @@ const ROUTES = [
   "dashboard", "today", "mes-lv", "reglages",
   "lv", "planning", "projets", "clients", "sites", "camions",
   "chauffeurs", "articles", "prestations", "utilisateurs",
-  "mes-documents", "documents-chauffeurs",
+  "mes-documents",
 ];
 // Routes communes aux deux modes (ne basculent pas Chauffeur <-> Bureau).
-const SHARED_ROUTES = ["reglages", "mes-documents", "documents-chauffeurs"];
+const SHARED_ROUTES = ["reglages", "mes-documents"];
 
 function hasRole(role) {
   return state.roles.includes(role);
@@ -4830,7 +4830,7 @@ function renderChauffeurCard(c, startOpen = false) {
     subtitle: c.email || "",
     metaHtml: (statusPillHtml(c.fco_echeance, alerteJours) || "") + (c.date_sortie ? '<span class="status-pill status-expired">Parti le ' + escapeHtml(formatDateFr(c.date_sortie)) + "</span>" : ""),
     startOpen,
-    bodyBuilder: (body) => {
+    bodyBuilder: (body, card) => {
       const grid = document.createElement("div");
       grid.className = "field-grid";
 
@@ -4888,6 +4888,25 @@ function renderChauffeurCard(c, startOpen = false) {
       grid.appendChild(actifWrap);
 
       body.appendChild(grid);
+
+      // beta.38.1 : documents du chauffeur (admin seul ; le bureau ne les voit pas).
+      // Chargés à la 1re ouverture de la fiche (pas de requête par chauffeur listé).
+      if (hasRole("admin")) {
+        const docsSection = document.createElement("section");
+        docsSection.className = "chauffeur-docs";
+        docsSection.innerHTML = '<div class="sheet-section-title is-spaced">Documents</div>';
+        const docsHost = document.createElement("div");
+        docsSection.appendChild(docsHost);
+        body.appendChild(docsSection);
+        let mounted = false;
+        const mount = () => {
+          if (mounted || !card.classList.contains("is-open")) return;
+          mounted = true;
+          myDocs.mountChauffeurDocs(docsHost, { chauffeurId: c.id });
+        };
+        card.querySelector(".entity-card-head").addEventListener("click", () => setTimeout(mount, 0));
+        setTimeout(mount, 0); // fiche ouverte d'office (création)
+      }
 
       if (hasRole("bureau")) {
         const departBtn = document.createElement("button");
@@ -5840,7 +5859,6 @@ const ROUTE_LOADERS = {
   prestations: loadPrestationsScreen,
   utilisateurs: loadUtilisateursScreen,
   "mes-documents": () => myDocs.load(),
-  "documents-chauffeurs": () => (hasRole("admin") ? myDocs.loadAdmin() : navigate("mes-documents")),
 };
 
 // Async et retourne la promesse du chargement de route : les appelants qui ont
@@ -5857,6 +5875,9 @@ function closeNavDrawer() {
 }
 
 async function navigate(route, { skipLoader = false } = {}) {
+  // beta.38.1 : les documents des chauffeurs sont dans la fiche Chauffeur (admin) ;
+  // l'ancienne adresse (#/documents-chauffeurs) reste un raccourci vers cet écran.
+  if (route === "documents-chauffeurs") route = hasRole("admin") && hasRole("bureau") ? "chauffeurs" : "mes-documents";
   if (!ROUTES.includes(route)) route = defaultRouteForMode();
   maybeSwitchModeForRoute(route); // cohérence mode <-> contenu (utilisateurs bureau)
   resetUndo(); // on quitte le formulaire courant : la pile d'annulation repart de zéro

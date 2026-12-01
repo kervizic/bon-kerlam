@@ -10,7 +10,8 @@ WebKit (iPhone, UA Safari iOS) ET Chromium (mobile) :
   - hors ligne : documents toujours affichés et montrables, ajout (PDF) mis en
     file puis envoyé au retour du réseau ;
   - déconnexion : cache local et file purgés ;
-  - écran admin (lecture) ; entrée admin invisible pour un chauffeur.
+  - beta.38.1 : documents dans la fiche Chauffeur (admin : voir, ajouter, modifier,
+    supprimer pour le chauffeur ; bureau : rien) ; entrée admin invisible pour un chauffeur.
 Captures clair + sombre dans screenshots/.
 
 Usage : python scripts/e2e_documents.py http://127.0.0.1:8080/index.html [webkit|chromium|all]
@@ -352,27 +353,70 @@ def run(ctx, name, img, pdf):
         after = page.evaluate(IDB_COUNT)
         check(after == {"cache": 0, "queue": 0}, f"{name}: cache et file purgés à la déconnexion ({after})")
 
-        # 9. Écran admin (lecture) : liste des chauffeurs -> documents.
-        page.goto(f"{BASE}?demo=1&screen=documents-chauffeurs&role=admin&theme=clair", wait_until="load")
-        owners = page.locator("#docs-admin-list .doc-owner")
-        expect(owners).to_have_count(2, timeout=10000)
-        page.screenshot(path=str(OUT / f"beta36-{name}-admin-clair.png"))
-        owners.filter(has_text="Marc").click()
-        expect(page.locator("#docs-admin-list .doc-card")).to_have_count(2, timeout=5000)
-        check(page.locator("#docs-admin-list .doc-dot.is-soon").count() == 1, f"{name}: admin, pastille orange")
-        page.locator("#docs-admin-list .doc-card .doc-show").first.click()
+        # 9. beta.38.1 : documents dans la FICHE CHAUFFEUR (admin) - voir, ajouter,
+        #    modifier, supprimer pour le compte du chauffeur ; bureau sans admin : rien.
+        for theme in ("clair", "sombre"):
+            page.goto(f"{BASE}?demo=1&screen=chauffeurs&role=admin&theme={theme}", wait_until="load")
+            marc = page.locator("#list-chauffeurs .entity-card").filter(has_text="Marc Dubreuil")
+            expect(marc).to_have_count(1, timeout=10000)
+            marc.locator(".entity-card-head").click()
+            cards = marc.locator(".chauffeur-docs .doc-card")
+            expect(cards).to_have_count(2, timeout=8000)
+            check(marc.locator(".chauffeur-docs .doc-dot.is-soon").count() == 1,
+                  f"{name}/{theme}: fiche chauffeur, pastille orange")
+            marc.locator(".chauffeur-docs").evaluate("el => el.scrollIntoView({block: 'start'})")
+            page.wait_for_timeout(300)
+            page.screenshot(path=str(OUT / f"beta381-{name}-fiche-chauffeur-docs-{theme}.png"))
+        cards.first.locator(".doc-show").click()
         expect(viewer.locator(".dv-img")).to_be_visible(timeout=5000)
         check(viewer.locator(".dv-delete").is_visible(), f"{name}: admin peut supprimer")
         viewer.locator(".dv-close").click()
-        page.goto(f"{BASE}?demo=1&screen=documents-chauffeurs&role=admin&theme=sombre", wait_until="load")
-        expect(owners).to_have_count(2, timeout=10000)
-        owners.filter(has_text="Marc").click()
-        expect(page.locator("#docs-admin-list .doc-card")).to_have_count(2, timeout=5000)
-        page.screenshot(path=str(OUT / f"beta36-{name}-admin-sombre.png"))
-        # Bureau sans rôle admin : redirigé vers « Mes documents ».
+        # Ajout par l'admin POUR Marc : CACES (PDF), catégorie + n° + expiration.
+        marc.locator(".chauffeur-docs-add").click()
+        expect(sheet).to_be_visible(timeout=5000)
+        sheet.locator('input[name="doc-type"][value="caces"]').check()
+        capture(page, "recto", "pdf", pdf)
+        sheet.locator("#doc-libelle").fill("R490 cat. A")
+        sheet.locator("#doc-numero").fill("CAC-381")
+        sheet.locator("#doc-expiration").fill(iso(800))
+        sheet.locator("#doc-expiration").dispatch_event("change")
+        page.wait_for_timeout(900)
+        sheet.locator(".doc-sheet-close").click()
+        expect(cards).to_have_count(3, timeout=8000)
+        added = marc.locator(".chauffeur-docs .doc-card").filter(has_text="CAC-381")
+        expect(added).to_have_count(1, timeout=5000)
+        owner = page.evaluate("""async () => { const d = await import('/assets/data.js');
+          return (await d.listDocumentsChauffeur(1)).filter(x => x.numero === 'CAC-381')
+            .map(x => [x.owner_id, x.libelle]); }""")
+        check(owner == [[1, "R490 cat. A"]], f"{name}: document ajouté par l'admin, propriétaire = Marc ({owner})")
+        # Modification puis suppression par l'admin.
+        added.locator(".doc-card-main").click()
+        expect(sheet).to_be_visible(timeout=5000)
+        sheet.locator("#doc-numero").fill("CAC-381-B")
+        sheet.locator("#doc-numero").dispatch_event("change")
+        page.wait_for_timeout(700)
+        sheet.locator(".doc-sheet-close").click()
+        modif = marc.locator(".chauffeur-docs .doc-card").filter(has_text="CAC-381-B")
+        expect(modif).to_have_count(1, timeout=8000)
+        modif.locator(".doc-card-main").click()
+        expect(sheet).to_be_visible(timeout=5000)
+        sheet.locator("#btn-doc-delete").click()
+        expect(cards).to_have_count(2, timeout=8000)
+        # Chauffeur sans compte (e-mail hors liste blanche) : pas de documents.
+        hugo = page.locator("#list-chauffeurs .entity-card").filter(has_text="Hugo")
+        hugo.locator(".entity-card-head").click()
+        expect(hugo.locator(".chauffeur-docs")).to_contain_text("Aucun compte", timeout=5000)
+        # L'ancienne adresse mène à l'écran Chauffeurs (admin).
+        page.goto(f"{BASE}?demo=1&screen=documents-chauffeurs&role=admin", wait_until="load")
+        expect(page.locator("#view-chauffeurs")).to_be_visible(timeout=10000)
+        # Bureau sans rôle admin : pas de section Documents ; ancienne adresse -> « Mes documents ».
+        page.goto(f"{BASE}?demo=1&screen=chauffeurs&role=bureau", wait_until="load")
+        marc_b = page.locator("#list-chauffeurs .entity-card").filter(has_text="Marc Dubreuil")
+        expect(marc_b).to_have_count(1, timeout=10000)
+        marc_b.locator(".entity-card-head").click()
+        check(marc_b.locator(".chauffeur-docs").count() == 0, f"{name}: bureau sans admin, pas de documents")
         page.goto(f"{BASE}?demo=1&screen=documents-chauffeurs&role=bureau", wait_until="load")
         expect(page.locator("#view-mes-documents")).to_be_visible(timeout=10000)
-        check(page.locator("#view-documents-chauffeurs").is_hidden(), f"{name}: bureau sans admin refusé")
         # 10. Session expirée + aucun réseau : écran de connexion -> documents en cache
         #     montrables (lecture seule). Hors démo ; toute requête non locale bloquée
         #     (aucun appel à l'API réelle). Chromium seul (cf. émulation WebKit).

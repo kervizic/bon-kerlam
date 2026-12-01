@@ -4,6 +4,35 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/),
 versionnage [SemVer](https://semver.org/lang/fr/). Ce journal ne décrit QUE ce
 qui est réellement livré.
 
+## [0.1.0-beta.38.1] - 2026-12-01
+
+### Ajouté
+- **« Documents » dans la fiche Chauffeur** (écran Chauffeurs, administrateur
+  uniquement ; le bureau ne voit toujours pas les documents). Cartes par document
+  (miniature, n°, expiration, pastille), visionneuse, et l'admin peut **ajouter,
+  modifier, supprimer** un document pour ce chauffeur (même parcours que « Mes
+  documents » : photo / galerie / PDF, scanner, recto / verso). Le document reste au
+  chauffeur, qui le voit dans « Mes documents ». Les documents sont ceux du compte
+  du chauffeur (même e-mail) ; une fiche sans compte l'indique.
+
+### Changé
+- L'ancien écran admin « Documents des chauffeurs » (Réglages, menu) est remplacé
+  par un raccourci vers l'écran Chauffeurs.
+
+### Base de données
+- Migration **0037** (additive, down fourni) : INSERT / UPDATE des documents par le
+  propriétaire OU l'admin (bureau sans admin refusé, anon refusé, propriétaire
+  immuable) ; dépôt storage dans le dossier d'un autre = admin ; RPC admin
+  `api.documents_compte_chauffeur(chauffeur)`.
+
+### Tests
+- SQL : admin crée / modifie pour un chauffeur, chemins, propriétaire immuable,
+  bureau / autre chauffeur / anon refusés, RPC (casse de l'e-mail, fiche sans
+  compte, vide hors admin), down. Test beta.36 mis à jour (l'admin peut modifier).
+- E2E WebKit iPhone + Chromium : section Documents de la fiche, ajout (PDF CACES) /
+  modification / suppression par l'admin, propriétaire = le chauffeur, fiche sans
+  compte, bureau sans documents, ancienne adresse redirigée.
+
 ## [0.1.0-beta.38] - 2026-12-01
 
 Inclut beta.37.1 (jamais déployée seule) : lignes vides jamais imprimées.

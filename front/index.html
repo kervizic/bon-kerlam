@@ -10,7 +10,7 @@
   <!-- Empreinte de version du shell (cf. assets/app-version.js). Bumper `app-rev`
        à chaque déploiement backend devant forcer un refresh (sinon le bump d'un
        `?v=` d'asset suffit). -->
-  <meta name="app-version" content="0.1.0-beta.38">
+  <meta name="app-version" content="0.1.0-beta.38.1">
   <meta name="app-rev" content="340">
 
   <link rel="icon" type="image/svg+xml" href="/favicon.svg">
@@ -36,7 +36,7 @@
        en police système). crossorigin obligatoire : les polices sont toujours
        récupérées en mode CORS, l'attribut évite un double téléchargement. -->
   <link rel="preload" href="/assets/fonts/sarpanch-900.woff2?v=14" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="/assets/styles.css?v=380">
+  <link rel="stylesheet" href="/assets/styles.css?v=381">
   <!-- Garde-fou anti page blanche (beta.25) : si l'appli n'a pas démarré sous 8 s
        (flag window.__bonBooted posé en fin de boot d'app.js), on désenregistre le
        SW, on vide les caches et on recharge UNE fois (anti-boucle sessionStorage).
@@ -205,7 +205,7 @@
           <li class="nav-bureau"><a href="#/prestations"  data-route="prestations">Prestations</a></li>
           <li class="nav-bureau"><a href="#/utilisateurs" data-route="utilisateurs">Utilisateurs</a></li>
           <li><a href="#/mes-documents" data-route="mes-documents">Mes documents</a></li>
-          <li class="nav-admin"><a href="#/documents-chauffeurs" data-route="documents-chauffeurs">Documents des chauffeurs</a></li>
+          <li class="nav-admin"><a href="#/chauffeurs" data-route="chauffeurs">Documents des chauffeurs</a></li>
           <li><a href="#/reglages"     data-route="reglages">Réglages</a></li>
         </ul>
       </nav>
@@ -373,7 +373,7 @@
 
           <nav class="reglages-docs" aria-label="Documents">
             <a class="sheet-item reglages-docs-link" href="#/mes-documents" data-route="mes-documents"><strong>Mes documents</strong><span>Permis, carte conducteur, FCO / FIMO, CACES…</span></a>
-            <a class="sheet-item reglages-docs-link nav-admin" href="#/documents-chauffeurs" data-route="documents-chauffeurs"><strong>Documents des chauffeurs</strong><span>Consultation (administrateur)</span></a>
+            <a class="sheet-item reglages-docs-link nav-admin" href="#/chauffeurs" data-route="chauffeurs"><strong>Documents des chauffeurs</strong><span>Dans la fiche de chaque chauffeur (administrateur)</span></a>
           </nav>
 
           <fieldset class="field-group">
@@ -454,13 +454,6 @@
           </button>
         </section>
 
-        <section id="view-documents-chauffeurs" class="view" data-view="documents-chauffeurs" hidden>
-          <div class="view-header docs-admin-header">
-            <button type="button" class="icon-btn" id="btn-docs-admin-back" aria-label="Retour à la liste" hidden><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></button>
-            <h1 id="docs-admin-title">Documents des chauffeurs</h1>
-          </div>
-          <div id="docs-admin-list" class="docs-list"></div>
-        </section>
 
         <!-- ------------------------------------------------------------------- LV -->
         <section id="view-lv" class="view" data-view="lv" hidden>
@@ -643,7 +636,7 @@
           <a class="nav-bureau" href="#/prestations"  data-route="prestations">Prestations</a>
           <a class="nav-bureau" href="#/utilisateurs" data-route="utilisateurs">Utilisateurs</a>
           <a href="#/mes-documents" data-route="mes-documents">Mes documents</a>
-          <a class="nav-admin" href="#/documents-chauffeurs" data-route="documents-chauffeurs">Documents des chauffeurs</a>
+          <a class="nav-admin" href="#/chauffeurs" data-route="chauffeurs">Documents des chauffeurs</a>
           <a href="#/reglages"     data-route="reglages">Réglages</a>
           <button type="button" id="btn-drawer-logout" class="nav-drawer-logout">Se déconnecter</button>
         </nav>
@@ -1148,6 +1141,6 @@
   <!-- ================================================================== Scripts -->
   <script src="/assets/config.js?v=21"></script>
   <script src="/assets/vendor/supabase/supabase.js?v=270"></script>
-  <script type="module" src="/assets/app.js?v=380"></script>
+  <script type="module" src="/assets/app.js?v=381"></script>
 </body>
 </html>
