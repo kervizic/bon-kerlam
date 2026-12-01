@@ -163,8 +163,9 @@ import {
 import {
   peutReprendre, lignesReprises, uniteLabel, isLigneVide, newDraftLigne,
   draftLigneDoitEtreEnregistree, tourPrecedent, chargementDepuisPrecedent, cleChargement,
-} from "./tour-prefill.js?v=370";
-import { createLinePhotos } from "./line-photos.js?v=370";
+  UNITE_PAR_DEFAUT, sensOf, lignesDuSens, lieuDeChargement,
+} from "./tour-prefill.js?v=380";
+import { createLinePhotos } from "./line-photos.js?v=380";
 import { createMyDocuments } from "./my-documents.js?v=360";
 import { strokesBBox, exportLayout } from "./signature-pad.js?v=332";
 // pdf-viewer.js (et pdf.js) chargés en import DYNAMIQUE à la 1re ouverture (g).
@@ -2329,7 +2330,12 @@ async function renderTourCard(entry, { reuse = null } = {}) {
   wireTourEndpoints(node, { tour });
 
   node.querySelector(".btn-delete-tour").onclick = () => handleDeleteTour(entry, node);
-  node.querySelector(".btn-add-ligne").onclick = () => handleAddLigne(entry, node);
+  node.querySelector(".btn-add-ligne").onclick = () => handleAddLigne(entry, node, "aller");
+  // beta.38 : Aller / Retour.
+  node.querySelector(".btn-add-retour").onclick = () => handleAddRetour(entry, node);
+  node.querySelector(".btn-delete-retour").onclick = () => handleDeleteRetour(entry, node);
+  node.querySelector(".btn-add-ligne-retour").onclick = () => handleAddLigne(entry, node, "retour");
+  refreshRetourSection(node, tour);
 
   // beta.22.3 : repli MANUEL (tous ouverts par défaut) + ligne de résumé quand replié.
   const collapseBtn = node.querySelector(".tour-collapse");
@@ -2337,8 +2343,9 @@ async function renderTourCard(entry, { reuse = null } = {}) {
   const buildSummary = () => {
     const chg = endpointLabel(tour, "chargement", siteLabelById, "");
     const dch = endpointLabel(tour, "dechargement", siteLabelById, "");
-    const trajet = [chg || null, dch || null]
-      .filter(Boolean).join(" → ") || "Tour vide";
+    const etapes = [chg || null, dch || null];
+    if (tour.avec_retour && chg) etapes.push(chg); // beta.38 : A → B → A
+    const trajet = etapes.filter(Boolean).join(" → ") || "Tour vide";
     const q = (entry.lignes || []).reduce((s, l) => s + (parseFloat(String(l.quantite).replace(",", ".")) || 0), 0);
     const unite = (entry.lignes && entry.lignes[0] && entry.lignes[0].unite) || "t";
     const nPhotos = linePhotos.countForTour(tour.id);
@@ -2354,10 +2361,15 @@ async function renderTourCard(entry, { reuse = null } = {}) {
 
   if (reuse) return node; // lignes (brouillon comprise) déjà rendues, déjà en place
 
-  const lignesList = node.querySelector(".lignes-list");
-  for (const ligne of lignes) renderLigneRow(lignesList, entry, ligne);
-  // beta.37 : un tour sans ligne affiche d'office une 1re ligne d'article vide.
-  if (!lignes.length) renderDraftLigneRow(node, () => entry);
+  // beta.37 : un tour (aller / retour) sans ligne affiche d'office une 1re ligne
+  // d'article vide. beta.38 : chaque sens a sa liste.
+  for (const sens of ["aller", "retour"]) {
+    if (sens === "retour" && !tour.avec_retour) continue;
+    const list = lignesListFor(node, sens);
+    const ls = lignesDuSens(lignes, sens);
+    for (const ligne of ls) renderLigneRow(list, entry, ligne);
+    if (!ls.length) renderDraftLigneRow(node, () => entry, sens);
+  }
 
   // Affichage du plus RÉCENT en haut : on insère en tête (la numérotation `ordre`
   // reste chronologique ; le PDF ordonne 1 -> N).
@@ -2371,11 +2383,82 @@ async function renderTourCard(entry, { reuse = null } = {}) {
 // PDF / récap, aucun champ rouge. Saisie d'une nature / quantité ou photo -> la
 // ligne (et au besoin le tour) s'enregistre. `getEntry` renvoie (ou crée) l'entrée
 // { tour, lignes } du tour. Jamais sur une lettre signée (immuable).
-function renderDraftLigneRow(cardNode, getEntry) {
+function renderDraftLigneRow(cardNode, getEntry, sens = "aller") {
   if (state.lv && state.lv.statut === "signee") return null;
-  const lignesList = cardNode.querySelector(".lignes-list");
+  const lignesList = lignesListFor(cardNode, sens);
   if (!lignesList || lignesList.querySelector('.ligne-row[data-draft-ligne="1"]')) return null;
-  return renderLigneRow(lignesList, null, newDraftLigne(), { getEntry });
+  return renderLigneRow(lignesList, null, newDraftLigne(sens), { getEntry });
+}
+
+// beta.38 : liste des lignes d'un sens dans une carte de tour.
+function lignesListFor(cardNode, sens = "aller") {
+  return sens === "retour"
+    ? cardNode.querySelector(".lignes-list-retour")
+    : cardNode.querySelector(".lignes-list:not(.lignes-list-retour)");
+}
+
+// beta.38 : section Retour (visible si avec_retour) ; route B → A en lecture, qui
+// suit l'aller (modification d'une extrémité, « Inverser »). « + Retour » proposé
+// sous l'aller tant qu'il n'y a pas de retour (jamais sur une lettre signée).
+function refreshRetourSection(node, tour) {
+  const section = node.querySelector(".tour-retour");
+  const addBtn = node.querySelector(".btn-add-retour");
+  if (!section || !addBtn) return;
+  const signee = !!(state.lv && state.lv.statut === "signee");
+  const avec = !!(tour && tour.avec_retour);
+  section.hidden = !avec;
+  addBtn.hidden = avec || signee;
+  const delBtn = section.querySelector(".btn-delete-retour");
+  if (delBtn) delBtn.hidden = signee;
+  const addLigne = section.querySelector(".btn-add-ligne-retour");
+  if (addLigne) addLigne.hidden = signee;
+  if (!avec) return;
+  const route = section.querySelector(".tour-retour-route");
+  const b = endpointLabel(tour, "dechargement", siteLabelById, "—");
+  const a = endpointLabel(tour, "chargement", siteLabelById, "—");
+  route.innerHTML = `${escapeHtml(b === "Choisir…" ? "—" : b)}<span class="arrow" aria-hidden="true">→</span>${escapeHtml(a === "Choisir…" ? "—" : a)}`;
+  route.setAttribute("aria-label", `Retour de ${b} vers ${a}`);
+}
+
+// beta.38 : « + Retour » -> avec_retour, 1re ligne vide d'office au retour, puis
+// reprise des lignes du dernier chargement fait au lieu B (si elles sont vides).
+async function handleAddRetour(entry, node) {
+  const tour = entry.tour;
+  if (tour.avec_retour) return;
+  try { await patchRemote("tours", tour.id, { avec_retour: true }); }
+  catch (err) { alert("Enregistrement impossible : " + (err.message || err)); return; }
+  tour.avec_retour = true;
+  pushServerUndo();
+  refreshRetourSection(node, tour);
+  renderDraftLigneRow(node, () => entry, "retour");
+  const first = node.querySelector(".tour-retour .ligne-row");
+  if (first) { try { first.scrollIntoView({ block: "nearest" }); } catch (e) { /* ignore */ } }
+  maybeReprendreChargement(node, tour, "retour").catch(() => {});
+  await refreshWeightGauge();
+}
+
+// beta.38 : suppression du retour (ses lignes et leurs photos). Confirmation simple
+// seulement si une ligne du retour est remplie ou porte une photo.
+async function handleDeleteRetour(entry, node) {
+  const tour = entry.tour;
+  const list = lignesListFor(node, "retour");
+  const retour = lignesDuSens(entry.lignes, "retour");
+  const remplie = retour.some((l) => !isLigneVide(l) || linePhotos.countForLine(l.id) > 0)
+    || Array.from(list.querySelectorAll('.ligne-row[data-draft-ligne="1"]')).some((r) => !isLigneVide(ligneRowValues(r)));
+  if (remplie && !confirm("Supprimer le retour et ses lignes ?")) return;
+  for (const l of retour) {
+    try { await deleteLigne(l.id); } catch (e) { /* déjà supprimée */ }
+  }
+  entry.lignes = entry.lignes.filter((l) => sensOf(l) !== "retour");
+  try { await patchRemote("tours", tour.id, { avec_retour: false }); }
+  catch (err) { alert("Enregistrement impossible : " + (err.message || err)); return; }
+  tour.avec_retour = false;
+  list.querySelectorAll(".ligne-row").forEach((r) => r.remove());
+  const hint = node.querySelector(".tour-retour .lignes-reprise-hint");
+  if (hint) hint.hidden = true;
+  pushServerUndo();
+  refreshRetourSection(node, tour);
+  await refreshWeightGauge();
 }
 
 // Valeurs saisies dans une ligne (brouillon ou non), au format isLigneVide.
@@ -2405,7 +2488,7 @@ function renderLigneRow(lignesList, entry, ligne, { getEntry = null } = {}) {
   qteInput.value = frQty(ligne.quantite);
 
   const uniteSel = node.querySelector(".f-ligne-unite");
-  uniteSel.value = ligne.unite || "t";
+  uniteSel.value = ligne.unite || UNITE_PAR_DEFAUT;
 
   // beta.37 : une ligne brouillon (id null) est créée en base à la 1re valeur utile
   // (nature ou quantité) ou à la 1re photo ; une seule création même si plusieurs
@@ -2418,7 +2501,7 @@ function renderLigneRow(lignesList, entry, ligne, { getEntry = null } = {}) {
       creating = (async () => {
         const e = await resolveEntry();
         if (!e || !e.tour || e.tour.id == null) throw new Error("tour non enregistré");
-        const row = await createLigne({ tour_id: e.tour.id, unite: uniteSel.value || "t" });
+        const row = await createLigne({ tour_id: e.tour.id, unite: uniteSel.value || UNITE_PAR_DEFAUT, sens: sensOf(ligne) });
         delete ligne._draft;
         Object.assign(ligne, row);
         entry = e;
@@ -2481,14 +2564,16 @@ function renderLigneRow(lignesList, entry, ligne, { getEntry = null } = {}) {
   return node;
 }
 
-async function handleAddLigne(entry, cardNode) {
+async function handleAddLigne(entry, cardNode, sens = "aller") {
+  const list = lignesListFor(cardNode, sens);
   // beta.37 : une ligne vide est déjà affichée -> on la cible (pas de 2e ligne vide).
-  const draftRow = cardNode.querySelector('.ligne-row[data-draft-ligne="1"]');
+  const draftRow = list.querySelector('.ligne-row[data-draft-ligne="1"]');
   if (draftRow) { focusLigneRow(draftRow); return; }
   try {
-    const ligne = await createLigne({ tour_id: entry.tour.id, unite: "t" });
+    // beta.38 : unité par défaut « benne » ; ligne rattachée à son sens.
+    const ligne = await createLigne({ tour_id: entry.tour.id, unite: UNITE_PAR_DEFAUT, sens });
     entry.lignes.push(ligne);
-    renderLigneRow(cardNode.querySelector(".lignes-list"), entry, ligne);
+    renderLigneRow(list, entry, ligne);
     pushServerUndo();
     await refreshWeightGauge();
   } catch (err) {
@@ -2622,10 +2707,14 @@ async function renderDraftTour() {
 
   node.querySelector(".btn-delete-tour").onclick = () => node.remove();
   node.querySelector(".btn-add-ligne").onclick = () => {
-    const draftRow = node.querySelector('.ligne-row[data-draft-ligne="1"]');
+    const draftRow = lignesListFor(node, "aller").querySelector('.ligne-row[data-draft-ligne="1"]');
     if (draftRow) { focusLigneRow(draftRow); return; } // rien à créer pour l'instant
-    materialize(async (entry, realNode) => handleAddLigne(entry, realNode));
+    materialize(async (entry, realNode) => handleAddLigne(entry, realNode, "aller"));
   };
+  // beta.38 : « + Retour » sur le tour vide -> le tour est enregistré puis le retour ajouté.
+  node.querySelector(".btn-add-retour").onclick = () =>
+    materialize(async (entry, realNode) => handleAddRetour(entry, realNode));
+  refreshRetourSection(node, null);
   // le brouillon n'a pas de repli (toujours ouvert) : on neutralise le chevron.
   const col = node.querySelector(".tour-collapse");
   if (col) col.onclick = (e) => e.preventDefault();
@@ -3624,7 +3713,9 @@ function buildRecapCard(lvId, ctx) {
   tours.forEach((t, idx) => {
     const ch = [t.chargement_nom, t.chargement_adresse].filter(Boolean).join(" · ");
     const de = [t.dechargement_nom, t.dechargement_adresse].filter(Boolean).join(" · ");
-    html += `<div class="recap-tour"><div class="recap-tour-route">${escapeHtml(ch || "—")} <span class="recap-arrow">→</span> ${escapeHtml(de || "—")}</div>`;
+    // beta.38 : libellé discret « Aller » / « Retour » (tour avec retour seulement).
+    const sens = t.sens_aff ? `<div class="recap-tour-sens">${escapeHtml(t.sens_aff)}</div>` : "";
+    html += `<div class="recap-tour${t.sens_aff === "Retour" ? " is-retour" : ""}">${sens}<div class="recap-tour-route">${escapeHtml(ch || "—")} <span class="recap-arrow">→</span> ${escapeHtml(de || "—")}</div>`;
     for (const li of (t.lignes || [])) {
       const q = [li.quantite_aff, li.unite_aff].filter(Boolean).join(" ");
       html += `<div class="recap-goods">${escapeHtml(li.nom || "")}${q ? " · " + escapeHtml(q) : ""}</div>`;
@@ -5157,6 +5248,7 @@ function refreshEndpoint(node, tour, which) {
     if (ll && ll.lat != null && ll.lon != null) { nav.href = buildNavUrl(ll.lat, ll.lon); nav.hidden = false; }
     else { nav.hidden = true; nav.removeAttribute("href"); }
   }
+  refreshRetourSection(node, tour); // beta.38 : le retour suit l'aller
 }
 // Applique un patch (site OU adresse) à une extrémité de tour réel et persiste.
 async function applyTourPatch(node, tour, which, patch) {
@@ -5170,7 +5262,10 @@ async function applyTourPatch(node, tour, which, patch) {
   // beta.34 : au choix/changement du lieu de CHARGEMENT, reprendre les lignes du
   // dernier tour partant de ce lieu (sans jamais écraser des lignes saisies).
   if (which === "chargement") {
-    maybeReprendreChargement(node, tour).catch(() => {});
+    maybeReprendreChargement(node, tour, "aller").catch(() => {});
+  } else if (tour.avec_retour) {
+    // beta.38 : le retour charge au lieu de déchargement de l'aller (B).
+    maybeReprendreChargement(node, tour, "retour").catch(() => {});
   }
 }
 
@@ -5178,61 +5273,72 @@ async function applyTourPatch(node, tour, which, patch) {
 // même lieu de chargement, uniquement si le tour n'a aucune ligne saisie à la main
 // (lignes vides ou reprises automatiques non modifiées). Requête légère (RPC) ; en
 // cas d'échec (hors ligne, lieu sans historique), on ne fait simplement rien.
-async function maybeReprendreChargement(node, tour) {
+// beta.38 : `sens` = 'aller' (lieu = chargement A) ou 'retour' (lieu = déchargement
+// B, où le camion recharge pour revenir). Seules les lignes de ce sens sont
+// concernées ; l'autre sens n'est jamais touché.
+async function maybeReprendreChargement(node, tour, sens = "aller") {
   const entry = state.tours.find((e) => e && e.tour && e.tour.id === tour.id);
+  if (!entry) return;
+  if (sens === "retour" && !tour.avec_retour) return;
+  const lignesListEl = lignesListFor(node, sens);
+  const duSens = () => lignesDuSens(entry.lignes, sens);
   // beta.37 : la ligne vide d'office compte comme vide (remplacée) ; mais une ligne
   // brouillon déjà saisie, ou une ligne portant une photo, n'est jamais remplacée.
-  const remplacable = () => peutReprendre(entry.lignes)
-    && !entry.lignes.some((l) => l && linePhotos.countForLine(l.id) > 0)
-    && !Array.from(node.querySelectorAll('.ligne-row[data-draft-ligne="1"]')).some((r) => !isLigneVide(ligneRowValues(r)));
-  if (!entry || !remplacable()) return;
-  const siteId = tour.site_chargement_id != null ? tour.site_chargement_id : null;
-  const adresse = tour.chargement_adresse || null;
-  if (siteId == null && !adresse) return;
-  const cle = cleChargement(tour);
+  const remplacable = () => peutReprendre(duSens())
+    && !duSens().some((l) => l && linePhotos.countForLine(l.id) > 0)
+    && !Array.from(lignesListEl ? lignesListEl.querySelectorAll('.ligne-row[data-draft-ligne="1"]') : [])
+      .some((r) => !isLigneVide(ligneRowValues(r)));
+  if (!remplacable()) return;
+  const lieuCharge = lieuDeChargement(tour, sens);
+  if (lieuCharge.siteId == null && !lieuCharge.adresse) return;
+  const cle = cleChargement(tour, sens);
 
   let rows = [];
-  try { rows = await rpcDernierChargementLignes(siteId, adresse, tour.id); }
+  try { rows = await rpcDernierChargementLignes(lieuCharge.siteId, lieuCharge.adresse, tour.id); }
   catch (e) { return; }
   const patchs = lignesReprises(rows);
   if (!patchs.length) return;
   // Re-vérifier après l'aller-retour réseau (l'utilisateur a pu saisir ou changer
   // de lieu entre-temps : la reprise du nouveau lieu est alors lancée à part).
-  if (!remplacable() || cleChargement(tour) !== cle) return;
+  if (!remplacable() || cleChargement(tour, sens) !== cle) return;
+  if (sens === "retour" && !tour.avec_retour) return;
 
-  const lignesListEl = node.querySelector(".lignes-list");
-  // Retire les lignes vides/reprises existantes (jamais une ligne saisie : garanti
-  // par peutReprendre ci-dessus).
-  for (const l of entry.lignes.slice()) {
+  // Retire les lignes vides/reprises existantes de CE sens (jamais une ligne
+  // saisie : garanti par peutReprendre ci-dessus).
+  for (const l of duSens()) {
     try { await deleteLigne(l.id); } catch (e) { /* ignore */ }
   }
-  entry.lignes = [];
+  entry.lignes = entry.lignes.filter((l) => sensOf(l) !== sens);
   if (lignesListEl) lignesListEl.querySelectorAll(".ligne-row").forEach((r) => r.remove());
 
+  let n = 0;
   for (const p of patchs) {
     try {
+      // Les lignes reprises gardent leur unité d'origine (beta.38 : pas de « benne » forcée).
       const ligne = await createLigne({
-        tour_id: tour.id, article_id: p.article_id, quantite: p.quantite, unite: p.unite,
+        tour_id: tour.id, article_id: p.article_id, quantite: p.quantite, unite: p.unite, sens,
       });
       ligne._reprise = true; // reprise auto : remplaçable tant que non modifiée
       entry.lignes.push(ligne);
+      n += 1;
       if (lignesListEl) renderLigneRow(lignesListEl, entry, ligne);
     } catch (e) { /* une ligne en échec ne bloque pas les autres */ }
   }
-  if (entry.lignes.length) {
-    const lieu = endpointLabel(tour, "chargement", siteLabelById, "");
-    showReprisHint(node, lieu);
+  if (n) {
+    const lieu = endpointLabel(tour, lieuCharge.which, siteLabelById, "");
+    showReprisHint(node, lieu, sens);
     await refreshWeightGauge();
   } else {
-    renderDraftLigneRow(node, () => entry); // tout a échoué : ligne vide d'office
+    renderDraftLigneRow(node, () => entry, sens); // tout a échoué : ligne vide d'office
   }
 }
 
-// Indice discret « Repris du dernier chargement à <lieu> » sous les lignes du tour.
-function showReprisHint(node, lieu) {
-  const anchor = node.querySelector(".lignes-list");
+// Indice discret « Repris du dernier chargement à <lieu> » sous les lignes du sens.
+function showReprisHint(node, lieu, sens = "aller") {
+  const anchor = lignesListFor(node, sens);
   if (!anchor) return;
-  let hint = node.querySelector(".lignes-reprise-hint");
+  let hint = anchor.nextElementSibling && anchor.nextElementSibling.classList.contains("lignes-reprise-hint")
+    ? anchor.nextElementSibling : null;
   if (!hint) {
     hint = document.createElement("p");
     hint.className = "lignes-reprise-hint muted";
@@ -5567,7 +5673,10 @@ async function renderSitePickerList(query) {
   // --- Frappe : complétion locale instantanée, BAN ajoutée ensuite ---
   if (needle) {
     // Toujours pouvoir valider le texte saisi tel quel (adresse de chantier libre).
-    listEl.appendChild(chantierItem(needle, null, null, { star: false, sub: "Utiliser cette adresse" }));
+    // beta.38 : texte saisi TEL QUEL (casse comprise) ; la recherche, elle, est en
+    // minuscules (wireFilterInput) -> l'adresse était enregistrée en minuscules.
+    const saisie = ((document.getElementById("site-picker-search") || {}).value || "").trim() || needle;
+    listEl.appendChild(chantierItem(saisie, null, null, { star: false, sub: "Utiliser cette adresse" }));
     const items = buildCompletion({ query: needle, usages, clientId: sp.clientId, sites, siteLabel: siteGroupedLabel, banResults: [], projets });
     renderCompletionItems(listEl, items);
     requestBanSuggestions(needle, (ban) => {

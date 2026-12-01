@@ -4,6 +4,64 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/),
 versionnage [SemVer](https://semver.org/lang/fr/). Ce journal ne décrit QUE ce
 qui est réellement livré.
 
+## [0.1.0-beta.38] - 2026-12-01
+
+Inclut beta.37.1 (jamais déployée seule) : lignes vides jamais imprimées.
+
+### Ajouté
+- **Aller / Retour dans un tour.** Le tour reste l'aller (chargement A → déchargement
+  B, ses lignes). Sous l'aller, un bouton discret **« + Retour »** ajoute une section
+  Retour au même tour : trajet **B → A repris automatiquement**, affiché en lecture
+  (jamais ressaisi ; il suit l'aller si on modifie une extrémité ou si on fait
+  « Inverser »). Le retour a **ses propres lignes d'article** (1re ligne vide affichée
+  d'office comme beta.37, photos possibles) et sa corbeille (confirmation simple
+  seulement si une ligne est remplie ou porte une photo).
+- **Reprise (beta.34) au retour** : les lignes du retour se pré-remplissent depuis le
+  dernier chargement fait au lieu B (aller ou retour d'un autre tour), seulement si
+  elles sont vides ; jamais d'écrasement. Les lignes reprises gardent leur unité.
+- **Enchaînement (beta.37)** : le tour suivant est chargé en **A** si le tour
+  précédent a un retour (camion revenu au point de départ), sinon en **B**. Même
+  règle côté serveur (trigger) ; la proposition de la dernière adresse de chantier
+  en livraison (beta.28) ne s'applique qu'après un aller simple.
+- **PDF + récap de signature** : un tour avec retour s'affiche en deux transports
+  consécutifs, « Aller » A → B puis « Retour » B → A, chacun avec ses lignes
+  (libellé discret). Sans retour : rendu identique.
+
+### Changé
+- **Unité par défaut « benne »** pour toute nouvelle ligne d'article (aller et
+  retour). Les lignes reprises gardent leur unité d'origine.
+
+### Corrigé
+- Sélecteur de lieu : « Utiliser cette adresse » enregistrait l'adresse tapée **en
+  minuscules** (le texte de recherche était passé en minuscules). Le texte saisi est
+  désormais gardé tel quel (prod au 01/12 : aucune adresse concernée).
+
+### Base de données
+- Migration **0036** (additive, rejouable, down fourni avec garde-fou) :
+  `tours.avec_retour` (défaut false), `tour_lignes.sens` ('aller' | 'retour', défaut
+  'aller', contrôlé) ; normalisation NULL → défaut (annulation d'actions antérieures
+  à 0036) ; vues `api.tours` / `api.tour_lignes` recréées ; RPC
+  `dernier_chargement_lignes` : un retour A → B charge en B ; trigger de
+  pré-remplissage des tours mis à jour ; index partiels. RLS, immuabilité des
+  lettres signées et photos (0033) inchangées.
+
+### Tests
+- SQL : colonnes et défauts, contrôle du sens, normalisation (undo), RPC (retour
+  charge en B, aller seul en A, exclusion du tour, adresse normalisée, retour
+  supprimé ignoré), RLS, lettre signée non modifiable, pré-remplissage A/B, down +
+  garde-fou.
+- Worker : transports Aller / Retour, contexte inchangé sans retour, rendu HTML,
+  `build_context` (PDF + récap) avec ligne vide du retour non imprimée.
+- JS : unité par défaut, sens des lignes, enchaînement A/B, lieu de chargement du
+  retour, reprise du retour sans écrasement.
+- E2E WebKit iPhone + Chromium (`scripts/e2e_retour.py`, clair + sombre) : scénario
+  chantier → Veolia (gravats), + Retour (sable), Inverser, récap Aller / Retour, tour
+  suivant chargé au chantier, reprise du retour, suppression avec confirmation,
+  photo sur une ligne du retour.
+
+### Déploiement
+- Migration 0036 → worker (TEMPLATE_VERSION change : **prewarm**) → front.
+
 ## [0.1.0-beta.37.1] - 2026-11-30
 
 ### Corrigé

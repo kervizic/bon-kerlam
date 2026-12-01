@@ -844,12 +844,22 @@ export async function workerLvRecap(lvId) {
     const dbTours = demoDb.tours
       .filter((t) => String(t.lv_id) === String(lvId) && !t.deleted_at)
       .sort((a, b) => a.ordre - b.ordre)
-      .map((t) => ({
-        chargement_nom: siteNom(t.site_chargement_id), chargement_adresse: t.chargement_adresse || "",
-        dechargement_nom: siteNom(t.site_dechargement_id), dechargement_adresse: t.dechargement_adresse || "",
-        lignes: demoDb.tour_lignes.filter((l) => String(l.tour_id) === String(t.id))
-          .map((l) => ({ nom: artNom(l.article_id), quantite_aff: l.quantite == null ? "" : String(l.quantite).replace(".", ","), unite_aff: l.unite || "" })),
-      }));
+      .flatMap((t) => {
+        // Comme le worker : lignes vides jamais imprimées (beta.37.1) ; un tour avec
+        // retour = deux transports « Aller » A -> B puis « Retour » B -> A (beta.38).
+        const lignesDe = (sens) => demoDb.tour_lignes
+          .filter((l) => String(l.tour_id) === String(t.id) && (l.sens === "retour" ? "retour" : "aller") === sens
+            && (l.article_id != null || l.quantite != null))
+          .map((l) => ({ nom: artNom(l.article_id), quantite_aff: l.quantite == null ? "" : String(l.quantite).replace(".", ","), unite_aff: l.unite || "" }));
+        const a = { nom: siteNom(t.site_chargement_id), adresse: t.chargement_adresse || "" };
+        const b = { nom: siteNom(t.site_dechargement_id), adresse: t.dechargement_adresse || "" };
+        const tr = (x, y, lignes, sens_aff) => ({
+          chargement_nom: x.nom, chargement_adresse: x.adresse, dechargement_nom: y.nom, dechargement_adresse: y.adresse,
+          lignes, ...(sens_aff ? { sens_aff } : {}),
+        });
+        if (!t.avec_retour) return [tr(a, b, lignesDe("aller"))];
+        return [tr(a, b, lignesDe("aller"), "Aller"), tr(b, a, lignesDe("retour"), "Retour")];
+      });
     return {
       lv: { numero: lv.numero || "#" + lvId, date: "11/11/2026",
         expediteur: cl.raison_sociale || "Client démo", destinataire: cl.raison_sociale || "Client démo",
@@ -987,28 +997,35 @@ export async function rpcDernierChargementLignes(siteId, adresse, excludeTourId)
   if (DEMO) {
     const norm = (s) => String(s == null ? "" : s).trim().toLowerCase();
     const lvById = new Map((demoDb.lettres_voiture || []).map((l) => [l.id, l]));
-    const candidats = (demoDb.tours || []).filter((t) => {
-      if (t.deleted_at) return false;
-      if (excludeTourId != null && String(t.id) === String(excludeTourId)) return false;
+    // beta.38 : un chargement = l'aller d'un tour partant de ce lieu (lignes 'aller')
+    // OU le retour d'un tour (avec_retour) dont le déchargement est ce lieu (lignes
+    // 'retour'). Même tri que la RPC 0036 (retour après l'aller du même tour).
+    const at = (t, side) =>
+      (siteId != null && String(t[`site_${side}_id`]) === String(siteId))
+      || (adresse && t[`${side}_adresse`] && norm(t[`${side}_adresse`]) === norm(adresse));
+    const candidats = [];
+    for (const t of demoDb.tours || []) {
+      if (t.deleted_at) continue;
+      if (excludeTourId != null && String(t.id) === String(excludeTourId)) continue;
       const lv = lvById.get(t.lv_id);
-      if (!lv || lv.deleted_at) return false;
-      if (siteId != null && String(t.site_chargement_id) === String(siteId)) return true;
-      if (adresse && t.chargement_adresse && norm(t.chargement_adresse) === norm(adresse)) return true;
-      return false;
-    });
-    candidats.sort((a, b) => {
+      if (!lv || lv.deleted_at) continue;
+      if (at(t, "chargement")) candidats.push({ t, sens: "aller", rang: 0 });
+      if (t.avec_retour && at(t, "dechargement")) candidats.push({ t, sens: "retour", rang: 1 });
+    }
+    candidats.sort(({ t: a, rang: ra }, { t: b, rang: rb }) => {
       const la = lvById.get(a.lv_id) || {}, lb = lvById.get(b.lv_id) || {};
       const da = String(la.date_etablissement || ""), db = String(lb.date_etablissement || "");
       if (da !== db) return db.localeCompare(da);
       const ca = String(la.created_at || ""), cb = String(lb.created_at || "");
       if (ca !== cb) return cb.localeCompare(ca);
-      return (b.ordre || 0) - (a.ordre || 0) || (b.id || 0) - (a.id || 0);
+      return (b.ordre || 0) - (a.ordre || 0) || (b.id || 0) - (a.id || 0) || rb - ra;
     });
     const cible = candidats[0];
     if (!cible) return [];
     const artById = new Map((demoDb.articles || []).map((a) => [a.id, a]));
     return (demoDb.tour_lignes || [])
-      .filter((l) => String(l.tour_id) === String(cible.id) && (l.article_id != null || l.quantite != null))
+      .filter((l) => String(l.tour_id) === String(cible.t.id) && (l.sens === "retour" ? "retour" : "aller") === cible.sens
+        && (l.article_id != null || l.quantite != null))
       .sort((a, b) => (a.id || 0) - (b.id || 0))
       .map((l) => ({
         article_id: l.article_id != null ? l.article_id : null,

@@ -138,6 +138,10 @@
   .place-addr { display: block; font-weight: 400; font-size: 8pt; color: var(--ink-soft); }
   .route .arrow { color: var(--orange); font-weight: 700; margin: 0 5pt; }
   .dest-override { color: var(--ink-soft); font-weight: 400; font-size: 8.5pt; }
+  /* beta.38 : libellé discret « Aller » / « Retour » (tour avec retour seulement). */
+  .sens { display: block; font-size: 7.5pt; font-weight: 600; letter-spacing: .04em;
+          text-transform: uppercase; color: var(--ink-soft); margin-bottom: 1pt; }
+  .tour.is-aller { margin-bottom: 4pt; }
   .goods { padding-left: 10mm; margin-top: 2pt; }
   .goods .name { font-weight: 400; }
   .goods .qty { font-weight: 600; }
@@ -242,7 +246,8 @@
     <h2 class="section-title">État récapitulatif des transports</h2>
     <div class="tours">
     {% for tour in tours %}
-      <div class="tour">
+      <div class="tour{% if tour.sens_aff == 'Aller' %} is-aller{% endif %}">
+        {% if tour.sens_aff %}<span class="sens">{{ tour.sens_aff }}</span>{% endif %}
         <div class="route">
           <span class="place">
             <span class="place-name">{{ tour.chargement_nom or tour.chargement_adresse or "—" }}</span>

@@ -650,6 +650,20 @@ input[type="checkbox"], input[type="radio"] { width: 20px; height: 20px; }
 /* beta.34 : indice discret « Repris du dernier chargement à <lieu> ». */
 .lignes-reprise-hint { font-size: 12px; margin: -2px 0 6px; }
 .lignes-reprise-hint[hidden] { display: none; }
+/* beta.38 : Aller / Retour dans un tour. « + Retour » discret à droite de
+   « + Ligne d'article » ; section Retour séparée par un filet, route en lecture. */
+.tour-aller-actions { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.btn-add-retour { font-size: 14px; color: var(--text-muted); min-height: 44px; padding: 0 4px; }
+.btn-add-retour[hidden] { display: none; }
+.tour-retour { margin-top: 14px; padding-top: 12px; border-top: 1px dashed var(--border); }
+.tour-retour[hidden] { display: none; }
+.tour-retour-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.tour-retour-title { font-size: 13px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--text-muted); }
+.tour-retour-route { margin: 2px 0 0; font-size: 15px; font-weight: 600; color: var(--text); overflow-wrap: anywhere; }
+.tour-retour-route .arrow { color: var(--c-orange); margin: 0 6px; }
+/* beta.38 : récap de signature, libellé du sens. */
+.recap-tour-sens { font-size: 12px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--text-muted); }
+.recap-tour.is-retour { border-top-style: dashed; }
 /* Nom d'article sur sa propre ligne (pleine largeur, nom complet lisible sur un
    écran de 393 px) ; quantité + unité + suppression sur la ligne du dessous. */
 .ligne-row {

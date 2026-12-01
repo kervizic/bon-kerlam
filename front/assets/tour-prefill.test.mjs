@@ -13,6 +13,10 @@ import {
   tourPrecedent,
   chargementDepuisPrecedent,
   cleChargement,
+  UNITE_PAR_DEFAUT,
+  sensOf,
+  lignesDuSens,
+  lieuDeChargement,
 } from "./tour-prefill.js";
 
 test("isLigneVide : ni article ni quantité = vide", () => {
@@ -77,7 +81,8 @@ test("uniteLabel : pluriel benne et unités connues", () => {
 test("beta.37 : ligne brouillon = vide, non enregistrée, remplaçable par une reprise", () => {
   const d = newDraftLigne();
   assert.equal(d.id, null);
-  assert.equal(d.unite, "t");
+  assert.equal(d.unite, "benne", "beta.38 : benne par défaut");
+  assert.equal(d.sens, "aller");
   assert.equal(isLigneVide(d), true);
   // Elle n'est pas dans entry.lignes : la liste reste reprenable.
   assert.equal(peutReprendre([]), true);
@@ -122,4 +127,54 @@ test("beta.37 : clé de chargement (changement détecté pendant la requête)", 
   assert.equal(cleChargement({ site_chargement_id: 13 }), cleChargement({ site_chargement_id: 13, chargement_adresse: null }));
   assert.notEqual(cleChargement({ site_chargement_id: 13 }), cleChargement({ site_chargement_id: 6 }));
   assert.equal(cleChargement({ chargement_adresse: " Rue A " }), cleChargement({ chargement_adresse: "rue a" }));
+});
+
+/* ------------------------------------------------------------- beta.38 -- */
+
+test("beta.38 : unité par défaut benne, aller et retour", () => {
+  assert.equal(UNITE_PAR_DEFAUT, "benne");
+  assert.equal(newDraftLigne("retour").unite, "benne");
+  assert.equal(newDraftLigne("retour").sens, "retour");
+  assert.equal(newDraftLigne("n'importe").sens, "aller");
+});
+
+test("beta.38 : sens des lignes (aller par défaut, anciennes lignes sans sens)", () => {
+  assert.equal(sensOf({}), "aller");
+  assert.equal(sensOf({ sens: "retour" }), "retour");
+  const ls = [{ id: 1 }, { id: 2, sens: "retour" }, { id: 3, sens: "aller" }];
+  assert.deepEqual(lignesDuSens(ls).map((l) => l.id), [1, 3]);
+  assert.deepEqual(lignesDuSens(ls, "retour").map((l) => l.id), [2]);
+});
+
+test("beta.38 : enchaînement - tour précédent avec retour -> chargement = A", () => {
+  const prev = { site_chargement_id: 6, site_dechargement_id: 13, avec_retour: true };
+  assert.deepEqual(chargementDepuisPrecedent(prev),
+    { site_chargement_id: 6, chargement_adresse: null, chargement_lat: null, chargement_lon: null });
+});
+
+test("beta.38 : enchaînement - retour depuis une adresse de chantier (A) + GPS", () => {
+  const prev = { chargement_adresse: "18 rue du Chantier", chargement_lat: 48.8, chargement_lon: 2.7,
+    site_dechargement_id: 13, avec_retour: true };
+  assert.deepEqual(chargementDepuisPrecedent(prev),
+    { site_chargement_id: null, chargement_adresse: "18 rue du Chantier", chargement_lat: 48.8, chargement_lon: 2.7 });
+});
+
+test("beta.38 : enchaînement - sans retour -> chargement = B (inchangé beta.37)", () => {
+  const prev = { site_chargement_id: 6, site_dechargement_id: 13, avec_retour: false };
+  assert.equal(chargementDepuisPrecedent(prev).site_chargement_id, 13);
+});
+
+test("beta.38 : lieu de chargement d'un sens (retour = déchargement de l'aller)", () => {
+  const t = { site_chargement_id: 6, dechargement_adresse: "Veolia, Noisy" };
+  assert.deepEqual(lieuDeChargement(t, "aller"), { siteId: 6, adresse: null, which: "chargement" });
+  assert.deepEqual(lieuDeChargement(t, "retour"), { siteId: null, adresse: "Veolia, Noisy", which: "dechargement" });
+  assert.notEqual(cleChargement(t, "aller"), cleChargement(t, "retour"));
+  assert.equal(cleChargement({ site_dechargement_id: 13 }, "retour"), cleChargement({ site_chargement_id: 13 }));
+});
+
+test("beta.38 : reprise du retour - lignes vides du retour remplaçables, saisies jamais", () => {
+  const ls = [{ id: 1, article_id: 5, quantite: 1, _userTouched: true }, { id: 2, sens: "retour" }];
+  assert.equal(peutReprendre(lignesDuSens(ls, "retour")), true);
+  assert.equal(peutReprendre(lignesDuSens(ls, "aller")), false);
+  assert.equal(peutReprendre(lignesDuSens([{ sens: "retour", quantite: "8" }], "retour")), false);
 });

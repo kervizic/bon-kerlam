@@ -112,13 +112,16 @@ export const CLIENT_ADRESSES = [
 ];
 
 /* -------------------------------------------------------------------- Articles */
-const nextArticleId = makeCounter(5);
+const nextArticleId = makeCounter(7);
 export const ARTICLES = [
   { id: 1, nom: "Grave", commentaire_interne: "0/31,5 · granulométrie en commentaire interne uniquement", unites: ["t", "m3"], densite_t_m3: 1.8, poids_unitaire_t: null, actif: true },
   { id: 2, nom: "Terre végétale", commentaire_interne: "Vérifier humidité avant pesée", unites: ["t", "m3"], densite_t_m3: 1.4, poids_unitaire_t: null, actif: true },
   { id: 3, nom: "Enrobé à chaud 0/10", commentaire_interne: "Livraison avant 11h impérative (refroidissement)", unites: ["t"], densite_t_m3: null, poids_unitaire_t: null, actif: true },
   { id: 4, nom: "Bordure béton T2", commentaire_interne: "Vendue à l'unité, palette de 40", unites: ["unite"], densite_t_m3: null, poids_unitaire_t: 0.032, actif: true },
   { id: 5, nom: "DIB (déchets industriels banals)", commentaire_interne: null, unites: ["t", "m3", "unite"], densite_t_m3: null, poids_unitaire_t: null, actif: true },
+  // beta.38 : scénario aller / retour (gravats au départ du chantier, sable au retour).
+  { id: 6, nom: "Gravats", commentaire_interne: null, unites: ["t", "m3", "benne"], densite_t_m3: 1.6, poids_unitaire_t: null, actif: true },
+  { id: 7, nom: "Sable", commentaire_interne: null, unites: ["t", "m3", "benne"], densite_t_m3: 1.5, poids_unitaire_t: null, actif: true },
 ];
 
 /* ------------------------------------------------------------------ Matériels */

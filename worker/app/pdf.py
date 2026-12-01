@@ -181,6 +181,42 @@ def lignes_imprimables(rows) -> list[dict[str, Any]]:
     return out
 
 
+_PLACE_KEYS = ("site", "societe", "adresse", "nom")
+
+
+def transports_du_tour(tour: dict[str, Any]) -> list[dict[str, Any]]:
+    """beta.38 : transports imprimés pour UN tour (PDF + récap de signature).
+
+    - Sans retour : le tour tel quel (toutes ses lignes), sans libellé de sens ;
+      contexte identique à beta.37.1 (aucune clé ajoutée).
+    - Avec retour : « Aller » (A -> B, lignes 'aller') puis « Retour » (B -> A,
+      lignes 'retour'). Les adresses du retour sont l'inverse de l'aller (jamais
+      stockées). Un retour sans ligne imprimable reste affiché (« Aucune ligne. »).
+    """
+    base = dict(tour)
+    avec_retour = bool(base.pop("_avec_retour", False))
+    lignes = base.pop("lignes", []) or []
+    aller_l = [_sans_sens(lg) for lg in lignes if (lg.get("sens") or "aller") != "retour"]
+    if not avec_retour:
+        return [{**base, "lignes": aller_l}]
+    retour_l = [_sans_sens(lg) for lg in lignes if lg.get("sens") == "retour"]
+    retour = dict(base)
+    for k in _PLACE_KEYS:
+        retour[f"chargement_{k}"] = base.get(f"dechargement_{k}")
+        retour[f"dechargement_{k}"] = base.get(f"chargement_{k}")
+    retour["destinataire_nom"] = None
+    return [
+        {**base, "lignes": aller_l, "sens_aff": "Aller"},
+        {**retour, "lignes": retour_l, "sens_aff": "Retour"},
+    ]
+
+
+def _sans_sens(ligne: dict[str, Any]) -> dict[str, Any]:
+    out = dict(ligne)
+    out.pop("sens", None)
+    return out
+
+
 def build_context(lv_id: int) -> dict[str, Any]:
     """Construit le contexte du gabarit depuis la base (sans commentaire interne)."""
     lv = db.query_one(
@@ -277,7 +313,7 @@ def build_context(lv_id: int) -> dict[str, Any]:
     # de l'adresse complète.
     tours = db.query(
         """
-        SELECT t.id, t.expediteur, t.destinataire,
+        SELECT t.id, t.expediteur, t.destinataire, t.avec_retour,
                sc.nom AS chargement_site, scs.nom AS chargement_societe,
                -- beta.28 : adresse de chantier libre portée par le tour, sinon
                -- adresse du site permanent. Le site label (chargement_nom) reste
@@ -299,6 +335,8 @@ def build_context(lv_id: int) -> dict[str, Any]:
         (lv_id,),
     )
     for tour in tours:
+        # beta.38 : drapeau lu puis retiré (contexte inchangé pour un tour sans retour).
+        tour["_avec_retour"] = bool(tour.pop("avec_retour", False))
         # Libellé court du site (« Cemex · Ivry béton ») au-dessus de l'adresse.
         tour["chargement_nom"] = site_label(tour.get("chargement_site"), tour.get("chargement_societe"))
         tour["dechargement_nom"] = site_label(tour.get("dechargement_site"), tour.get("dechargement_societe"))
@@ -310,7 +348,7 @@ def build_context(lv_id: int) -> dict[str, Any]:
         # sur le PDF ni dans le récap de signature (même contexte).
         tour["lignes"] = lignes_imprimables(db.query(
             """
-            SELECT a.nom AS nom, tl.quantite, tl.unite, tl.article_id
+            SELECT a.nom AS nom, tl.quantite, tl.unite, tl.article_id, tl.sens
               FROM bon.tour_lignes tl
               LEFT JOIN bon.articles a ON a.id = tl.article_id
              WHERE tl.tour_id = %s
@@ -323,6 +361,10 @@ def build_context(lv_id: int) -> dict[str, Any]:
             ligne["unite_aff"] = unite_label(ligne.get("unite"), ligne.get("quantite"))
             # Quantité au format FR sans zéros inutiles (« 12 », « 3,5 »). Jamais « 12.000 ».
             ligne["quantite_aff"] = _fmt_qte(ligne.get("quantite"))
+
+    # beta.38 : un tour avec retour devient deux transports consécutifs (Aller A -> B
+    # puis Retour B -> A, chacun avec ses lignes). Sans retour : rendu inchangé.
+    tours = [t for tour in tours for t in transports_du_tour(tour)]
 
     # Prestations de la lettre (bloc imprimé avant le récapitulatif des tours).
     # Le commentaire interne des prestations n'est JAMAIS chargé ni imprimé.

@@ -65,8 +65,30 @@ export function uniteLabel(code, quantite) {
 
 // Ligne d'article « brouillon » affichée d'office sur un tour sans ligne : non
 // enregistrée tant qu'elle est vide (absente du PDF / récap, jamais bloquante).
-export function newDraftLigne() {
-  return { id: null, article_id: null, quantite: null, unite: "t", _draft: true };
+// beta.38 : unité par défaut « benne » ; `sens` = 'aller' (défaut) ou 'retour'.
+export const UNITE_PAR_DEFAUT = "benne";
+export function newDraftLigne(sens = "aller") {
+  return { id: null, article_id: null, quantite: null, unite: UNITE_PAR_DEFAUT, sens: sensOf({ sens }), _draft: true };
+}
+
+// Sens d'une ligne : 'retour' seulement si explicitement au retour (défaut aller).
+export function sensOf(ligne) {
+  return ligne && ligne.sens === "retour" ? "retour" : "aller";
+}
+
+// Lignes d'un sens donné (aller par défaut).
+export function lignesDuSens(lignes, sens = "aller") {
+  return (lignes || []).filter((l) => sensOf(l) === sens);
+}
+
+// Lieu où se CHARGENT les lignes d'un sens : aller -> chargement du tour (A) ;
+// retour -> déchargement de l'aller (B), le camion y recharge pour revenir en A.
+export function lieuDeChargement(tour, sens = "aller") {
+  const t = tour || {};
+  const side = sens === "retour" ? "dechargement" : "chargement";
+  const siteId = side === "chargement" ? t.site_chargement_id : t.site_dechargement_id;
+  const adresse = side === "chargement" ? t.chargement_adresse : t.dechargement_adresse;
+  return { siteId: siteId != null ? siteId : null, adresse: adresse ? adresse : null, which: side };
 }
 
 // Une ligne brouillon ne s'enregistre que si elle porte une nature ou une
@@ -90,21 +112,24 @@ export function tourPrecedent(entries) {
 // Champs de chargement d'un NOUVEAU tour repris du déchargement du tour
 // précédent (site permanent OU adresse de chantier). null si le précédent n'a
 // pas de lieu de déchargement : on laisse alors le chargement vide.
+// beta.38 : si le tour précédent a un RETOUR, le camion est revenu au point de
+// départ -> chargement = A (chargement du précédent) ; sinon B (sa livraison).
 export function chargementDepuisPrecedent(prev) {
   if (!prev) return null;
-  const site = prev.site_dechargement_id != null ? prev.site_dechargement_id : null;
-  const adresse = prev.dechargement_adresse ? prev.dechargement_adresse : null;
+  const side = prev.avec_retour ? "chargement" : "dechargement";
+  const site = prev[`site_${side}_id`] != null ? prev[`site_${side}_id`] : null;
+  const adresse = prev[`${side}_adresse`] ? prev[`${side}_adresse`] : null;
   if (site == null && !adresse) return null;
   return {
     site_chargement_id: site,
     chargement_adresse: adresse,
-    chargement_lat: adresse && prev.dechargement_lat != null ? prev.dechargement_lat : null,
-    chargement_lon: adresse && prev.dechargement_lon != null ? prev.dechargement_lon : null,
+    chargement_lat: adresse && prev[`${side}_lat`] != null ? prev[`${side}_lat`] : null,
+    chargement_lon: adresse && prev[`${side}_lon`] != null ? prev[`${side}_lon`] : null,
   };
 }
 
 // Clé du lieu de chargement d'un tour (détecte un changement pendant une requête).
-export function cleChargement(tour) {
-  const t = tour || {};
-  return `${t.site_chargement_id != null ? t.site_chargement_id : ""}|${String(t.chargement_adresse || "").trim().toLowerCase()}`;
+export function cleChargement(tour, sens = "aller") {
+  const l = lieuDeChargement(tour, sens);
+  return `${l.siteId != null ? l.siteId : ""}|${String(l.adresse || "").trim().toLowerCase()}`;
 }
