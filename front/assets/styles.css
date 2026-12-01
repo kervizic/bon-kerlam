@@ -650,17 +650,24 @@ input[type="checkbox"], input[type="radio"] { width: 20px; height: 20px; }
 /* beta.34 : indice discret « Repris du dernier chargement à <lieu> ». */
 .lignes-reprise-hint { font-size: 12px; margin: -2px 0 6px; }
 .lignes-reprise-hint[hidden] { display: none; }
-/* beta.38 : Aller / Retour dans un tour. « + Retour » discret à droite de
-   « + Ligne d'article » ; section Retour séparée par un filet, route en lecture. */
-.tour-aller-actions { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
-.btn-add-retour { font-size: 14px; color: var(--text-muted); min-height: 44px; padding: 0 4px; }
-.btn-add-retour[hidden] { display: none; }
-.tour-retour { margin-top: 14px; padding-top: 12px; border-top: 1px dashed var(--border); }
+/* beta.38.2 : Aller / Retour lisibles. « + Retour chargé : B → A » pleine largeur sous
+   les lignes de l'aller (même style que « + Ligne d'article »), ⓘ à droite ; avec un
+   retour, deux blocs titrés « Aller : A → B » / « Retour : B → A ». */
+.tour-retour-add { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 10px; }
+.tour-retour-add .btn-add-retour { flex: 1 1 0; min-width: 0; justify-content: flex-start; text-align: left;
+  white-space: normal; overflow-wrap: anywhere; }
+.tour-retour-add .btn-add-retour:disabled { opacity: .55; cursor: default; }
+.btn-add-retour-label { display: block; }
+.btn-add-retour-label .arrow { margin: 0 5px; }
+.tour-retour-add .btn-add-retour[hidden], .tour-retour-add.is-hidden { display: none; }
+.tour-retour-add .tt-bubble { flex-basis: 100%; }
+.tour-sens-title { margin: 12px 0 2px; font-size: 15px; font-weight: 700; color: var(--text); overflow-wrap: anywhere; }
+.tour-sens-title[hidden] { display: none; }
+.tour-sens-title .arrow { color: var(--c-orange); margin: 0 6px; }
+.tour-retour { margin-top: 16px; padding-top: 4px; border-top: 1px dashed var(--border); }
 .tour-retour[hidden] { display: none; }
 .tour-retour-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.tour-retour-title { font-size: 13px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--text-muted); }
-.tour-retour-route { margin: 2px 0 0; font-size: 15px; font-weight: 600; color: var(--text); overflow-wrap: anywhere; }
-.tour-retour-route .arrow { color: var(--c-orange); margin: 0 6px; }
+.tour-retour-head .tour-sens-title { margin: 8px 0 2px; }
 /* beta.38 : récap de signature, libellé du sens. */
 .recap-tour-sens { font-size: 12px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--text-muted); }
 .recap-tour.is-retour { border-top-style: dashed; }
@@ -1723,9 +1730,6 @@ body.photo-viewer-open { overflow: hidden; }
 
 /* ------------------------------------------------ beta.36 : Mes documents -- */
 .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-.nav-admin { display: none; }
-body.has-admin .nav-admin { display: block; }
-body.has-admin .side-nav li.nav-admin { display: block; }
 .reglages-docs { display: flex; flex-direction: column; gap: 8px; margin-bottom: 16px; }
 .reglages-docs-link { text-decoration: none; }
 .reglages-docs-link strong { display: block; }
@@ -1754,6 +1758,9 @@ body.has-admin .side-nav li.nav-admin { display: block; }
 .doc-thumb svg { width: 22px; height: 22px; }
 .doc-thumb.is-pdf { flex-direction: column; }
 .doc-thumb.is-pdf svg { width: 18px; height: 18px; }
+/* beta.38.2 : miniatures recto + verso côte à côte sur la carte d'un document. */
+.doc-thumbs { display: flex; gap: 4px; flex-shrink: 0; }
+.doc-thumbs.has-verso .doc-thumb { width: 62px; height: 42px; }
 .doc-card-text { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
 .doc-card-text strong { font-size: 15px; line-height: 1.25; overflow-wrap: anywhere; }
 .doc-card-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; font-size: 13px; color: var(--text-muted); }
@@ -1819,13 +1826,20 @@ body.doc-overlay-open { overflow: hidden; }
 .ds-chip[aria-pressed="true"] { background: #fff; color: #111; border-color: #fff; font-weight: 700; }
 .doc-viewer .icon-btn { color: #fff; }
 .dv-delete[hidden] { display: none; }
-.dv-stage { flex: 1; min-height: 0; overflow: hidden; touch-action: none; display: flex; align-items: center; justify-content: center; }
+/* beta.38.2 : recto et verso ensemble - l'un sous l'autre sur téléphone, côte à côte sur
+   grand écran (paysage) ; chaque face zoome indépendamment. */
+.dv-stage { flex: 1; min-height: 0; overflow: hidden; display: flex; flex-direction: column; gap: 8px; padding: 0 8px 8px; }
+@media (min-width: 760px) and (min-aspect-ratio: 1/1) { .dv-stage { flex-direction: row; } }
+.dv-pane { position: relative; flex: 1 1 0; min-height: 0; min-width: 0; overflow: hidden; touch-action: none;
+  display: flex; align-items: center; justify-content: center; }
+.dv-pane[hidden] { display: none; }
+.dv-face-label { position: absolute; left: 8px; top: 6px; font-size: 12px; font-weight: 600; color: #fff;
+  background: rgba(0, 0, 0, .55); padding: 2px 8px; border-radius: 10px; pointer-events: none; }
+.doc-viewer:not(.has-verso) .dv-face-label { display: none; }
 .dv-zoom { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; transform-origin: 50% 50%; will-change: transform; }
 .dv-img { max-width: 100%; max-height: 100%; object-fit: contain; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; pointer-events: none; }
 .dv-zoom.is-pdf { align-items: flex-start; }
 .dv-pdf { width: 100%; background: #fff; }
 .dv-msg { color: #fff; text-align: center; padding: 24px; }
-.dv-sides { display: flex; justify-content: center; gap: 8px; padding: 10px; }
-.dv-sides[hidden] { display: none; }
 .docs-offline-btn { margin-bottom: 16px; }
 .docs-offline-panel { padding: 16px; overflow-y: auto; }

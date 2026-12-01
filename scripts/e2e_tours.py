@@ -38,6 +38,9 @@ LOCALE = {"locale": "fr-FR", "timezone_id": "Europe/Paris"}
 GEO = {"latitude": 48.8566, "longitude": 2.3522, "accuracy": 15}
 
 failures: list[str] = []
+# beta.38.2 : même URL de module que l'appli (version de build unique), sinon autre instance.
+REV = __import__("json").loads((Path(__file__).resolve().parents[1] / "front" / "version.json").read_text())["rev"]
+DATA_JS = f"/assets/data.js?v={REV}"
 
 
 def check(cond, msg):
@@ -61,21 +64,21 @@ def make_png(path: Path, w: int = 1200, h: int = 800) -> None:
 # Données enregistrées de la lettre ouverte (démo) : tours + lignes + récap (le
 # récap démo lit les mêmes données que le worker : ce qui est en base).
 STORED = """async () => {
-  const d = await import('/assets/data.js');
+  const d = await import('__DATA_JS__');
   const lv = window.bonState.lv;
   if (!lv || lv.id == null) return { lv: null, tours: [], recap: null };
   const tours = await d.getTours(lv.id);
   for (const t of tours) t.lignes = await d.getLignes(t.id);
   const recap = await d.workerLvRecap(lv.id);
   return { lv: lv.id, tours, recap };
-}"""
+}""".replace("__DATA_JS__", DATA_JS)
 
 # Nouvelle lettre vierge : « Nouvelle lettre » rouvre la lettre du jour du
 # chauffeur (démo : KER-03041) ; on la date donc d'avant pour partir d'une page blanche.
 NEW_LV_PREP = """async () => {
-  const d = await import('/assets/data.js');
+  const d = await import('__DATA_JS__');
   await d.updateLv(1, { date_etablissement: '2000-01-01' });
-}"""
+}""".replace("__DATA_JS__", DATA_JS)
 
 
 def open_new_lettre(page, theme):

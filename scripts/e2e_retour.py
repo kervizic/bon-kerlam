@@ -75,7 +75,9 @@ def scenario(ctx, name, theme, img):
     try:
         open_new_lettre(page, theme)
         t1 = card(page, 1)
-        check(t1.locator(".btn-add-retour").is_visible(), f"{name}/{theme}: « + Retour » proposé sous l'aller")
+        add_r = t1.locator(".btn-add-retour")
+        check(add_r.is_visible() and add_r.is_disabled() and "vers le lieu de départ" in add_r.inner_text(),
+              f"{name}/{theme}: « + Retour chargé » proposé, grisé tant que les lieux sont vides")
         check(t1.locator(".tour-retour").is_hidden(), f"{name}/{theme}: pas de retour par défaut")
         aller_row = t1.locator('.lignes-list:not(.lignes-list-retour) .ligne-row').first
         check(aller_row.locator(".f-ligne-unite").input_value() == "benne",
@@ -94,13 +96,19 @@ def scenario(ctx, name, theme, img):
         check(ligne_vals(aller_row) == ("Gravats", "1", "benne"), f"{name}/{theme}: aller Gravats 1 benne")
 
         # 2. + Retour : Veolia -> chantier en lecture, lignes reprises (dernier chargement à Veolia).
+        lbl = t1.locator(".btn-add-retour").inner_text().replace("\n", " ")
+        check(t1.locator(".btn-add-retour").is_enabled() and lbl.startswith("+ Retour chargé : Veolia")
+              and "18 rue du Chantier" in lbl, f"{name}/{theme}: bouton « {lbl} »")
         t1.locator(".btn-add-retour").click()
         retour = t1.locator(".tour-retour")
         expect(retour).to_be_visible(timeout=4000)
         check(t1.locator(".btn-add-retour").is_hidden(), f"{name}/{theme}: « + Retour » masqué une fois ajouté")
-        route = retour.locator(".tour-retour-route").inner_text()
-        check(route.startswith("Veolia") and "Chantier" in route,
-              f"{name}/{theme}: retour = Veolia -> chantier, en lecture ({route!r})")
+        route = retour.locator(".tour-retour-title").inner_text()
+        aller = t1.locator(".tour-aller-title").inner_text()
+        check(route.startswith("Retour : Veolia") and "Chantier" in route,
+              f"{name}/{theme}: bloc « {route} » (B -> A, en lecture)")
+        check(aller.startswith("Aller : 18 rue du Chantier") and "Veolia" in aller,
+              f"{name}/{theme}: bloc « {aller} »")
         check(retour.locator("input.site-display, .site-display").count() == 0,
               f"{name}/{theme}: adresses du retour non ressaisies")
         rows_r = retour.locator(".lignes-list-retour .ligne-row[data-ligne-id]")
@@ -121,7 +129,7 @@ def scenario(ctx, name, theme, img):
         # 3. Inverser : le retour suit l'aller.
         t1.locator(".btn-swap-tour").click()
         page.wait_for_timeout(500)
-        route2 = retour.locator(".tour-retour-route").inner_text()
+        route2 = retour.locator(".tour-retour-title").inner_text()
         check("Chantier" in route2.split("→")[0] and "Veolia" in route2.split("→")[1],
               f"{name}/{theme}: Inverser -> le retour suit ({route2!r})")
         check(ligne_vals(r1) == ("Sable", "8", "t") and ligne_vals(aller_row) == ("Gravats", "1", "benne"),

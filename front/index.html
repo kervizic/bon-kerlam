@@ -10,7 +10,7 @@
   <!-- Empreinte de version du shell (cf. assets/app-version.js). Bumper `app-rev`
        à chaque déploiement backend devant forcer un refresh (sinon le bump d'un
        `?v=` d'asset suffit). -->
-  <meta name="app-version" content="0.1.0-beta.38.1">
+  <meta name="app-version" content="0.1.0-beta.38.2">
   <meta name="app-rev" content="340">
 
   <link rel="icon" type="image/svg+xml" href="/favicon.svg">
@@ -36,7 +36,7 @@
        en police système). crossorigin obligatoire : les polices sont toujours
        récupérées en mode CORS, l'attribut évite un double téléchargement. -->
   <link rel="preload" href="/assets/fonts/sarpanch-900.woff2?v=14" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="/assets/styles.css?v=381">
+  <link rel="stylesheet" href="/assets/styles.css?v=382">
   <!-- Garde-fou anti page blanche (beta.25) : si l'appli n'a pas démarré sous 8 s
        (flag window.__bonBooted posé en fin de boot d'app.js), on désenregistre le
        SW, on vide les caches et on recharge UNE fois (anti-boucle sessionStorage).
@@ -46,11 +46,17 @@
     "use strict";
     window.__bonBooted = false;
     var RECOVER = "bon_blank_recovered";
-    setTimeout(function () {
-      if (window.__bonBooted) { try { sessionStorage.removeItem(RECOVER); } catch (e) {} return; }
+    var started = false;
+    // Récupération UNIQUE (anti-boucle sessionStorage) : désinscrit le SW, vide les
+    // caches de l'appli puis recharge. beta.38.2 : déclenchée aussi TOUT DE SUITE si un
+    // de nos fichiers (/assets/) échoue avant le démarrage (module introuvable, import
+    // incohérent entre deux versions), sans attendre la fin du délai.
+    function recover() {
+      if (window.__bonBooted || started) return;
       var already = false;
       try { already = sessionStorage.getItem(RECOVER) === "1"; } catch (e) {}
       if (already) return;  // déjà tenté : on n'insiste pas (évite toute boucle)
+      started = true;
       try { sessionStorage.setItem(RECOVER, "1"); } catch (e) {}
       var done = function () { window.location.reload(); };
       var jobs = [];
@@ -65,10 +71,19 @@
         }).catch(function () {}));
       }
       Promise.all(jobs).then(done, done);
+    }
+    window.addEventListener("error", function (e) {
+      if (window.__bonBooted) return;
+      var src = (e && (e.filename || (e.target && (e.target.src || e.target.href)))) || "";
+      if (/\/assets\//.test(src) && !/\/assets\/config\.js/.test(src)) setTimeout(recover, 1200);
+    }, true);
+    setTimeout(function () {
+      if (window.__bonBooted) { try { sessionStorage.removeItem(RECOVER); } catch (e) {} return; }
+      recover();
     }, 8000);
   })();
   </script>
-  <script src="/assets/app-version.js?v=22" defer></script>
+  <script src="/assets/app-version.js?v=382" defer></script>
 </head>
 <body>
   <a href="#main" class="skip-link">Aller au contenu</a>
@@ -205,7 +220,6 @@
           <li class="nav-bureau"><a href="#/prestations"  data-route="prestations">Prestations</a></li>
           <li class="nav-bureau"><a href="#/utilisateurs" data-route="utilisateurs">Utilisateurs</a></li>
           <li><a href="#/mes-documents" data-route="mes-documents">Mes documents</a></li>
-          <li class="nav-admin"><a href="#/chauffeurs" data-route="chauffeurs">Documents des chauffeurs</a></li>
           <li><a href="#/reglages"     data-route="reglages">Réglages</a></li>
         </ul>
       </nav>
@@ -372,8 +386,7 @@
           <div class="view-header"><h1>Réglages</h1></div>
 
           <nav class="reglages-docs" aria-label="Documents">
-            <a class="sheet-item reglages-docs-link" href="#/mes-documents" data-route="mes-documents"><strong>Mes documents</strong><span>Permis, carte conducteur, FCO / FIMO, CACES…</span></a>
-            <a class="sheet-item reglages-docs-link nav-admin" href="#/chauffeurs" data-route="chauffeurs"><strong>Documents des chauffeurs</strong><span>Dans la fiche de chaque chauffeur (administrateur)</span></a>
+            <a class="sheet-item reglages-docs-link" href="#/mes-documents" data-route="mes-documents"><strong>Mes documents</strong><span>Permis, carte conducteur, carte CQC, CACES…</span></a>
           </nav>
 
           <fieldset class="field-group">
@@ -636,7 +649,6 @@
           <a class="nav-bureau" href="#/prestations"  data-route="prestations">Prestations</a>
           <a class="nav-bureau" href="#/utilisateurs" data-route="utilisateurs">Utilisateurs</a>
           <a href="#/mes-documents" data-route="mes-documents">Mes documents</a>
-          <a class="nav-admin" href="#/chauffeurs" data-route="chauffeurs">Documents des chauffeurs</a>
           <a href="#/reglages"     data-route="reglages">Réglages</a>
           <button type="button" id="btn-drawer-logout" class="nav-drawer-logout">Se déconnecter</button>
         </nav>
@@ -689,16 +701,23 @@
     <div class="sheet-panel" role="dialog" aria-modal="true" aria-labelledby="doc-sheet-title">
       <div class="sheet-header">
         <h2 id="doc-sheet-title">Nouveau document</h2>
+        <span class="doc-save-state muted" aria-live="polite"></span>
+        <button type="button" id="btn-doc-delete" class="icon-btn doc-delete" aria-label="Supprimer ce document" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="M10 11v6M14 11v6"/></svg></button>
         <button type="button" class="icon-btn doc-sheet-close" aria-label="Fermer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
       </div>
+      <!-- beta.38.2 : type choisi à la CRÉATION ; en modification il est affiché (pas de
+           changement par erreur), avec « Changer de type » soumis à confirmation. -->
+      <p class="doc-type-line" hidden><span class="doc-type-current"></span>
+        <button type="button" class="btn-link doc-type-change">Changer de type</button></p>
       <fieldset class="doc-types">
         <legend class="visually-hidden">Type de document</legend>
         <label class="chip-radio"><input type="radio" name="doc-type" value="permis"> Permis de conduire</label>
-        <label class="chip-radio"><input type="radio" name="doc-type" value="carte_conducteur"> Carte conducteur</label>
-        <label class="chip-radio"><input type="radio" name="doc-type" value="fco_fimo"> FCO / FIMO</label>
+        <label class="chip-radio"><input type="radio" name="doc-type" value="carte_conducteur"> Carte conducteur (chronotachygraphe)</label>
+        <label class="chip-radio"><input type="radio" name="doc-type" value="fco_fimo"> Carte CQC (FCO/FIMO)</label>
         <label class="chip-radio"><input type="radio" name="doc-type" value="caces"> CACES</label>
         <label class="chip-radio"><input type="radio" name="doc-type" value="autre"> Autre</label>
       </fieldset>
+      <p class="doc-type-hint muted"></p>
       <div class="field" id="doc-libelle-field" hidden>
         <label for="doc-libelle">Libellé</label>
         <input type="text" id="doc-libelle" maxlength="80" autocomplete="off">
@@ -734,7 +753,6 @@
           <input type="text" id="doc-numero" maxlength="60" autocomplete="off">
         </div>
       </div>
-      <button type="button" id="btn-doc-delete" class="btn btn-danger btn-block doc-delete" hidden>Supprimer le document</button>
     </div>
   </div>
   <input type="file" id="doc-input-camera" class="visually-hidden-input" accept="image/*" capture="environment" tabindex="-1" aria-hidden="true">
@@ -772,10 +790,11 @@
       <button type="button" class="icon-btn dv-delete" aria-label="Supprimer le document" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="M10 11v6M14 11v6"/></svg></button>
       <button type="button" class="icon-btn dv-close" aria-label="Fermer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
     </div>
-    <div class="dv-stage"><div class="dv-zoom"></div></div>
-    <div class="dv-sides" role="group" aria-label="Face" hidden>
-      <button type="button" class="ds-chip" data-dv-side="recto" aria-pressed="true">Recto</button>
-      <button type="button" class="ds-chip" data-dv-side="verso" aria-pressed="false">Verso</button>
+    <!-- beta.38.2 : recto ET verso affichés ensemble (côte à côte sur grand écran,
+         l'un sous l'autre sur téléphone), zoom indépendant sur chaque face. -->
+    <div class="dv-stage">
+      <div class="dv-pane" data-side="recto"><div class="dv-zoom" data-side="recto"></div><span class="dv-face-label">Recto</span></div>
+      <div class="dv-pane" data-side="verso" hidden><div class="dv-zoom" data-side="verso"></div><span class="dv-face-label">Verso</span></div>
     </div>
   </div>
 
@@ -1079,18 +1098,20 @@
           <a class="icon-btn nav-link" target="_blank" rel="noopener" aria-label="Ouvrir dans l'app de navigation" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="3 11 22 2 13 21 11 13 3 11"/></svg></a>
         </div>
       </div>
+      <!-- beta.38.2 : avec un retour, le tour affiche deux blocs titrés « Aller : A → B »
+           et « Retour : B → A ». -->
+      <p class="tour-sens-title tour-aller-title" hidden></p>
       <div class="lignes-list"></div>
-      <div class="tour-aller-actions">
-        <button type="button" class="btn btn-secondary btn-sm btn-add-ligne">+ Ligne d'article</button>
-        <button type="button" class="btn-link btn-add-retour" hidden>+ Retour</button>
+      <button type="button" class="btn btn-secondary btn-sm btn-add-ligne">+ Ligne d'article</button>
+      <div class="tour-retour-add">
+        <button type="button" class="btn btn-secondary btn-sm btn-block btn-add-retour">+ Retour chargé (vers le lieu de départ)</button>
+        <span class="tour-retour-help" data-tt="retour_charge"><span class="visually-hidden">Retour chargé</span></span>
       </div>
-      <!-- beta.38 : retour B -> A (adresses = inverse de l'aller, en lecture). -->
       <section class="tour-retour" hidden>
         <div class="tour-retour-head">
-          <span class="tour-retour-title">Retour</span>
+          <p class="tour-sens-title tour-retour-title"></p>
           <button type="button" class="icon-btn btn-delete-retour" aria-label="Supprimer le retour"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="M10 11v6M14 11v6"/></svg></button>
         </div>
-        <p class="tour-retour-route"></p>
         <div class="lignes-list lignes-list-retour"></div>
         <button type="button" class="btn btn-secondary btn-sm btn-add-ligne-retour">+ Ligne d'article</button>
       </section>
@@ -1139,8 +1160,8 @@
   </template>
 
   <!-- ================================================================== Scripts -->
-  <script src="/assets/config.js?v=21"></script>
+  <script src="/assets/config.js?v=382"></script>
   <script src="/assets/vendor/supabase/supabase.js?v=270"></script>
-  <script type="module" src="/assets/app.js?v=381"></script>
+  <script type="module" src="/assets/app.js?v=382"></script>
 </body>
 </html>

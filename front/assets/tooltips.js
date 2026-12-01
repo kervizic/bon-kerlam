@@ -33,6 +33,8 @@ export const TOOLTIPS = {
   tours: "Trajets de la journée : chaque tour relie un lieu de chargement à un lieu de déchargement.",
   site_chargement: "Lieu où le chauffeur charge la marchandise.",
   site_dechargement: "Lieu où le chauffeur livre la marchandise.",
+  // beta.38.2 : retour chargé (même tour, trajet inverse).
+  retour_charge: "Le camion repart chargé du lieu de déchargement vers le lieu de départ. Ex. : gravats chantier → Veolia, puis sable Veolia → chantier.",
 
   // Ligne d'article d'un tour (champs compacts : textes repris en aria-label).
   ligne_article: "Marchandise transportée sur ce tour.",

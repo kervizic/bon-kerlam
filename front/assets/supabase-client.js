@@ -9,7 +9,7 @@
  * schéma "bon" (0004_rls.sql) et s'applique via ces vues.
  */
 
-import { photoPaths, rowOf, isDuplicate } from "./photo-queue.js";
+import { photoPaths, rowOf, isDuplicate } from "./photo-queue.js?v=382";
 
 const cfg = window.BON_CFG || {};
 
@@ -644,9 +644,14 @@ export async function signedUrlsLignePhotos(paths, expiresInSec = 600) {
 // propriétaire et de l'admin (RLS + policies storage, migration 0034).
 const PERSO_DOCS_BUCKET = "documents-chauffeurs";
 
-export async function listDocumentsChauffeur(ownerId = null) {
+// beta.38.2 : documents d'un compte (ownerId) et / ou d'une fiche chauffeur sans compte
+// (chauffeurId). « Mes documents » passe TOUJOURS son propre ownerId (l'admin voit tout
+// par la RLS : sans filtre, ses documents se mélangeaient à ceux des chauffeurs).
+export async function listDocumentsChauffeur(ownerId = null, chauffeurId = null) {
   let q = requireClient().from("documents_chauffeur").select("*");
-  if (ownerId != null) q = q.eq("owner_id", ownerId);
+  if (ownerId != null && chauffeurId != null) q = q.or(`owner_id.eq.${Number(ownerId)},chauffeur_id.eq.${Number(chauffeurId)}`);
+  else if (ownerId != null) q = q.eq("owner_id", ownerId);
+  else if (chauffeurId != null) q = q.eq("chauffeur_id", chauffeurId);
   const { data, error } = await q.order("created_at", { ascending: true });
   if (error) throw error;
   return data || [];

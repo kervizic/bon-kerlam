@@ -11,9 +11,9 @@
  * client, sans aucun détour.
  */
 
-import * as live from "./supabase-client.js";
-import * as seed from "./demo-data.js";
-import { rowOf, thumbPathOf } from "./photo-queue.js";
+import * as live from "./supabase-client.js?v=382";
+import * as seed from "./demo-data.js?v=382";
+import { rowOf, thumbPathOf } from "./photo-queue.js?v=382";
 
 const params = new URLSearchParams(window.location.search);
 const DEMO = params.get("demo") === "1";
@@ -737,15 +737,18 @@ function demoDocsSeed() {
   add(4, "d0000004-0000-4000-8000-000000000001", "fco_fimo", null, inDays(-12), "FCO", "Fatou DIALLO", 120);
   return docs;
 }
-export async function listDocumentsChauffeur(ownerId = null) {
+export async function listDocumentsChauffeur(ownerId = null, chauffeurId = null) {
   if (DEMO) {
     await demoRequireNetwork();
     if (!demoDb.documents_chauffeur) demoDb.documents_chauffeur = demoDocsSeed();
     const me = seed.DEMO_PROFILE.id;
-    const want = ownerId == null ? me : ownerId;
-    return demoDb.documents_chauffeur.filter((d) => d.owner_id === want).map((d) => ({ ...d }));
+    const wantOwner = ownerId == null && chauffeurId == null ? me : ownerId;
+    return demoDb.documents_chauffeur
+      .filter((d) => (wantOwner != null && d.owner_id === wantOwner)
+        || (chauffeurId != null && String(d.chauffeur_id) === String(chauffeurId)))
+      .map((d) => ({ ...d }));
   }
-  return live.listDocumentsChauffeur(ownerId);
+  return live.listDocumentsChauffeur(ownerId, chauffeurId);
 }
 export async function sendDocumentOp(op) {
   if (DEMO) {

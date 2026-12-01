@@ -11,7 +11,7 @@
  *  - Masqué si l'app tourne déjà en mode installé (standalone).
  */
 
-import { detectEnv, buildGuide, ALL_CASES, guideByCaseId, ICONS } from "./install-detect.js";
+import { detectEnv, buildGuide, ALL_CASES, guideByCaseId, ICONS } from "./install-detect.js?v=382";
 
 let deferredPrompt = null;
 

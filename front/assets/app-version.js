@@ -84,8 +84,16 @@
     return !!(el && !el.hidden);
   }
 
+  // beta.38.2 : saisies encore dans leur délai d'enregistrement (ou requête en cours).
+  function pendingSaves() {
+    try {
+      if (window.bonSync && typeof window.bonSync.pendingSaves === "number") return window.bonSync.pendingSaves;
+    } catch (e) {}
+    return 0;
+  }
+
   function isCalmMoment() {
-    return queueLength() === 0 && !isFieldFocused() && !isSigningOpen()
+    return queueLength() === 0 && pendingSaves() === 0 && !isFieldFocused() && !isSigningOpen()
       && document.visibilityState !== "hidden";
   }
 

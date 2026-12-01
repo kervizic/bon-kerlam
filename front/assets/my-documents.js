@@ -18,13 +18,13 @@
 import {
   DOC_TYPES, docTitle, typeLabel, expiryStatus, formatDateFr, filePath, thumbOf, isPdfPath,
   rowOf, sortDocs, wantedFiles, syncCache, mergeDocs, purgeLocal as purgeStores,
-} from "./doc-store.js?v=360";
-import { createPhotoQueue, idbStore, memoryStore } from "./photo-queue.js?v=360";
+} from "./doc-store.js?v=382";
+import { createPhotoQueue, idbStore, memoryStore } from "./photo-queue.js?v=382";
 import {
   detectCorners, defaultCorners, fullCorners, warpPerspective, outputSize, enhance,
   fileToImageData, toCanvas,
-} from "./doc-scanner.js?v=360";
-import { toJpegBlob, blobToDataUrl } from "./photo-watermark.js?v=360";
+} from "./doc-scanner.js?v=382";
+import { toJpegBlob, blobToDataUrl } from "./photo-watermark.js?v=382";
 
 const MAX_PDF_BYTES = 10 * 1024 * 1024;
 const THUMB_SIDE = 360;
@@ -103,7 +103,9 @@ export function createMyDocuments({ api, getContext, demo = false, onError = () 
     docs = await localList();
     render();
     try {
-      const rows = await api.list(null);
+      const me = getContext().userId;
+      if (me == null) throw new Error("profil indisponible");
+      const rows = await api.list(me);
       await syncCache({ cache, rows, owner: owner(), fetchFiles });
       docs = await localList();
       render();
@@ -151,10 +153,10 @@ export function createMyDocuments({ api, getContext, demo = false, onError = () 
     return `<span class="doc-exp" data-status="${st || ""}">${dot}Exp. ${formatDateFr(doc.expiration)}<span class="visually-hidden">${sr}</span></span>`;
   }
 
-  function thumbNode(doc, urlFor) {
+  function thumbNode(doc, urlFor, side = "recto") {
     const box = document.createElement("span");
     box.className = "doc-thumb";
-    const p = doc.recto_path;
+    const p = doc[`${side}_path`];
     if (isPdfPath(p)) {
       box.innerHTML = `${svg(ICON_FILE)}<span>PDF</span>`;
       box.classList.add("is-pdf");
@@ -181,7 +183,12 @@ export function createMyDocuments({ api, getContext, demo = false, onError = () 
     const main = document.createElement(editable ? "button" : "div");
     if (editable) main.type = "button";
     main.className = "doc-card-main";
-    main.appendChild(thumbNode(doc, urlFor));
+    // beta.38.2 : recto + verso côte à côte.
+    const thumbs = document.createElement("span");
+    thumbs.className = "doc-thumbs" + (doc.verso_path ? " has-verso" : "");
+    thumbs.appendChild(thumbNode(doc, urlFor, "recto"));
+    if (doc.verso_path) thumbs.appendChild(thumbNode(doc, urlFor, "verso"));
+    main.appendChild(thumbs);
     const txt = document.createElement("span");
     txt.className = "doc-card-text";
     const title = document.createElement("strong");
@@ -245,6 +252,10 @@ export function createMyDocuments({ api, getContext, demo = false, onError = () 
       ? { ...rowOf(doc), files: { ...(doc.files || {}), ...(files || {}) } }
       : { id: sheet.docId, type: "permis", libelle: null, numero: null, expiration: null,
         recto_path: null, verso_path: null, files: {} };
+    // beta.38.2 : propriétaire du document (compte OU fiche chauffeur sans compte).
+    sheet.draft._owner = doc ? (doc.owner_id != null ? doc.owner_id : null) : (target ? target.ownerId : null);
+    sheet.draft._fiche = doc ? (doc.chauffeur_id != null ? doc.chauffeur_id : null)
+      : (target && target.ownerId == null ? target.chauffeurId : null);
     fillSheet();
     el.hidden = false;
   }
@@ -319,7 +330,8 @@ export function createMyDocuments({ api, getContext, demo = false, onError = () 
     sheet.el.querySelector("#btn-doc-delete").hidden = false;
     sheet.el.querySelector("#doc-sheet-title").textContent = docTitle(d);
     if (sheet.target) {
-      await sheet.target.send({ kind: "upsert", docId: d.id, row: { ...rowOf(d), owner_id: sheet.target.ownerId }, files });
+      const who = d._fiche != null ? { owner_id: null, chauffeur_id: d._fiche } : { owner_id: d._owner };
+      await sheet.target.send({ kind: "upsert", docId: d.id, row: { ...rowOf(d), ...who }, files });
       return;
     }
     await enqueue({ kind: "upsert", docId: d.id, row: rowOf(d), files });
@@ -354,10 +366,11 @@ export function createMyDocuments({ api, getContext, demo = false, onError = () 
 
   async function setFace(side, { blob, thumb, ext }) {
     const d = sheet.draft;
-    const userId = sheet.target ? sheet.target.ownerId : getContext().userId;
-    if (userId == null) { onError("Profil indisponible."); return; }
+    const userId = sheet.target ? d._owner : getContext().userId;
+    const ficheId = sheet.target ? d._fiche : null;
+    if (userId == null && ficheId == null) { onError("Profil indisponible."); return; }
     readFields();
-    const path = filePath(userId, d.id, uuid(), ext);
+    const path = filePath(userId, d.id, uuid(), ext, { chauffeurId: ficheId });
     const files = { [path]: blob };
     if (thumb) files[thumbOf(path)] = thumb;
     d[`${side}_path`] = path;
@@ -572,43 +585,49 @@ export function createMyDocuments({ api, getContext, demo = false, onError = () 
   })();
 
   /* ------------------------------------------------------ visionneuse -- */
-  const viewer = { el: null, doc: null, side: "recto", files: null, urls: {}, canDelete: false, onDelete: null };
-  const zoom = { s: 1, x: 0, y: 0 };
+  // beta.38.2 : recto ET verso ensemble ; chaque face a son panneau et son zoom.
+  const viewer = { el: null, doc: null, files: null, canDelete: false, onDelete: null, token: 0 };
+  const paneOf = (side) => viewer.el && viewer.el.querySelector(`.dv-pane[data-side="${side}"]`);
+  const zoomOf = (pane) => (pane._z = pane._z || { s: 1, x: 0, y: 0 });
 
-  function applyZoom() {
-    const z = viewer.el && viewer.el.querySelector(".dv-zoom");
+  function applyZoom(pane) {
+    const z = pane && pane.querySelector(".dv-zoom");
     if (!z) return;
-    z.style.transform = `translate(${zoom.x}px, ${zoom.y}px) scale(${zoom.s})`;
-    z.dataset.scale = zoom.s.toFixed(2);
+    const st = zoomOf(pane);
+    z.style.transform = `translate(${st.x}px, ${st.y}px) scale(${st.s})`;
+    z.dataset.scale = st.s.toFixed(2);
   }
-  function resetZoom() { zoom.s = 1; zoom.x = 0; zoom.y = 0; applyZoom(); }
-  function setZoom(s, cx, cy) {
-    // Zoom autour du point (cx, cy) exprimé par rapport au centre de la scène.
+  function resetZoom(pane) { const st = zoomOf(pane); st.s = 1; st.x = 0; st.y = 0; applyZoom(pane); }
+  function setZoom(pane, s, cx, cy) {
+    // Zoom autour du point (cx, cy) exprimé par rapport au centre du panneau.
+    const st = zoomOf(pane);
     const ns = Math.max(1, Math.min(6, s));
-    const r = ns / zoom.s;
-    zoom.x = cx - (cx - zoom.x) * r;
-    zoom.y = cy - (cy - zoom.y) * r;
-    zoom.s = ns;
-    if (ns === 1) { zoom.x = 0; zoom.y = 0; }
-    applyZoom();
+    const r = ns / st.s;
+    st.x = cx - (cx - st.x) * r;
+    st.y = cy - (cy - st.y) * r;
+    st.s = ns;
+    if (ns === 1) { st.x = 0; st.y = 0; }
+    applyZoom(pane);
   }
 
-  async function openViewer(doc, { files = null, canDelete = false, onDelete = null, side = "recto" } = {}) {
+  async function openViewer(doc, { files = null, canDelete = false, onDelete = null } = {}) {
     const el = document.getElementById("doc-viewer");
     if (!el) return;
     viewer.el = el;
     viewer.doc = doc;
     viewer.files = files || {};
-    viewer.urls = {};
     viewer.canDelete = canDelete;
     viewer.onDelete = onDelete;
+    const token = ++viewer.token;
     el.querySelector(".dv-title").textContent = docTitle(doc);
     el.querySelector(".dv-delete").hidden = !canDelete;
-    const sides = el.querySelector(".dv-sides");
-    sides.hidden = !doc.verso_path;
+    const both = !!doc.verso_path;
+    el.classList.toggle("has-verso", both);
+    paneOf("verso").hidden = !both;
     el.hidden = false;
     document.body.classList.add("doc-overlay-open");
-    await showSide(side);
+    await Promise.all(["recto", "verso"].map((side) =>
+      (side === "verso" && !both ? Promise.resolve() : renderFace(side, token))));
   }
 
   async function urlForViewer(path) {
@@ -624,31 +643,29 @@ export function createMyDocuments({ api, getContext, demo = false, onError = () 
     return null;
   }
 
-  async function showSide(side) {
-    const el = viewer.el;
-    viewer.side = side;
-    resetZoom();
-    el.querySelectorAll("[data-dv-side]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.dvSide === side)));
+  async function renderFace(side, token) {
+    const pane = paneOf(side);
+    if (!pane) return;
+    resetZoom(pane);
     const path = viewer.doc[`${side}_path`];
-    const zoomEl = el.querySelector(".dv-zoom");
-    viewer.isPdf = isPdfPath(path);
-    zoomEl.classList.toggle("is-pdf", viewer.isPdf);
+    const zoomEl = pane.querySelector(".dv-zoom");
+    pane.isPdf = isPdfPath(path);
+    zoomEl.classList.toggle("is-pdf", pane.isPdf);
     zoomEl.textContent = "";
-    zoomEl.dataset.side = side;
     const got = await urlForViewer(path);
-    if (viewer.side !== side) return;
+    if (token !== viewer.token) return;
     if (!got) {
       zoomEl.innerHTML = '<p class="dv-msg">Document indisponible hors ligne.</p>';
       return;
     }
-    if (isPdfPath(path)) {
+    if (pane.isPdf) {
       const host = document.createElement("div");
       host.className = "dv-pdf";
       zoomEl.appendChild(host);
       let blob = got.blob;
       try {
         if (!blob) blob = await (await fetch(got.url)).blob();
-        const { renderPdfInto } = await import("./pdf-viewer.js?v=21");
+        const { renderPdfInto } = await import("./pdf-viewer.js?v=382");
         await renderPdfInto(blob, host);
       } catch (e) {
         host.innerHTML = '<p class="dv-msg">Aperçu PDF indisponible.</p>';
@@ -665,62 +682,53 @@ export function createMyDocuments({ api, getContext, demo = false, onError = () 
 
   function closeViewer() {
     if (viewer.el) viewer.el.hidden = true;
+    viewer.token++;
     document.body.classList.remove("doc-overlay-open");
-    const z = viewer.el && viewer.el.querySelector(".dv-zoom");
-    if (z) z.textContent = "";
+    if (viewer.el) viewer.el.querySelectorAll(".dv-zoom").forEach((z) => { z.textContent = ""; });
   }
 
-  function wireViewer() {
-    const el = document.getElementById("doc-viewer");
-    if (!el) return;
-    el.querySelector(".dv-close").addEventListener("click", closeViewer);
-    el.querySelectorAll("[data-dv-side]").forEach((b) => b.addEventListener("click", () => showSide(b.dataset.dvSide)));
-    el.querySelector(".dv-delete").addEventListener("click", async () => {
-      if (!viewer.onDelete || !window.confirm("Supprimer ce document ?")) return;
-      const ok = await viewer.onDelete(viewer.doc);
-      if (ok !== false) closeViewer();
-    });
-    document.addEventListener("keydown", (e) => { if (!el.hidden && e.key === "Escape") closeViewer(); });
-    // Zoom pincé (pointer events), déplacement à un doigt une fois zoomé, double
-    // tape = 2,5x / retour, Ctrl+molette (pincement trackpad) sur ordinateur.
-    const stage = el.querySelector(".dv-stage");
+  // Zoom pincé (pointer events), déplacement à un doigt une fois zoomé, double tape =
+  // 2,5x / retour, Ctrl+molette (pincement trackpad) - indépendamment sur chaque face.
+  function wirePane(pane) {
     const pts = new Map();
     let pinch = null;
     let pan = null;
     let lastTap = 0;
     const center = (e) => {
-      const r = stage.getBoundingClientRect();
+      const r = pane.getBoundingClientRect();
       return { x: e.clientX - r.left - r.width / 2, y: e.clientY - r.top - r.height / 2 };
     };
-    stage.addEventListener("pointerdown", (e) => {
+    pane.addEventListener("pointerdown", (e) => {
       pts.set(e.pointerId, center(e));
-      try { stage.setPointerCapture(e.pointerId); } catch (err) { /* pointeur synthétique */ }
+      try { pane.setPointerCapture(e.pointerId); } catch (err) { /* pointeur synthétique */ }
+      const st = zoomOf(pane);
       if (pts.size === 2) {
         const [a, b] = Array.from(pts.values());
-        pinch = { d: Math.hypot(a.x - b.x, a.y - b.y) || 1, s: zoom.s, x: zoom.x, y: zoom.y,
+        pinch = { d: Math.hypot(a.x - b.x, a.y - b.y) || 1, s: st.s, x: st.x, y: st.y,
           m: { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 } };
         pan = null;
       } else if (pts.size === 1) {
         const now = Date.now();
         const c = center(e);
-        if (now - lastTap < 300) { setZoom(zoom.s > 1 ? 1 : 2.5, c.x, c.y); lastTap = 0; } else lastTap = now;
+        if (now - lastTap < 300) { setZoom(pane, st.s > 1 ? 1 : 2.5, c.x, c.y); lastTap = 0; } else lastTap = now;
         // PDF (pages empilées) : déplacement vertical possible même sans zoom.
-        pan = zoom.s > 1 || viewer.isPdf ? { p: c, x: zoom.x, y: zoom.y } : null;
+        pan = st.s > 1 || pane.isPdf ? { p: c, x: st.x, y: st.y } : null;
       }
     });
-    stage.addEventListener("pointermove", (e) => {
+    pane.addEventListener("pointermove", (e) => {
       if (!pts.has(e.pointerId)) return;
       pts.set(e.pointerId, center(e));
+      const st = zoomOf(pane);
       if (pinch && pts.size >= 2) {
         const [a, b] = Array.from(pts.values());
         const d = Math.hypot(a.x - b.x, a.y - b.y);
-        zoom.s = pinch.s; zoom.x = pinch.x; zoom.y = pinch.y;
-        setZoom(pinch.s * (d / pinch.d), pinch.m.x, pinch.m.y);
+        st.s = pinch.s; st.x = pinch.x; st.y = pinch.y;
+        setZoom(pane, pinch.s * (d / pinch.d), pinch.m.x, pinch.m.y);
       } else if (pan) {
         const c = pts.get(e.pointerId);
-        zoom.x = pan.x + (c.x - pan.p.x);
-        zoom.y = pan.y + (c.y - pan.p.y);
-        applyZoom();
+        st.x = pan.x + (c.x - pan.p.x);
+        st.y = pan.y + (c.y - pan.p.y);
+        applyZoom(pane);
       }
     });
     const end = (e) => {
@@ -728,14 +736,27 @@ export function createMyDocuments({ api, getContext, demo = false, onError = () 
       if (pts.size < 2) pinch = null;
       if (!pts.size) pan = null;
     };
-    stage.addEventListener("pointerup", end);
-    stage.addEventListener("pointercancel", end);
-    stage.addEventListener("wheel", (e) => {
+    pane.addEventListener("pointerup", end);
+    pane.addEventListener("pointercancel", end);
+    pane.addEventListener("wheel", (e) => {
       if (!e.ctrlKey) return;
       e.preventDefault();
       const c = center(e);
-      setZoom(zoom.s * Math.exp(-e.deltaY / 200), c.x, c.y);
+      setZoom(pane, zoomOf(pane).s * Math.exp(-e.deltaY / 200), c.x, c.y);
     }, { passive: false });
+  }
+
+  function wireViewer() {
+    const el = document.getElementById("doc-viewer");
+    if (!el) return;
+    el.querySelector(".dv-close").addEventListener("click", closeViewer);
+    el.querySelector(".dv-delete").addEventListener("click", async () => {
+      if (!viewer.onDelete || !window.confirm("Supprimer ce document ?")) return;
+      const ok = await viewer.onDelete(viewer.doc);
+      if (ok !== false) closeViewer();
+    });
+    document.addEventListener("keydown", (e) => { if (!el.hidden && e.key === "Escape") closeViewer(); });
+    el.querySelectorAll(".dv-pane").forEach(wirePane);
   }
 
   /* ------------------------------ fiche Chauffeur (admin, beta.38.1) -- */
@@ -751,13 +772,13 @@ export function createMyDocuments({ api, getContext, demo = false, onError = () 
       host.innerHTML = '<p class="muted">Documents indisponibles (réseau).</p>';
       return;
     }
-    if (!account || account.owner_id == null) {
-      host.innerHTML = '<p class="muted">Aucun compte dans l\'appli pour cet e-mail : pas de documents.</p>';
-      return;
-    }
+    // beta.38.2 : sans compte (ex. chauffeur sans accès à l'appli), les documents sont
+    // rattachés à la FICHE ; avec compte, au compte (et les documents de fiche restent
+    // affichés).
     let chain = Promise.resolve();
     const target = {
-      ownerId: account.owner_id,
+      ownerId: account && account.owner_id != null ? account.owner_id : null,
+      chauffeurId,
       send: (op) => {
         chain = chain.then(() => api.send(op)).catch((err) => {
           onError(`Document non enregistré : ${(err && err.message) || "réseau"}`);
@@ -773,7 +794,7 @@ export function createMyDocuments({ api, getContext, demo = false, onError = () 
     let rows = [];
     let urls = {};
     try {
-      rows = sortDocs(await api.list(target.ownerId));
+      rows = sortDocs(await api.list(target.ownerId, target.chauffeurId));
       const thumbs = rows.flatMap((r) => [r.recto_path, r.verso_path])
         .filter((p) => p && !isPdfPath(p)).map(thumbOf);
       urls = thumbs.length ? await api.signedUrls(thumbs) : {};
@@ -905,7 +926,9 @@ export function createMyDocuments({ api, getContext, demo = false, onError = () 
   /** Pré-chargement silencieux du cache (au démarrage, pour un contrôle sans réseau). */
   async function warmCache() {
     try {
-      const rows = await api.list(null);
+      const me = getContext().userId;
+      if (me == null) return;
+      const rows = await api.list(me);
       await syncCache({ cache, rows, owner: owner(), fetchFiles });
     } catch (e) { /* hors ligne */ }
   }

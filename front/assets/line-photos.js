@@ -8,11 +8,11 @@
  * Jamais sur le PDF, le mail ni le récap de signature (aucune dépendance ici).
  */
 
-import { watermarkImage, getGps, typeLabel, blobToDataUrl } from "./photo-watermark.js?v=350";
+import { watermarkImage, getGps, typeLabel, blobToDataUrl } from "./photo-watermark.js?v=382";
 import {
   createPhotoQueue, idbStore, memoryStore, canAdd, countByType, sortPhotos,
   photoPaths, thumbPathOf, MAX_PER_TYPE,
-} from "./photo-queue.js?v=350";
+} from "./photo-queue.js?v=382";
 
 const URL_TTL_MS = 9 * 60 * 1000; // URL signées 10 min côté serveur : marge 1 min
 

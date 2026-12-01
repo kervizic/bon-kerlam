@@ -140,7 +140,7 @@ import {
   rpcLvRestaurer,
   listCorbeille,
   todayIso,
-} from "./data.js";
+} from "./data.js?v=382";
 
 // beta.22 : société -> adresses, fusion réversible, détection de doublons.
 import {
@@ -148,32 +148,32 @@ import {
   listSiteSocietes, createSiteSociete, updateSiteSociete,
   rpcFusionnerClients, rpcFusionnerSites, rpcFusionnerSiteSocietes, rpcFusionAnnuler,
   listDoublonsClients, listDoublonsSites, listFusions,
-} from "./data.js";
+} from "./data.js?v=382";
 
-import { initInstall } from "./install.js?v=13";
-import { UndoStack } from "./undo-stack.js?v=13";
-import { PdfCache, shouldCachePdf, formatGeneratedAt } from "./pdf-cache.js?v=13";
-import { statutLabel, lvBadge } from "./status-labels.js?v=21";
-import { groupBySignataire, signatureBatches } from "./signature-group.js?v=232";
-import { swipeActionsFor, attachSwipe, closeOpenSwipe } from "./swipe-actions.js?v=21";
+import { initInstall } from "./install.js?v=382";
+import { UndoStack } from "./undo-stack.js?v=382";
+import { PdfCache, shouldCachePdf, formatGeneratedAt } from "./pdf-cache.js?v=382";
+import { statutLabel, lvBadge } from "./status-labels.js?v=382";
+import { groupBySignataire, signatureBatches } from "./signature-group.js?v=382";
+import { swipeActionsFor, attachSwipe, closeOpenSwipe } from "./swipe-actions.js?v=382";
 import {
   recentChantiers, buildCompletion, swapPatch, addressPatch, sitePatch,
   endpointLabel, endpointLatLon, coordsForText,
-} from "./tour-address.js?v=334";
+} from "./tour-address.js?v=382";
 import {
   peutReprendre, lignesReprises, uniteLabel, isLigneVide, newDraftLigne,
   draftLigneDoitEtreEnregistree, tourPrecedent, chargementDepuisPrecedent, cleChargement,
   UNITE_PAR_DEFAUT, sensOf, lignesDuSens, lieuDeChargement,
-} from "./tour-prefill.js?v=380";
-import { createLinePhotos } from "./line-photos.js?v=380";
-import { createMyDocuments } from "./my-documents.js?v=381";
-import { strokesBBox, exportLayout } from "./signature-pad.js?v=332";
+} from "./tour-prefill.js?v=382";
+import { createLinePhotos } from "./line-photos.js?v=382";
+import { createMyDocuments } from "./my-documents.js?v=382";
+import { strokesBBox, exportLayout } from "./signature-pad.js?v=382";
 // pdf-viewer.js (et pdf.js) chargés en import DYNAMIQUE à la 1re ouverture (g).
-import { enhanceSelect, refreshCombobox, ensureOption, normalizeText as cbNormalizeText } from "./combobox.js?v=17";
-import { initTooltips } from "./tooltips.js?v=22";
-import { stripSocietePrefix } from "./site-label.js?v=225";
-import { lvCompleteness, entityMissingFields } from "./completeness.js?v=211";
-import { filterLettresForView } from "./lv-visibility.js?v=260";
+import { enhanceSelect, refreshCombobox, ensureOption, normalizeText as cbNormalizeText } from "./combobox.js?v=382";
+import { initTooltips } from "./tooltips.js?v=382";
+import { stripSocietePrefix } from "./site-label.js?v=382";
+import { lvCompleteness, entityMissingFields } from "./completeness.js?v=382";
+import { filterLettresForView } from "./lv-visibility.js?v=382";
 
 /* ============================================================== IndexedDB == */
 /* Deux object stores :
@@ -277,7 +277,7 @@ const pdfCache = new PdfCache({
 /* ================================================= File de synchro sortante == */
 /* window.bonSync.queueLength est lu par assets/app-version.js : on ne recharge
  * jamais le shell tant que cette file n'est pas vide. */
-window.bonSync = window.bonSync || { queueLength: 0 };
+window.bonSync = window.bonSync || { queueLength: 0, pendingSaves: 0 };
 
 async function refreshQueueLength() {
   const items = await idbAll("queue").catch(() => []);
@@ -385,10 +385,23 @@ function reportIfVersionMismatch(err) {
 
 /* -------------------------------------------------------------- Champ autosave */
 const debounceTimers = new WeakMap();
+// beta.38.2 : enregistrements en attente (délai de frappe + requête en cours). Lu par
+// app-version.js : la mise à jour automatique ne recharge JAMAIS tant qu'il en reste
+// (sinon la dernière saisie, encore dans son délai de 600 ms, serait perdue).
+const pendingSaves = new Set();
+function setPendingSave(el, on) {
+  const before = pendingSaves.size;
+  if (on) pendingSaves.add(el); else pendingSaves.delete(el);
+  window.bonSync.pendingSaves = pendingSaves.size;
+  if (before !== pendingSaves.size) {
+    try { window.dispatchEvent(new CustomEvent("bonsync:change")); } catch (e) { /* noop */ }
+  }
+}
 function autosaveField(el, { debounceMs = 600, save } = {}) {
   const handler = () => {
     setSyncState("sending");
     clearTimeout(debounceTimers.get(el));
+    setPendingSave(el, true);
     const t = setTimeout(async () => {
       try {
         await save(el.value);
@@ -396,6 +409,8 @@ function autosaveField(el, { debounceMs = 600, save } = {}) {
       } catch (err) {
         console.error("[app] autosave en échec", err);
         setSyncState(window.bonSync.queueLength > 0 ? "offline" : "saved");
+      } finally {
+        if (debounceTimers.get(el) === t) setPendingSave(el, false);
       }
     }, debounceMs);
     debounceTimers.set(el, t);
@@ -2397,27 +2412,48 @@ function lignesListFor(cardNode, sens = "aller") {
     : cardNode.querySelector(".lignes-list:not(.lignes-list-retour)");
 }
 
-// beta.38 : section Retour (visible si avec_retour) ; route B → A en lecture, qui
-// suit l'aller (modification d'une extrémité, « Inverser »). « + Retour » proposé
-// sous l'aller tant qu'il n'y a pas de retour (jamais sur une lettre signée).
+// beta.38.2 : nom COURT d'un lieu (site « Société · lieu » ; adresse : avant la 1re virgule).
+function lieuCourt(tour, which) {
+  if (!tour) return "";
+  const adr = which === "chargement" ? tour.chargement_adresse : tour.dechargement_adresse;
+  if (adr) return String(adr).split(",")[0].trim();
+  const sid = which === "chargement" ? tour.site_chargement_id : tour.site_dechargement_id;
+  return sid != null ? (siteLabelById(sid) || "") : "";
+}
+function trajetHtml(from, to) {
+  return `${escapeHtml(from)}<span class="arrow" aria-hidden="true">→</span>${escapeHtml(to)}`;
+}
+
+// beta.38.2 : retour lisible. Bouton pleine largeur « + Retour chargé : B → A » sous
+// les lignes de l'aller (grisé tant que les deux lieux ne sont pas remplis) ; avec un
+// retour, deux blocs titrés « Aller : A → B » et « Retour : B → A » (le retour suit
+// l'aller : modification d'une extrémité, « Inverser »). Rien sur une lettre signée.
 function refreshRetourSection(node, tour) {
   const section = node.querySelector(".tour-retour");
+  const addWrap = node.querySelector(".tour-retour-add");
   const addBtn = node.querySelector(".btn-add-retour");
-  if (!section || !addBtn) return;
+  if (!section || !addBtn || !addWrap) return;
   const signee = !!(state.lv && state.lv.statut === "signee");
   const avec = !!(tour && tour.avec_retour);
+  const a = lieuCourt(tour, "chargement");
+  const b = lieuCourt(tour, "dechargement");
   section.hidden = !avec;
-  addBtn.hidden = avec || signee;
+  addWrap.classList.toggle("is-hidden", avec || signee);
+  addBtn.disabled = !(a && b);
+  // Un seul élément enfant : le bouton est en flex, le libellé doit couler d'un bloc.
+  addBtn.innerHTML = `<span class="btn-add-retour-label">${a && b ? `+ Retour chargé : ${trajetHtml(b, a)}` : "+ Retour chargé (vers le lieu de départ)"}</span>`;
+  addBtn.setAttribute("aria-label", a && b ? `Ajouter un retour chargé de ${b} vers ${a}` : "Retour chargé : remplir d'abord le chargement et le déchargement");
   const delBtn = section.querySelector(".btn-delete-retour");
   if (delBtn) delBtn.hidden = signee;
   const addLigne = section.querySelector(".btn-add-ligne-retour");
   if (addLigne) addLigne.hidden = signee;
-  if (!avec) return;
-  const route = section.querySelector(".tour-retour-route");
-  const b = endpointLabel(tour, "dechargement", siteLabelById, "—");
-  const a = endpointLabel(tour, "chargement", siteLabelById, "—");
-  route.innerHTML = `${escapeHtml(b === "Choisir…" ? "—" : b)}<span class="arrow" aria-hidden="true">→</span>${escapeHtml(a === "Choisir…" ? "—" : a)}`;
-  route.setAttribute("aria-label", `Retour de ${b} vers ${a}`);
+  const allerTitle = node.querySelector(".tour-aller-title");
+  if (allerTitle) {
+    allerTitle.hidden = !avec;
+    allerTitle.innerHTML = `Aller : ${trajetHtml(a || "—", b || "—")}`;
+  }
+  const retourTitle = section.querySelector(".tour-retour-title");
+  if (retourTitle) retourTitle.innerHTML = `Retour : ${trajetHtml(b || "—", a || "—")}`;
 }
 
 // beta.38 : « + Retour » -> avec_retour, 1re ligne vide d'office au retour, puis
@@ -3047,7 +3083,7 @@ function openPdfViewer(blob, filename, note) {
   document.body.classList.add("pdf-viewer-open");
   pages.innerHTML = '<p class="pdf-viewer-loading">Chargement du PDF…</p>';
   // Import DYNAMIQUE : pdf.js (~400 Ko) n'est chargé qu'à la 1re ouverture.
-  import("./pdf-viewer.js?v=21")
+  import("./pdf-viewer.js?v=382")
     .then((m) => m.renderPdfInto(blob, pages))
     .catch(() => { pages.innerHTML = '<p class="pdf-viewer-error">Aperçu indisponible. Utilisez « Télécharger ».</p>'; });
 }

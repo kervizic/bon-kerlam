@@ -41,6 +41,8 @@ QUAD = [(300, 180), (1560, 270), (1440, 1050), (240, 990)]
 
 TO_REGLAGES = '.bottom-bar-item[data-route="reglages"]:visible, .side-nav a[data-route="reglages"]:visible'
 failures: list[str] = []
+REV = __import__("json").loads((Path(__file__).resolve().parents[1] / "front" / "version.json").read_text())["rev"]
+DATA_JS = f"/assets/data.js?v={REV}"  # beta.38.2 : même instance de module que l'appli
 
 
 def check(cond, msg):
@@ -116,8 +118,8 @@ def make_pdf(path: Path) -> None:
     path.write_bytes(bytes(out))
 
 
-ANALYSE = """async () => {
-  const img = document.querySelector('#doc-viewer .dv-img');
+ANALYSE = """async (side) => {
+  const img = document.querySelector(`#doc-viewer .dv-pane[data-side="${side || 'recto'}"] .dv-img`);
   const res = await fetch(img.src);
   const buf = new Uint8Array(await res.arrayBuffer());
   const txt = new TextDecoder('latin1').decode(buf);
@@ -135,14 +137,15 @@ ANALYSE = """async () => {
 }"""
 
 PINCH = """() => {
-  const st = document.querySelector('#doc-viewer .dv-stage');
+  const st = document.querySelector('#doc-viewer .dv-pane[data-side="recto"]');
   const r = st.getBoundingClientRect(); const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
   const ev = (type, id, x) => st.dispatchEvent(new PointerEvent(type, {pointerId: id, clientX: x, clientY: cy,
     bubbles: true, pointerType: 'touch', isPrimary: id === 1}));
   ev('pointerdown', 1, cx - 40); ev('pointerdown', 2, cx + 40);
   ev('pointermove', 1, cx - 120); ev('pointermove', 2, cx + 120);
   ev('pointerup', 1, cx - 120); ev('pointerup', 2, cx + 120);
-  return parseFloat(document.querySelector('#doc-viewer .dv-zoom').dataset.scale || '1');
+  const sc = (s) => parseFloat(document.querySelector(`#doc-viewer .dv-zoom[data-side="${s}"]`).dataset.scale || '1');
+  return [sc('recto'), sc('verso')];
 }"""
 
 IDB_COUNT = """async () => {
@@ -245,34 +248,31 @@ def run(ctx, name, img, pdf):
         expect(card.locator(".doc-dot.is-soon")).to_be_visible(timeout=5000)
         expect(page.locator("#docs-list .doc-card.is-pending")).to_have_count(0, timeout=10000)
         check("N° 12AB34567" in card.inner_text(), f"{name}: n° affiché")
-        expect(card.locator(".doc-thumb img")).to_be_visible()
+        expect(card.locator(".doc-thumb img").first).to_be_visible()
         page.screenshot(path=str(OUT / f"beta36-{name}-liste-clair.png"))
 
         # 4. « Montrer » : plein écran, image traitée, recto/verso, zoom pincé.
         card.locator(".doc-show").click()
         viewer = page.locator("#doc-viewer")
         expect(viewer).to_be_visible()
-        expect(viewer.locator(".dv-img")).to_be_visible(timeout=5000)
+        expect(viewer.locator(".dv-img")).to_have_count(2, timeout=5000)
         page.wait_for_timeout(300)
-        a = page.evaluate(ANALYSE)
+        a = page.evaluate(ANALYSE, "recto")
         check(a["jpeg"] and not a["exif"], f"{name}: JPEG sans EXIF")
         check(max(a["w"], a["h"]) <= 2000 and a["w"] > 1000 and a["w"] > a["h"],
               f"{name}: redressé, <= 2000 px, paysage ({a['w']}x{a['h']})")
         check(a["grey"] and a["corner"][0] > 200, f"{name}: recto N&B, bord de carte clair (pas de fond) {a['corner']}")
         check(a["mid"][0] < 90, f"{name}: bandeau sombre au centre {a['mid']}")
-        check(viewer.locator(".dv-sides").is_visible(), f"{name}: bascule recto / verso")
-        scale = page.evaluate(PINCH)
-        check(scale > 1.5, f"{name}: zoom pincé (x{scale})")
-        page.screenshot(path=str(OUT / f"beta36-{name}-montrer-zoom.png"))
-        recto_src = viewer.locator(".dv-img").get_attribute("src")
-        viewer.locator('[data-dv-side="verso"]').click()
-        expect(viewer.locator('.dv-zoom[data-side="verso"] .dv-img')).to_be_visible(timeout=5000)
-        page.wait_for_timeout(300)
-        b = page.evaluate(ANALYSE)
-        check(viewer.locator(".dv-img").get_attribute("src") != recto_src and b["jpeg"] and not b["exif"],
+        # beta.38.2 : recto ET verso affichés ensemble, zoom indépendant sur chaque face.
+        rv = viewer.locator(".dv-pane .dv-img")
+        check(rv.nth(0).is_visible() and rv.nth(1).is_visible(), f"{name}: recto et verso affichés ensemble")
+        b = page.evaluate(ANALYSE, "verso")
+        check(rv.nth(0).get_attribute("src") != rv.nth(1).get_attribute("src") and b["jpeg"] and not b["exif"],
               f"{name}: verso affiché ({b['w']}x{b['h']})")
-        check(page.evaluate("() => document.querySelector('#doc-viewer .dv-zoom').dataset.scale") == "1.00",
-              f"{name}: zoom remis à 1 au changement de face")
+        sc_recto, sc_verso = page.evaluate(PINCH)
+        check(sc_recto > 1.5 and sc_verso == 1.0,
+              f"{name}: zoom pincé sur le recto seul (x{sc_recto}, verso x{sc_verso})")
+        page.screenshot(path=str(OUT / f"beta382-{name}-montrer-recto-verso.png"))
         viewer.locator(".dv-close").click()
         expect(viewer).to_be_hidden()
 
@@ -299,9 +299,9 @@ def run(ctx, name, img, pdf):
         page.locator(TO_REGLAGES).first.click()
         page.locator('#view-reglages .reglages-docs-link[data-route="mes-documents"]').click()
         expect(card).to_have_count(1, timeout=5000)
-        expect(card.locator(".doc-thumb img")).to_be_visible()
+        expect(card.locator(".doc-thumb img").first).to_be_visible()
         card.locator(".doc-show").click()
-        expect(viewer.locator(".dv-img")).to_be_visible(timeout=5000)
+        expect(viewer.locator(".dv-img").first).to_be_visible(timeout=5000)
         try:
             page.wait_for_function(
                 "() => { const i = document.querySelector('#doc-viewer .dv-img');"
@@ -368,7 +368,7 @@ def run(ctx, name, img, pdf):
             page.wait_for_timeout(300)
             page.screenshot(path=str(OUT / f"beta381-{name}-fiche-chauffeur-docs-{theme}.png"))
         cards.first.locator(".doc-show").click()
-        expect(viewer.locator(".dv-img")).to_be_visible(timeout=5000)
+        expect(viewer.locator(".dv-img").first).to_be_visible(timeout=5000)
         check(viewer.locator(".dv-delete").is_visible(), f"{name}: admin peut supprimer")
         viewer.locator(".dv-close").click()
         # Ajout par l'admin POUR Marc : CACES (PDF), catégorie + n° + expiration.
@@ -385,9 +385,9 @@ def run(ctx, name, img, pdf):
         expect(cards).to_have_count(3, timeout=8000)
         added = marc.locator(".chauffeur-docs .doc-card").filter(has_text="CAC-381")
         expect(added).to_have_count(1, timeout=5000)
-        owner = page.evaluate("""async () => { const d = await import('/assets/data.js');
+        owner = page.evaluate("""async () => { const d = await import('__DATA_JS__');
           return (await d.listDocumentsChauffeur(1)).filter(x => x.numero === 'CAC-381')
-            .map(x => [x.owner_id, x.libelle]); }""")
+            .map(x => [x.owner_id, x.libelle]); }""".replace("__DATA_JS__", DATA_JS))
         check(owner == [[1, "R490 cat. A"]], f"{name}: document ajouté par l'admin, propriétaire = Marc ({owner})")
         # Modification puis suppression par l'admin.
         added.locator(".doc-card-main").click()
@@ -402,10 +402,22 @@ def run(ctx, name, img, pdf):
         expect(sheet).to_be_visible(timeout=5000)
         sheet.locator("#btn-doc-delete").click()
         expect(cards).to_have_count(2, timeout=8000)
-        # Chauffeur sans compte (e-mail hors liste blanche) : pas de documents.
+        # beta.38.2 : fiche SANS compte (aucun accès à l'appli) : documents rattachés à la fiche.
         hugo = page.locator("#list-chauffeurs .entity-card").filter(has_text="Hugo")
         hugo.locator(".entity-card-head").click()
-        expect(hugo.locator(".chauffeur-docs")).to_contain_text("Aucun compte", timeout=5000)
+        expect(hugo.locator(".chauffeur-docs")).to_contain_text("Aucun document", timeout=5000)
+        hugo.locator(".chauffeur-docs-add").click()
+        expect(sheet).to_be_visible(timeout=5000)
+        capture(page, "recto", "pdf", pdf)
+        sheet.locator("#doc-numero").fill("FICHE-382")
+        sheet.locator("#doc-numero").dispatch_event("change")
+        page.wait_for_timeout(900)
+        sheet.locator(".doc-sheet-close").click()
+        expect(hugo.locator(".chauffeur-docs .doc-card")).to_have_count(1, timeout=8000)
+        fiche = page.evaluate("""async () => { const d = await import('__DATA_JS__');
+          return (await d.listDocumentsChauffeur(null, 3)).map(x => [x.owner_id, x.chauffeur_id, x.numero,
+            x.recto_path.split('/')[0]]); }""".replace("__DATA_JS__", DATA_JS))
+        check(fiche == [[None, 3, "FICHE-382", "c"]], f"{name}: document rattaché à la fiche sans compte ({fiche})")
         # L'ancienne adresse mène à l'écran Chauffeurs (admin).
         page.goto(f"{BASE}?demo=1&screen=documents-chauffeurs&role=admin", wait_until="load")
         expect(page.locator("#view-chauffeurs")).to_be_visible(timeout=10000)
@@ -432,7 +444,7 @@ def run(ctx, name, img, pdf):
             page.locator("#btn-docs-offline").click()
             expect(page.locator("#docs-offline-list .doc-card")).to_have_count(1, timeout=5000)
             page.locator("#docs-offline-list .doc-show").click()
-            expect(page.locator("#doc-viewer .dv-img")).to_be_visible(timeout=5000)
+            expect(page.locator("#doc-viewer .dv-img").first).to_be_visible(timeout=5000)
             page.screenshot(path=str(OUT / f"beta36-{name}-connexion-hors-ligne-montrer.png"))
             page.locator("#doc-viewer .dv-close").click()
             ctx.set_offline(False)

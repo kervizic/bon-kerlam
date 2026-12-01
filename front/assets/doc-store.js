@@ -15,11 +15,20 @@ export const SOON_DAYS = 60;
 
 export const DOC_TYPES = [
   { value: "permis", label: "Permis de conduire" },
-  { value: "carte_conducteur", label: "Carte conducteur" },
-  { value: "fco_fimo", label: "FCO / FIMO" },
+  { value: "carte_conducteur", label: "Carte conducteur (chronotachygraphe)" },
+  { value: "fco_fimo", label: "Carte CQC (FCO/FIMO)" },
   { value: "caces", label: "CACES" },
   { value: "autre", label: "Autre" },
 ];
+
+// beta.38.2 : aide courte affichée sous les types (distinguer carte conducteur / CQC).
+export const TYPE_HINTS = {
+  permis: "Permis de conduire, recto et verso.",
+  carte_conducteur: "Carte à puce du chronotachygraphe (temps de conduite).",
+  fco_fimo: "Carte de qualification conducteur (CQC), délivrée après la FIMO / FCO.",
+  caces: "Certificat de conduite d'engin (grue, chariot…) : précisez la catégorie.",
+  autre: "Autre document (visite médicale…) : précisez un libellé.",
+};
 
 const TYPE_RANK = Object.fromEntries(DOC_TYPES.map((t, i) => [t.value, i]));
 
@@ -60,8 +69,10 @@ export function formatDateFr(iso) {
 }
 
 /* ----------------------------------------------------------- chemins storage -- */
-export function filePath(ownerId, docId, fileId, ext) {
-  return `u/${ownerId}/${docId}/${fileId}.${ext === "pdf" ? "pdf" : "jpg"}`;
+export function filePath(ownerId, docId, fileId, ext, { chauffeurId = null } = {}) {
+  // beta.38.2 : document d'une fiche chauffeur sans compte -> c/<fiche>/…
+  const prefix = chauffeurId != null ? `c/${chauffeurId}` : `u/${ownerId}`;
+  return `${prefix}/${docId}/${fileId}.${ext === "pdf" ? "pdf" : "jpg"}`;
 }
 export function thumbOf(path) {
   return path && /\.jpg$/.test(path) ? path.replace(/\.jpg$/, ".thumb.jpg") : null;

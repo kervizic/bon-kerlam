@@ -4,6 +4,55 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/),
 versionnage [SemVer](https://semver.org/lang/fr/). Ce journal ne décrit QUE ce
 qui est réellement livré.
 
+## [0.1.0-beta.38.2] - 2026-12-01
+
+### Corrigé
+- **Page blanche après une mise à jour.** Cause : certains modules (data.js,
+  supabase-client.js, photo-queue.js…) étaient importés SANS version alors que le
+  serveur les sert « immutables 1 an » : un app.js neuf pouvait démarrer avec un
+  data.js ancien resté en cache -> import impossible -> page blanche jusqu'à un
+  rechargement manuel. Désormais **une seule version de build** (`?v=<rev>`) sur tous
+  les modules et styles, changée à chaque mise en ligne (script
+  `scripts/bump_asset_version.py`, contrôle en CI) : jamais de mélange N / N+1.
+- Mise à jour automatique : rechargement UNE fois, au moment sûr, et plus
+  seulement hors champ actif : aussi **après l'enregistrement des saisies en
+  attente** (plus aucune perte de la dernière saisie). Garde-fou de démarrage : si
+  un de nos fichiers échoue avant le démarrage, récupération immédiate (désinscription
+  du service worker + vidage des caches + rechargement unique, sans boucle).
+- « Mes documents » de l'admin n'affiche plus (et ne met plus en cache) les
+  documents des chauffeurs : uniquement les siens.
+
+### Changé
+- **« + Retour » intuitif** : bouton pleine largeur sous les lignes de l'aller,
+  « + Retour chargé : <déchargement> → <chargement> » (grisé tant que les lieux ne
+  sont pas remplis), infobulle ⓘ. Avec un retour, le tour affiche deux blocs titrés
+  « Aller : A → B » et « Retour : B → A » (corbeille sur le bloc Retour).
+- **Recto + verso ensemble** : miniatures côte à côte sur la carte d'un document ;
+  « Montrer » affiche les deux faces (côte à côte sur grand écran, l'une sous l'autre
+  sur téléphone), zoom indépendant sur chacune.
+- Type « FCO / FIMO » renommé **« Carte CQC (FCO/FIMO) »**.
+- Entrée « Documents des chauffeurs » retirée de Réglages et des menus (les documents
+  sont dans la fiche Chauffeur). « Mes documents » reste.
+
+### Ajouté
+- **Documents d'une fiche chauffeur sans compte** (chauffeur sans accès à l'appli) :
+  l'admin ajoute / modifie / supprime ses documents depuis la fiche.
+
+### Base de données
+- Migration **0038** (additive, down avec garde-fou) : documents_chauffeur.chauffeur_id
+  (document de compte OU de fiche), chemins c/<fiche>/…, contrôle et plafond adaptés,
+  dépôt storage des documents de fiche = admin seul ; RLS inchangée dans sa forme
+  (documents de fiche : admin seul ; bureau sans admin et anon refusés).
+
+### Tests
+- E2E mise à jour N -> N+1 (WebKit iPhone + Chromium, service worker, PWA standalone
+  simulée, en-têtes de cache de prod) : pas de rechargement pendant une saisie,
+  rechargement unique après enregistrement, N+1 cohérente, aucune page blanche ; et
+  sans service worker (cache HTTP seul).
+- SQL 0038 (fiche : admin seul, propriétaire unique immuable, chemins, plafond,
+  cascade + purge, down) ; e2e aller / retour (bouton, blocs titrés), documents
+  (recto + verso ensemble, zoom indépendant, fiche sans compte).
+
 ## [0.1.0-beta.38.1] - 2026-12-01
 
 ### Ajouté
