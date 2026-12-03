@@ -44,6 +44,14 @@ export function useClientsQuery() {
 
 /** Lettres (plus récentes d'abord) ; rafraîchies au retour sur l'appli : une
  *  signature a pu se finaliser entre-temps (front/ : visibilitychange/focus). */
+export function useArticlesQuery() {
+  return useQuery({ queryKey: ["articles"], queryFn: async () => (await loadData()).listArticles() });
+}
+
+export function useSitesQuery() {
+  return useQuery({ queryKey: ["sites"], queryFn: async () => (await loadData()).listSites() });
+}
+
 export function useContactsQuery() {
   return useQuery({ queryKey: ["contacts"], queryFn: async () => (await loadData()).listContacts() });
 }

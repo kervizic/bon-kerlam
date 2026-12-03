@@ -40,6 +40,22 @@ const SHOTS: Shot[] = [
   { name: "aujourdhui-haut", url: "#/today" },
   { name: "aujourdhui-bas", url: "#/today", prepare: scrollToEnd },
   {
+    name: "aujourdhui-tour",
+    url: "#/mes-lv",
+    prepare: async (page) => {
+      await page.getByRole("button", { name: "Nouvelle lettre de voiture" }).click();
+      const tour = page.getByRole("article", { name: "Tour n°1" });
+      await tour.getByRole("button", { name: /Lieu de chargement/ }).click();
+      await page.getByRole("dialog").getByRole("listitem").first().getByRole("button").click();
+      await tour.getByRole("button", { name: /Lieu de déchargement/ }).click();
+      await page.getByLabel("Rechercher ou saisir une adresse").fill("12 rue du Port, 93460 Gournay-sur-Marne");
+      await page.getByRole("button", { name: /Utiliser cette adresse/ }).click();
+      await tour.getByRole("button", { name: /^Retour chargé : / }).click();
+      await tour.scrollIntoViewIfNeeded();
+      await tour.evaluate((el) => el.scrollIntoView({ block: "start" }));
+    },
+  },
+  {
     name: "mes-lettres-selection",
     url: "#/mes-lv",
     prepare: async (page) => {

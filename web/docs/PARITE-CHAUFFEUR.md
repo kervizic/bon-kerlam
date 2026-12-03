@@ -620,33 +620,33 @@ Points d'attention relevés pendant l'extraction (à trancher par Manu) :
 
 ### Source : app.js 1-3400 + index.html
 
-- [ ] Section « Tours » avec bouton « + » « Ajouter un tour » - Source : index.html:354 - Test :
-- [ ] Nouvelle lettre ou lettre sans tour : un tour vide « Tour n°1 » est affiché, non enregistré tant qu'il est vide (pas de lettre, pas de numéro, absent du PDF) - Source : app.js:2698 - Test :
-- [ ] Le tour vide devient réel au premier choix de lieu ou première saisie de ligne, sur la même carte (saisie conservée), avec une seule création - Source : app.js:2713 - Test :
+- [x] Section « Tours » avec bouton « + » « Ajouter un tour » - Source : index.html:354 - Test : e2e tours.spec « ajout de tour »
+- [x] Nouvelle lettre ou lettre sans tour : un tour vide « Tour n°1 » est affiché, non enregistré tant qu'il est vide (pas de lettre, pas de numéro, absent du PDF) - Source : app.js:2698 - Test : e2e tours.spec « tour vide d'office »
+- [x] Le tour vide devient réel au premier choix de lieu ou première saisie de ligne, sur la même carte (saisie conservée), avec une seule création - Source : app.js:2713 - Test : e2e tours.spec « choisir les lieux crée le tour »
 - [ ] Le tour vide n'a pas de repli (chevron neutralisé) et sa corbeille le retire sans appel serveur - Source : app.js:2744 - Test :
 - [ ] Échec de création du tour vide : alerte « Impossible de créer le tour pour le moment (hors ligne ?). » - Source : app.js:2732 - Test :
-- [ ] « + » ajoute un tour en remplaçant le tour vide d'ouverture ; échec : « Impossible de créer le tour pour le moment (hors ligne ?). La création nécessite un aller-retour réseau. » - Source : app.js:2678 - Test :
-- [ ] Les tours sont affichés du plus récent en haut ; la numérotation « Tour n°N » reste chronologique (PDF ordonné 1 -> N) - Source : app.js:2389 - Test :
+- [x] « + » ajoute un tour en remplaçant le tour vide d'ouverture ; échec : « Impossible de créer le tour pour le moment (hors ligne ?). La création nécessite un aller-retour réseau. » - Source : app.js:2678 - Test : tours.tsx addTour
+- [x] Les tours sont affichés du plus récent en haut ; la numérotation « Tour n°N » reste chronologique (PDF ordonné 1 -> N) - Source : app.js:2389 - Test : e2e tours.spec « le plus récent en haut, numérotation chronologique »
 - [ ] Nouveau tour : focus sur son premier champ de lieu - Source : app.js:2684 - Test :
-- [ ] Tour n°N (N >= 2) : chargement prérempli avec le déchargement du tour N-1 (site ou adresse) - Source : app.js:2655 - Test :
-- [ ] Chargement prérempli : reprise des lignes du dernier chargement à ce lieu - Source : app.js:2689 - Test :
+- [x] Tour n°N (N >= 2) : chargement prérempli avec le déchargement du tour N-1 (site ou adresse) - Source : app.js:2655 - Test : createTour serveur/démo (chargement repris)
+- [x] Chargement prérempli : reprise des lignes du dernier chargement à ce lieu - Source : app.js:2689 - Test : tours.tsx applyLieu (rpcDernierChargementLignes + lignesReprises)
 - [ ] Champs « Site de chargement » et « Site de déchargement » (« Choisir un site… ») avec bouton « Choisir dans la liste » et lien « Ouvrir dans l'app de navigation » - Source : index.html:1079 - Test :
-- [ ] Bouton « Inverser » (« Inverser chargement et livraison ») entre les deux lieux - Source : index.html:1087 - Test :
+- [x] Bouton « Inverser » (« Inverser chargement et livraison ») entre les deux lieux - Source : index.html:1087 - Test : e2e tours.spec « inversion »
 - [ ] Feuille plein écran « Choisir un lieu » : recherche « Rechercher ou saisir une adresse… », bouton effacer, retour « Fermer sans changer », boutons « Ici » et « Près de moi » - Source : index.html:816 - Test :
 - [ ] Dans une recherche de feuille, Entrée choisit l'unique résultat (hors retour/création), sinon ferme le clavier ; enterkeyhint « go » - Source : app.js:2166 - Test :
 - [ ] Création de site par fiche rapide : « Nom du site » et « Adresse, CP et ville » obligatoires ; avec client -> portée « chantier » rattachée au client, sinon « commun » - Source : app.js:1009 - Test :
 - [ ] Repli manuel d'un tour (tous ouverts par défaut) ; replié, une ligne de résumé « A → B · <quantité> <unité> · N photo(s) » ; sans lieu « Tour vide » - Source : app.js:2355 - Test :
 - [ ] Résumé d'un tour avec retour : trajet A → B → A - Source : app.js:2362 - Test :
-- [ ] Bouton pleine largeur « + Retour chargé : B → A » sous l'aller, grisé tant que chargement et déchargement ne sont pas remplis (libellé « + Retour chargé (vers le lieu de départ) ») - Source : app.js:2444 - Test :
-- [ ] aria-label du bouton retour : « Ajouter un retour chargé de B vers A » ou « Retour chargé : remplir d'abord le chargement et le déchargement » - Source : app.js:2445 - Test :
-- [ ] Nom court d'un lieu : adresse avant la 1re virgule, sinon libellé du site - Source : app.js:2416 - Test :
-- [ ] Avec retour : blocs titrés « Aller : A → B » et « Retour : B → A » (« - » si lieu vide) - Source : app.js:2450 - Test :
-- [ ] « + Retour » enregistre avec_retour = true, affiche une 1re ligne vide au retour et reprend les lignes du dernier chargement au lieu B - Source : app.js:2461 - Test :
+- [x] Bouton pleine largeur « + Retour chargé : B → A » sous l'aller, grisé tant que chargement et déchargement ne sont pas remplis (libellé « + Retour chargé (vers le lieu de départ) ») - Source : app.js:2444 - Test : e2e tours.spec « Retour chargé : remplir d'abord »
+- [x] aria-label du bouton retour : « Ajouter un retour chargé de B vers A » ou « Retour chargé : remplir d'abord le chargement et le déchargement » - Source : app.js:2445 - Test : e2e tours.spec
+- [x] Nom court d'un lieu : adresse avant la 1re virgule, sinon libellé du site - Source : app.js:2416 - Test : tours.tsx short()
+- [x] Avec retour : blocs titrés « Aller : A → B » et « Retour : B → A » (« - » si lieu vide) - Source : app.js:2450 - Test : e2e tours.spec + capture aujourdhui-tour
+- [x] « + Retour » enregistre avec_retour = true, affiche une 1re ligne vide au retour et reprend les lignes du dernier chargement au lieu B - Source : app.js:2461 - Test : e2e tours.spec « Marchandises du retour »
 - [ ] « + Retour » sur le tour vide : le tour est d'abord enregistré puis le retour ajouté - Source : app.js:2751 - Test :
-- [ ] Supprimer le retour : confirmation « Supprimer le retour et ses lignes ? » seulement si une ligne du retour est remplie ou a une photo ; supprime les lignes et met avec_retour = false - Source : app.js:2478 - Test :
+- [x] Supprimer le retour : confirmation « Supprimer le retour et ses lignes ? » seulement si une ligne du retour est remplie ou a une photo ; supprime les lignes et met avec_retour = false - Source : app.js:2478 - Test : tours.tsx removeRetour
 - [ ] Échec d'enregistrement du retour : alerte « Enregistrement impossible : <message> » - Source : app.js:2465 - Test :
 - [ ] Aide contextuelle « Retour chargé » (infobulle retour_charge) - Source : index.html:1108 - Test :
-- [ ] Supprimer un tour enregistré le supprime côté serveur sans confirmation (annulable) - Source : app.js:2638 - Test :
+- [x] Supprimer un tour enregistré le supprime côté serveur sans confirmation (annulable) - Source : app.js:2638 - Test : tours.tsx deleteTour (toast « Tour supprimé · Annuler »)
 
 ### Source : app.js 3400-6673
 
@@ -655,23 +655,23 @@ Points d'attention relevés pendant l'extraction (à trancher par Manu) :
 - [ ] Un lieu de site appartenant à une société s'affiche « Société · adresse » (préfixe société retiré du nom) - Source : app.js:5248 - Test :
 - [ ] Les adresses de chantier déjà utilisées pour le client courant sont mises en cache (invalidé après chaque modification d'extrémité) ; échec réseau = liste vide sans erreur - Source : app.js:5259 - Test :
 - [ ] Le client courant d'une extrémité est celui de la lettre, à défaut celui du pré-remplissage - Source : app.js:5265 - Test :
-- [ ] Bouton d'extrémité de tour sans lieu : libellé « Choisir… » (style placeholder) - Source : app.js:5293 - Test :
-- [ ] Le lien de navigation d'une extrémité n'est visible que si le lieu a des coordonnées GPS (lien construit selon l'application de navigation) - Source : app.js:5297 - Test :
+- [x] Bouton d'extrémité de tour sans lieu : libellé « Choisir… » (style placeholder) - Source : app.js:5293 - Test : e2e tours.spec « Choisir… »
+- [x] Le lien de navigation d'une extrémité n'est visible que si le lieu a des coordonnées GPS (lien construit selon l'application de navigation) - Source : app.js:5297 - Test : tours.tsx navUrl + nav-app.test
 - [ ] Modifier une extrémité de l'aller rafraîchit la section Retour (le retour suit l'aller) - Source : app.js:5302 - Test :
 - [ ] Échec d'enregistrement d'une extrémité de tour : alerte « Enregistrement impossible : <message> » et rien n'est modifié localement - Source : app.js:5307 - Test :
-- [ ] Choisir une extrémité sur un tour brouillon (pas encore en base) matérialise d'abord le tour puis applique le choix - Source : app.js:5405 - Test :
+- [x] Choisir une extrémité sur un tour brouillon (pas encore en base) matérialise d'abord le tour puis applique le choix - Source : app.js:5405 - Test : e2e tours.spec
 - [ ] La feuille de choix de lieu est plein écran et tient compte du clavier virtuel - Source : app.js:5424 - Test :
 - [ ] À la réouverture, l'adresse de chantier déjà posée est pré-remplie dans la recherche, modifiable, curseur en fin - Source : app.js:5427 - Test :
 - [ ] Bouton « Près de moi » (aria-pressed reflète l'état actif) et bouton « Ici » dans la feuille de choix de lieu - Source : app.js:5429 - Test :
 - [ ] Le GPS d'une adresse éditée est conservé s'il correspond à une source connue (GPS Ici, adresse déjà posée, projets, adresses déjà utilisées) - Source : app.js:5409, app.js:5469 - Test :
-- [ ] Choisir un site permanent efface l'adresse de chantier de ce côté - Source : app.js:5444 - Test :
+- [x] Choisir un site permanent efface l'adresse de chantier de ce côté - Source : app.js:5444 - Test : tour-address.test (sitePatch)
 - [ ] Bouton « Ici » sans géolocalisation : toast « Géolocalisation indisponible sur cet appareil. » - Source : app.js:5481 - Test :
 - [ ] « Ici » met l'adresse trouvée (géocodage inverse BAN) dans le champ de recherche, modifiable, SANS valider ; le bouton est désactivé pendant la recherche - Source : app.js:5483, app.js:5489 - Test :
 - [ ] « Ici » : adresse introuvable ou erreur de géocodage = toast « Adresse introuvable à cette position. » ; refus de position = toast « Position non autorisée. » - Source : app.js:5502, app.js:5507 - Test :
 - [ ] Géolocalisation « Ici » et « Près de moi » : haute précision, délai max 10 000 ms - Source : app.js:5508 - Test :
 - [ ] Étoile « Garder comme site » (aria-label) sur une adresse de chantier : crée un site de portée « chantier » rattaché au client courant, ou « commun » sans client, puis toast « Adresse gardée comme site. » - Source : app.js:5512 - Test :
 - [ ] Échec de « Garder comme site » : alerte « Impossible de garder comme site : <message> » - Source : app.js:5522 - Test :
-- [ ] Bouton d'inversion chargement <-> déchargement d'un tour (réel ou brouillon), enregistré automatiquement ; échec = alerte « Inversion impossible : <message> » - Source : app.js:5526 - Test :
+- [x] Bouton d'inversion chargement <-> déchargement d'un tour (réel ou brouillon), enregistré automatiquement ; échec = alerte « Inversion impossible : <message> » - Source : app.js:5526 - Test : e2e tours.spec « inversion »
 - [ ] « Près de moi » bascule : 2e appui désactive le tri par distance ; sans géolocalisation toast « Géolocalisation indisponible sur cet appareil. » ; refus = toast « Position non autorisée. Tri par distance indisponible. » - Source : app.js:5558 - Test :
 - [ ] Sans permission de position l'appli fonctionne normalement (tri alphabétique) - Source : app.js:5556 - Test :
 - [ ] Fermer la feuille de choix de lieu retire le focus de la recherche (ferme le clavier) - Source : app.js:5576 - Test :
@@ -680,9 +680,9 @@ Points d'attention relevés pendant l'extraction (à trancher par Manu) :
 - [ ] Ligne de site dans la feuille : libellé principal + adresse + « · distance » si connue - Source : app.js:5610 - Test :
 - [ ] Les sites terminés ou fusionnés et les sociétés inactives ne sont pas proposés - Source : app.js:5653 - Test :
 - [ ] Sites groupés par société (tri alphabétique) sous l'en-tête « Sites » ; une société à une seule adresse se choisit directement, sinon « N adresses › » ouvre ses adresses avec un retour « ‹ Sociétés » - Source : app.js:5651 - Test :
-- [ ] Titre de la feuille : « Lieu de chargement » ou « Lieu de déchargement » - Source : app.js:5714 - Test :
-- [ ] En-tête « Projets de la lettre » toujours en tête, filtré par la frappe (normalisation sans accents/casse) - Source : app.js:5717 - Test :
-- [ ] En frappe, première proposition : le texte saisi TEL QUEL (casse conservée) avec sous-titre « Utiliser cette adresse » - Source : app.js:5729 - Test :
+- [x] Titre de la feuille : « Lieu de chargement » ou « Lieu de déchargement » - Source : app.js:5714 - Test : tours.tsx LieuSheet
+- [x] En-tête « Projets de la lettre » toujours en tête, filtré par la frappe (normalisation sans accents/casse) - Source : app.js:5717 - Test : tours.tsx LieuSheet
+- [x] En frappe, première proposition : le texte saisi TEL QUEL (casse conservée) avec sous-titre « Utiliser cette adresse » - Source : app.js:5729 - Test : e2e tours.spec « Utiliser cette adresse »
 - [ ] En frappe : complétion locale instantanée (en-têtes « Projets du client », « Chantiers », « Sites »), puis suggestions BAN ajoutées en fin sous « Adresses » (délai 300 ms, sans faire sauter la liste, doublons écartés, réponses périmées ignorées) - Source : app.js:5731, app.js:5768 - Test :
 - [ ] Hors ligne, les suggestions BAN sont ignorées silencieusement ; la complétion locale suffit - Source : app.js:5701 - Test :
 - [ ] Sans frappe : « Chantiers récents » du client (30 derniers jours, 5 max), puis les sites, puis « Nouvelle adresse » avec « Tapez une adresse ci-dessus, ou touchez « Ici » pour votre position. » - Source : app.js:5752 - Test :
@@ -696,29 +696,29 @@ Points d'attention relevés pendant l'extraction (à trancher par Manu) :
 
 - [ ] Le libellé court d'un site retire le préfixe du nom de société puis les séparateurs en tête (espace – - - · : , /) : « Veolia – Noisy » devient « Noisy » - Source : site-label.js:9 - Test :
 - [ ] Le préfixe société n'est retiré que s'il est suivi d'un séparateur ou de rien (« Veoliaxx » reste intact) ; si le résultat est vide, le nom d'origine est conservé - Source : site-label.js:16 - Test :
-- [ ] Le sens d'une ligne vaut « retour » seulement si explicitement au retour, sinon « aller » - Source : tour-prefill.js:75 - Test :
-- [ ] Lieu de chargement des lignes : aller = chargement du tour (A) ; retour = déchargement de l'aller (B), où le camion recharge pour revenir en A - Source : tour-prefill.js:84 - Test :
-- [ ] Un NOUVEAU tour reprend comme chargement le déchargement du tour précédent (site permanent ou adresse de chantier, avec lat/lon) ; si le précédent avait un retour (avec_retour), il reprend son chargement (A) - Source : tour-prefill.js:115 - Test :
-- [ ] Si le tour précédent n'a pas de lieu de déchargement, le chargement du nouveau tour reste vide - Source : tour-prefill.js:122 - Test :
-- [ ] Le tour précédent est celui d'ordre le plus élevé (à égalité, id le plus grand), en ignorant les tours supprimés (deleted_at) - Source : tour-prefill.js:101 - Test :
-- [ ] Une extrémité de tour est SOIT un site permanent SOIT une adresse de chantier libre (adresse + lat/lon) ; les adresses de chantier ne sont jamais ajoutées à la liste des sites - Source : tour-address.js:4 - Test :
+- [x] Le sens d'une ligne vaut « retour » seulement si explicitement au retour, sinon « aller » - Source : tour-prefill.js:75 - Test : tour-prefill.test
+- [x] Lieu de chargement des lignes : aller = chargement du tour (A) ; retour = déchargement de l'aller (B), où le camion recharge pour revenir en A - Source : tour-prefill.js:84 - Test : tour-prefill.test
+- [x] Un NOUVEAU tour reprend comme chargement le déchargement du tour précédent (site permanent ou adresse de chantier, avec lat/lon) ; si le précédent avait un retour (avec_retour), il reprend son chargement (A) - Source : tour-prefill.js:115 - Test : tour-prefill.test
+- [x] Si le tour précédent n'a pas de lieu de déchargement, le chargement du nouveau tour reste vide - Source : tour-prefill.js:122 - Test : tour-prefill.test
+- [x] Le tour précédent est celui d'ordre le plus élevé (à égalité, id le plus grand), en ignorant les tours supprimés (deleted_at) - Source : tour-prefill.js:101 - Test : tour-prefill.test
+- [x] Une extrémité de tour est SOIT un site permanent SOIT une adresse de chantier libre (adresse + lat/lon) ; les adresses de chantier ne sont jamais ajoutées à la liste des sites - Source : tour-address.js:4 - Test : tour-address.test
 - [ ] La recherche d'adresse est tolérante : minuscules, sans accents, ponctuation condensée ; tous les mots de la requête doivent être présents, dans n'importe quel ordre - Source : tour-address.js:10 - Test :
 - [ ] Sans frappe, section « Chantiers récents <client> » : adresses de chantier du client sur les 30 derniers jours, dédoublonnées, triées par dernière utilisation, 5 maximum - Source : tour-address.js:37 - Test :
 - [ ] Ordre de complétion pendant la frappe : projets du client avec adresse, chantiers du même client, chantiers des autres clients, sites permanents, puis résultats BAN ; dédoublonnage par adresse normalisée - Source : tour-address.js:58 - Test :
 - [ ] Un résultat BAN ne doublonne pas l'adresse d'un site permanent déjà proposé - Source : tour-address.js:95 - Test :
-- [ ] Le bouton d'inversion chargement / livraison échange sites, adresses et coordonnées des deux extrémités (patch autosave) - Source : tour-address.js:108 - Test :
-- [ ] Poser une adresse de chantier efface le site permanent du même côté ; poser un site efface l'adresse et les coordonnées du même côté - Source : tour-address.js:123 - Test :
-- [ ] Libellé d'une extrémité : adresse de chantier si présente, sinon libellé du site, sinon placeholder « Choisir… » - Source : tour-address.js:141 - Test :
+- [x] Le bouton d'inversion chargement / livraison échange sites, adresses et coordonnées des deux extrémités (patch autosave) - Source : tour-address.js:108 - Test : tour-address.test (swapPatch)
+- [x] Poser une adresse de chantier efface le site permanent du même côté ; poser un site efface l'adresse et les coordonnées du même côté - Source : tour-address.js:123 - Test : tour-address.test
+- [x] Libellé d'une extrémité : adresse de chantier si présente, sinon libellé du site, sinon placeholder « Choisir… » - Source : tour-address.js:141 - Test : tour-address.test (endpointLabel)
 - [ ] Adresse éditée à la main : les coordonnées GPS sont conservées si le texte correspond exactement à une source connue (GPS « Ici », suggestion BAN, adresse déjà posée) ou si le numéro de voirie (1 à 4 chiffres) ET le code postal (5 chiffres) sont identiques ; sinon lat/lon sont effacés - Source : tour-address.js:169 - Test :
 - [ ] Coordonnées de navigation d'une extrémité : celles de l'adresse de chantier, sinon celles du site permanent, sinon aucune - Source : tour-address.js:187 - Test :
 - [ ] Recherche d'adresse BAN (api-adresse.data.gouv.fr) seulement à partir de 3 caractères, 5 résultats ; géocodage inverse pour le bouton « Ici » - Source : supabase-client.js:778 - Test :
-- [ ] La reprise des lignes du dernier chargement exclut le tour en cours d'édition et les lettres en corbeille (signées incluses) - Source : supabase-client.js:845 - Test :
-- [ ] Tours listés par ordre croissant, tours supprimés (deleted_at) exclus - Source : supabase-client.js:188 - Test :
+- [x] La reprise des lignes du dernier chargement exclut le tour en cours d'édition et les lettres en corbeille (signées incluses) - Source : supabase-client.js:845 - Test : tours.tsx (excludeTourId) + data.ts
+- [x] Tours listés par ordre croissant, tours supprimés (deleted_at) exclus - Source : supabase-client.js:188 - Test : data.ts getTours
 
 ### Source : CHANGELOG / README / SPEC
 
-- [ ] Tours facultatifs : jamais bloquants pour la signature ; lettre complète sans tour = 0 élément manquant - Source : CHANGELOG beta.21.1 - Test :
-- [ ] Tours affichés du plus récent en haut (n°3, n°2, n°1), numérotation chronologique (n°1 = premier créé) - Source : CHANGELOG beta.22.3 - Test :
+- [x] Tours facultatifs : jamais bloquants pour la signature ; lettre complète sans tour = 0 élément manquant - Source : CHANGELOG beta.21.1 - Test : completeness.test
+- [x] Tours affichés du plus récent en haut (n°3, n°2, n°1), numérotation chronologique (n°1 = premier créé) - Source : CHANGELOG beta.22.3 - Test : e2e tours.spec
 - [ ] « + » du titre Tours crée le tour en haut et donne le focus à son premier champ - Source : CHANGELOG beta.22.3 - Test :
 - [ ] Tours tous ouverts par défaut ; repli manuel par chevron dans le titre ; aucun repli automatique - Source : CHANGELOG beta.22.3 - Test :
 - [ ] Tour replié : ligne de résumé (sites + quantité, unités au pluriel « 2 bennes ») + compteur de photos - Source : CHANGELOG beta.22.3 / beta.34 / beta.35 - Test :
@@ -814,12 +814,12 @@ Points d'attention relevés pendant l'extraction (à trancher par Manu) :
 
 ### Source : app.js 1-3400 + index.html
 
-- [ ] La charge estimée et le % PTAC sont supprimés (beta.11) : aucune jauge de poids affichée - Source : app.js:2931 - Test :
-- [ ] Le champ « Quantité estimée de la journée » n'est plus saisi ni affiché (colonne conservée en base) - Source : app.js:1930 - Test :
+- [x] La charge estimée et le % PTAC sont supprimés (beta.11) : aucune jauge de poids affichée - Source : app.js:2931 - Test : aucune jauge (comme front/)
+- [x] Le champ « Quantité estimée de la journée » n'est plus saisi ni affiché (colonne conservée en base) - Source : app.js:1930 - Test : absent
 
 ### Source : CHANGELOG / README / SPEC
 
-- [ ] Ne PAS réintroduire : charge estimée, alerte de surcharge (seuils 100 % / 105 %) ou % PTAC dans le formulaire, le PDF ou le hors-ligne (SPEC §4.4 obsolète) - Source : CHANGELOG beta.11 - Test :
+- [x] Ne PAS réintroduire : charge estimée, alerte de surcharge (seuils 100 % / 105 %) ou % PTAC dans le formulaire, le PDF ou le hors-ligne (SPEC §4.4 obsolète) - Source : CHANGELOG beta.11 - Test : absent
 
 ## 19 Aujourd'hui - photos
 

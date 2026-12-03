@@ -28,6 +28,8 @@ import {
   useContactsQuery,
   useLvProjetsQuery,
   useProjetsQuery,
+  useArticlesQuery,
+  useSitesQuery,
 } from "@/lib/api/queries";
 import type { Creneau, LettreVoiture, Projet } from "@/lib/api/types";
 import { cn } from "@/lib/utils";
@@ -47,6 +49,7 @@ import {
   projetLabel,
   sortProjets,
 } from "./today-logic";
+import { Tours } from "./tours";
 import { useLvEditor, type OpenRequest } from "./use-lv-editor";
 
 const idStr = (v: unknown) => (v == null ? "" : String(v));
@@ -64,6 +67,8 @@ export function TodayPage() {
   const clients = useClientsQuery();
   const contacts = useContactsQuery();
   const projets = useProjetsQuery();
+  const articles = useArticlesQuery();
+  const sites = useSitesQuery();
 
   const editor = useLvEditor({
     chauffeurId: (chauffeur.data?.id as number | undefined) ?? null,
@@ -399,7 +404,15 @@ export function TodayPage() {
         </ul>
       </section>
 
-      <div id="tours-zone" />
+      <Tours
+        key={String(lv?.id ?? "nouvelle")}
+        lv={lv}
+        readOnly={readOnly}
+        ensureLv={editor.ensureLv}
+        articles={articles.data ?? []}
+        sites={sites.data ?? []}
+        projets={[...linked, ...clientProjets.filter((p) => !linkedIds.has(String(p.id)))]}
+      />
 
       {lv && !readOnly && (
         // Barre d'action : au-dessus des onglets sur mobile (aucun chevauchement des

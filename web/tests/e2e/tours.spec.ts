@@ -1,0 +1,61 @@
+import { expect, test } from "@playwright/test";
+import { expectNoAxeViolations } from "./helpers/axe";
+
+async function newLetter(page: import("@playwright/test").Page) {
+  await page.goto("?demo=1#/mes-lv");
+  await page.getByRole("button", { name: "Nouvelle lettre de voiture" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Aujourd'hui" })).toBeVisible();
+}
+
+test.describe("Aujourd'hui : tours aller / retour et lignes (mode démo)", () => {
+  test("tour vide d'office ; choisir les lieux crée le tour ; retour chargé ; inversion", async ({ page }) => {
+    await newLetter(page);
+    const tour = page.getByRole("article", { name: "Tour n°1" });
+    await expect(tour).toBeVisible();
+    await expect(tour.getByRole("button", { name: /Lieu de chargement : Choisir…/ })).toBeVisible();
+    // pas de retour possible sur le tour vide
+    await expect(tour.getByRole("button", { name: /Retour chargé/ })).toHaveCount(0);
+
+    await tour.getByRole("button", { name: /Lieu de chargement/ }).click();
+    await page.getByRole("dialog").getByRole("listitem").first().getByRole("button").click();
+    await expect(tour.getByRole("button", { name: /Lieu de chargement : (?!Choisir)/ })).toBeVisible();
+    const retour = tour.getByRole("button", { name: "Retour chargé (vers le lieu de départ)" });
+    await expect(retour).toBeDisabled();
+
+    await tour.getByRole("button", { name: /Lieu de déchargement/ }).click();
+    await page.getByLabel("Rechercher ou saisir une adresse").fill("12 rue du Port, 93460 Gournay-sur-Marne");
+    await page.getByRole("button", { name: /Utiliser cette adresse/ }).click();
+    await expect(tour.getByRole("button", { name: /Lieu de déchargement : 12 rue du Port/ })).toBeVisible();
+
+    await tour.getByRole("button", { name: /^Retour chargé : 12 rue du Port → / }).click();
+    await expect(tour.getByRole("list", { name: "Marchandises du retour" })).toBeVisible();
+    await expect(tour.getByText(/^Aller : /)).toBeVisible();
+
+    await tour.getByRole("button", { name: "Inverser chargement et livraison" }).click();
+    await expect(tour.getByRole("button", { name: /Lieu de chargement : 12 rue du Port/ })).toBeVisible();
+  });
+
+  test("ligne d'article : unité benne par défaut, quantité à virgule, ajout de tour", async ({ page }) => {
+    await newLetter(page);
+    const tour = page.getByRole("article", { name: "Tour n°1" });
+    await tour.getByRole("button", { name: /Lieu de chargement/ }).click();
+    await page.getByRole("dialog").getByRole("listitem").first().getByRole("button").click();
+    await expect(tour.getByLabel("Unité de la ligne 1")).toHaveValue("benne");
+    await tour.getByLabel("Quantité de la ligne 1").fill("3,5");
+    await tour.getByLabel("Quantité de la ligne 1").blur();
+    await expect(page.getByText("Enregistré")).toBeVisible();
+    await page.getByRole("button", { name: "Ajouter un tour" }).click();
+    // le plus récent en haut, numérotation chronologique
+    const cards = page.getByRole("article");
+    await expect(cards.first()).toHaveAccessibleName("Tour n°2");
+  });
+
+  for (const theme of ["clair", "sombre"] as const) {
+    test(`axe tours (${theme})`, async ({ page }) => {
+      await page.goto(`?demo=1&theme=${theme}#/mes-lv`);
+      await page.getByRole("button", { name: "Nouvelle lettre de voiture" }).click();
+      await expect(page.getByRole("article", { name: "Tour n°1" })).toBeVisible();
+      await expectNoAxeViolations(page);
+    });
+  }
+});
