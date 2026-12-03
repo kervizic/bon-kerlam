@@ -17,7 +17,6 @@ import { routesForMode } from "../routes";
 import { useProfile } from "../session";
 import { useViewMode } from "../view-mode";
 import { ModeSwitch } from "./mode-switch";
-import { ThemeMenu } from "./theme-menu";
 
 /**
  * Menu latéral (ordinateur) ; sous 768 px, le même contenu s'ouvre en tiroir
@@ -63,7 +62,6 @@ export function AppSidebar() {
             {profile.nom ?? profile.email}
           </p>
         )}
-        <ThemeMenu />
       </SidebarFooter>
     </Sidebar>
   );

@@ -81,7 +81,12 @@ export function ConfirmHost() {
                 </Button>
               </AD.Cancel>
               <AD.Action asChild>
-                <Button variant={pending.destructive ? "destructive" : "primary"} onClick={() => settle(true)}>
+                <Button
+                  variant={pending.destructive ? "destructive" : "primary"}
+                  // Rouge du registre à 4,35:1 en sombre : texte au token de la charte (≥ 6,6:1).
+                  className={pending.destructive ? "text-destructive" : undefined}
+                  onClick={() => settle(true)}
+                >
                   {pending.confirmLabel ?? "Confirmer"}
                 </Button>
               </AD.Action>

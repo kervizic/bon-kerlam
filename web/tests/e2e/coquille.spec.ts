@@ -38,23 +38,17 @@ test.describe("coquille (mode démo)", () => {
     }
   });
 
-  test("thème Auto / Clair / Sombre : appliqué, mémorisé, rechargé sans perte", async ({ page, isMobile }) => {
+  test("thème Auto / Clair / Sombre (Réglages) : appliqué, mémorisé, suit le système", async ({ page }) => {
     await page.emulateMedia({ colorScheme: "light" });
-    await page.goto(`${DEMO}#/dashboard`);
+    await page.goto(`${DEMO}#/reglages`);
     const html = page.locator("html");
     await expect(html).not.toHaveAttribute("data-theme", /.+/);
-    if (isMobile) await page.getByRole("tab", { name: "Plus" }).click();
-    await page.getByRole("button", { name: /^Thème/ }).click();
-    await page.getByRole("menuitemradio", { name: "Sombre" }).click();
+    await page.getByRole("radio", { name: "Sombre" }).click();
     await expect(html).toHaveAttribute("data-theme", "sombre");
-    const bg = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
-    expect(bg).toBe("rgb(27, 27, 26)");
+    expect(await page.evaluate(() => getComputedStyle(document.body).backgroundColor)).toBe("rgb(27, 27, 26)");
     await page.reload();
     await expect(html).toHaveAttribute("data-theme", "sombre");
-    // Auto suit le système
-    if (isMobile) await page.getByRole("tab", { name: "Plus" }).click();
-    await page.getByRole("button", { name: /^Thème/ }).click();
-    await page.getByRole("menuitemradio", { name: "Auto (système)" }).click();
+    await page.getByRole("radio", { name: "Auto (système)" }).click();
     await expect(html).not.toHaveAttribute("data-theme", /.+/);
     await page.emulateMedia({ colorScheme: "dark" });
     await expect.poll(() => page.evaluate(() => getComputedStyle(document.body).backgroundColor)).toBe("rgb(27, 27, 26)");

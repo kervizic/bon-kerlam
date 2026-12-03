@@ -290,50 +290,50 @@ Points d'attention relevés pendant l'extraction (à trancher par Manu) :
 
 ### Source : app.js 1-3400 + index.html
 
-- [ ] Écran « Réglages » avec en tête un lien « Mes documents » (« Permis, carte conducteur, carte CQC, CACES… ») - Source : index.html:388 - Test :
-- [ ] Thème : radios « Auto (système) », « Clair », « Sombre » (valeurs auto/clair/sombre) - Source : index.html:392 - Test :
-- [ ] Thème mémorisé sous la clé localStorage `bon_theme`, défaut « auto » ; « auto » retire l'attribut data-theme, sinon data-theme = valeur - Source : app.js:506 - Test :
-- [ ] Application de navigation : « Google Maps » (google_maps), « Waze » (waze), « Plans (Apple) » (apple_plans) - Source : index.html:400 - Test :
-- [ ] Préférence d'appli de navigation stockée localement sous la clé `bon_nav_app` ; repli sur chauffeur.nav_app puis « google_maps » - Source : app.js:530 - Test :
-- [ ] URL de navigation : Waze `https://waze.com/ul?ll=lat,lon&navigate=yes`, Apple `https://maps.apple.com/?daddr=lat,lon`, Google `https://www.google.com/maps/dir/?api=1&destination=lat,lon` - Source : app.js:543 - Test :
-- [ ] Le lien de navigation d'un site est caché si le site n'a pas de lat/lon - Source : app.js:549 - Test :
+- [x] Écran « Réglages » avec en tête un lien « Mes documents » (« Permis, carte conducteur, carte CQC, CACES… ») - Source : index.html:388 - Test : e2e reglages.spec « appli de navigation… lien Mes documents »
+- [x] Thème : radios « Auto (système) », « Clair », « Sombre » (valeurs auto/clair/sombre) - Source : index.html:392 - Test : e2e coquille.spec « thème Auto / Clair / Sombre (Réglages) »
+- [x] Thème mémorisé sous la clé localStorage `bon_theme`, défaut « auto » ; « auto » retire l'attribut data-theme, sinon data-theme = valeur - Source : app.js:506 - Test : theme.test « choix manuel » (clé STORAGE.local.theme)
+- [x] Application de navigation : « Google Maps » (google_maps), « Waze » (waze), « Plans (Apple) » (apple_plans) - Source : index.html:400 - Test : e2e reglages.spec « appli de navigation mémorisée »
+- [x] Préférence d'appli de navigation stockée localement sous la clé `bon_nav_app` ; repli sur chauffeur.nav_app puis « google_maps » - Source : app.js:530 - Test : nav-app.test « préférence locale »
+- [x] URL de navigation : Waze `https://waze.com/ul?ll=lat,lon&navigate=yes`, Apple `https://maps.apple.com/?daddr=lat,lon`, Google `https://www.google.com/maps/dir/?api=1&destination=lat,lon` - Source : app.js:543 - Test : nav-app.test « URL par appli »
+- [x] Le lien de navigation d'un site est caché si le site n'a pas de lat/lon - Source : app.js:549 - Test : nav-app.test « lien caché sans coordonnées » (branché dans Aujourd'hui)
 - [ ] Bloc « Réglages bureau » caché pour un chauffeur (envoi en signature automatique, copie Documenso, alerte échéance) - Source : index.html:408 - Test :
 - [ ] Seuil d'alerte d'échéance `alerte_jours` lu dans les réglages, défaut 60 jours - Source : app.js:716 - Test :
-- [ ] Bloc « Face ID / clés de sécurité » (caché par défaut) : liste des passkeys et bouton « Ajouter Face ID / une clé » - Source : index.html:423 - Test :
-- [ ] Bloc compte en bas : nom (caché si absent), e-mail, bouton rouge « Se déconnecter » - Source : index.html:443 - Test :
-- [ ] Liens en bas de Réglages : « Guide d'installation » (/installer/), « Confidentialité », « Conditions », « Licences » (/LICENSES-THIRD-PARTY.txt) - Source : index.html:451 - Test :
-- [ ] « Se déconnecter » ouvre une confirmation « Se déconnecter ? » : « Vous devrez vous reconnecter (Face ID conservé). Une signature en cours sera fermée. », boutons « Se déconnecter » (rouge) et « Annuler » - Source : index.html:802 - Test :
+- [x] Bloc « Face ID / clés de sécurité » (caché par défaut) : liste des passkeys et bouton « Ajouter Face ID / une clé » - Source : index.html:423 - Test : settings-page.tsx PasskeysSection (masquée sans WebAuthn)
+- [x] Bloc compte en bas : nom (caché si absent), e-mail, bouton rouge « Se déconnecter » - Source : index.html:443 - Test : e2e reglages.spec « déconnexion confirmée »
+- [x] Liens en bas de Réglages : « Guide d'installation » (/installer/), « Confidentialité », « Conditions », « Licences » (/LICENSES-THIRD-PARTY.txt) - Source : index.html:451 - Test : e2e reglages.spec « liens utiles »
+- [x] « Se déconnecter » ouvre une confirmation « Se déconnecter ? » : « Vous devrez vous reconnecter (Face ID conservé). Une signature en cours sera fermée. », boutons « Se déconnecter » (rouge) et « Annuler » - Source : index.html:802 - Test : e2e reglages.spec « déconnexion confirmée »
 - [ ] La déconnexion ferme une signature en cours, annule le rafraîchissement PDF programmé, purge le cache PDF local et les documents personnels locaux (cache + file d'envoi) - Source : app.js:3141 - Test :
-- [ ] La déconnexion supprime `bon_view_mode` et `bon_profil_cache` puis recharge la page (cache d'assets du SW conservé, passkeys conservées) - Source : app.js:3151 - Test :
-- [ ] Un échec de signOut n'empêche pas le nettoyage local ni le rechargement - Source : app.js:3150 - Test :
+- [x] La déconnexion supprime `bon_view_mode` et `bon_profil_cache` puis recharge la page (cache d'assets du SW conservé, passkeys conservées) - Source : app.js:3151 - Test : session.tsx logout (STORAGE.local.viewMode / profilCache) + e2e reglages.spec
+- [x] Un échec de signOut n'empêche pas le nettoyage local ni le rechargement - Source : app.js:3150 - Test : session.tsx logout (try/catch)
 
 ### Source : app.js 3400-6673
 
 - [ ] La section Réglages bureau n'est visible que pour le rôle bureau - Source : app.js:3913 - Test :
-- [ ] Réglage « Application de navigation » (f-nav-app) initialisé depuis la valeur stockée et enregistré à chaque changement - Source : app.js:6092 - Test :
+- [x] Réglage « Application de navigation » (f-nav-app) initialisé depuis la valeur stockée et enregistré à chaque changement - Source : app.js:6092 - Test : e2e reglages.spec « appli de navigation mémorisée »
 - [ ] Déconnexion depuis Réglages ou le menu Plus : feuille de confirmation (Annuler / Confirmer, clic sur le fond = annuler) - Source : app.js:6107 - Test :
-- [ ] Section « Face ID / clés de sécurité » des Réglages masquée si WebAuthn indisponible - Source : app.js:6289 - Test :
-- [ ] Liste des passkeys vide (ou en erreur) : « Aucune clé enregistrée. » - Source : app.js:6295 - Test :
-- [ ] Chaque passkey affiche son nom (défaut « Appareil ») et « ajoutée le <date> » avec un bouton « Supprimer » - Source : app.js:6301 - Test :
-- [ ] Supprimer une passkey : confirmation « Supprimer « <nom> » ? », toast « Clé supprimée. » ; échec = alerte « Suppression impossible : <message> » - Source : app.js:6311 - Test :
-- [ ] « Ajouter une clé » (passkey) dans Réglages : bouton désactivé pendant l'opération ; annulation utilisateur (NotAllowed/cancel/abort) silencieuse, autre échec = alerte « Ajout impossible : <message> » - Source : app.js:6321 - Test :
-- [ ] Réglages affichent le compte au-dessus du bouton de déconnexion : e-mail (profil ou session) et nom (masqué si absent) - Source : app.js:6521 - Test :
+- [x] Section « Face ID / clés de sécurité » des Réglages masquée si WebAuthn indisponible - Source : app.js:6289 - Test : settings-page.tsx (webauthnSupported)
+- [x] Liste des passkeys vide (ou en erreur) : « Aucune clé enregistrée. » - Source : app.js:6295 - Test : settings-page.tsx (« Aucune clé enregistrée. »)
+- [x] Chaque passkey affiche son nom (défaut « Appareil ») et « ajoutée le <date> » avec un bouton « Supprimer » - Source : app.js:6301 - Test : settings-page.tsx
+- [x] Supprimer une passkey : confirmation « Supprimer « <nom> » ? », toast « Clé supprimée. » ; échec = alerte « Suppression impossible : <message> » - Source : app.js:6311 - Test : settings-page.tsx (confirm + toasts métier)
+- [x] « Ajouter une clé » (passkey) dans Réglages : bouton désactivé pendant l'opération ; annulation utilisateur (NotAllowed/cancel/abort) silencieuse, autre échec = alerte « Ajout impossible : <message> » - Source : app.js:6321 - Test : settings-page.tsx (annulation silencieuse : isUserCancel)
+- [x] Réglages affichent le compte au-dessus du bouton de déconnexion : e-mail (profil ou session) et nom (masqué si absent) - Source : app.js:6521 - Test : e2e reglages.spec « déconnexion confirmée »
 
 ### Source : modules front/assets
 
-- [ ] Réglages : liste des passkeys de l'utilisateur et suppression d'une passkey - Source : supabase-client.js:130 - Test :
+- [x] Réglages : liste des passkeys de l'utilisateur et suppression d'une passkey - Source : supabase-client.js:130 - Test : settings-page.tsx PasskeysSection
 
 ### Source : CHANGELOG / README / SPEC
 
-- [ ] Choix du thème Auto / Clair / Sombre dans Réglages (retiré de l'en-tête) ; Auto suit prefers-color-scheme en direct sans rechargement - Source : CHANGELOG beta.7 / SPEC.md:371 - Test :
-- [ ] Section « Face ID / clés de sécurité » : ajouter et supprimer ses passkeys, libellés sans jargon - Source : CHANGELOG beta.27 - Test :
-- [ ] Bouton « Se déconnecter » en bas de Réglages, en rouge, avec le nom et l'e-mail du compte au-dessus - Source : CHANGELOG beta.32 - Test :
-- [ ] Déconnexion confirmée par une feuille « Se déconnecter ? » (Se déconnecter / Annuler) - Source : CHANGELOG beta.32 - Test :
+- [x] Choix du thème Auto / Clair / Sombre dans Réglages (retiré de l'en-tête) ; Auto suit prefers-color-scheme en direct sans rechargement - Source : CHANGELOG beta.7 / SPEC.md:371 - Test : e2e coquille.spec « thème … (Réglages) … suit le système »
+- [x] Section « Face ID / clés de sécurité » : ajouter et supprimer ses passkeys, libellés sans jargon - Source : CHANGELOG beta.27 - Test : settings-page.tsx
+- [x] Bouton « Se déconnecter » en bas de Réglages, en rouge, avec le nom et l'e-mail du compte au-dessus - Source : CHANGELOG beta.32 - Test : e2e reglages.spec « déconnexion confirmée »
+- [x] Déconnexion confirmée par une feuille « Se déconnecter ? » (Se déconnecter / Annuler) - Source : CHANGELOG beta.32 - Test : e2e reglages.spec « déconnexion confirmée »
 - [ ] Déconnexion en scope local (passkeys et autres appareils restent connectés) ; purge session, état, données utilisateur en cache (PDF, documents, file) mais pas le cache des assets du SW ; ferme une signature en cours ; retour à l'écran de connexion - Source : CHANGELOG beta.32 / beta.36 / beta.8 - Test :
-- [ ] Entrée « Mes documents » présente dans Réglages - Source : CHANGELOG beta.36 - Test :
-- [ ] Ne PAS réintroduire : entrée « Documents des chauffeurs » dans Réglages / menu latéral / menu Plus ni son ancienne adresse - Source : CHANGELOG beta.38.2 - Test :
-- [ ] Bouton d'installation (« Installer l'appli » / « Comment installer ») présent dans Réglages, masqué si l'appli est déjà installée - Source : CHANGELOG beta.4 - Test :
-- [ ] Préférence locale d'appli de navigation (Google Maps / Waze / Plans) stockée en localStorage - Source : front/README.md:124 / front/README.md:133 - Test :
+- [x] Entrée « Mes documents » présente dans Réglages - Source : CHANGELOG beta.36 - Test : e2e reglages.spec
+- [x] Ne PAS réintroduire : entrée « Documents des chauffeurs » dans Réglages / menu latéral / menu Plus ni son ancienne adresse - Source : CHANGELOG beta.38.2 - Test : routes.ts (absente) + app-shell.test menus
+- [x] Bouton d'installation (« Installer l'appli » / « Comment installer ») présent dans Réglages, masqué si l'appli est déjà installée - Source : CHANGELOG beta.4 - Test : install-button.tsx (masqué si standalone)
+- [x] Préférence locale d'appli de navigation (Google Maps / Waze / Plans) stockée en localStorage - Source : front/README.md:124 / front/README.md:133 - Test : nav-app.test
 
 ## 07 Mes lettres
 

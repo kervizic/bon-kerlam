@@ -16,6 +16,11 @@ interface Shot {
   fullPage?: boolean;
 }
 
+/** Fait défiler jusqu'en bas (captures sans « pleine page » : la barre du bas est fixe). */
+export async function scrollToEnd(page: Page) {
+  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+}
+
 const SHOTS: Shot[] = [
   { name: "coquille-chauffeur", url: "#/mes-lv" },
   { name: "connexion-choix", url: "&screen=connexion&faceid=1" },
@@ -30,6 +35,8 @@ const SHOTS: Shot[] = [
     },
   },
   { name: "non-autorise", url: "&screen=non-autorise" },
+  { name: "reglages-haut", url: "#/reglages" },
+  { name: "reglages-bas", url: "#/reglages", prepare: scrollToEnd },
 ];
 
 export function registerShots(shots: Shot[]) {
