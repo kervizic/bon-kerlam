@@ -1,0 +1,47 @@
+// @vitest-environment node
+import { readFileSync, readdirSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import { describe, expect, it } from "vitest";
+import { PRODUCTION_NAMES, STORAGE, TEST_NAMES, USE_PRODUCTION_NAMES } from "./storage-keys";
+
+const frontDir = fileURLToPath(new URL("../../../front/", import.meta.url));
+const frontSources = [
+  ...readdirSync(frontDir + "assets")
+    .filter((f) => f.endsWith(".js") && !f.startsWith("config"))
+    .map((f) => readFileSync(frontDir + "assets/" + f, "utf8")),
+  readFileSync(frontDir + "sw.js", "utf8"),
+  readFileSync(frontDir + "index.html", "utf8"),
+].join("\n");
+
+function leaves(tree: unknown): string[] {
+  if (tree === null) return [];
+  if (typeof tree === "string") return [tree];
+  return Object.values(tree as Record<string, unknown>).flatMap(leaves);
+}
+
+describe("noms de stockage", () => {
+  it("phase de test : l'application utilise les noms de test", () => {
+    expect(USE_PRODUCTION_NAMES).toBe(false);
+    expect(STORAGE).toBe(TEST_NAMES);
+  });
+
+  it("aucun nom de test ne coïncide avec un nom de la bêta (front/)", () => {
+    const prod = new Set(leaves(PRODUCTION_NAMES));
+    for (const name of leaves(TEST_NAMES)) {
+      expect(prod.has(name)).toBe(false);
+      expect(name.startsWith("bonr")).toBe(true);
+    }
+  });
+
+  it("les noms définitifs repris de front/ existent bien dans front/ (sidebarOpen excepté)", () => {
+    const { sidebarOpen: _nouveau, ...local } = PRODUCTION_NAMES.local;
+    const names = leaves({ ...PRODUCTION_NAMES, local });
+    for (const name of names) expect(frontSources, name).toContain(`"${name}`);
+  });
+
+  it("noms de test et définitifs ont la même forme (même arborescence de clés)", () => {
+    expect(Object.keys(TEST_NAMES.local)).toEqual(Object.keys(PRODUCTION_NAMES.local));
+    expect(Object.keys(TEST_NAMES.indexedDb)).toEqual(Object.keys(PRODUCTION_NAMES.indexedDb));
+    expect(Object.keys(TEST_NAMES.session)).toEqual(Object.keys(PRODUCTION_NAMES.session));
+  });
+});

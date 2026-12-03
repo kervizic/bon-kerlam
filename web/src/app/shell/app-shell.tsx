@@ -1,0 +1,47 @@
+import { useCallback, useState } from "react";
+import { Outlet } from "react-router";
+import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
+import { readStorage, writeStorage } from "@/lib/safe-storage";
+import { STORAGE } from "@/lib/storage-keys";
+import { ViewModeProvider } from "../view-mode";
+import { AppSidebar } from "./app-sidebar";
+import { BottomBar } from "./bottom-bar";
+import { TopBar } from "./top-bar";
+
+/** Sous ce seuil (px) : barre du bas + menu en tiroir ; au-dessus : menu latéral. */
+export const MOBILE_BREAKPOINT = 768;
+
+export function AppShell() {
+  // Menu latéral ouvert / replié, mémorisé localement (au lieu du cookie
+  // `sidebar_state` de @fluid, qui ne suivrait pas le préfixe de stockage).
+  const [open, setOpen] = useState(() => readStorage(STORAGE.local.sidebarOpen) !== "0");
+  const onOpenChange = useCallback((next: boolean) => {
+    setOpen(next);
+    writeStorage(STORAGE.local.sidebarOpen, next ? "1" : "0");
+  }, []);
+
+  return (
+    <ViewModeProvider>
+      <a
+        href="#main"
+        onClick={(e) => {
+          e.preventDefault();
+          document.getElementById("main")?.focus();
+        }}
+        className="sr-only z-[var(--z-tooltip,70)] rounded-md bg-brand px-3 py-2 text-brand-foreground focus:not-sr-only focus:fixed focus:top-2 focus:left-2"
+      >
+        Aller au contenu
+      </a>
+      <SidebarProvider open={open} onOpenChange={onOpenChange} persist={false} mobileBreakpoint={MOBILE_BREAKPOINT}>
+        <AppSidebar />
+        <SidebarInset id="main" tabIndex={-1} className="min-h-svh outline-none">
+          <TopBar />
+          <div className="mx-auto w-full max-w-6xl flex-1 px-4 pt-6 pb-28 md:px-8 md:pb-10">
+            <Outlet />
+          </div>
+        </SidebarInset>
+        <BottomBar />
+      </SidebarProvider>
+    </ViewModeProvider>
+  );
+}

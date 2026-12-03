@@ -1,0 +1,45 @@
+import { Ellipsis } from "lucide-react";
+import { useLocation, useNavigate } from "react-router";
+import { Tabs, TabsItem } from "@/components/ui/tabs";
+import { useSidebar } from "@/components/ui/sidebar";
+import { BOTTOM_BAR, getRoute } from "../routes";
+import { useViewMode } from "../view-mode";
+
+/**
+ * Barre du bas (mobile, < 768 px) - PROVISOIRE : simple composant d'onglets @fluid
+ * en attendant l'arbitrage de Manu sur la barre du bas définitive (sans équivalent
+ * standard). 3 raccourcis du mode + « Plus » qui ouvre le menu complet (tiroir).
+ */
+export function BottomBar() {
+  const { mode } = useViewMode();
+  const { pathname } = useLocation();
+  const navigate = useNavigate();
+  const { setOpenMobile } = useSidebar();
+  const items = BOTTOM_BAR[mode];
+  const current = pathname.replace(/^\//, "");
+  const found = items.findIndex((id) => id === current);
+  const moreIndex = items.length;
+
+  return (
+    <nav
+      aria-label="Navigation rapide"
+      className="fixed inset-x-0 bottom-0 z-[var(--z-sticky,30)] border-t bg-surface-3 px-2 pt-1.5 pb-[max(0.375rem,env(safe-area-inset-bottom))] md:hidden"
+    >
+      <Tabs
+        className="w-full justify-between [&>*]:flex-1"
+        selectedIndex={found === -1 ? moreIndex : found}
+        onSelect={(i) => {
+          const id = items[i];
+          if (id) navigate(`/${id}`);
+          else setOpenMobile(true);
+        }}
+      >
+        {items.map((id, i) => {
+          const r = getRoute(id);
+          return <TabsItem key={id} index={i} icon={r.icon} label={r.shortLabel ?? r.label} />;
+        })}
+        <TabsItem index={moreIndex} icon={Ellipsis} label="Plus" aria-haspopup="dialog" />
+      </Tabs>
+    </nav>
+  );
+}
