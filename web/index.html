@@ -5,10 +5,16 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="robots" content="noindex, nofollow" />
     <meta name="color-scheme" content="light dark" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <meta name="theme-color" content="#FD8008" />
     <title>Lettres de voiture KERLAM (test)</title>
   </head>
   <body>
     <div id="root"></div>
+    <!-- Configuration de déploiement lue à l'exécution (window.BON_CFG), servie à la
+         racine par nginx, hors bundle et hors précache : NE PAS l'importer. -->
+    <script src="/assets/config.js"></script>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
