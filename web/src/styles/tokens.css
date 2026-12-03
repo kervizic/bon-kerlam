@@ -95,9 +95,6 @@
   --sidebar-border: #dddad4;
   --sidebar-ring: #9a4a00;
 
-  /* @fluid : une seule couleur d'accent (anneau de focus, interrupteurs). */
-  --fluid-accent: var(--ring);
-
   /* Arrondi de base (shadcn en dérive sm / md / lg / xl) */
   --radius: 0.625rem;
 
@@ -224,4 +221,37 @@
      barre d'onglets du bas apparaît en dessous. datatable (900 px) : listes
      bureau en tableau au-dessus, en cartes en dessous (étape 2). */
   --breakpoint-datatable: 56.25rem;
+}
+
+/* Ajustements des tokens @fluid à la charte KERLAM. Spécificité `html:root`
+ * (supérieure à `:root`) pour l'emporter sur les valeurs que le CLI shadcn
+ * (ré)écrit dans index.css à chaque ajout de composant. */
+html:root {
+  /* Accent unique @fluid (anneau de focus, interrupteurs) = anneau de la charte. */
+  --fluid-accent: var(--ring);
+  --selection-strength: 25%;
+
+  /* Surfaces : gris chauds KERLAM (au lieu des gris neutres @fluid). */
+  --surface-1: #f4f4f2;
+  --surface-2: #f8f8f6;
+  --surface-3: #ffffff;
+  --surface-4: #ffffff;
+  --surface-5: #ffffff;
+  --surface-6: #ffffff;
+  --surface-7: #ffffff;
+  --surface-8: #ffffff;
+  --selected: #dddad4;
+
+  @variant dark {
+    --selection-strength: 40%;
+    --surface-1: #1b1b1a;
+    --surface-2: #222221;
+    --surface-3: #292928;
+    --surface-4: #30302f;
+    --surface-5: #373736;
+    --surface-6: #3e3e3c;
+    --surface-7: #454543;
+    --surface-8: #4c4c4a;
+    --selected: #51514e;
+  }
 }

@@ -1,4 +1,4 @@
-import { cn } from "@/lib/cn";
+import { cn } from "@/lib/utils";
 
 /** Logo KERLAM : seul usage autorisé de la police Sarpanch (charte). */
 export function Logo({ className }: { className?: string }) {

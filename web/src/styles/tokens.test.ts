@@ -98,3 +98,11 @@ describe("charte", () => {
     }
   });
 });
+
+describe("index.css (fichier réécrit par le CLI shadcn à chaque ajout)", () => {
+  const indexCss = readFileSync(fileURLToPath(new URL("../index.css", import.meta.url)), "utf8");
+  it("aucune variante sombre basée sur la classe .dark (le thème passe par data-theme)", () => {
+    expect(indexCss).not.toMatch(/@custom-variant\s+dark/);
+    expect(indexCss).not.toMatch(/\.dark\b/);
+  });
+});
