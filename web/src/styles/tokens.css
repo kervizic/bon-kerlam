@@ -1,0 +1,227 @@
+/* tokens.css - charte KERLAM en variables CSS (source unique, clair ET sombre).
+ *
+ * Règles de la charte (validées Manu, reprises de front/assets/styles.css) :
+ * - Logo : « KER » = #808080, « LAM » = #FD8008, identiques dans les deux thèmes ;
+ *   Sarpanch 900 réservée au logo (composant <Logo>, token --font-logo).
+ * - Texte sur l'orange de marque : TOUJOURS anthracite (--brand-foreground),
+ *   jamais blanc (blanc sur #FD8008 = 2,5:1, échoue AA).
+ * - L'orange #FD8008 n'est jamais un texte courant sur fond clair : pour un libellé
+ *   « actif » en orange, utiliser --brand-text (≥ 4,5:1 dans les deux thèmes).
+ * - #808080 (KER) : accents NON textuels uniquement (3,9:1 sur blanc).
+ * - Police d'interface : pile système (pas d'Inter, pas de fichier de police).
+ *
+ * Thème : « Auto » = pas d'attribut sur <html>, on suit prefers-color-scheme ;
+ * choix manuel = <html data-theme="clair|sombre"> (mêmes valeurs que front/).
+ * Chaque token est déclaré UNE fois pour le clair et UNE fois pour le sombre via
+ * la variante `dark` définie ci-dessous (plus de palette sombre dupliquée).
+ *
+ * Contrastes mesurés : cf. src/styles/tokens.test.ts (le test échoue si un token
+ * textuel passe sous 4,5:1).
+ */
+
+/* Variante sombre : thème forcé « sombre », ou « Auto » avec un système sombre. */
+@custom-variant dark {
+  &:where([data-theme="sombre"], [data-theme="sombre"] *) {
+    @slot;
+  }
+  @media (prefers-color-scheme: dark) {
+    &:where(:root:not([data-theme="clair"]), :root:not([data-theme="clair"]) *) {
+      @slot;
+    }
+  }
+}
+
+@font-face {
+  font-family: "Sarpanch";
+  font-style: normal;
+  font-weight: 900;
+  /* block : pas de flash du logo en police de repli. */
+  font-display: block;
+  src: url("../assets/fonts/sarpanch-900.woff2") format("woff2");
+}
+
+:root {
+  color-scheme: light;
+
+  /* Charte fixe (identique dans les deux thèmes) */
+  --ker: #808080;
+  --lam: #fd8008;
+
+  /* Surfaces et texte */
+  --background: #f4f4f2;
+  --foreground: #2b2b2b;
+  --card: #ffffff;
+  --card-foreground: #2b2b2b;
+  --popover: #ffffff;
+  --popover-foreground: #2b2b2b;
+  --muted: #ebebe8;
+  --muted-foreground: #595959;
+  --border: #dddad4;
+  --input: #c9c6bf;
+
+  /* Marque */
+  --brand: #fd8008;
+  --brand-strong: #e87405; /* survol / pressé, toujours avec texte anthracite */
+  --brand-foreground: #2b2b2b; /* texte SUR l'orange : anthracite, jamais blanc */
+  --brand-text: #9a4a00; /* orange « actif » utilisé comme TEXTE */
+  --brand-subtle: #ffe8d3; /* fond teinté orange (sélection, actif) */
+
+  /* Rôles shadcn */
+  --primary: var(--brand);
+  --primary-foreground: var(--brand-foreground);
+  --secondary: #ebebe8;
+  --secondary-foreground: #2b2b2b;
+  --accent: #ebebe8;
+  --accent-foreground: #2b2b2b;
+  --destructive: #b71c1c;
+  --ring: #9a4a00;
+
+  /* Statuts d'échéance (documents, camions, chauffeurs) et information */
+  --status-ok: #1b5e20;
+  --status-ok-bg: #e4ece4;
+  --status-soon: #8a4300;
+  --status-soon-bg: #ffe8d3;
+  --status-expired: #b71c1c;
+  --status-expired-bg: #f6e4e4;
+  --info: #1565c0;
+
+  /* Menu latéral */
+  --sidebar: #ffffff;
+  --sidebar-foreground: #2b2b2b;
+  --sidebar-primary: var(--brand);
+  --sidebar-primary-foreground: var(--brand-foreground);
+  --sidebar-accent: #ebebe8;
+  --sidebar-accent-foreground: #2b2b2b;
+  --sidebar-border: #dddad4;
+  --sidebar-ring: #9a4a00;
+
+  /* @fluid : une seule couleur d'accent (anneau de focus, interrupteurs). */
+  --fluid-accent: var(--ring);
+
+  /* Arrondi de base (shadcn en dérive sm / md / lg / xl) */
+  --radius: 0.625rem;
+
+  @variant dark {
+    color-scheme: dark;
+
+    --background: #1b1b1a;
+    --foreground: #f1f0ee;
+    --card: #262625;
+    --card-foreground: #f1f0ee;
+    --popover: #2e2e2d;
+    --popover-foreground: #f1f0ee;
+    --muted: #31312f;
+    --muted-foreground: #b8b6b2;
+    --border: #3a3a38;
+    --input: #51514e;
+
+    --brand-text: #ff9a3d;
+    --brand-subtle: #4d3620;
+
+    --secondary: #31312f;
+    --secondary-foreground: #f1f0ee;
+    --accent: #31312f;
+    --accent-foreground: #f1f0ee;
+    --destructive: #ff8a80;
+    --ring: #fd8008;
+
+    --status-ok: #81c784;
+    --status-ok-bg: #354034;
+    --status-soon: #ffb060;
+    --status-soon-bg: #4d3620;
+    --status-expired: #ff8a80;
+    --status-expired-bg: #493634;
+    --info: #90caf9;
+
+    --sidebar: #222221;
+    --sidebar-foreground: #f1f0ee;
+    --sidebar-accent: #31312f;
+    --sidebar-accent-foreground: #f1f0ee;
+    --sidebar-border: #3a3a38;
+    --sidebar-ring: #fd8008;
+  }
+}
+
+@theme inline {
+  /* Couleurs exposées en utilitaires Tailwind (bg-brand, text-brand-text…) */
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-brand: var(--brand);
+  --color-brand-strong: var(--brand-strong);
+  --color-brand-foreground: var(--brand-foreground);
+  --color-brand-text: var(--brand-text);
+  --color-brand-subtle: var(--brand-subtle);
+  --color-ker: var(--ker);
+  --color-lam: var(--lam);
+  --color-status-ok: var(--status-ok);
+  --color-status-ok-bg: var(--status-ok-bg);
+  --color-status-soon: var(--status-soon);
+  --color-status-soon-bg: var(--status-soon-bg);
+  --color-status-expired: var(--status-expired);
+  --color-status-expired-bg: var(--status-expired-bg);
+  --color-info: var(--info);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+
+  /* Arrondis : 4 crans seulement (l'audit en comptait 10) */
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+}
+
+@theme {
+  /* Police d'interface : pile système. Sarpanch réservée au logo. */
+  --font-sans:
+    -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif,
+    "Apple Color Emoji", "Segoe UI Emoji";
+  --font-logo: "Sarpanch", var(--font-sans);
+
+  /* Échelle typographique : 7 tailles, chacune avec son interligne (l'audit en
+     comptait 18). Toute autre taille passe par les rôles @fluid (typeClass). */
+  --text-*: initial;
+  --text-xs: 0.75rem;
+  --text-xs--line-height: 1rem;
+  --text-sm: 0.875rem;
+  --text-sm--line-height: 1.25rem;
+  --text-base: 1rem;
+  --text-base--line-height: 1.5rem;
+  --text-lg: 1.125rem;
+  --text-lg--line-height: 1.75rem;
+  --text-xl: 1.25rem;
+  --text-xl--line-height: 1.75rem;
+  --text-2xl: 1.5rem;
+  --text-2xl--line-height: 2rem;
+  --text-3xl: 1.875rem;
+  --text-3xl--line-height: 2.25rem;
+
+  /* Espacements : grille de 4 px (p-1 = 4 px, p-4 = 16 px…). */
+  --spacing: 0.25rem;
+
+  /* Points de rupture. md (768 px) : la sidebar @fluid devient un tiroir et la
+     barre d'onglets du bas apparaît en dessous. datatable (900 px) : listes
+     bureau en tableau au-dessus, en cartes en dessous (étape 2). */
+  --breakpoint-datatable: 56.25rem;
+}
