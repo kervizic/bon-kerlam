@@ -1,0 +1,15 @@
+/* Variante « marque » du Button @fluid, par composition (voir
+ * src/components/app/brand-button.tsx). Règles HORS couche Tailwind : elles
+ * l'emportent sur les utilitaires du composant sans modifier le registre. Le
+ * fond du bouton @fluid est porté par son premier <span aria-hidden> via la
+ * variable --btn-bg. */
+.btn-brand > span[aria-hidden]:first-child {
+  --btn-bg: var(--brand);
+}
+.btn-brand:hover > span[aria-hidden]:first-child,
+.btn-brand[aria-expanded="true"] > span[aria-hidden]:first-child {
+  --btn-bg: var(--brand-strong);
+}
+.btn-brand:active > span[aria-hidden]:first-child {
+  --btn-bg: color-mix(in oklab, var(--brand-strong) 88%, var(--foreground));
+}

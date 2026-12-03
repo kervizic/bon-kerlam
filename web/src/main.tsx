@@ -2,20 +2,29 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { App } from "./App";
 import { AppProviders } from "./app/providers";
-import { registerServiceWorker } from "./app/pwa";
+import { AppUpdateSourceContext } from "./components/app/app-update-prompt";
+import { usePwaUpdateSource } from "./app/pwa-update";
 import { initTheme } from "./lib/theme";
 import "./index.css";
 
 initTheme();
-registerServiceWorker();
 
 const root = document.getElementById("root");
 if (!root) throw new Error("Élément #root introuvable");
 
 createRoot(root).render(
   <StrictMode>
-    <AppProviders>
-      <App />
-    </AppProviders>
+    {/* Service worker : production uniquement (pas en dev ni dans les tests). */}
+    {import.meta.env.PROD && "serviceWorker" in navigator ? (
+      <AppUpdateSourceContext.Provider value={usePwaUpdateSource}>
+        <AppProviders>
+          <App />
+        </AppProviders>
+      </AppUpdateSourceContext.Provider>
+    ) : (
+      <AppProviders>
+        <App />
+      </AppProviders>
+    )}
   </StrictMode>,
 );

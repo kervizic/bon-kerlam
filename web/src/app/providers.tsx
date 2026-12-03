@@ -5,6 +5,8 @@ import { createQueryClient } from "@/lib/api/queries";
 import { Toaster } from "@/components/ui/sonner";
 import { useTheme } from "@/lib/theme";
 import { SessionProvider } from "./session";
+import { AppUpdatePrompt } from "@/components/app/app-update-prompt";
+import { ConfirmHost } from "@/components/app/confirm";
 
 function ThemedToaster() {
   const { resolved } = useTheme();
@@ -24,6 +26,8 @@ export function AppProviders({ children }: { children: ReactNode }) {
         <SessionProvider>
           {children}
           <ThemedToaster />
+          <ConfirmHost />
+          <AppUpdatePrompt />
         </SessionProvider>
       </QueryClientProvider>
     </MotionConfig>
