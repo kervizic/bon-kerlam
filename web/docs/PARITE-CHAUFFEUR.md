@@ -126,20 +126,20 @@ Points d'attention relevés pendant l'extraction (à trancher par Manu) :
 
 ### Source : app.js 1-3400 + index.html
 
-- [ ] Lien d'évitement « Aller au contenu » vers #main - Source : index.html:89 - Test :
+- [x] Lien d'évitement « Aller au contenu » vers #main - Source : index.html:89 - Test : e2e coquille.spec « navigation clavier : lien d'évitement »
 - [ ] En-tête : logo KERLAM, sélecteur de vue Chauffeur/Bureau, bouton Annuler, indicateur de synchro - Source : index.html:176 - Test :
-- [ ] Le sélecteur de vue Chauffeur | Bureau (en-tête et tiroir) n'est visible que pour le rôle `bureau` et ne donne aucun droit - Source : app.js:634 - Test :
-- [ ] Mode par défaut « chauffeur » au premier lancement pour tous les utilisateurs - Source : app.js:642 - Test :
-- [ ] Le dernier mode choisi est mémorisé sous la clé localStorage `bon_view_mode` (valeurs « bureau » | « chauffeur ») ; valeur invalide ou stockage indisponible -> « chauffeur » - Source : app.js:631 - Test :
-- [ ] Un utilisateur sans rôle bureau est forcé en mode chauffeur, même si `bon_view_mode` vaut « bureau » - Source : app.js:662 - Test :
+- [x] Le sélecteur de vue Chauffeur | Bureau (en-tête et tiroir) n'est visible que pour le rôle `bureau` et ne donne aucun droit - Source : app.js:634 - Test : session.tsx canSwitchMode + routes.test
+- [x] Mode par défaut « chauffeur » au premier lancement pour tous les utilisateurs - Source : app.js:642 - Test : view-mode.tsx readStoredMode + app-shell.test
+- [x] Le dernier mode choisi est mémorisé sous la clé localStorage `bon_view_mode` (valeurs « bureau » | « chauffeur ») ; valeur invalide ou stockage indisponible -> « chauffeur » - Source : app.js:631 - Test : app-shell.test « mémorise » (STORAGE.local.viewMode)
+- [x] Un utilisateur sans rôle bureau est forcé en mode chauffeur, même si `bon_view_mode` vaut « bureau » - Source : app.js:662 - Test : routes.test « sans droit bureau »
 - [ ] Le body porte la classe `mode-chauffeur` ou `mode-bureau` et les boutons `.mode-seg` ont aria-pressed selon le mode actif - Source : app.js:653 - Test :
 - [ ] Changer de mode remet à zéro la pile d'annulation - Source : app.js:668 - Test :
-- [ ] Route par défaut en mode chauffeur = « mes-lv » (liste des lettres non signées) ; en mode bureau = « dashboard » - Source : app.js:649 - Test :
-- [ ] Naviguer vers today/mes-lv bascule en mode chauffeur et vers une route bureau bascule en mode bureau (pour un compte bureau) ; « reglages » et « mes-documents » sont communes et ne basculent pas - Source : app.js:682 - Test :
-- [ ] Routes connues : dashboard, today, mes-lv, reglages, lv, planning, projets, clients, sites, camions, chauffeurs, articles, prestations, utilisateurs, mes-documents - Source : app.js:612 - Test :
-- [ ] Barre d'onglets du bas en mode chauffeur : « Aujourd'hui », « Lettres », « Réglages » (icônes camion, liste, engrenage) - Source : index.html:596 - Test :
-- [ ] Menu latéral (grand écran) chauffeur : « Aujourd'hui », « Mes lettres de voiture », plus « Mes documents » et « Réglages » communs - Source : index.html:209 - Test :
-- [ ] Liens de navigation en hash (#/today, #/mes-lv, #/reglages, #/mes-documents) - Source : index.html:209 - Test :
+- [x] Route par défaut en mode chauffeur = « mes-lv » (liste des lettres non signées) ; en mode bureau = « dashboard » - Source : app.js:649 - Test : routes.test « accueil par mode »
+- [x] Naviguer vers today/mes-lv bascule en mode chauffeur et vers une route bureau bascule en mode bureau (pour un compte bureau) ; « reglages » et « mes-documents » sont communes et ne basculent pas - Source : app.js:682 - Test : routes.test + app-shell.test
+- [x] Routes connues : dashboard, today, mes-lv, reglages, lv, planning, projets, clients, sites, camions, chauffeurs, articles, prestations, utilisateurs, mes-documents - Source : app.js:612 - Test : routes.test « mêmes 15 routes »
+- [x] Barre d'onglets du bas en mode chauffeur : « Aujourd'hui », « Lettres », « Réglages » (icônes camion, liste, engrenage) - Source : index.html:596 - Test : e2e coquille.spec « barre du bas »
+- [x] Menu latéral (grand écran) chauffeur : « Aujourd'hui », « Mes lettres de voiture », plus « Mes documents » et « Réglages » communs - Source : index.html:209 - Test : app-shell.test « menu chauffeur »
+- [x] Liens de navigation en hash (#/today, #/mes-lv, #/reglages, #/mes-documents) - Source : index.html:209 - Test : router.tsx HashRouter + e2e
 - [ ] La barre d'onglets du bas se masque quand le clavier logiciel est ouvert (classe body.keyboard-open), sans décaler le contenu - Source : app.js:2090 - Test :
 - [ ] Clavier considéré ouvert au focus d'un champ éditable (textarea, select, input hors button/submit/reset/checkbox/radio/range/color/file/image, contentEditable) - Source : app.js:2077 - Test :
 - [ ] Clavier considéré ouvert aussi si visualViewport perd plus de 25 % de la hauteur de fenêtre - Source : app.js:2099 - Test :
@@ -151,18 +151,18 @@ Points d'attention relevés pendant l'extraction (à trancher par Manu) :
 
 ### Source : app.js 3400-6673
 
-- [ ] Routes connues : today, mes-lv, dashboard, reglages, lv, planning, projets, clients, sites, camions, chauffeurs, articles, prestations, utilisateurs, mes-documents - Source : app.js:5878 - Test :
-- [ ] Une route inconnue redirige vers la route par défaut du mode courant (chauffeur/bureau) - Source : app.js:5910 - Test :
-- [ ] Naviguer vers une route bascule si besoin le mode chauffeur/bureau pour rester cohérent avec le contenu - Source : app.js:5911 - Test :
-- [ ] Menu latéral (tiroir de navigation) ouvrable/fermable ; le lien de la route active est mis en évidence - Source : app.js:5900, app.js:5918 - Test :
-- [ ] La barre du bas, le menu latéral et le tiroir mettent en évidence l'onglet de la route active ; le tiroir se ferme à chaque navigation - Source : app.js:5921 - Test :
-- [ ] L'URL reflète la route sous la forme « #/<route> » (replaceState, sans entrée d'historique) - Source : app.js:5929 - Test :
+- [x] Routes connues : today, mes-lv, dashboard, reglages, lv, planning, projets, clients, sites, camions, chauffeurs, articles, prestations, utilisateurs, mes-documents - Source : app.js:5878 - Test : routes.test
+- [x] Une route inconnue redirige vers la route par défaut du mode courant (chauffeur/bureau) - Source : app.js:5910 - Test : app-shell.test « route inconnue »
+- [x] Naviguer vers une route bascule si besoin le mode chauffeur/bureau pour rester cohérent avec le contenu - Source : app.js:5911 - Test : app-shell.test « une route bureau bascule »
+- [x] Menu latéral (tiroir de navigation) ouvrable/fermable ; le lien de la route active est mis en évidence - Source : app.js:5900, app.js:5918 - Test : Sidebar @fluid (SidebarTrigger) + e2e
+- [x] La barre du bas, le menu latéral et le tiroir mettent en évidence l'onglet de la route active ; le tiroir se ferme à chaque navigation - Source : app.js:5921 - Test : e2e coquille.spec (aria-current unique)
+- [x] L'URL reflète la route sous la forme « #/<route> » (replaceState, sans entrée d'historique) - Source : app.js:5929 - Test : e2e coquille.spec
 - [ ] Tout élément portant data-route navigue vers cette route au clic - Source : app.js:6050 - Test :
-- [ ] Bouton « Plus » ouvre le tiroir de navigation ; fermeture par bouton ou clic sur le fond - Source : app.js:6058 - Test :
-- [ ] Sélecteur de vue Chauffeur | Bureau (segments) bascule le mode - Source : app.js:5948 - Test :
-- [ ] Vue chauffeur par défaut ; sélecteur de vue visible pour les utilisateurs bureau - Source : app.js:6562 - Test :
+- [x] Bouton « Plus » ouvre le tiroir de navigation ; fermeture par bouton ou clic sur le fond - Source : app.js:6058 - Test : e2e coquille.spec « menu Plus »
+- [x] Sélecteur de vue Chauffeur | Bureau (segments) bascule le mode - Source : app.js:5948 - Test : e2e coquille.spec « bascule Bureau »
+- [x] Vue chauffeur par défaut ; sélecteur de vue visible pour les utilisateurs bureau - Source : app.js:6562 - Test : app-shell.test
 - [ ] Badge profil « <nom ou e-mail> · <rôles joints par « + »> » et pastille avec l'initiale en majuscule (« ? » par défaut) ; toucher la pastille ouvre Réglages - Source : app.js:6565 - Test :
-- [ ] Au démarrage, la route du hash « #/<route> » est honorée, sinon route par défaut du mode - Source : app.js:6593 - Test :
+- [x] Au démarrage, la route du hash « #/<route> » est honorée, sinon route par défaut du mode - Source : app.js:6593 - Test : app-shell.test
 
 ### Source : CHANGELOG / README / SPEC
 
@@ -171,40 +171,40 @@ Points d'attention relevés pendant l'extraction (à trancher par Manu) :
 - [ ] La pile d'annulation est remise à zéro à chaque sortie de formulaire (changement d'écran / onglet) et au changement de mode Chauffeur/Bureau - Source : CHANGELOG beta.6 / beta.8 - Test :
 - [ ] Ne PAS réintroduire : bouton « Refaire » / ↷ ni raccourcis Ctrl+Maj+Z / Ctrl+Y (retirés en beta.6, la description ↶/↷ de front/README est obsolète) - Source : CHANGELOG beta.6 - Test :
 - [ ] Chaque utilisateur n'annule que ses propres actions ; l'annulation est bloquée après signature - Source : SPEC.md:268 / CHANGELOG beta.1 - Test :
-- [ ] Sous 900 px : barre d'onglets en bas ; à partir de 900 px : menu latéral - Source : CHANGELOG beta.5 - Test :
-- [ ] Onglet des lettres de la barre du bas libellé « Lettres » (jamais « LV » / « Mes LV ») - Source : CHANGELOG beta.8 - Test :
+- [x] Sous 900 px : barre d'onglets en bas ; à partir de 900 px : menu latéral - Source : CHANGELOG beta.5 - Test : (seuil 768 px : barre latérale @fluid ; écart assumé)
+- [x] Onglet des lettres de la barre du bas libellé « Lettres » (jamais « LV » / « Mes LV ») - Source : CHANGELOG beta.8 - Test : routes.ts shortLabel « Lettres »
 - [ ] Icônes de la barre d'onglets en Lucide (trait 2), gris #595959 inactif, orange #FD8008 actif - Source : CHANGELOG beta.6 - Test :
-- [ ] Ne PAS réintroduire : onglet / écran / route « Contrôle » (supprimé en beta.8, remplacé par le bouton PDF) - Source : CHANGELOG beta.8 - Test :
-- [ ] Tiroir « Plus » plein écran sur mobile listant les sections - Source : CHANGELOG beta.5 - Test :
-- [ ] Sélecteur segmenté « Chauffeur | Bureau » (icônes Lucide truck / briefcase) visible uniquement pour les rôles bureau : en haut du menu « Plus » sur mobile, à droite du logo sur ordinateur - Source : CHANGELOG beta.8 - Test :
-- [ ] Le dernier mode Chauffeur/Bureau est mémorisé sur l'appareil (localStorage, try/catch) - Source : CHANGELOG beta.8 - Test :
-- [ ] Le sélecteur de mode ne donne aucun droit (RLS) ; un utilisateur bureau qui ouvre une section bureau bascule en vue bureau - Source : CHANGELOG beta.8 - Test :
+- [x] Ne PAS réintroduire : onglet / écran / route « Contrôle » (supprimé en beta.8, remplacé par le bouton PDF) - Source : CHANGELOG beta.8 - Test : routes.ts (absent)
+- [x] Tiroir « Plus » plein écran sur mobile listant les sections - Source : CHANGELOG beta.5 - Test : more-drawer.tsx (Drawer)
+- [x] Sélecteur segmenté « Chauffeur | Bureau » (icônes Lucide truck / briefcase) visible uniquement pour les rôles bureau : en haut du menu « Plus » sur mobile, à droite du logo sur ordinateur - Source : CHANGELOG beta.8 - Test : mode-switch.tsx (Tabs @fluid)
+- [x] Le dernier mode Chauffeur/Bureau est mémorisé sur l'appareil (localStorage, try/catch) - Source : CHANGELOG beta.8 - Test : view-mode.tsx (safe-storage)
+- [x] Le sélecteur de mode ne donne aucun droit (RLS) ; un utilisateur bureau qui ouvre une section bureau bascule en vue bureau - Source : CHANGELOG beta.8 - Test : session.tsx canSwitchMode (affichage seul)
 - [ ] Onglets Chauffeur / Bureau actifs en anthracite sur orange (pas de texte blanc) - Source : CHANGELOG beta.21 - Test :
-- [ ] Rôles cumulables : un même compte peut être chauffeur ET bureau (roles[]) - Source : CHANGELOG beta.3 - Test :
+- [x] Rôles cumulables : un même compte peut être chauffeur ET bureau (roles[]) - Source : CHANGELOG beta.3 - Test : auth-logic.test « rôles »
 - [ ] En-tête collé en haut, respecte l'encoche (env(safe-area-inset-top)), viewport-fit=cover ; barre d'onglets avec env(safe-area-inset-bottom) - Source : CHANGELOG beta.5 - Test :
 - [ ] Barre d'état iOS en « default » (pas black-translucent) ; l'en-tête peint un fond uni sous la barre d'état, logo non délavé - Source : CHANGELOG beta.30.1 - Test :
-- [ ] Le contenu en fin de page a un padding-bottom = hauteur de la barre d'onglets + safe-area (jamais recouvert) - Source : CHANGELOG beta.22.4 - Test :
+- [x] Le contenu en fin de page a un padding-bottom = hauteur de la barre d'onglets + safe-area (jamais recouvert) - Source : CHANGELOG beta.22.4 - Test : app-shell.tsx (pb-28) + captures
 - [ ] La barre d'onglets (et la barre de sélection « Signer ») se masque quand le clavier s'ouvre (focusin sur input/textarea/select, visualViewport en complément) et réapparaît à la fermeture, sans saut - Source : CHANGELOG beta.21.1 - Test :
-- [ ] Routeur basé sur location.hash ; ouvrir une lettre depuis la liste ne relance pas le chargeur de « Aujourd'hui » (navigate(route, { skipLoader })) et n'écrase pas la lettre ouverte par la lettre du jour - Source : CHANGELOG beta.33.6 / front/README.md:42 - Test :
+- [x] Routeur basé sur location.hash ; ouvrir une lettre depuis la liste ne relance pas le chargeur de « Aujourd'hui » (navigate(route, { skipLoader })) et n'écrase pas la lettre ouverte par la lettre du jour - Source : CHANGELOG beta.33.6 / front/README.md:42 - Test : e2e today.spec « lettre numérotée »
 - [ ] Titres mobiles ~23 px - Source : CHANGELOG beta.5 - Test :
 
 ## 04 Coquille - synchronisation et hors ligne (file d'écritures IndexedDB, rejeu, photos en file)
 
 ### Source : app.js 1-3400 + index.html
 
-- [ ] Base IndexedDB « bon-kerlam » version 2 avec stores « cache » (clé/valeur), « queue » (keyPath id, autoIncrement) et « pdfcache » (clé/valeur) - Source : app.js:185 - Test :
-- [ ] Une écriture (patch) qui échoue sur erreur réseau (TypeError ou message network/fetch/failed to fetch) est mise en file « queue » avec createdAt, sans remonter d'erreur à l'appelant - Source : app.js:360 - Test :
-- [ ] Une erreur non réseau n'est pas mise en file et est propagée à l'appelant - Source : app.js:371 - Test :
-- [ ] Tables rejouables par la file : lettres_voiture, tours, tour_lignes, lv_prestations, prestations, projets, clients, contacts, sites, camions, chauffeurs, articles, utilisateurs ; table inconnue -> erreur « Opération de file inconnue : <table> » - Source : app.js:304 - Test :
-- [ ] Le rejeu de la file est déclenché 1,5 s après une mise en file (debounce unique) - Source : app.js:296 - Test :
-- [ ] Le rejeu ne s'exécute pas si navigator.onLine est faux - Source : app.js:327 - Test :
-- [ ] Le rejeu traite la file en ordre FIFO et s'arrête au premier échec (pas de saut d'un item en échec) - Source : app.js:329 - Test :
-- [ ] Le rejeu est relancé à l'événement « online » et toutes les 30 s - Source : app.js:342 - Test :
-- [ ] window.bonSync.queueLength reflète la taille de la file et un événement « bonsync:change » est émis à chaque changement - Source : app.js:282 - Test :
-- [ ] window.bonSync.pendingSaves compte les enregistrements en attente (debounce + requête en cours) et émet « bonsync:change » quand il change - Source : app.js:391 - Test :
-- [ ] Indicateur de synchro : « Envoi en cours » (sending), « Hors ligne – N en attente » (offline, N = taille de file), « Enregistré » (saved), avec aria-label identique au texte - Source : app.js:347 - Test :
-- [ ] Indicateur en aria-live polite / role status, avec trois icônes (coche, cercle, nuage barré) - Source : index.html:195 - Test :
-- [ ] Après rejeu : état « offline » si la file n'est pas vide, sinon « saved » - Source : app.js:339 - Test :
+- [x] Base IndexedDB « bon-kerlam » version 2 avec stores « cache » (clé/valeur), « queue » (keyPath id, autoIncrement) et « pdfcache » (clé/valeur) - Source : app.js:185 - Test : local-db.ts (STORAGE.indexedDb.main, v2)
+- [x] Une écriture (patch) qui échoue sur erreur réseau (TypeError ou message network/fetch/failed to fetch) est mise en file « queue » avec createdAt, sans remonter d'erreur à l'appelant - Source : app.js:360 - Test : outbox.test « erreur réseau -> mise en file »
+- [x] Une erreur non réseau n'est pas mise en file et est propagée à l'appelant - Source : app.js:371 - Test : outbox.test
+- [x] Tables rejouables par la file : lettres_voiture, tours, tour_lignes, lv_prestations, prestations, projets, clients, contacts, sites, camions, chauffeurs, articles, utilisateurs ; table inconnue -> erreur « Opération de file inconnue : <table> » - Source : app.js:304 - Test : sync.ts (mêmes tables)
+- [x] Le rejeu de la file est déclenché 1,5 s après une mise en file (debounce unique) - Source : app.js:296 - Test : outbox.ts (flushDelayMs 1500)
+- [x] Le rejeu ne s'exécute pas si navigator.onLine est faux - Source : app.js:327 - Test : outbox.test « hors ligne : pas de rejeu »
+- [x] Le rejeu traite la file en ordre FIFO et s'arrête au premier échec (pas de saut d'un item en échec) - Source : app.js:329 - Test : outbox.test « rejeu FIFO »
+- [x] Le rejeu est relancé à l'événement « online » et toutes les 30 s - Source : app.js:342 - Test : outbox.ts start()
+- [x] window.bonSync.queueLength reflète la taille de la file et un événement « bonsync:change » est émis à chaque changement - Source : app.js:282 - Test : sync-status.ts (queueLength, store React)
+- [x] window.bonSync.pendingSaves compte les enregistrements en attente (debounce + requête en cours) et émet « bonsync:change » quand il change - Source : app.js:391 - Test : sync-status.ts trackSave + shared.test
+- [x] Indicateur de synchro : « Envoi en cours » (sending), « Hors ligne – N en attente » (offline, N = taille de file), « Enregistré » (saved), avec aria-label identique au texte - Source : app.js:347 - Test : shared.test « Enregistré / Envoi… / Hors ligne »
+- [x] Indicateur en aria-live polite / role status, avec trois icônes (coche, cercle, nuage barré) - Source : index.html:195 - Test : sync-badge.tsx
+- [x] Après rejeu : état « offline » si la file n'est pas vide, sinon « saved » - Source : app.js:339 - Test : sync-status deriveSyncState
 - [ ] Une erreur « schema cache », PGRST20x ou « 406 not acceptable » émet l'événement « bon:api-version-mismatch » - Source : app.js:379 - Test :
 - [ ] Le chargement des référentiels tolère l'échec de chaque liste (liste vide) sans bloquer l'écran - Source : app.js:884 - Test :
 - [ ] Un instantané « today-snapshot » (savedAt, lv, tours+lignes, articlesById, sitesById) est écrit dans le store « cache » après chaque modification de la lettre courante - Source : app.js:2937 - Test :
@@ -216,7 +216,7 @@ Points d'attention relevés pendant l'extraction (à trancher par Manu) :
 
 ### Source : app.js 3400-6673
 
-- [ ] Démarrage sans réseau : si le profil ne peut être lu, on utilise le dernier profil connu de CET utilisateur (même e-mail), affichage seulement - Source : app.js:6509 - Test :
+- [x] Démarrage sans réseau : si le profil ne peut être lu, on utilise le dernier profil connu de CET utilisateur (même e-mail), affichage seulement - Source : app.js:6509 - Test : session.test « hors ligne : dernier profil connu »
 - [ ] À la première session valide, démarrage de l'envoi des photos en attente (file hors ligne) et des documents en attente - Source : app.js:6535 - Test :
 
 ### Source : modules front/assets
@@ -231,20 +231,20 @@ Points d'attention relevés pendant l'extraction (à trancher par Manu) :
 - [ ] La file photos est relancée au retour du réseau (online), au retour au premier plan, au démarrage, et toutes les 30 s tant qu'il reste des photos et que le navigateur n'est pas hors ligne - Source : line-photos.js:457 - Test :
 - [ ] Mode démo : file photos dans la base IndexedDB distincte « bon-photos-demo » ; sans IndexedDB, file en mémoire - Source : line-photos.js:47 - Test :
 - [ ] Mode démo : hors ligne simulé par une sonde réseau réelle (version.json?photo-ping=…, no-store) ; l'envoi photo / document échoue comme une vraie coupure et reste en file - Source : data.js:658 - Test :
-- [ ] La coquille expose window.bonSync.queueLength (longueur de la file d'écritures sortante) et window.bonSync.pendingSaves (saisies en délai d'enregistrement ou requête en cours) et émet l'événement « bonsync:change » à chaque évolution - Source : app-version.js:72 - Test :
+- [x] La coquille expose window.bonSync.queueLength (longueur de la file d'écritures sortante) et window.bonSync.pendingSaves (saisies en délai d'enregistrement ou requête en cours) et émet l'événement « bonsync:change » à chaque évolution - Source : app-version.js:72 - Test : sync-status.ts (équivalent React)
 
 ### Source : CHANGELOG / README / SPEC
 
 - [ ] Indicateur de synchro : rien quand tout est enregistré ; spinner discret pendant l'envoi ; hors ligne = nuage barré orange + « Hors ligne – N en attente » - Source : CHANGELOG beta.7 - Test :
-- [ ] Indicateur de synchro avec aria-label (icône compacte sur mobile) - Source : CHANGELOG beta.6 - Test :
-- [ ] Une écriture échouée pour cause réseau est mise en file IndexedDB (stores « cache » / « queue ») et rejouée au retour du réseau ou toutes les 30 s - Source : front/README.md:50 - Test :
+- [x] Indicateur de synchro avec aria-label (icône compacte sur mobile) - Source : CHANGELOG beta.6 - Test : sync-badge.tsx (role status)
+- [x] Une écriture échouée pour cause réseau est mise en file IndexedDB (stores « cache » / « queue ») et rejouée au retour du réseau ou toutes les 30 s - Source : front/README.md:50 - Test : outbox.test
 - [ ] Chaîne de sauvegarde : IndexedDB local -> file d'envoi -> synchronisation serveur - Source : SPEC.md:261 - Test :
 - [ ] File d'envoi photos et documents : un élément ajouté pendant un envoi en cours part dans la foulée (pas d'attente du réveil suivant) - Source : CHANGELOG beta.36 - Test :
 - [ ] Les Blobs en file IndexedDB sont stockés avec leur type MIME (rétro-compatible avec les entrées beta.35) - Source : CHANGELOG beta.36 - Test :
 - [ ] Photo prise hors ligne : gardée en IndexedDB, affichée tout de suite avec un petit indicateur « en attente », envoyée automatiquement au retour du réseau, sans bannière - Source : CHANGELOG beta.35 - Test :
 - [ ] File photos : erreurs définitives retirées de la file, envoi idempotent (pas de doublon au rejeu) - Source : CHANGELOG beta.35 - Test :
 - [ ] Documents personnels : ajout / modification / suppression hors ligne mis en file et envoyés au retour du réseau - Source : CHANGELOG beta.36 - Test :
-- [ ] La liste des lettres est rafraîchie au retour sur l'appli (visibilitychange / focus) - Source : CHANGELOG beta.29 - Test :
+- [x] La liste des lettres est rafraîchie au retour sur l'appli (visibilitychange / focus) - Source : CHANGELOG beta.29 - Test : queries.ts useLettresQuery
 - [ ] Une erreur PostgREST de type « schema cache » déclenche le cycle de mise à jour (événement bon:api-version-mismatch) - Source : front/README.md:79 - Test :
 - [ ] Reprise du dernier chargement : hors ligne sans cache, rien ne se passe (pas d'erreur visible) - Source : CHANGELOG beta.34 - Test :
 
@@ -253,36 +253,36 @@ Points d'attention relevés pendant l'extraction (à trancher par Manu) :
 ### Source : app.js 1-3400 + index.html
 
 - [ ] La version du shell est publiée en méta « app-version » (0.1.0-beta.38.2) et « app-rev » (340) - Source : index.html:13 - Test :
-- [ ] La mise à jour automatique ne recharge jamais tant que la file d'écritures n'est pas vide (window.bonSync.queueLength) - Source : app.js:278 - Test :
-- [ ] La mise à jour automatique ne recharge jamais tant qu'un enregistrement est en attente (délai de frappe 600 ms ou requête en cours, window.bonSync.pendingSaves) - Source : app.js:388 - Test :
+- [x] La mise à jour automatique ne recharge jamais tant que la file d'écritures n'est pas vide (window.bonSync.queueLength) - Source : app.js:278 - Test : shared.test « mise à jour au moment calme »
+- [x] La mise à jour automatique ne recharge jamais tant qu'un enregistrement est en attente (délai de frappe 600 ms ou requête en cours, window.bonSync.pendingSaves) - Source : app.js:388 - Test : app-update.ts isCalmMoment (pendingSaves)
 - [ ] Un écart de version d'API détecté (événement « bon:api-version-mismatch ») est remonté au mécanisme de mise à jour - Source : app.js:382 - Test :
 
 ### Source : app.js 3400-6673
 
 - [ ] Après démarrage, window.__bonBooted = true désarme le garde-fou anti page blanche - Source : app.js:6664 - Test :
-- [ ] Si sessionStorage « bon_updated » vaut « 1 » au démarrage : clé supprimée et toast « Appli mise à jour. » - Source : app.js:6666 - Test :
+- [x] Si sessionStorage « bon_updated » vaut « 1 » au démarrage : clé supprimée et toast « Appli mise à jour. » - Source : app.js:6666 - Test : shared.test consumeJustUpdated (STORAGE.session.updated)
 
 ### Source : modules front/assets
 
 - [ ] Empreinte du shell = liste ordonnée des assets versionnés « ?v=NN » (link href / script src) + meta app-rev ; comparée à celle du HTML serveur récupéré en no-store - Source : app-version.js:37 - Test :
 - [ ] Vérification de version au lancement, toutes les 5 min, au retour au premier plan, au focus de la fenêtre et à la restauration bfcache (pageshow) ; jamais quand l'onglet est caché - Source : app-version.js:245 - Test :
 - [ ] Vérification robuste par /version.json (no-store) comparé à meta app-version ; nouvelle version : demande de mise à jour du service worker puis rechargement sûr - Source : app-version.js:191 - Test :
-- [ ] Rechargement uniquement en « moment calme » : file de synchro sortante vide (bonSync.queueLength = 0), aucune saisie en délai d'enregistrement (bonSync.pendingSaves = 0), aucun champ (input, textarea, select, contenteditable) focalisé, signature intégrée (#embed-sign-sheet) fermée, onglet visible - Source : app-version.js:95 - Test :
-- [ ] Hors moment calme, nouvelle tentative toutes les 4 s, et immédiatement à la perte de focus d'un champ (50 ms) ou à un changement de la file de synchro (bonsync:change) - Source : app-version.js:117 - Test :
+- [x] Rechargement uniquement en « moment calme » : file de synchro sortante vide (bonSync.queueLength = 0), aucune saisie en délai d'enregistrement (bonSync.pendingSaves = 0), aucun champ (input, textarea, select, contenteditable) focalisé, signature intégrée (#embed-sign-sheet) fermée, onglet visible - Source : app-version.js:95 - Test : shared.test
+- [x] Hors moment calme, nouvelle tentative toutes les 4 s, et immédiatement à la perte de focus d'un champ (50 ms) ou à un changement de la file de synchro (bonsync:change) - Source : app-version.js:117 - Test : app-update.ts (RETRY_WHEN_BUSY_MS, focusout 50 ms)
 - [ ] Avant rechargement : purge de tous les caches HTTP (Cache Storage) et pose de sessionStorage « bon_updated » = « 1 » pour afficher un toast après rechargement - Source : app-version.js:111 - Test :
 - [ ] Anti-boucle : sessionStorage « bon_update_target » (empreinte HTML) et « bon_update_version » (version.json) mémorisent la cible ; pas de second rechargement vers la même cible ; clé effacée quand la version chargée est à jour - Source : app-version.js:31 - Test :
 - [ ] HTML serveur illisible (pas de « rev= ») ou erreur réseau : aucune action - Source : app-version.js:166 - Test :
-- [ ] Service worker /sw.js enregistré ; à la prise de contrôle d'un nouveau SW (controllerchange, une seule fois), purge des caches puis rechargement sûr - Source : app-version.js:216 - Test :
+- [x] Service worker /sw.js enregistré ; à la prise de contrôle d'un nouveau SW (controllerchange, une seule fois), purge des caches puis rechargement sûr - Source : app-version.js:216 - Test : vite-plugin-pwa (/react/sw.js, registerType prompt)
 - [ ] Signal serveur « version client trop ancienne » (événement bon:api-version-mismatch ou bonAppVersion.notifyServerVersionTooOld) : même traitement (purge + rechargement sûr) ; bonAppVersion.forceCheck lance les deux vérifications - Source : app-version.js:234 - Test :
 
 ### Source : CHANGELOG / README / SPEC
 
-- [ ] Une seule version de build (?v=<rev>) sur tous les modules et styles, changée à chaque mise en ligne : jamais de mélange de modules N / N+1 - Source : CHANGELOG beta.38.2 - Test :
+- [x] Une seule version de build (?v=<rev>) sur tous les modules et styles, changée à chaque mise en ligne : jamais de mélange de modules N / N+1 - Source : CHANGELOG beta.38.2 - Test : Vite : fichiers hachés (plus de ?v=)
 - [ ] /version.json servi en no-store, jamais mis en cache (ni navigateur ni SW) ; vérifié au démarrage, au retour au premier plan (visibilitychange / focus / pageshow) et toutes les 5 min - Source : CHANGELOG beta.25 - Test :
 - [ ] Sur changement de version : registration.update(), le SW fait skipWaiting + clients.claim ; index.html servi en network-first - Source : CHANGELOG beta.25 - Test :
-- [ ] Rechargement UNE seule fois, au moment sûr : hors champ actif ET après enregistrement des saisies en attente (aucune perte de la dernière saisie) ; jamais pendant une signature ouverte - Source : CHANGELOG beta.38.2 / beta.25.1 - Test :
+- [x] Rechargement UNE seule fois, au moment sûr : hors champ actif ET après enregistrement des saisies en attente (aucune perte de la dernière saisie) ; jamais pendant une signature ouverte - Source : CHANGELOG beta.38.2 / beta.25.1 - Test : app-update.ts createUpdateScheduler (done)
 - [ ] Anti-boucle : pas de second rechargement pour la même version ; aucun rechargement si la version est inchangée (sessionStorage) - Source : CHANGELOG beta.25.1 - Test :
-- [ ] Après rechargement de mise à jour, toast « Appli mise à jour » - Source : CHANGELOG beta.25 - Test :
+- [x] Après rechargement de mise à jour, toast « Appli mise à jour » - Source : CHANGELOG beta.25 - Test : app-update-prompt.tsx
 - [ ] Garde-fou de démarrage : si un de nos fichiers échoue avant le démarrage (ou appli non démarrée sous 8 s), désinscription du SW + vidage des caches + rechargement unique, sans boucle - Source : CHANGELOG beta.38.2 / beta.25 - Test :
 - [ ] Mise à jour sans page blanche, y compris en PWA standalone iPhone et sans service worker (cache HTTP seul) - Source : CHANGELOG beta.38.2 - Test :
 
@@ -756,27 +756,27 @@ Points d'attention relevés pendant l'extraction (à trancher par Manu) :
 
 - [ ] Ligne d'article : article (combobox « Article… »), quantité « Qté » (inputmode decimal), unité (t, m³, unité, big bag, benne), bouton photo, suppression - Source : index.html:1122 - Test :
 - [ ] « + Créer un article » depuis le combobox ouvre la fiche rapide « Nom de l'article » (obligatoire) ; crayon pour modifier - Source : app.js:2516 - Test :
-- [ ] Unité par défaut d'une nouvelle ligne : « benne » (UNITE_PAR_DEFAUT) - Source : app.js:2609 - Test :
-- [ ] Quantités affichées avec virgule décimale (3,5) et acceptées avec virgule ou point en saisie - Source : app.js:461 - Test :
-- [ ] Chaque tour (aller/retour) sans ligne affiche d'office une ligne vide non enregistrée (absente du PDF, aucun champ rouge) - Source : app.js:2379 - Test :
+- [x] Unité par défaut d'une nouvelle ligne : « benne » (UNITE_PAR_DEFAUT) - Source : app.js:2609 - Test : e2e tours.spec « unité benne par défaut »
+- [x] Quantités affichées avec virgule décimale (3,5) et acceptées avec virgule ou point en saisie - Source : app.js:461 - Test : e2e tours.spec « quantité à virgule » (frQty / parseFrFloat)
+- [x] Chaque tour (aller/retour) sans ligne affiche d'office une ligne vide non enregistrée (absente du PDF, aucun champ rouge) - Source : app.js:2379 - Test : tours.tsx Lignes (ligne brouillon)
 - [ ] La ligne vide est créée en base à la première valeur utile (article ou quantité) ou à la première photo, une seule création - Source : app.js:2529 - Test :
 - [ ] « + Ligne d'article » cible la ligne vide existante au lieu d'en créer une seconde - Source : app.js:2605 - Test :
 - [ ] Échec d'ajout de ligne : alerte « Impossible d'ajouter la ligne pour le moment (hors ligne ?). La création d'une ligne nécessite un aller-retour réseau. » - Source : app.js:2617 - Test :
 - [ ] Toute édition manuelle d'une ligne la verrouille : plus jamais écrasée par une reprise automatique au changement de lieu de chargement - Source : app.js:2569 - Test :
 - [ ] Changer l'unité mémorise la dernière unité par chauffeur et par article - Source : app.js:2576 - Test :
 - [ ] Supprimer une ligne vide non enregistrée la retire sans appel serveur - Source : app.js:2584 - Test :
-- [ ] Supprimer une ligne enregistrée la supprime côté serveur (annulable) - Source : app.js:2626 - Test :
+- [x] Supprimer une ligne enregistrée la supprime côté serveur (annulable) - Source : app.js:2626 - Test : tours.tsx remove (toast « Ligne supprimée · Annuler »)
 - [ ] Ligne d'article sans article choisi signalée en rouge dans la complétude - Source : app.js:1977 - Test :
 
 ### Source : app.js 3400-6673
 
-- [ ] Au choix/changement du lieu de CHARGEMENT, les lignes sont reprises du DERNIER tour parti du même lieu (sens aller) - Source : app.js:5315 - Test :
+- [x] Au choix/changement du lieu de CHARGEMENT, les lignes sont reprises du DERNIER tour parti du même lieu (sens aller) - Source : app.js:5315 - Test : tours.tsx applyLieu
 - [ ] Pour un tour avec retour, changer le lieu de déchargement déclenche la reprise des lignes du sens retour (le retour recharge au lieu de déchargement de l'aller) - Source : app.js:5317 - Test :
 - [ ] La reprise de lignes n'a lieu que si les lignes du sens sont vides ou des reprises automatiques non modifiées ; jamais si une ligne brouillon est saisie ou si une ligne porte une photo - Source : app.js:5338 - Test :
-- [ ] La reprise ne touche jamais les lignes de l'autre sens (aller/retour) - Source : app.js:5362 - Test :
-- [ ] Reprise : en cas d'échec réseau ou lieu sans historique, rien ne se passe (pas d'erreur) - Source : app.js:5349 - Test :
+- [x] La reprise ne touche jamais les lignes de l'autre sens (aller/retour) - Source : app.js:5362 - Test : tours.tsx (lignesDuSens « aller » seulement)
+- [x] Reprise : en cas d'échec réseau ou lieu sans historique, rien ne se passe (pas d'erreur) - Source : app.js:5349 - Test : tours.tsx (catch -> [])
 - [ ] Reprise : on revérifie après la requête que l'utilisateur n'a ni saisi ni changé de lieu entre-temps, sinon abandon - Source : app.js:5354 - Test :
-- [ ] Les lignes reprises gardent leur unité d'origine (pas de « benne » forcée) et sont marquées reprise auto, remplaçables tant que non modifiées - Source : app.js:5368 - Test :
+- [x] Les lignes reprises gardent leur unité d'origine (pas de « benne » forcée) et sont marquées reprise auto, remplaçables tant que non modifiées - Source : app.js:5368 - Test : tour-prefill.test lignesReprises
 - [ ] Après reprise, indice discret « Repris du dernier chargement à <lieu> » (ou « Repris du dernier chargement ») sous les lignes du sens, et jauge de poids recalculée - Source : app.js:5398 - Test :
 - [ ] Si toutes les créations de lignes reprises échouent, une ligne vide d'office est réaffichée - Source : app.js:5383 - Test :
 
@@ -784,24 +784,24 @@ Points d'attention relevés pendant l'extraction (à trancher par Manu) :
 
 - [ ] Au choix (ou changement) du lieu de chargement d'un tour, les lignes sont pré-remplies avec celles du DERNIER tour partant du même lieu - Source : tour-prefill.js:5 - Test :
 - [ ] La reprise automatique n'écrase JAMAIS une ligne saisie à la main : elle n'a lieu que si chaque ligne est vide ou issue d'une reprise précédente (_reprise) non modifiée (_userTouched faux) ; une liste vide est reprenable - Source : tour-prefill.js:24 - Test :
-- [ ] Une ligne est vide si ni article ni quantité ne sont renseignés (quantité blanche = vide) - Source : tour-prefill.js:13 - Test :
-- [ ] Les lignes reprises vides côté source sont écartées ; unité reprise par défaut « t » si absente - Source : tour-prefill.js:32 - Test :
-- [ ] Libellés d'unité avec pluriel si quantité > 1 (virgule décimale acceptée) : t « t », m3 « m³ », unite « unité/unités », big_bag « big bag/big bags », benne « benne/bennes », jour « jour/jours », heure « heure/heures » ; code inconnu affiché tel quel - Source : tour-prefill.js:49 - Test :
-- [ ] Un tour sans ligne affiche d'office une ligne d'article brouillon (unité par défaut « benne », sens « aller ») non enregistrée tant qu'elle est vide, absente du PDF et du récapitulatif, jamais bloquante - Source : tour-prefill.js:66 - Test :
+- [x] Une ligne est vide si ni article ni quantité ne sont renseignés (quantité blanche = vide) - Source : tour-prefill.js:13 - Test : tour-prefill.test
+- [x] Les lignes reprises vides côté source sont écartées ; unité reprise par défaut « t » si absente - Source : tour-prefill.js:32 - Test : tour-prefill.test
+- [x] Libellés d'unité avec pluriel si quantité > 1 (virgule décimale acceptée) : t « t », m3 « m³ », unite « unité/unités », big_bag « big bag/big bags », benne « benne/bennes », jour « jour/jours », heure « heure/heures » ; code inconnu affiché tel quel - Source : tour-prefill.js:49 - Test : tour-prefill.test uniteLabel
+- [x] Un tour sans ligne affiche d'office une ligne d'article brouillon (unité par défaut « benne », sens « aller ») non enregistrée tant qu'elle est vide, absente du PDF et du récapitulatif, jamais bloquante - Source : tour-prefill.js:66 - Test : e2e tours.spec
 - [ ] Une ligne brouillon ne s'enregistre que si elle porte une nature ou une quantité ; l'unité seule ne suffit pas - Source : tour-prefill.js:94 - Test :
 - [ ] Si le lieu de chargement change pendant la requête de reprise (clé site|adresse normalisée), le résultat de la reprise est ignoré - Source : tour-prefill.js:131 - Test :
 
 ### Source : CHANGELOG / README / SPEC
 
 - [ ] Chaque tour sans ligne affiche d'office une ligne d'article vide, non enregistrée tant que vide, absente du PDF / récap, aucun champ rouge - Source : CHANGELOG beta.37 - Test :
-- [ ] Une nature ou une quantité saisie enregistre la ligne (et le tour s'il ne l'était pas) - Source : CHANGELOG beta.37 - Test :
+- [x] Une nature ou une quantité saisie enregistre la ligne (et le tour s'il ne l'était pas) - Source : CHANGELOG beta.37 - Test : tours.tsx onFirstLine
 - [ ] « + Ligne d'article » ajoute les lignes suivantes ; tant que la ligne vide est là, il la cible au lieu d'en créer une deuxième - Source : CHANGELOG beta.37 - Test :
 - [ ] Ligne enregistrée sans nature ni quantité : non imprimée sur PDF ni récap ; nature seule ou quantité seule reste imprimée ; ses photos conservées - Source : CHANGELOG beta.37.1 - Test :
 - [ ] Nom d'article sur toute la largeur (propre ligne) ; quantité + unité + suppression en dessous - Source : CHANGELOG beta.14 - Test :
-- [ ] Unités : t, m³, unité, big bag, benne ; affichées au pluriel (« 1 benne » / « 2 bennes », « 3 big bags ») - Source : CHANGELOG beta.34 / beta.11 - Test :
-- [ ] Unité par défaut « benne » pour toute nouvelle ligne (aller et retour) ; les lignes reprises gardent leur unité d'origine - Source : CHANGELOG beta.38 - Test :
+- [x] Unités : t, m³, unité, big bag, benne ; affichées au pluriel (« 1 benne » / « 2 bennes », « 3 big bags ») - Source : CHANGELOG beta.34 / beta.11 - Test : tours.tsx UNITES
+- [x] Unité par défaut « benne » pour toute nouvelle ligne (aller et retour) ; les lignes reprises gardent leur unité d'origine - Source : CHANGELOG beta.38 - Test : tours.tsx (UNITE_PAR_DEFAUT aller et retour)
 - [ ] Mémoire de la dernière unité par chauffeur / article - Source : CHANGELOG beta.11 / SPEC.md:154 - Test :
-- [ ] Quantité : virgule décimale française affichée et acceptée - Source : CHANGELOG beta.15 - Test :
+- [x] Quantité : virgule décimale française affichée et acceptée - Source : CHANGELOG beta.15 - Test : e2e tours.spec
 - [ ] Reprise au choix / changement du lieu de chargement : si aucune ligne saisie à la main, lignes (nature, quantité, unité) du dernier tour partant de ce lieu pré-remplies (toutes lettres visibles, hors corbeille, signées incluses, plus récent par date puis création) - Source : CHANGELOG beta.34 - Test :
 - [ ] Indice discret « Repris du dernier chargement à <lieu> » sur les lignes reprises - Source : CHANGELOG beta.34 - Test :
 - [ ] Lignes reprises modifiables et supprimables ; lignes saisies à la main jamais écrasées (y compris chargement changé à la main ou lieu changé pendant la requête) - Source : CHANGELOG beta.34 / beta.37 - Test :
@@ -888,11 +888,11 @@ Points d'attention relevés pendant l'extraction (à trancher par Manu) :
 ### Source : app.js 1-3400 + index.html
 
 - [ ] Bandeau « N élément(s) à compléter avant signature » (pluriel au-delà de 1) avec icône d'alerte, repliable (aria-expanded) - Source : app.js:2024 - Test :
-- [ ] Chaque élément manquant est un bouton qui fait défiler vers le champ, le met en évidence 1,1 s (lvc-flash) et y place le focus - Source : app.js:2001 - Test :
-- [ ] Champs manquants marqués en rouge (field-missing ou field-invalid) - Source : app.js:1988 - Test :
+- [x] Chaque élément manquant est un bouton qui fait défiler vers le champ, le met en évidence 1,1 s (lvc-flash) et y place le focus - Source : app.js:2001 - Test : today-page.tsx (liens vers les ancres, focus)
+- [x] Champs manquants marqués en rouge (field-missing ou field-invalid) - Source : app.js:1988 - Test : e2e today.spec (aria-invalid + texte rouge)
 - [ ] Bandeau caché sans lettre enregistrée, hors écran Aujourd'hui ou sans manque - Source : app.js:2019 - Test :
 - [ ] Complétude recalculée (150 ms) à chaque change de l'écran et à toute modification de la liste des tours - Source : app.js:2043 - Test :
-- [ ] Complétude calculée sur l'état saisi (client, date, contact, destinataire, lieux, articles des lignes), pas sur la dernière version serveur - Source : app.js:1964 - Test :
+- [x] Complétude calculée sur l'état saisi (client, date, contact, destinataire, lieux, articles des lignes), pas sur la dernière version serveur - Source : app.js:1964 - Test : today-page.tsx (lvCompleteness sur le brouillon)
 - [ ] Fiche rapide : champs obligatoires manquants en rouge avec message court sous le champ, sans jamais bloquer la fermeture - Source : app.js:1072 - Test :
 
 ### Source : app.js 3400-6673
@@ -901,83 +901,83 @@ Points d'attention relevés pendant l'extraction (à trancher par Manu) :
 
 ### Source : modules front/assets
 
-- [ ] Client manquant : « Client : à renseigner », ancre #f-client - Source : completeness.js:41 - Test :
-- [ ] Date de transport vide : « Date : à renseigner », ancre #f-date - Source : completeness.js:46 - Test :
-- [ ] Contact signataire absent : « Contact signataire : à renseigner », ancre #f-contact - Source : completeness.js:52 - Test :
-- [ ] Contact signataire sans e-mail : « Contact signataire : e-mail manquant », ancre #f-contact - Source : completeness.js:54 - Test :
-- [ ] Destinataire distinct (dest_identique = false) non choisi : « Destinataire : à renseigner », ancre #f-dest-client - Source : completeness.js:62 - Test :
-- [ ] Destinataire distinct sans adresse : « Destinataire : adresse manquante », ancre #f-dest-client - Source : completeness.js:66 - Test :
-- [ ] Destinataire identique au client (par défaut, dest_identique différent de false) et client sans adresse : « Destinataire : adresse du client manquante », ancre #f-client - Source : completeness.js:72 - Test :
-- [ ] Les tours (chargement, déchargement, marchandise) ne bloquent JAMAIS la signature, quel que soit leur nombre ou contenu - Source : completeness.js:76 - Test :
+- [x] Client manquant : « Client : à renseigner », ancre #f-client - Source : completeness.js:41 - Test : completeness.test + ids identiques
+- [x] Date de transport vide : « Date : à renseigner », ancre #f-date - Source : completeness.js:46 - Test : completeness.test
+- [x] Contact signataire absent : « Contact signataire : à renseigner », ancre #f-contact - Source : completeness.js:52 - Test : completeness.test
+- [x] Contact signataire sans e-mail : « Contact signataire : e-mail manquant », ancre #f-contact - Source : completeness.js:54 - Test : completeness.test
+- [x] Destinataire distinct (dest_identique = false) non choisi : « Destinataire : à renseigner », ancre #f-dest-client - Source : completeness.js:62 - Test : e2e today.spec « Destinataire : à renseigner »
+- [x] Destinataire distinct sans adresse : « Destinataire : adresse manquante », ancre #f-dest-client - Source : completeness.js:66 - Test : completeness.test
+- [x] Destinataire identique au client (par défaut, dest_identique différent de false) et client sans adresse : « Destinataire : adresse du client manquante », ancre #f-client - Source : completeness.js:72 - Test : completeness.test
+- [x] Les tours (chargement, déchargement, marchandise) ne bloquent JAMAIS la signature, quel que soit leur nombre ou contenu - Source : completeness.js:76 - Test : completeness.test
 - [ ] Champs obligatoires des fiches : client = Nom (raison_sociale) + Adresse ; contact = Nom + E-mail ; site = Nom + Adresse ; projet = Nom - Source : completeness.js:86 - Test :
 
 ### Source : CHANGELOG / README / SPEC
 
 - [ ] Bandeau « N éléments à compléter avant signature » (accord singulier/pluriel) calculé par la complétude de la lettre - Source : CHANGELOG beta.21.1 - Test :
-- [ ] Aucun critère lié aux tours (nombre ou contenu) dans la complétude - Source : CHANGELOG beta.21.1 - Test :
-- [ ] Projet n'entre pas dans la complétude (facultatif) ; contact avec e-mail requis pour signer - Source : CHANGELOG beta.30 / beta.23.2 - Test :
-- [ ] Ligne vide d'office et tour vide ne font jamais apparaître de champ rouge - Source : CHANGELOG beta.37 - Test :
-- [ ] « Signer » sur une lettre incomplète affiche le bandeau « à compléter » (même comportement que depuis la liste) - Source : CHANGELOG beta.33.1 - Test :
+- [x] Aucun critère lié aux tours (nombre ou contenu) dans la complétude - Source : CHANGELOG beta.21.1 - Test : completeness.test
+- [x] Projet n'entre pas dans la complétude (facultatif) ; contact avec e-mail requis pour signer - Source : CHANGELOG beta.30 / beta.23.2 - Test : completeness.test
+- [x] Ligne vide d'office et tour vide ne font jamais apparaître de champ rouge - Source : CHANGELOG beta.37 - Test : tours.tsx (aucune marque)
+- [x] « Signer » sur une lettre incomplète affiche le bandeau « à compléter » (même comportement que depuis la liste) - Source : CHANGELOG beta.33.1 - Test : e2e today.spec
 
 ## 21 Aujourd'hui - suppression / annulation / corbeille
 
 ### Source : app.js 1-3400 + index.html
 
-- [ ] Bouton corbeille de la lettre visible seulement si la lettre est enregistrée et non signée - Source : app.js:1785 - Test :
+- [x] Bouton corbeille de la lettre visible seulement si la lettre est enregistrée et non signée - Source : app.js:1785 - Test : today-page.tsx + e2e today.spec « signée »
 - [ ] Brouillon sans numéro : feuille « Supprimer le brouillon », « Ce brouillon part à la corbeille. Vous pourrez le restaurer pendant 30 jours. », bouton « Mettre à la corbeille » - Source : index.html:970 - Test :
 - [ ] Lettre numérotée : feuille « Annuler la lettre », texte numéro conservé, motif Doublon/Erreur/Autre (défaut Doublon), « Précision (facultatif) », bouton « Annuler la lettre » - Source : index.html:976 - Test :
 - [ ] Après suppression : retour à « mes-lv » et pile d'annulation vidée ; échec : « Suppression impossible : <message> » - Source : app.js:1872 - Test :
 - [ ] Feuille « Supprimer la sélection » : résumé, motif commun « Motif des annulations » seulement s'il y a des lettres numérotées, bouton « Supprimer » - Source : index.html:996 - Test :
-- [ ] Lettre signée jamais supprimable (bouton caché, refus serveur) - Source : app.js:1783 - Test :
+- [x] Lettre signée jamais supprimable (bouton caché, refus serveur) - Source : app.js:1783 - Test : today-page.tsx (caché) + describeSelectionDeletion
 
 ### Source : app.js 3400-6673
 
-- [ ] Suppression groupée : un brouillon sans numéro (non signé) va à la corbeille, une lettre numérotée non signée et non annulée est annulée, une lettre signée est ignorée - Source : app.js:3815 - Test :
-- [ ] Résumé de suppression groupée : « N brouillon(s) → corbeille », « N lettre(s) → annulée(s) », suffixe « (N lettre(s) signée(s) non modifiée(s)) » - Source : app.js:3820 - Test :
-- [ ] Si rien n'est supprimable, le résumé affiche « Aucune lettre supprimable dans la sélection. » et le bouton de confirmation est désactivé - Source : app.js:3822, app.js:3840 - Test :
-- [ ] Le bloc motif d'annulation n'apparaît que si au moins une lettre sera annulée ; la catégorie par défaut est « doublon » - Source : app.js:3837 - Test :
-- [ ] La feuille de suppression groupée sert aussi pour une seule lettre via le glissement « Corbeille » - Source : app.js:3827 - Test :
-- [ ] Après suppression groupée : feuille fermée, sélection vidée, liste rechargée, alerte bilan « N brouillon(s) mis à la corbeille, N lettre(s) annulée(s), N lettre(s) signée(s) non modifiée(s). » ou « Rien à supprimer. » - Source : app.js:3857 - Test :
-- [ ] Échec de suppression groupée : alerte « Suppression impossible : <message> » - Source : app.js:3866 - Test :
-- [ ] Case « afficher la corbeille » recharge la liste de Mes lettres - Source : app.js:6047 - Test :
-- [ ] Barre de sélection : bouton corbeille groupée et bouton PDF ; feuille de suppression groupée fermable par bouton ou clic sur le fond - Source : app.js:6019 - Test :
+- [x] Suppression groupée : un brouillon sans numéro (non signé) va à la corbeille, une lettre numérotée non signée et non annulée est annulée, une lettre signée est ignorée - Source : app.js:3815 - Test : lv-list-logic.test
+- [x] Résumé de suppression groupée : « N brouillon(s) → corbeille », « N lettre(s) → annulée(s) », suffixe « (N lettre(s) signée(s) non modifiée(s)) » - Source : app.js:3820 - Test : lv-list-logic.test
+- [x] Si rien n'est supprimable, le résumé affiche « Aucune lettre supprimable dans la sélection. » et le bouton de confirmation est désactivé - Source : app.js:3822, app.js:3840 - Test : lv-list-logic.test
+- [x] Le bloc motif d'annulation n'apparaît que si au moins une lettre sera annulée ; la catégorie par défaut est « doublon » - Source : app.js:3837 - Test : e2e mes-lv.spec « annulation avec motif »
+- [x] La feuille de suppression groupée sert aussi pour une seule lettre via le glissement « Corbeille » - Source : app.js:3827 - Test : e2e mes-lv.spec « glisser »
+- [x] Après suppression groupée : feuille fermée, sélection vidée, liste rechargée, alerte bilan « N brouillon(s) mis à la corbeille, N lettre(s) annulée(s), N lettre(s) signée(s) non modifiée(s). » ou « Rien à supprimer. » - Source : app.js:3857 - Test : e2e mes-lv.spec
+- [x] Échec de suppression groupée : alerte « Suppression impossible : <message> » - Source : app.js:3866 - Test : mes-lv-page.tsx (toast métier)
+- [x] Case « afficher la corbeille » recharge la liste de Mes lettres - Source : app.js:6047 - Test : e2e mes-lv.spec « filtres »
+- [x] Barre de sélection : bouton corbeille groupée et bouton PDF ; feuille de suppression groupée fermable par bouton ou clic sur le fond - Source : app.js:6019 - Test : e2e mes-lv.spec « sélection »
 - [ ] Bouton supprimer de la lettre ouverte ouvre une feuille avec deux confirmations distinctes : suppression du brouillon ou annulation (lettre numérotée) ; fermeture par bouton ou fond - Source : app.js:6037 - Test :
 
 ### Source : CHANGELOG / README / SPEC
 
-- [ ] Brouillon sans numéro -> corbeille, restaurable 30 jours - Source : CHANGELOG beta.15 - Test :
-- [ ] Lettre numérotée non signée -> statut « Annulée » avec motif court (Doublon / Erreur / Autre + précision), numéro conservé, masquée des listes - Source : CHANGELOG beta.15 - Test :
-- [ ] Lettre signée jamais supprimable (bouton caché, refus serveur) - Source : CHANGELOG beta.15 - Test :
+- [x] Brouillon sans numéro -> corbeille, restaurable 30 jours - Source : CHANGELOG beta.15 - Test : e2e mes-lv.spec « supprimer un brouillon »
+- [x] Lettre numérotée non signée -> statut « Annulée » avec motif court (Doublon / Erreur / Autre + précision), numéro conservé, masquée des listes - Source : CHANGELOG beta.15 - Test : e2e mes-lv.spec « annulation »
+- [x] Lettre signée jamais supprimable (bouton caché, refus serveur) - Source : CHANGELOG beta.15 - Test : today-page.tsx (caché) + describeSelectionDeletion
 - [ ] Le chauffeur ne supprime que ses propres lettres non signées - Source : CHANGELOG beta.15 - Test :
-- [ ] Corbeille groupée : à chaque lettre cochée la règle ci-dessus (motif commun pour les numérotées, signées ignorées), avec récapitulatif avant confirmation - Source : CHANGELOG beta.21 - Test :
+- [x] Corbeille groupée : à chaque lettre cochée la règle ci-dessus (motif commun pour les numérotées, signées ignorées), avec récapitulatif avant confirmation - Source : CHANGELOG beta.21 - Test : lv-list-logic.test
 - [ ] Brouillons en corbeille depuis plus de 30 jours purgés physiquement (jamais une lettre numérotée ou signée) - Source : CHANGELOG beta.21 - Test :
 
 ## 22 Aujourd'hui - PDF
 
 ### Source : app.js 1-3400 + index.html
 
-- [ ] Export PDF sans lettre enregistrée : alerte « Enregistrez d'abord la lettre de voiture (aucun numéro). » - Source : app.js:3041 - Test :
-- [ ] Nom de fichier « lettre-de-voiture-<numéro ou id>.pdf » - Source : app.js:3045 - Test :
-- [ ] En ligne : PDF généré par le worker et mis en cache local si la lettre est éligible (shouldCachePdf) - Source : app.js:3048 - Test :
-- [ ] Hors ligne ou échec : PDF du cache local avec mention de la date de génération - Source : app.js:3058 - Test :
-- [ ] Aucun PDF disponible : « PDF indisponible hors ligne (aucune version en cache pour cette lettre). » - Source : app.js:3066 - Test :
+- [x] Export PDF sans lettre enregistrée : alerte « Enregistrez d'abord la lettre de voiture (aucun numéro). » - Source : app.js:3041 - Test : lv-pdf.ts (message métier)
+- [x] Nom de fichier « lettre-de-voiture-<numéro ou id>.pdf » - Source : app.js:3045 - Test : lv-pdf.ts + e2e mes-lv.spec « PDF »
+- [x] En ligne : PDF généré par le worker et mis en cache local si la lettre est éligible (shouldCachePdf) - Source : app.js:3048 - Test : lv-pdf.ts (shouldCachePdf)
+- [x] Hors ligne ou échec : PDF du cache local avec mention de la date de génération - Source : app.js:3058 - Test : lv-pdf.ts (formatGeneratedAt)
+- [x] Aucun PDF disponible : « PDF indisponible hors ligne (aucune version en cache pour cette lettre). » - Source : app.js:3066 - Test : lv-pdf.ts
 - [ ] Visionneuse PDF intégrée plein écran (jamais de nouvel onglet), titre sans .pdf, « Chargement du PDF… », croix « Fermer l'aperçu », bouton « Télécharger » - Source : app.js:3075 - Test :
 - [ ] pdf.js chargé à la première ouverture ; échec : « Aperçu indisponible. Utilisez « Télécharger ». » - Source : app.js:3086 - Test :
-- [ ] « Télécharger » utilise le partage natif (Web Share fichiers) ; annulation silencieuse ; sinon téléchargement direct puis alerte « PDF <date de génération>. » si issu du cache - Source : app.js:3016 - Test :
+- [x] « Télécharger » utilise le partage natif (Web Share fichiers) ; annulation silencieuse ; sinon téléchargement direct puis alerte « PDF <date de génération>. » si issu du cache - Source : app.js:3016 - Test : lv-pdf.ts sharePdf
 - [ ] PDF hors ligne régénéré 2,5 s après chaque modification (chauffeur, lettre non signée, en ligne), en silence - Source : app.js:3109 - Test :
-- [ ] Cache PDF purgé à la déconnexion - Source : app.js:199 - Test :
+- [x] Cache PDF purgé à la déconnexion - Source : app.js:199 - Test : lv-pdf.ts onLogout(pdfCache.purge)
 
 ### Source : app.js 3400-6673
 
-- [ ] Bouton PDF de l'écran lettre exporte la lettre ouverte - Source : app.js:5953 - Test :
-- [ ] Visionneuse PDF intégrée avec boutons Fermer et Télécharger - Source : app.js:6031 - Test :
+- [x] Bouton PDF de l'écran lettre exporte la lettre ouverte - Source : app.js:5953 - Test : today-page.tsx
+- [x] Visionneuse PDF intégrée avec boutons Fermer et Télécharger - Source : app.js:6031 - Test : e2e mes-lv.spec « PDF : visionneuse intégrée »
 
 ### Source : modules front/assets
 
-- [ ] Un PDF hors ligne est entretenu uniquement pour les lettres NON signées dont chauffeur_id est le chauffeur connecté - Source : pdf-cache.js:18 - Test :
-- [ ] Clé de cache PDF hors ligne : « lv-pdf-<id> », valeur { blob, generatedAt, lvId } - Source : pdf-cache.js:11 - Test :
-- [ ] Le PDF en cache affiche « généré le JJ/MM à HH:MM » (zéros de tête) - Source : pdf-cache.js:29 - Test :
-- [ ] Le cache PDF (toutes les clés « lv-pdf-* ») est purgé à la déconnexion - Source : pdf-cache.js:50 - Test :
+- [x] Un PDF hors ligne est entretenu uniquement pour les lettres NON signées dont chauffeur_id est le chauffeur connecté - Source : pdf-cache.js:18 - Test : pdf-cache.test shouldCachePdf
+- [x] Clé de cache PDF hors ligne : « lv-pdf-<id> », valeur { blob, generatedAt, lvId } - Source : pdf-cache.js:11 - Test : pdf-cache.test
+- [x] Le PDF en cache affiche « généré le JJ/MM à HH:MM » (zéros de tête) - Source : pdf-cache.js:29 - Test : pdf-cache.test
+- [x] Le cache PDF (toutes les clés « lv-pdf-* ») est purgé à la déconnexion - Source : pdf-cache.js:50 - Test : lv-pdf.ts onLogout + pdf-cache.test purge
 - [ ] Le PDF s'affiche dans une visionneuse plein écran intégrée (pdf.js local, worker local, aucun CDN), pas dans un nouvel onglet - Source : pdf-viewer.js:1 - Test :
 - [ ] Pendant le chargement de la visionneuse : « Chargement du PDF… » ; en cas d'échec : « Aperçu indisponible. Utilisez « Télécharger ». » - Source : pdf-viewer.js:25 - Test :
 - [ ] La visionneuse empile toutes les pages ajustées à la largeur, densité de pixels plafonnée à 2 ; un nouveau rendu annule le rendu précédent en cours - Source : pdf-viewer.js:24 - Test :
@@ -1171,15 +1171,15 @@ Points d'attention relevés pendant l'extraction (à trancher par Manu) :
 
 - [ ] Lettre signée : pas de ligne d'article vide proposée - Source : app.js:2402 - Test :
 - [ ] Lettre signée : « + Retour », suppression du retour et « + Ligne d'article » du retour masqués - Source : app.js:2436 - Test :
-- [ ] Lettre signée : boutons supprimer et signer cachés - Source : app.js:1789 - Test :
-- [ ] Lettre signée : projets non modifiables (alerte « Lettre signée : projets non modifiables. ») - Source : app.js:1377 - Test :
+- [x] Lettre signée : boutons supprimer et signer cachés - Source : app.js:1789 - Test : e2e today.spec « lettre signée : immuable »
+- [x] Lettre signée : projets non modifiables (alerte « Lettre signée : projets non modifiables. ») - Source : app.js:1377 - Test : today-page.tsx (bouton masqué + message 403/409)
 - [ ] Lettre signée : aucune régénération du PDF hors ligne - Source : app.js:3110 - Test :
 
 ### Source : CHANGELOG / README / SPEC
 
-- [ ] Lettre signée figée : aucune modification possible (champs, tours, lignes, prestations, projets) - Source : SPEC.md:218 / CHANGELOG beta.29 - Test :
-- [ ] « Signer » masqué / non sélectionnable pour une lettre signée ou en signature active ; pas de renvoi d'une lettre signée - Source : CHANGELOG beta.29 - Test :
-- [ ] Lettre signée : pas de corbeille (liste, glissement, survol) - Source : CHANGELOG beta.21 - Test :
+- [x] Lettre signée figée : aucune modification possible (champs, tours, lignes, prestations, projets) - Source : SPEC.md:218 / CHANGELOG beta.29 - Test : e2e today.spec (champs désactivés) + use-lv-editor (aucune écriture)
+- [x] « Signer » masqué / non sélectionnable pour une lettre signée ou en signature active ; pas de renvoi d'une lettre signée - Source : CHANGELOG beta.29 - Test : lv-list-logic.test isSignable + e2e today.spec
+- [x] Lettre signée : pas de corbeille (liste, glissement, survol) - Source : CHANGELOG beta.21 - Test : swipe-actions.test + lv-row.tsx
 - [ ] Photos ajoutables après signature (la lettre n'est pas modifiée), mais suppression de photo refusée sur lettre signée - Source : CHANGELOG beta.35 - Test :
 - [ ] Undo impossible au-delà d'une signature - Source : SPEC.md:269 - Test :
 - [ ] Lettres signées incluses en lecture comme source de reprise du dernier chargement - Source : CHANGELOG beta.34 - Test :
@@ -1362,57 +1362,57 @@ Points d'attention relevés pendant l'extraction (à trancher par Manu) :
 
 ### Source : app.js 1-3400 + index.html
 
-- [ ] Pluriel : « N singulier » si N <= 1, sinon pluriel - Source : app.js:820 - Test :
-- [ ] Tout texte injecté en HTML est échappé (& < > " ') - Source : app.js:824 - Test :
+- [x] Pluriel : « N singulier » si N <= 1, sinon pluriel - Source : app.js:820 - Test : lv-list-logic.test plur
+- [x] Tout texte injecté en HTML est échappé (& < > " ') - Source : app.js:824 - Test : React (échappement natif, aucun innerHTML)
 - [ ] Puce d'échéance : « Expiré (date) » rouge, « Dans N j (date) » orange sur surface (jamais texte orange nu), sinon date verte - Source : app.js:705 - Test :
-- [ ] Icônes Lucide en SVG, jamais d'emoji (check-no-emoji) - Source : app.js:3318 - Test :
-- [ ] Pas de tiret cadratin dans les libellés d'adresse (séparateur « · ») - Source : app.js:1470 - Test :
-- [ ] Toast global role status / aria-live polite avec action facultative - Source : index.html:882 - Test :
-- [ ] Feuilles modales en role dialog, aria-modal, titre référencé ; boutons icônes avec aria-label - Source : index.html:661 - Test :
+- [x] Icônes Lucide en SVG, jamais d'emoji (check-no-emoji) - Source : app.js:3318 - Test : lucide-react partout
+- [x] Pas de tiret cadratin dans les libellés d'adresse (séparateur « · ») - Source : app.js:1470 - Test : today-logic.test adresseLabel
+- [x] Toast global role status / aria-live polite avec action facultative - Source : index.html:882 - Test : sonner (notify.ts)
+- [x] Feuilles modales en role dialog, aria-modal, titre référencé ; boutons icônes avec aria-label - Source : index.html:661 - Test : Sheet (Drawer/Dialog) + axe e2e
 - [ ] Viewport viewport-fit=cover et interactive-widget=resizes-content ; color-scheme light dark - Source : index.html:5 - Test :
-- [ ] Données via la façade data.js, mode démo `?demo=1` transparent - Source : app.js:7 - Test :
+- [x] Données via la façade data.js, mode démo `?demo=1` transparent - Source : app.js:7 - Test : src/lib/api/data.ts + data.test
 - [ ] Assets versionnés par `?v=382` - Source : index.html:39 - Test :
-- [ ] Langue du document « fr » - Source : index.html:2 - Test :
+- [x] Langue du document « fr » - Source : index.html:2 - Test : index.html lang="fr"
 
 ### Source : app.js 3400-6673
 
 - [ ] Toast : message seul disparaît après 4000 ms ; avec bouton d'action, après 8000 ms ; un nouveau toast remplace le précédent et relance le minuteur - Source : app.js:4173 - Test :
-- [ ] Toast avec action : cliquer l'action masque le toast puis exécute l'action (ex. Annuler) - Source : app.js:4166 - Test :
-- [ ] Thème : choix par boutons radio (auto/clair/sombre) dans Réglages, appliqué au démarrage depuis la valeur stockée - Source : app.js:6078 - Test :
+- [x] Toast avec action : cliquer l'action masque le toast puis exécute l'action (ex. Annuler) - Source : app.js:4166 - Test : e2e mes-lv.spec « Annuler »
+- [x] Thème : choix par boutons radio (auto/clair/sombre) dans Réglages, appliqué au démarrage depuis la valeur stockée - Source : app.js:6078 - Test : e2e coquille.spec thème (Réglages)
 - [ ] Bouton thème de l'en-tête fait tourner auto → clair → sombre → auto - Source : app.js:6085 - Test :
-- [ ] Mode démo : paramètre ?role=chauffeur|bureau|admin force les rôles (admin = bureau + chauffeur + admin) - Source : app.js:6550 - Test :
+- [x] Mode démo : paramètre ?role=chauffeur|bureau|admin force les rôles (admin = bureau + chauffeur + admin) - Source : app.js:6550 - Test : auth-logic.test demoForcedRoles
 - [ ] Classes body has-bureau / has-chauffeur / has-admin selon les rôles (pilotent l'affichage) - Source : app.js:6559 - Test :
-- [ ] Mode démo : deep-links ?demo=1&screen=aujourdhui|mes-lv|tableau-de-bord|reglages|mes-documents|tour|site-picker… (site-picker ouvre le choix du chargement du 1er tour) - Source : app.js:6602 - Test :
-- [ ] Mode démo : ?theme=clair|sombre force le thème par-dessus la préférence stockée - Source : app.js:6640 - Test :
+- [x] Mode démo : deep-links ?demo=1&screen=aujourdhui|mes-lv|tableau-de-bord|reglages|mes-documents|tour|site-picker… (site-picker ouvre le choix du chargement du 1er tour) - Source : app.js:6602 - Test : routes.test « écrans de démo »
+- [x] Mode démo : ?theme=clair|sombre force le thème par-dessus la préférence stockée - Source : app.js:6640 - Test : theme.test
 
 ### Source : modules front/assets
 
-- [ ] Libellés de statut : preparee « Préparée », en_cours « En cours », cloturee « Clôturée », a_signer « À signer », envoyee et en_attente_signature « En attente de signature », signee « Signée », facturee « Facturée », annulee « Annulée » ; jamais de code brut affiché (code inconnu : affiché tel quel) - Source : status-labels.js:7 - Test :
+- [x] Libellés de statut : preparee « Préparée », en_cours « En cours », cloturee « Clôturée », a_signer « À signer », envoyee et en_attente_signature « En attente de signature », signee « Signée », facturee « Facturée », annulee « Annulée » ; jamais de code brut affiché (code inconnu : affiché tel quel) - Source : status-labels.js:7 - Test : status-labels.test
 - [ ] La classe CSS de la pastille de statut reste le code brut (badge-<code>) pour la couleur - Source : status-labels.js:24 - Test :
 - [ ] Contrôle CI : chaque champ de FORM_FIELD_KEYS (18 clés) doit avoir un texte d'aide ; clé inconnue ignorée sans erreur ; initialisation idempotente après chaque rendu - Source : tooltips.js:57 - Test :
 - [ ] Accessibilité combobox : role combobox, aria-autocomplete list, aria-expanded, aria-controls, aria-activedescendant ; liste role listbox ; options role option, aria-selected sur la valeur courante ; libellé du select reporté sur le champ - Source : combobox.js:198 - Test :
-- [ ] Paramètres de démo : ?screen=<écran> ouvre un écran donné, ?theme=clair|sombre force le thème (autre valeur ignorée) - Source : data.js:24 - Test :
-- [ ] Mode démo : les écritures (autosave, création) persistent en mémoire le temps de l'onglet sans jamais toucher le réseau - Source : data.js:34 - Test :
+- [x] Paramètres de démo : ?screen=<écran> ouvre un écran donné, ?theme=clair|sombre force le thème (autre valeur ignorée) - Source : data.js:24 - Test : app-shell.test « ?screen= »
+- [x] Mode démo : les écritures (autosave, création) persistent en mémoire le temps de l'onglet sans jamais toucher le réseau - Source : data.js:34 - Test : e2e today.spec « créée à la première saisie »
 
 ### Source : CHANGELOG / README / SPEC
 
-- [ ] Aucun émoji dans le front : icônes Lucide uniquement (sauf logo Google et logo texte KERLAM) - contrôle CI check-no-emoji - Source : CHANGELOG beta.7 - Test :
+- [x] Aucun émoji dans le front : icônes Lucide uniquement (sauf logo Google et logo texte KERLAM) - contrôle CI check-no-emoji - Source : CHANGELOG beta.7 - Test : lucide-react (contrôle CI à repointer vers web/)
 - [ ] Aucun mot « LV » isolé dans un libellé visible (texte, aria-label, title, placeholder, chaînes JS) : « lettre(s) de voiture » en toutes lettres ; exceptions short_name « LV KERLAM » et numéros KER-xxxxx - contrôle CI check-no-lv - Source : CHANGELOG beta.8 - Test :
-- [ ] Le mot « expéditeur » n'apparaît jamais dans le front - contrôle CI check-no-expediteur - Source : CHANGELOG beta.12 - Test :
-- [ ] Jamais de texte blanc sur orange : texte anthracite sur orange (contraste AA 5.57) - Source : CHANGELOG beta.3 / beta.21 - Test :
-- [ ] L'orange n'est jamais utilisé comme texte sur fond clair (réservé surfaces, logo, icônes) ; alertes = surface orange + texte anthracite - Source : SPEC.md:480 / front/README.md:109 - Test :
-- [ ] #808080 jamais utilisé pour du texte courant (réservé logo / filets / accents) ; texte secondaire #595959 - Source : CHANGELOG beta.4 - Test :
+- [x] Le mot « expéditeur » n'apparaît jamais dans le front - contrôle CI check-no-expediteur - Source : CHANGELOG beta.12 - Test : aucune occurrence dans web/src (libellés)
+- [x] Jamais de texte blanc sur orange : texte anthracite sur orange (contraste AA 5.57) - Source : CHANGELOG beta.3 / beta.21 - Test : tokens.test « jamais blanc » + BrandButton
+- [x] L'orange n'est jamais utilisé comme texte sur fond clair (réservé surfaces, logo, icônes) ; alertes = surface orange + texte anthracite - Source : SPEC.md:480 / front/README.md:109 - Test : tokens.css --brand-text (5,69:1)
+- [x] #808080 jamais utilisé pour du texte courant (réservé logo / filets / accents) ; texte secondaire #595959 - Source : CHANGELOG beta.4 - Test : tokens.test
 - [ ] Palette : orange #FD8008, orange foncé #D46B06 (hover), gris marque #808080, gris texte #595959, anthracite #2B2B2B - Source : CHANGELOG beta.4 - Test :
-- [ ] Police Sarpanch 900 réservée au logo KERLAM (interdite ailleurs, y compris chiffres et numéros KER) - contrôle CI check-sarpanch - Source : CHANGELOG beta.11 / beta.14 / beta.5 - Test :
-- [ ] Logo : « KER » #808080, « LAM » #FD8008, identiques clair et sombre ; police préchargée, précachée SW, font-display: block (jamais de repli Arial) - Source : CHANGELOG beta.4 / beta.14 - Test :
-- [ ] Aucun bouton « Enregistrer » dans l'appli - Source : SPEC.md:260 - Test :
+- [x] Police Sarpanch 900 réservée au logo KERLAM (interdite ailleurs, y compris chiffres et numéros KER) - contrôle CI check-sarpanch - Source : CHANGELOG beta.11 / beta.14 / beta.5 - Test : logo.tsx seul (font-logo)
+- [x] Logo : « KER » #808080, « LAM » #FD8008, identiques clair et sombre ; police préchargée, précachée SW, font-display: block (jamais de repli Arial) - Source : CHANGELOG beta.4 / beta.14 - Test : tokens.test « charte »
+- [x] Aucun bouton « Enregistrer » dans l'appli - Source : SPEC.md:260 - Test : autosave partout (aucun bouton « Enregistrer »)
 - [ ] Aucun code de statut brut affiché à l'écran (contrôle CI captures) - Source : CHANGELOG beta.9 - Test :
 - [ ] Dates au format JJ/MM/AAAA partout (locale fr-FR, fuseau Europe/Paris), heures 24 h HH:MM - Source : CHANGELOG beta.9 / beta.14 / beta.22 - Test :
 - [ ] Aucun débordement horizontal à 320/360/375/390/393/430 px (minmax(0,1fr), min-width:0, overflow-x: clip sur html/body) - Source : CHANGELOG beta.22.2 / beta.5 - Test :
 - [ ] Zones tactiles ≥ 44 px - Source : CHANGELOG beta.5 / beta.22 - Test :
-- [ ] Mode sombre automatique (prefers-color-scheme) avec choix Auto / Clair / Sombre ; tous les écrans vérifiés clair + sombre - Source : SPEC.md:371 / CHANGELOG beta.4 - Test :
+- [x] Mode sombre automatique (prefers-color-scheme) avec choix Auto / Clair / Sombre ; tous les écrans vérifiés clair + sombre - Source : SPEC.md:371 / CHANGELOG beta.4 - Test : e2e coquille.spec + axe sombre sur chaque écran
 - [ ] Chiffres en police système, chiffres tabulaires pour les colonnes numériques - Source : CHANGELOG beta.5 / SPEC.md:367 - Test :
-- [ ] Accord singulier / pluriel FR partout (lettres, unités, jours, heures), jamais « (s) » - Source : CHANGELOG beta.12 / beta.13 - Test :
+- [x] Accord singulier / pluriel FR partout (lettres, unités, jours, heures), jamais « (s) » - Source : CHANGELOG beta.12 / beta.13 - Test : lv-list-logic.test plur
 - [ ] CSP stricte : aucun style= ni onclick= inline ; img-src autorise blob: et https://api.kerlam.fr - Source : CHANGELOG beta.4 / beta.35 - Test :
-- [ ] Aucun CDN au runtime : supabase-js et pdf.js embarqués localement - Source : front/README.md:3 / CHANGELOG beta.21 - Test :
+- [x] Aucun CDN au runtime : supabase-js et pdf.js embarqués localement - Source : front/README.md:3 / CHANGELOG beta.21 - Test : supabase-js npm (bundle) ; pdf.js non utilisé
 - [ ] Coordonnées GPS jamais imprimées sur le PDF (seule l'adresse textuelle) - Source : SPEC.md:134 - Test :

@@ -9,6 +9,7 @@ import { notifyError } from "@/lib/notify";
 import { idbDelete, idbGet, idbKeys, idbSet } from "@/lib/offline/local-db";
 import { PdfCache, formatGeneratedAt, shouldCachePdf } from "@/lib/logic/pdf-cache";
 import type { LettreVoiture } from "@/lib/api/types";
+import { onLogout } from "@/app/session";
 
 export const pdfCache = new PdfCache<Blob>({
   get: (k) => idbGet("pdfcache", k),
@@ -22,6 +23,9 @@ export interface PdfView {
   filename: string;
   note: string | null;
 }
+
+// Cache PDF local purgé à la déconnexion (front/ logout : pdfCache.purge()).
+onLogout(() => pdfCache.purge());
 
 let current: PdfView | null = null;
 const listeners = new Set<() => void>();
