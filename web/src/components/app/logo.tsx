@@ -6,6 +6,7 @@ export function Logo({ className }: { className?: string }) {
     <span
       className={cn("font-logo font-black leading-none tracking-normal select-none", className)}
       aria-label="KERLAM"
+      data-logo=""
       role="img"
     >
       <span className="text-ker" aria-hidden="true">

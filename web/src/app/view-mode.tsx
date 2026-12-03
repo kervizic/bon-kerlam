@@ -3,7 +3,7 @@
  * dernier mode mémorisé sur l'appareil ; la route affichée fait foi (une route
  * bureau bascule en Bureau, etc.). Repris de front/assets/app.js.
  */
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import { useLocation, useNavigate } from "react-router";
 import { readStorage, writeStorage } from "@/lib/safe-storage";
 import { STORAGE } from "@/lib/storage-keys";
@@ -39,25 +39,21 @@ export function ViewModeProvider({ children }: { children: ReactNode }) {
       ? stored
       : "chauffeur";
 
-  useEffect(() => {
-    if (!canSwitch || mode === stored) return;
-    setStored(mode);
-  }, [canSwitch, mode, stored]);
+  // Mémorise le mode imposé par la route (ajustement pendant le rendu, motif
+  // recommandé par React plutôt qu'un effet en cascade).
+  if (canSwitch && mode !== stored) setStored(mode);
 
   useEffect(() => {
     if (canSwitch) writeStorage(STORAGE.local.viewMode, mode);
   }, [canSwitch, mode]);
 
-  const switchMode = useCallback(
-    (next: ViewMode) => {
-      const target = canSwitch ? next : "chauffeur";
-      setStored(target);
-      navigate(`/${defaultRouteForMode(target)}`);
-    },
-    [canSwitch, navigate],
-  );
+  const switchMode = (next: ViewMode) => {
+    const target: ViewMode = canSwitch ? next : "chauffeur";
+    setStored(target);
+    void navigate(`/${defaultRouteForMode(target)}`);
+  };
 
-  const value = useMemo(() => ({ mode, canSwitch, switchMode }), [mode, canSwitch, switchMode]);
+  const value: ViewModeValue = { mode, canSwitch, switchMode };
   return <ViewModeContext.Provider value={value}>{children}</ViewModeContext.Provider>;
 }
 

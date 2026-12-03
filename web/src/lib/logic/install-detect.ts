@@ -136,6 +136,7 @@ export function detectEnv(ua: string | null | undefined, opts: DetectOptions = {
     [/Pinterest/, "Pinterest"],
   ];
 
+  // eslint-disable-next-line no-useless-assignment -- logique identique à front/assets/install-detect.js
   let browser = "autre";
   let version = 0;
   let isInApp = false;

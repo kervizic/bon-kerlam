@@ -30,15 +30,16 @@ export function BottomBar() {
         selectedIndex={found === -1 ? moreIndex : found}
         onSelect={(i) => {
           const id = items[i];
-          if (id) navigate(`/${id}`);
-          else setOpenMobile(true);
+          if (id) void navigate(`/${id}`);
         }}
       >
         {items.map((id, i) => {
           const r = getRoute(id);
           return <TabsItem key={id} index={i} icon={r.icon} label={r.shortLabel ?? r.label} />;
         })}
-        <TabsItem index={moreIndex} icon={Ellipsis} label="Plus" aria-haspopup="dialog" />
+        {/* onClick (et non onSelect) : « Plus » reste sélectionné sur les sections
+            du menu, un 2e appui doit quand même rouvrir le menu. */}
+        <TabsItem index={moreIndex} icon={Ellipsis} label="Plus" aria-haspopup="dialog" onClick={() => setOpenMobile(true)} />
       </Tabs>
     </nav>
   );

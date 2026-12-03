@@ -15,6 +15,7 @@ describe("undo-stack", () => {
   it("apparaît après une modification, disparaît quand la pile est vide", async () => {
     const states: boolean[] = [];
     const s: UndoStack = new UndoStack(() => states.push(s.isEmpty));
+    // eslint-disable-next-line no-useless-assignment -- test repris tel quel de front/
     let value = "a";
     s.push(() => { value = "a"; }); // 1re modif
     expect(s.isEmpty).toBe(false); // bouton visible
