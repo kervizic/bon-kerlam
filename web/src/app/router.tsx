@@ -3,9 +3,13 @@ import { HashRouter, Navigate, Route, Routes, useParams } from "react-router";
 import { RoutePage } from "@/features/placeholder/route-page";
 import { demoScreenParam } from "@/lib/demo";
 import { defaultRouteForMode, isRouteId, routeForDemoScreen } from "./routes";
-import { canSwitchMode, useProfile } from "./session";
+import { canSwitchMode, useProfile, useSession } from "./session";
 import { AppShell } from "./shell/app-shell";
-import { SignedOut } from "./signed-out";
+import { ConfigErrorScreen } from "@/features/auth/config-error-screen";
+import { LoginScreen } from "@/features/auth/login-screen";
+import { PasskeyEnrollOffer } from "@/features/auth/passkey-enroll";
+import { UnauthorizedScreen } from "@/features/auth/unauthorized-screen";
+import { LoadingState } from "@/components/app/page-state";
 import { readStoredMode } from "./view-mode";
 
 /** Accueil selon le mode mémorisé (chauffeur par défaut). */
@@ -33,11 +37,20 @@ function applyDemoScreen(): void {
 
 /** Routage en #/… (mêmes adresses que front/ : #/today, #/mes-lv…). */
 export function AppRouter() {
-  const profile = useProfile();
+  const { status } = useSession();
   useState(applyDemoScreen); // une seule fois, avant le premier rendu du routeur
-  if (!profile) return <SignedOut />;
+  if (status === "loading")
+    return (
+      <main id="main" className="mx-auto max-w-md px-6 py-24">
+        <LoadingState label="Ouverture de la session…" rows={2} />
+      </main>
+    );
+  if (status === "config-error") return <ConfigErrorScreen />;
+  if (status === "signed-out") return <LoginScreen />;
+  if (status === "unauthorized") return <UnauthorizedScreen />;
   return (
     <HashRouter>
+      <PasskeyEnrollOffer />
       <Routes>
         <Route element={<AppShell />}>
           <Route index element={<HomeRedirect />} />

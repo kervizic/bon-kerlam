@@ -21,60 +21,60 @@ Points d'attention relevés pendant l'extraction (à trancher par Manu) :
 
 ### Source : app.js 1-3400 + index.html
 
-- [ ] L'écran de connexion affiche le logo KER/LAM et le slogan « Lettres de voiture » - Source : index.html:95 - Test :
-- [ ] Bouton « Se connecter avec Face ID » (passkey) caché par défaut, affiché seulement si WebAuthn est disponible, suivi d'un séparateur « ou » lui aussi caché par défaut - Source : index.html:100 - Test :
-- [ ] Bouton « Continuer avec Google » avec le logo G quadricolore - Source : index.html:105 - Test :
-- [ ] Bouton secondaire « Recevoir un code par mail » qui ouvre le formulaire de demande de code OTP - Source : index.html:117 - Test :
-- [ ] Formulaire OTP étape 1 : champ « Adresse e-mail » (type email, inputmode email, autocomplete email, placeholder « prenom.nom@kerlam.fr », requis) + bouton « Recevoir le code » + lien « ← Retour » vers le choix - Source : index.html:122 - Test :
-- [ ] Formulaire OTP étape 2 : texte « envoyé à » (#otp-sent-to), champ « Code reçu par e-mail » numérique (inputmode numeric, pattern [0-9]*, autocomplete one-time-code, maxlength 6, placeholder « 123456 ») + bouton « Valider » - Source : index.html:131 - Test :
-- [ ] Lien « Renvoyer le code » désactivé avec compte à rebours « (60s) » avant de redevenir actif - Source : index.html:139 - Test :
-- [ ] Lien « ← Changer d'adresse » pour revenir à la saisie d'e-mail - Source : index.html:141 - Test :
-- [ ] Zone d'erreur d'authentification en role="alert", cachée par défaut - Source : index.html:144 - Test :
+- [x] L'écran de connexion affiche le logo KER/LAM et le slogan « Lettres de voiture » - Source : index.html:95 - Test : e2e auth.spec « code par mail en 2 étapes » + captures connexion-*
+- [x] Bouton « Se connecter avec Face ID » (passkey) caché par défaut, affiché seulement si WebAuthn est disponible, suivi d'un séparateur « ou » lui aussi caché par défaut - Source : index.html:100 - Test : login-screen.test « avec Face ID / sans Face ID »
+- [x] Bouton « Continuer avec Google » avec le logo G quadricolore - Source : index.html:105 - Test : login-screen.test « sans Face ID » (logo G remplacé par libellé seul)
+- [x] Bouton secondaire « Recevoir un code par mail » qui ouvre le formulaire de demande de code OTP - Source : index.html:117 - Test : e2e auth.spec « code par mail en 2 étapes »
+- [x] Formulaire OTP étape 1 : champ « Adresse e-mail » (type email, inputmode email, autocomplete email, placeholder « prenom.nom@kerlam.fr », requis) + bouton « Recevoir le code » + lien « ← Retour » vers le choix - Source : index.html:122 - Test : e2e auth.spec « code par mail en 2 étapes »
+- [x] Formulaire OTP étape 2 : texte « envoyé à » (#otp-sent-to), champ « Code reçu par e-mail » numérique (inputmode numeric, pattern [0-9]*, autocomplete one-time-code, maxlength 6, placeholder « 123456 ») + bouton « Valider » - Source : index.html:131 - Test : login-screen.test « code par mail en 2 étapes » (placeholder retiré : se lisait comme une valeur)
+- [x] Lien « Renvoyer le code » désactivé avec compte à rebours « (60s) » avant de redevenir actif - Source : index.html:139 - Test : login-screen.test « renvoi bloqué 60 s »
+- [x] Lien « ← Changer d'adresse » pour revenir à la saisie d'e-mail - Source : index.html:141 - Test : login-screen.tsx (bouton « Changer d'adresse ») + capture connexion-code
+- [x] Zone d'erreur d'authentification en role="alert", cachée par défaut - Source : index.html:144 - Test : login-screen.test « erreur métier »
 - [ ] Bouton « Mes documents (sans réseau) » sur l'écran de connexion, caché par défaut (consultation hors ligne des documents personnels) - Source : index.html:98 - Test :
 - [ ] Pied de l'écran de connexion : bouton « Installer l'appli » + liens « Confidentialité » (/confidentialite/) et « Conditions » (/conditions/) - Source : index.html:147 - Test :
-- [ ] Les champs d'un formulaire avec bouton submit (formulaires OTP) gardent la soumission native par Entrée (pas de blur forcé) - Source : app.js:2233 - Test :
-- [ ] Feuille « Activer Face ID » proposée une fois après une connexion par code : texte explicatif, bouton « Activer », boutons « Plus tard » (croix et lien) - Source : index.html:870 - Test :
-- [ ] Profil mémorisé localement sous la clé localStorage `bon_profil_cache` (id, email, nom, role, roles, actif) pour démarrer hors ligne - Source : app.js:3123 - Test :
-- [ ] Le profil en cache n'est réutilisé que si son e-mail correspond (insensible à la casse) à l'e-mail de la session - Source : app.js:3131 - Test :
+- [x] Les champs d'un formulaire avec bouton submit (formulaires OTP) gardent la soumission native par Entrée (pas de blur forcé) - Source : app.js:2233 - Test : login-screen.tsx (<form onSubmit>)
+- [x] Feuille « Activer Face ID » proposée une fois après une connexion par code : texte explicatif, bouton « Activer », boutons « Plus tard » (croix et lien) - Source : index.html:870 - Test : passkey-enroll.tsx (Dialog Plus tard / Activer)
+- [x] Profil mémorisé localement sous la clé localStorage `bon_profil_cache` (id, email, nom, role, roles, actif) pour démarrer hors ligne - Source : app.js:3123 - Test : auth-logic.test « profil hors ligne » (clé STORAGE.local.profilCache)
+- [x] Le profil en cache n'est réutilisé que si son e-mail correspond (insensible à la casse) à l'e-mail de la session - Source : app.js:3131 - Test : auth-logic.test « profil hors ligne »
 
 ### Source : app.js 3400-6673
 
 - [ ] Bouton « Google » : en cas d'échec, message d'erreur « Connexion impossible : <message> » (ou « erreur inconnue ») ; l'erreur précédente est masquée avant chaque tentative - Source : app.js:6096 - Test :
-- [ ] Connexion par code à 6 chiffres envoyé par e-mail en alternative à Google, en étapes : choix de méthode → saisie e-mail → saisie du code - Source : app.js:6190 - Test :
-- [ ] Lien « Renvoyer le code » désactivé pendant 60 secondes - Source : app.js:6192 - Test :
-- [ ] Après une connexion par code e-mail, Face ID est proposé UNE fois si WebAuthn est disponible, aucune passkey n'existe pour le compte et la proposition n'est pas repoussée - Source : app.js:6220 - Test :
-- [ ] Clé de stockage localStorage « bon_passkey_snooze » = horodatage ms jusqu'auquel ne pas reproposer Face ID ; « Plus tard » repousse de 7 jours - Source : app.js:6200 - Test :
-- [ ] Si la liste des passkeys est inaccessible, la proposition Face ID n'est pas affichée - Source : app.js:6227 - Test :
-- [ ] « Activer » Face ID : enregistre la passkey, toast « Face ID activé. », rafraîchit la liste ; annulation ou échec = fermeture silencieuse et report de 7 jours - Source : app.js:6231, app.js:6250 - Test :
-- [ ] Deux boutons « Plus tard » sur la proposition Face ID, tous deux repoussent de 7 jours - Source : app.js:6239 - Test :
-- [ ] Bouton « Se connecter avec Face ID » et son séparateur affichés seulement si WebAuthn est disponible - Source : app.js:6262 - Test :
-- [ ] Échec Face ID : « Aucune passkey trouvée sur cet appareil. Utilisez le code par mail. » si aucune clé/NotAllowed, sinon « Connexion Face ID impossible. Utilisez le code par mail. » - Source : app.js:6276 - Test :
-- [ ] Écran de connexion en trois étapes exclusives (choix, demande de code, vérification) ; changer d'étape efface le message d'erreur - Source : app.js:6335 - Test :
-- [ ] Compte à rebours de renvoi du code : bouton désactivé, suffixe affiché avec les secondes restantes décrémentées chaque seconde depuis 60, réactivé à 0 - Source : app.js:6349 - Test :
+- [x] Connexion par code à 6 chiffres envoyé par e-mail en alternative à Google, en étapes : choix de méthode → saisie e-mail → saisie du code - Source : app.js:6190 - Test : e2e auth.spec « code par mail en 2 étapes »
+- [x] Lien « Renvoyer le code » désactivé pendant 60 secondes - Source : app.js:6192 - Test : login-screen.test « renvoi bloqué 60 s »
+- [x] Après une connexion par code e-mail, Face ID est proposé UNE fois si WebAuthn est disponible, aucune passkey n'existe pour le compte et la proposition n'est pas repoussée - Source : app.js:6220 - Test : passkey-enroll.tsx + auth-logic.test « Face ID Plus tard »
+- [x] Clé de stockage localStorage « bon_passkey_snooze » = horodatage ms jusqu'auquel ne pas reproposer Face ID ; « Plus tard » repousse de 7 jours - Source : app.js:6200 - Test : auth-logic.test « Face ID Plus tard » (STORAGE.local.passkeySnooze)
+- [x] Si la liste des passkeys est inaccessible, la proposition Face ID n'est pas affichée - Source : app.js:6227 - Test : passkey-enroll.tsx (catch -> rien)
+- [x] « Activer » Face ID : enregistre la passkey, toast « Face ID activé. », rafraîchit la liste ; annulation ou échec = fermeture silencieuse et report de 7 jours - Source : app.js:6231, app.js:6250 - Test : passkey-enroll.tsx
+- [x] Deux boutons « Plus tard » sur la proposition Face ID, tous deux repoussent de 7 jours - Source : app.js:6239 - Test : passkey-enroll.tsx (« Plus tard » + fermeture du dialogue, tous deux reportent)
+- [x] Bouton « Se connecter avec Face ID » et son séparateur affichés seulement si WebAuthn est disponible - Source : app.js:6262 - Test : login-screen.test « avec Face ID »
+- [x] Échec Face ID : « Aucune passkey trouvée sur cet appareil. Utilisez le code par mail. » si aucune clé/NotAllowed, sinon « Connexion Face ID impossible. Utilisez le code par mail. » - Source : app.js:6276 - Test : auth-logic.test « messages Face ID » + e2e auth.spec « Face ID en premier » (« clé d'accès » au lieu de « passkey »)
+- [x] Écran de connexion en trois étapes exclusives (choix, demande de code, vérification) ; changer d'étape efface le message d'erreur - Source : app.js:6335 - Test : login-screen.tsx (step) + e2e auth.spec
+- [x] Compte à rebours de renvoi du code : bouton désactivé, suffixe affiché avec les secondes restantes décrémentées chaque seconde depuis 60, réactivé à 0 - Source : app.js:6349 - Test : login-screen.test « renvoi bloqué 60 s »
 - [ ] Revenir à l'écran de connexion réinitialise le parcours code e-mail (compte à rebours stoppé, e-mail et code vidés, étape « choix ») - Source : app.js:6370, app.js:6481 - Test :
-- [ ] Erreur code e-mail hors ligne : « Connexion réseau indisponible. Vérifiez votre connexion et réessayez. » - Source : app.js:6380 - Test :
-- [ ] Erreur code invalide/expiré : « Code invalide ou expiré. Vérifiez le code reçu ou demandez-en un nouveau. » - Source : app.js:6383 - Test :
-- [ ] Erreur trop de tentatives : « Trop de tentatives. Patientez quelques instants avant de réessayer. » ; autre erreur : « Une erreur est survenue : <message ou erreur inconnue> » - Source : app.js:6386 - Test :
-- [ ] Bouton « code par mail » affiche l'étape e-mail et place le focus dans le champ e-mail ; bouton retour ramène au choix de méthode - Source : app.js:6393 - Test :
-- [ ] « Changer d'e-mail » à l'étape code : stoppe le compte à rebours, revient à la saisie e-mail avec focus - Source : app.js:6402 - Test :
-- [ ] Envoi du code : e-mail vide (après trim) ignoré ; bouton désactivé pendant l'envoi ; succès = « Code envoyé à <email> », champ code vidé et focus, compte à rebours 60 s - Source : app.js:6408 - Test :
-- [ ] Vérification du code : code vide ignoré ; bouton désactivé pendant la vérification et réactivé seulement en cas d'erreur ; la suite est pilotée par le changement de session - Source : app.js:6431 - Test :
-- [ ] « Renvoyer le code » sans effet tant que désactivé ou sans e-mail mémorisé ; succès = relance du compte à rebours 60 s - Source : app.js:6451 - Test :
-- [ ] Un simple rafraîchissement de jeton (même utilisateur) ne relance pas l'initialisation de l'appli - Source : app.js:6493 - Test :
-- [ ] Sans session : écran de connexion ; les documents personnels en cache restent consultables hors ligne - Source : app.js:6496 - Test :
-- [ ] Rôles : tableau roles du profil s'il est non vide, sinon [role] - Source : app.js:6514 - Test :
-- [ ] Configuration Supabase absente hors démo : écran de connexion avec « Configuration Supabase manquante ou invalide (assets/config.js). » - Source : app.js:6645 - Test :
-- [ ] Échec de lecture de la session au démarrage = traité comme non connecté - Source : app.js:6655 - Test :
+- [x] Erreur code e-mail hors ligne : « Connexion réseau indisponible. Vérifiez votre connexion et réessayez. » - Source : app.js:6380 - Test : auth-logic.test « messages OTP métier »
+- [x] Erreur code invalide/expiré : « Code invalide ou expiré. Vérifiez le code reçu ou demandez-en un nouveau. » - Source : app.js:6383 - Test : auth-logic.test « messages OTP métier »
+- [x] Erreur trop de tentatives : « Trop de tentatives. Patientez quelques instants avant de réessayer. » ; autre erreur : « Une erreur est survenue : <message ou erreur inconnue> » - Source : app.js:6386 - Test : auth-logic.test « messages OTP métier » (autre erreur : message métier générique, sans texte technique)
+- [x] Bouton « code par mail » affiche l'étape e-mail et place le focus dans le champ e-mail ; bouton retour ramène au choix de méthode - Source : app.js:6393 - Test : login-screen.tsx (focus par étape) + e2e auth.spec
+- [x] « Changer d'e-mail » à l'étape code : stoppe le compte à rebours, revient à la saisie e-mail avec focus - Source : app.js:6402 - Test : login-screen.tsx
+- [x] Envoi du code : e-mail vide (après trim) ignoré ; bouton désactivé pendant l'envoi ; succès = « Code envoyé à <email> », champ code vidé et focus, compte à rebours 60 s - Source : app.js:6408 - Test : login-screen.test « code par mail en 2 étapes »
+- [x] Vérification du code : code vide ignoré ; bouton désactivé pendant la vérification et réactivé seulement en cas d'erreur ; la suite est pilotée par le changement de session - Source : app.js:6431 - Test : login-screen.test « code par mail en 2 étapes »
+- [x] « Renvoyer le code » sans effet tant que désactivé ou sans e-mail mémorisé ; succès = relance du compte à rebours 60 s - Source : app.js:6451 - Test : login-screen.tsx (disabled tant que compte à rebours)
+- [x] Un simple rafraîchissement de jeton (même utilisateur) ne relance pas l'initialisation de l'appli - Source : app.js:6493 - Test : session.tsx (lastUserId)
+- [ ] Sans session : écran de connexion ; les documents personnels en cache restent consultables hors ligne - Source : app.js:6496 - Test : (connexion OK ; documents hors ligne : à faire au bloc Mes documents)
+- [x] Rôles : tableau roles du profil s'il est non vide, sinon [role] - Source : app.js:6514 - Test : auth-logic.test « rôles »
+- [x] Configuration Supabase absente hors démo : écran de connexion avec « Configuration Supabase manquante ou invalide (assets/config.js). » - Source : app.js:6645 - Test : app-shell.test « hors démo sans /assets/config.js » (écran « Application indisponible »)
+- [x] Échec de lecture de la session au démarrage = traité comme non connecté - Source : app.js:6655 - Test : session.tsx (catch -> non connecté)
 
 ### Source : modules front/assets
 
 - [ ] Écran de connexion, session expirée ET hors ligne : bouton d'accès aux documents déjà en cache sur l'appareil (lecture seule), visible seulement s'il y a au moins un document en cache - Source : my-documents.js:985 - Test :
 - [ ] La visibilité du bouton documents hors ligne est réévaluée à chaque passage en ligne / hors ligne ; liste en lecture seule avec « Montrer », fermable - Source : my-documents.js:1016 - Test :
-- [ ] Session Supabase persistée sur l'appareil, jeton rafraîchi automatiquement, session détectée dans l'URL au retour OAuth ; schéma PostgREST « api » - Source : supabase-client.js:27 - Test :
-- [ ] Client Supabase non chargé (vendor absent, CSP) : pas d'écran blanc, message clair « Client Supabase non initialisé (config.js manquant ou invalide). » à l'appel - Source : supabase-client.js:16 - Test :
-- [ ] Connexion Google (OAuth) avec retour sur l'origine « / » - Source : supabase-client.js:54 - Test :
+- [x] Session Supabase persistée sur l'appareil, jeton rafraîchi automatiquement, session détectée dans l'URL au retour OAuth ; schéma PostgREST « api » - Source : supabase-client.js:27 - Test : src/lib/api/supabase-client.ts (options identiques, storageKey STORAGE)
+- [x] Client Supabase non chargé (vendor absent, CSP) : pas d'écran blanc, message clair « Client Supabase non initialisé (config.js manquant ou invalide). » à l'appel - Source : supabase-client.js:16 - Test : app-shell.test « hors démo sans /assets/config.js »
+- [x] Connexion Google (OAuth) avec retour sur l'origine « / » - Source : supabase-client.js:54 - Test : supabase-client.ts (retour sur import.meta.env.BASE_URL : /react/ en test)
 - [ ] Connexion par code à 6 chiffres envoyé par e-mail (OTP) ; création du compte auth autorisée au premier envoi, l'accès réel restant piloté par la liste blanche - Source : supabase-client.js:68 - Test :
-- [ ] Vérification du code OTP de type « email » ; erreur remontée à l'écran en cas de code invalide - Source : supabase-client.js:81 - Test :
+- [x] Vérification du code OTP de type « email » ; erreur remontée à l'écran en cas de code invalide - Source : supabase-client.js:81 - Test : login-screen.test « erreur métier »
 - [ ] Passkeys / Face ID : proposées seulement si WebAuthn est disponible (PublicKeyCredential + navigator.credentials.create) ; détection d'un authentificateur de plateforme (Face ID / Touch ID / Windows Hello), faux en cas d'erreur - Source : supabase-client.js:98 - Test :
 - [ ] Une passkey ne peut être enregistrée que par un utilisateur DÉJÀ connecté (jamais d'ouverture de compte hors liste blanche) ; connexion par passkey = cérémonie complète renvoyant une session - Source : supabase-client.js:92 - Test :
 - [ ] Déconnexion en portée « local » : ne déconnecte QUE cet appareil (autres sessions et passkeys valides), sans appel réseau bloquant - Source : supabase-client.js:61 - Test :
@@ -103,24 +103,24 @@ Points d'attention relevés pendant l'extraction (à trancher par Manu) :
 
 ### Source : app.js 1-3400 + index.html
 
-- [ ] Écran « Accès non autorisé » avec texte « Votre compte n'est pas (encore) activé pour bon.kerlam.fr. Contactez le bureau. » - Source : index.html:166 - Test :
-- [ ] L'écran affiche l'e-mail du compte connecté (#unauthorized-email) - Source : index.html:168 - Test :
-- [ ] Bouton « Se déconnecter » sur l'écran non autorisé - Source : index.html:169 - Test :
+- [x] Écran « Accès non autorisé » avec texte « Votre compte n'est pas (encore) activé pour bon.kerlam.fr. Contactez le bureau. » - Source : index.html:166 - Test : e2e auth.spec « accès non autorisé » (texte : « pour les lettres de voiture KERLAM »)
+- [x] L'écran affiche l'e-mail du compte connecté (#unauthorized-email) - Source : index.html:168 - Test : e2e auth.spec « accès non autorisé »
+- [x] Bouton « Se déconnecter » sur l'écran non autorisé - Source : index.html:169 - Test : e2e auth.spec « accès non autorisé »
 
 ### Source : app.js 3400-6673
 
-- [ ] Écran « non autorisé » : bouton de déconnexion immédiate, sans confirmation - Source : app.js:6106 - Test :
-- [ ] Sans profil (compte inconnu, désactivé ou profil introuvable hors ligne sans cache) : écran « non autorisé » affichant l'e-mail de la session - Source : app.js:6530 - Test :
+- [x] Écran « non autorisé » : bouton de déconnexion immédiate, sans confirmation - Source : app.js:6106 - Test : unauthorized-screen.tsx (logout direct)
+- [x] Sans profil (compte inconnu, désactivé ou profil introuvable hors ligne sans cache) : écran « non autorisé » affichant l'e-mail de la session - Source : app.js:6530 - Test : session.test « sans profil »
 
 ### Source : modules front/assets
 
-- [ ] Profil vide (e-mail absent de la liste blanche bon.utilisateurs, inactif ou rôle « desactive ») : écran « Accès non autorisé » ; vaut pour Google, OTP et passkey - Source : supabase-client.js:143 - Test :
+- [x] Profil vide (e-mail absent de la liste blanche bon.utilisateurs, inactif ou rôle « desactive ») : écran « Accès non autorisé » ; vaut pour Google, OTP et passkey - Source : supabase-client.js:143 - Test : session.test « sans profil »
 
 ### Source : CHANGELOG / README / SPEC
 
-- [ ] Une adresse hors liste blanche (Google ou code) voit l'écran « Accès non autorisé, contactez le bureau » et aucune donnée - Source : CHANGELOG beta.2 / SPEC.md:315 - Test :
-- [ ] Une adresse non autorisée qui demande un code reçoit un refus 403 « Accès non autorisé », aucun mail n'est envoyé et aucun compte créé - Source : CHANGELOG beta.7 - Test :
-- [ ] Le rôle « desactive » de la liste blanche équivaut à un refus d'accès - Source : SPEC.md:309 - Test :
+- [x] Une adresse hors liste blanche (Google ou code) voit l'écran « Accès non autorisé, contactez le bureau » et aucune donnée - Source : CHANGELOG beta.2 / SPEC.md:315 - Test : session.test « sans profil »
+- [x] Une adresse non autorisée qui demande un code reçoit un refus 403 « Accès non autorisé », aucun mail n'est envoyé et aucun compte créé - Source : CHANGELOG beta.7 - Test : auth-logic.test « messages OTP » (403 -> « Accès non autorisé… »)
+- [x] Le rôle « desactive » de la liste blanche équivaut à un refus d'accès - Source : SPEC.md:309 - Test : session.test « sans profil » (getProfil renvoie null côté serveur)
 
 ## 03 Coquille - en-tête et navigation
 

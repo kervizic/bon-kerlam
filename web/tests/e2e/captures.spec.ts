@@ -1,42 +1,57 @@
-import { test } from "@playwright/test";
+import { test, type Page } from "@playwright/test";
 
 /**
- * Captures de la coquille (revue visuelle). Désactivées par défaut : lancer avec
- *   CAPTURES_DIR=/chemin/vers/dossier npx playwright test captures
+ * Captures (revue visuelle). Désactivées par défaut :
+ *   CAPTURES_DIR=/chemin npx playwright test captures
+ * Nommage : <ecran>-<etat>-<mobile|bureau>-<clair|sombre>.png
  */
 const DIR = process.env.CAPTURES_DIR;
+const ONLY = process.env.CAPTURES_ONLY; // filtre optionnel sur le nom d'écran
 
-test.describe("captures", () => {
-  test.skip(!DIR, "CAPTURES_DIR non défini");
+interface Shot {
+  name: string;
+  url: string;
+  /** Action avant la capture (ouvrir un menu, remplir…). */
+  prepare?: (page: Page, isMobile: boolean) => Promise<void>;
+  fullPage?: boolean;
+}
 
-  for (const theme of ["clair", "sombre"] as const) {
-    test(`coquille ${theme}`, async ({ page, isMobile }) => {
-      const device = isMobile ? "mobile-390x844" : "bureau-1440x900";
-      const shot = async (name: string) => {
-        await page.waitForTimeout(500);
-        await page.screenshot({ path: `${DIR}/${device}-${name}-${theme}.png` });
-      };
-      await page.goto(`?demo=1&theme=${theme}#/mes-lv`);
-      await page.getByRole("heading", { level: 1 }).waitFor();
-      await shot("chauffeur-mes-lettres");
-      await page.goto(`?demo=1&theme=${theme}#/dashboard`);
-      await page.getByRole("heading", { level: 1 }).waitFor();
-      await shot("bureau-tableau-de-bord");
-      if (isMobile) {
-        await page.getByRole("tab", { name: "Plus" }).click();
-        await page.getByRole("link", { name: "Clients", exact: true }).waitFor();
-        await shot("bureau-menu-plus");
-      } else {
-        await page.getByRole("button", { name: /^Thème/ }).click();
-        await page.getByRole("menuitemradio", { name: "Sombre" }).waitFor();
-        await shot("bureau-menu-theme");
-        await page.keyboard.press("Escape");
+const SHOTS: Shot[] = [
+  { name: "coquille-chauffeur", url: "#/mes-lv" },
+  { name: "connexion-choix", url: "&screen=connexion&faceid=1" },
+  {
+    name: "connexion-code",
+    url: "&screen=connexion",
+    prepare: async (page) => {
+      await page.getByRole("button", { name: "Recevoir un code par mail" }).click();
+      await page.getByLabel("Adresse e-mail").fill("demo.chauffeur@kerlam.fr");
+      await page.getByRole("button", { name: "Recevoir le code" }).click();
+      await page.getByLabel("Code reçu par e-mail").waitFor();
+    },
+  },
+  { name: "non-autorise", url: "&screen=non-autorise" },
+];
+
+export function registerShots(shots: Shot[]) {
+  test.describe("captures", () => {
+    test.skip(!DIR, "CAPTURES_DIR non défini");
+    for (const shot of shots) {
+      if (ONLY && !shot.name.startsWith(ONLY)) continue;
+      for (const theme of ["clair", "sombre"] as const) {
+        test(`${shot.name} ${theme}`, async ({ page, isMobile }) => {
+          const [hashOrParams, hash] = shot.url.startsWith("#") ? ["", shot.url] : [shot.url, ""];
+          await page.goto(`?demo=1&theme=${theme}${hashOrParams}${hash}`);
+          await page.locator("h1, h2").first().waitFor();
+          if (shot.prepare) await shot.prepare(page, isMobile);
+          await page.waitForTimeout(450); // fin des animations d'entrée
+          await page.screenshot({
+            path: `${DIR}/${shot.name}-${isMobile ? "mobile" : "bureau"}-${theme}.png`,
+            fullPage: shot.fullPage ?? false,
+          });
+        });
       }
-      await page.goto(`?demo=1&theme=${theme}&etat=chargement#/clients`);
-      await shot("etat-chargement");
-      await page.goto(`?demo=1&theme=${theme}&etat=erreur#/clients`);
-      await page.getByRole("alert").waitFor();
-      await shot("etat-erreur");
-    });
-  }
-});
+    }
+  });
+}
+
+registerShots(SHOTS);

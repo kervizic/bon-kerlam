@@ -1,28 +1,214 @@
 /**
- * Session et profil (provisoire, étape 1). En mode démo : profil fictif de
- * front/assets/demo-data.js (DEMO_PROFILE : rôles bureau + chauffeur). Hors démo,
- * la connexion (clé d'accès, code par mail, Google) arrive à l'étape 2 : aucun
- * profil, la coquille affiche l'écran d'attente de connexion.
+ * Session et profil (port de handleSessionChange / logout de front/assets/app.js).
+ *
+ * - Hors démo : session supabase-js (getSession + onAuthStateChange), profil via
+ *   getProfil ; sans réseau, dernier profil connu du MÊME utilisateur (beta.36) ;
+ *   pas de profil -> « Accès non autorisé ». Sans /assets/config.js : erreur de
+ *   configuration affichée proprement (le module data ne peut pas se charger).
+ * - En démo : profil fictif de demo-data (rôles bureau + chauffeur, `&role=` pour
+ *   forcer). `&screen=connexion` / `&screen=non-autorise` affichent ces écrans
+ *   (captures, e2e) ; la connexion par code y aboutit avec n'importe quel code.
  */
-import { createContext, useContext, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { DEMO_PROFILE } from "@/lib/api/demo-data";
 import type { Profil } from "@/lib/api/types";
-import { isDemoMode } from "@/lib/demo";
+import { demoScreenParam, isDemoMode } from "@/lib/demo";
+import { writeStorage } from "@/lib/safe-storage";
+import { STORAGE } from "@/lib/storage-keys";
+import { cachedProfil, demoForcedRoles, rememberProfil, rolesOf } from "@/features/auth/auth-logic";
 
 export type Profile = Pick<Profil, "email" | "nom" | "roles">;
 
-/** Profil démo de front/ (demo-data : rôles bureau + chauffeur). */
-export const DEMO_SHELL_PROFILE: Profile = DEMO_PROFILE;
+/** Fonctions d'authentification de la façade data.ts (injectables en test). */
+export interface AuthApi {
+  getSession(): Promise<{ user: { id: string; email?: string | null } } | null>;
+  onAuthStateChange(cb: (event: string, session: { user: { id: string; email?: string | null } } | null) => void): {
+    data: { subscription: { unsubscribe(): void } };
+  };
+  getProfil(): Promise<Profil | null>;
+  signOut(): Promise<unknown>;
+  signInWithGoogle(): Promise<unknown>;
+  sendEmailOtp(email: string): Promise<void>;
+  verifyEmailOtp(email: string, code: string): Promise<unknown>;
+  signInWithPasskey(): Promise<unknown>;
+  webauthnSupported(): boolean;
+  listPasskeys(): Promise<unknown[]>;
+  registerPasskey(): Promise<unknown>;
+  deletePasskey(id: string): Promise<void>;
+}
 
-const SessionContext = createContext<Profile | null>(null);
+export const loadAuthApi = (): Promise<AuthApi> => import("@/lib/api/data") as unknown as Promise<AuthApi>;
 
-export function SessionProvider({ children, profile }: { children: ReactNode; profile?: Profile | null }) {
-  const value = profile === undefined ? (isDemoMode() ? DEMO_SHELL_PROFILE : null) : profile;
+export type SessionStatus = "loading" | "signed-out" | "unauthorized" | "ready" | "config-error";
+
+interface SessionValue {
+  status: SessionStatus;
+  profile: Profile | null;
+  /** E-mail de la session (affiché sur « Accès non autorisé » et dans Réglages). */
+  email: string | null;
+  /** Vrai juste après une connexion par code : proposer Face ID une fois. */
+  offerPasskey: boolean;
+  consumePasskeyOffer(): void;
+  /** À appeler après verifyEmailOtp réussi (et, en démo, ouvre la session). */
+  onOtpSignedIn(): void;
+  logout(): Promise<void>;
+  api: () => Promise<AuthApi>;
+}
+
+const SessionContext = createContext<SessionValue | null>(null);
+
+/** Tâches de nettoyage à la déconnexion (cache PDF, documents…), enregistrées par les écrans. */
+const logoutHooks = new Set<() => Promise<void> | void>();
+export function onLogout(hook: () => Promise<void> | void): () => void {
+  logoutHooks.add(hook);
+  return () => logoutHooks.delete(hook);
+}
+
+function demoInitial(): { status: SessionStatus; profile: Profile | null; email: string | null } {
+  const screen = demoScreenParam();
+  if (screen === "connexion") return { status: "signed-out", profile: null, email: null };
+  if (screen === "non-autorise") return { status: "unauthorized", profile: null, email: "ancien.compte@kerlam.fr" };
+  const roles = demoForcedRoles(window.location.search) ?? rolesOf(DEMO_PROFILE);
+  return { status: "ready", profile: { ...DEMO_PROFILE, roles }, email: DEMO_PROFILE.email };
+}
+
+export function SessionProvider({
+  children,
+  profile: forcedProfile,
+  api = loadAuthApi,
+}: {
+  children: ReactNode;
+  /** Tests : profil imposé (`null` = non connecté). */
+  profile?: Profile | null;
+  api?: () => Promise<AuthApi>;
+}) {
+  const demo = isDemoMode();
+  const [state, setState] = useState<{ status: SessionStatus; profile: Profile | null; email: string | null }>(() => {
+    if (forcedProfile !== undefined) {
+      return forcedProfile
+        ? { status: "ready", profile: forcedProfile, email: forcedProfile.email }
+        : { status: "signed-out", profile: null, email: null };
+    }
+    return demo ? demoInitial() : { status: "loading", profile: null, email: null };
+  });
+  const [offerPasskey, setOfferPasskey] = useState(false);
+  const otpJustNow = useRef(false);
+  const lastUserId = useRef<string | null | undefined>(undefined);
+
+  useEffect(() => {
+    if (demo || forcedProfile !== undefined) return;
+    let cancelled = false;
+    let unsubscribe: (() => void) | undefined;
+
+    const handle = async (a: AuthApi, session: { user: { id: string; email?: string | null } } | null) => {
+      const userId = session?.user.id ?? null;
+      if (userId === lastUserId.current) return; // simple rafraîchissement de jeton
+      lastUserId.current = userId;
+      if (!session) {
+        if (!cancelled) setState({ status: "signed-out", profile: null, email: null });
+        return;
+      }
+      let profil: Profil | null;
+      try {
+        profil = await a.getProfil();
+        rememberProfil(profil);
+      } catch {
+        // Démarrage sans réseau (contrôle routier) : dernier profil de CET utilisateur.
+        profil = cachedProfil(session.user.email);
+      }
+      if (cancelled) return;
+      const email = profil?.email ?? session.user.email ?? null;
+      if (!profil) {
+        setState({ status: "unauthorized", profile: null, email });
+        return;
+      }
+      setState({ status: "ready", profile: { email: profil.email, nom: profil.nom, roles: rolesOf(profil) }, email });
+      if (otpJustNow.current) {
+        otpJustNow.current = false;
+        setOfferPasskey(true);
+      }
+    };
+
+    api()
+      .then(async (a) => {
+        const sub = a.onAuthStateChange((_e, s) => void handle(a, s));
+        unsubscribe = () => sub.data.subscription.unsubscribe();
+        let session = null;
+        try {
+          session = await a.getSession();
+        } catch {
+          /* traité comme non connecté */
+        }
+        await handle(a, session);
+      })
+      .catch(() => {
+        if (!cancelled) setState({ status: "config-error", profile: null, email: null });
+      });
+    return () => {
+      cancelled = true;
+      unsubscribe?.();
+    };
+  }, [demo, forcedProfile, api]);
+
+  const onOtpSignedIn = useCallback(() => {
+    otpJustNow.current = true;
+    if (demo) {
+      setState(demoInitialReady());
+    }
+  }, [demo]);
+
+  const logout = useCallback(async () => {
+    for (const hook of logoutHooks) {
+      try {
+        await hook();
+      } catch {
+        /* nettoyage au mieux */
+      }
+    }
+    if (!demo) {
+      try {
+        await (await api()).signOut();
+      } catch {
+        /* on continue le nettoyage */
+      }
+    }
+    writeStorage(STORAGE.local.viewMode, null);
+    writeStorage(STORAGE.local.profilCache, null);
+    if (demo) {
+      window.location.assign(`${window.location.pathname}?demo=1&screen=connexion`);
+    } else {
+      // Ardoise propre (comme front/) : l'absence de session affiche la connexion.
+      window.location.reload();
+    }
+  }, [demo, api]);
+
+  const value = useMemo<SessionValue>(
+    () => ({
+      ...state,
+      offerPasskey,
+      consumePasskeyOffer: () => setOfferPasskey(false),
+      onOtpSignedIn,
+      logout,
+      api,
+    }),
+    [state, offerPasskey, onOtpSignedIn, logout, api],
+  );
   return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>;
 }
 
+function demoInitialReady() {
+  const roles = demoForcedRoles(window.location.search) ?? rolesOf(DEMO_PROFILE);
+  return { status: "ready" as const, profile: { ...DEMO_PROFILE, roles }, email: DEMO_PROFILE.email };
+}
+
+export function useSession(): SessionValue {
+  const ctx = useContext(SessionContext);
+  if (!ctx) throw new Error("useSession doit être utilisé dans <SessionProvider>");
+  return ctx;
+}
+
 export function useProfile(): Profile | null {
-  return useContext(SessionContext);
+  return useContext(SessionContext)?.profile ?? null;
 }
 
 /** Le sélecteur Chauffeur / Bureau n'est proposé qu'aux rôles bureau (aucun droit

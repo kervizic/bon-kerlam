@@ -103,7 +103,8 @@ export function onAuthStateChange(callback: (event: AuthChangeEvent, session: Se
 export async function signInWithGoogle() {
   return requireClient().auth.signInWithOAuth({
     provider: "google",
-    options: { redirectTo: window.location.origin + "/" },
+    // Retour sur la base de l'appli (/react/ pendant la phase de test, / ensuite).
+    options: { redirectTo: window.location.origin + import.meta.env.BASE_URL },
   });
 }
 

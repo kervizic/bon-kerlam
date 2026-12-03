@@ -17,9 +17,9 @@ function boot(url: string) {
 describe("coquille (mode démo)", () => {
   beforeEach(() => mockMatchMedia(() => false)); // écran large, thème clair, animations normales
 
-  it("hors démo et sans session : écran d'attente de connexion", () => {
+  it("hors démo sans /assets/config.js : écran « Application indisponible » (pas de plantage)", async () => {
     boot("/react/");
-    expect(screen.getByRole("heading", { name: "Connexion bientôt disponible" })).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "Application indisponible" }, { timeout: 5000 })).toBeTruthy();
   });
 
   it("accueil chauffeur par défaut (#/mes-lv), menu chauffeur", async () => {
