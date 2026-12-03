@@ -5,6 +5,7 @@ import { SettingsPage } from "@/features/settings/settings-page";
 import { MesLvPage } from "@/features/mes-lv/mes-lv-page";
 import { TodayPage } from "@/features/today/today-page";
 import { PdfViewer } from "@/features/pdf/pdf-viewer";
+import { SignatureFlow } from "@/features/signature/signature-flow";
 import { demoScreenParam } from "@/lib/demo";
 import { defaultRouteForMode, isRouteId, routeForDemoScreen, type RouteId } from "./routes";
 import { canSwitchMode, useProfile, useSession } from "./session";
@@ -64,6 +65,7 @@ export function AppRouter() {
     <HashRouter>
       <PasskeyEnrollOffer />
       <PdfViewer />
+      <SignatureFlow />
       <Routes>
         <Route element={<AppShell />}>
           <Route index element={<HomeRedirect />} />

@@ -15,7 +15,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Tabs, TabsItem } from "@/components/ui/tabs";
 import { formatDateFr } from "@/lib/format";
 import { filterLettresForView } from "@/lib/logic/lv-visibility";
-import { notifyDeleted, notifyError, notifyInfo, notifySuccess } from "@/lib/notify";
+import { notifyDeleted, notifyError, notifySuccess } from "@/lib/notify";
 import { loadData, queryKeys, useChauffeurQuery, useClientsQuery, useCorbeilleQuery, useLettresQuery } from "@/lib/api/queries";
 import type { LettreVoiture } from "@/lib/api/types";
 import { COARSE_QUERY, useMediaQuery } from "@/lib/use-media-query";
@@ -86,7 +86,7 @@ export function MesLvPage() {
   const refresh = () => qc.invalidateQueries({ queryKey: queryKeys.lettres }).then(() => qc.invalidateQueries({ queryKey: queryKeys.corbeille }));
 
   const sign = (lvs: LettreVoiture[]) => {
-    if (!startSignature(lvs)) notifyInfo("La signature est en cours de reconstruction dans cette version de test.");
+    startSignature(lvs);
   };
 
   const onAction = (lv: LettreVoiture, key: "signer" | "pdf" | "corbeille") => {

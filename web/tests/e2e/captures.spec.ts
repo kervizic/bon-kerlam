@@ -37,6 +37,34 @@ const SHOTS: Shot[] = [
   { name: "non-autorise", url: "&screen=non-autorise" },
   { name: "reglages-haut", url: "#/reglages" },
   { name: "mes-lettres-liste", url: "#/mes-lv" },
+  {
+    name: "signature-choix",
+    url: "#/mes-lv",
+    prepare: async (page) => {
+      await page.getByRole("listitem").filter({ hasText: "KER-03042" }).getByRole("checkbox").click();
+      await page.getByRole("region", { name: "Sélection" }).getByRole("button", { name: "Signer" }).click();
+      await page.getByRole("dialog", { name: "Signer" }).getByRole("radio").first().check();
+    },
+  },
+  {
+    name: "signature-cadre",
+    url: "#/mes-lv",
+    prepare: async (page) => {
+      await page.getByRole("listitem").filter({ hasText: "KER-03042" }).getByRole("checkbox").click();
+      await page.getByRole("region", { name: "Sélection" }).getByRole("button", { name: "Signer" }).click();
+      const sheet = page.getByRole("dialog", { name: "Signer" });
+      await sheet.getByRole("radio").first().check();
+      await sheet.getByRole("button", { name: "Signer sur ce téléphone" }).click();
+      await page.getByRole("dialog", { name: "Signature du client" }).waitFor();
+      await page.waitForTimeout(600); // fin de l'animation d'ouverture du tiroir
+      const canvas = page.getByRole("img", { name: /Cadre de signature/ });
+      const box = (await canvas.boundingBox())!;
+      await page.mouse.move(box.x + 40, box.y + box.height / 2);
+      await page.mouse.down();
+      for (let i = 1; i <= 12; i++) await page.mouse.move(box.x + 40 + i * 18, box.y + box.height / 2 + (i % 2 ? 18 : -18), { steps: 3 });
+      await page.mouse.up();
+    },
+  },
   { name: "aujourdhui-haut", url: "#/today" },
   { name: "aujourdhui-bas", url: "#/today", prepare: scrollToEnd },
   {

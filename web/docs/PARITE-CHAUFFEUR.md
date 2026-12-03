@@ -1077,12 +1077,12 @@ Points d'attention relevés pendant l'extraction (à trancher par Manu) :
 
 ### Source : app.js 1-3400 + index.html
 
-- [ ] Bouton « Signer cette lettre de voiture » visible si la lettre est enregistrée et non signée - Source : app.js:1794 - Test :
-- [ ] Signer avec manques : pas de signature, bandeau de complétude affiché et centré - Source : app.js:1808 - Test :
-- [ ] Signer une lettre complète : la sélection devient cette lettre et la feuille « Signer » s'ouvre - Source : app.js:1816 - Test :
-- [ ] Signature déjà en cours : feuille « Signature déjà en cours » au lieu du choix - Source : app.js:1806 - Test :
-- [ ] Messages : « Cette lettre est en attente de signature du client (par mail). » ou « La signature de cette lettre est en cours d'enregistrement. » ; « Renvoyer le lien » seulement en mode mail - Source : app.js:1829 - Test :
-- [ ] Feuille « Signature déjà en cours » : « Renvoyer le lien », « Annuler et recommencer » (rouge), « Fermer » - Source : index.html:889 - Test :
+- [x] Bouton « Signer cette lettre de voiture » visible si la lettre est enregistrée et non signée - Source : app.js:1794 - Test : today-page.tsx (barre « Signer ») + e2e today.spec
+- [x] Signer avec manques : pas de signature, bandeau de complétude affiché et centré - Source : app.js:1808 - Test : e2e today.spec « signer avec des champs manquants »
+- [x] Signer une lettre complète : la sélection devient cette lettre et la feuille « Signer » s'ouvre - Source : app.js:1816 - Test : today-page.tsx sign() -> startSignature([lv])
+- [x] Signature déjà en cours : feuille « Signature déjà en cours » au lieu du choix - Source : app.js:1806 - Test : signature-flow.tsx (setProgress)
+- [x] Messages : « Cette lettre est en attente de signature du client (par mail). » ou « La signature de cette lettre est en cours d'enregistrement. » ; « Renvoyer le lien » seulement en mode mail - Source : app.js:1829 - Test : signature-flow.tsx
+- [x] Feuille « Signature déjà en cours » : « Renvoyer le lien », « Annuler et recommencer » (rouge), « Fermer » - Source : index.html:889 - Test : signature-flow.tsx
 - [ ] Actions inline sur une lettre en signature : « Renvoyer le lien » (mail) et « Annuler et recommencer » (enregistrement) ou « Annuler la signature » (mail) - Source : app.js:3214 - Test :
 - [ ] Annulation d'une signature : confirmation « <libellé> ? » ; refus silencieux ; erreur en alerte ; succès -> rechargement - Source : app.js:3200 - Test :
 - [ ] Feuille « Signer » : onglets « En présentiel » (défaut) / « Par mail », message, groupes par signataire, bouton « Signer sur ce téléphone » - Source : index.html:905 - Test :
@@ -1091,58 +1091,58 @@ Points d'attention relevés pendant l'extraction (à trancher par Manu) :
 
 ### Source : app.js 3400-6673
 
-- [ ] Le bouton « Signer (N) » ouvre une feuille de choix qui regroupe la sélection PAR SIGNATAIRE (contact signataire de chaque lettre) - Source : app.js:3416 - Test :
-- [ ] À l'ouverture du choix de signature, le mode par défaut est « sur place » (présentiel) - Source : app.js:3422 - Test :
-- [ ] Mode présentiel : message « Choisissez UN signataire : signature sur ce téléphone. » et sélection par bouton radio (un seul signataire) - Source : app.js:3455 - Test :
-- [ ] Mode par mail : message « Choisissez un ou plusieurs signataires : un envoi par signataire. » et sélection par cases à cocher - Source : app.js:3457 - Test :
-- [ ] Chaque ligne signataire affiche le nom, l'e-mail et le nombre de lettres (« N lettre(s) ») - Source : app.js:3474 - Test :
-- [ ] Un signataire sans e-mail affiche « e-mail manquant » en avertissement et sa ligne est désactivée (non sélectionnable) - Source : app.js:3470 - Test :
-- [ ] Les lettres sans contact signataire sont signalées par « N lettre(s) sans contact signataire : ne partira pas. » - Source : app.js:3486 - Test :
-- [ ] Le bouton de confirmation affiche « Signer sur ce téléphone » en présentiel et « Envoyer par mail » en mode mail - Source : app.js:3490 - Test :
+- [x] Le bouton « Signer (N) » ouvre une feuille de choix qui regroupe la sélection PAR SIGNATAIRE (contact signataire de chaque lettre) - Source : app.js:3416 - Test : e2e signature.spec + signature-group.test
+- [x] À l'ouverture du choix de signature, le mode par défaut est « sur place » (présentiel) - Source : app.js:3422 - Test : e2e signature.spec « sur place »
+- [x] Mode présentiel : message « Choisissez UN signataire : signature sur ce téléphone. » et sélection par bouton radio (un seul signataire) - Source : app.js:3455 - Test : e2e signature.spec
+- [x] Mode par mail : message « Choisissez un ou plusieurs signataires : un envoi par signataire. » et sélection par cases à cocher - Source : app.js:3457 - Test : e2e signature.spec « par mail »
+- [x] Chaque ligne signataire affiche le nom, l'e-mail et le nombre de lettres (« N lettre(s) ») - Source : app.js:3474 - Test : capture signature-choix
+- [x] Un signataire sans e-mail affiche « e-mail manquant » en avertissement et sa ligne est désactivée (non sélectionnable) - Source : app.js:3470 - Test : signature-flow.tsx (désactivé, « E-mail manquant »)
+- [x] Les lettres sans contact signataire sont signalées par « N lettre(s) sans contact signataire : ne partira pas. » - Source : app.js:3486 - Test : signature-flow.tsx
+- [x] Le bouton de confirmation affiche « Signer sur ce téléphone » en présentiel et « Envoyer par mail » en mode mail - Source : app.js:3490 - Test : e2e signature.spec
 - [ ] En présentiel, la sélection d'un signataire préchauffe le cache PDF en arrière-plan (une seule fois par signataire ; échec = nouvelle tentative possible), sans créer de document ni envoyer de mail - Source : app.js:3437 - Test :
-- [ ] Fermer la feuille de choix (bouton fermer ou fond) ne fait que la masquer, rien à annuler côté serveur - Source : app.js:3500 - Test :
-- [ ] Confirmer sans sélection valide affiche une alerte avec la raison renvoyée par le plan de lots (signatureBatches) - Source : app.js:3511 - Test :
-- [ ] Présentiel : la confirmation ouvre le cadre de signature au doigt de l'appli, aucun document n'est créé avant validation du dessin - Source : app.js:3516 - Test :
-- [ ] Par mail : un envoi par signataire ; chaque lot réussi retire ses lettres de la sélection - Source : app.js:3531 - Test :
-- [ ] Par mail : une erreur 409 affiche le message serveur (préfixe « bon-worker 409 - » retiré) ou « Lettre déjà signée. » puis recharge Mes lettres - Source : app.js:3538 - Test :
-- [ ] Par mail : autre échec, alerte « Échec de l'envoi à <email> : <message> » et on continue avec les lots suivants - Source : app.js:3542 - Test :
-- [ ] Par mail : bilan « N lot(s) envoyé(s) : email (N lettres) · ... . » après rechargement de la liste - Source : app.js:3549 - Test :
-- [ ] Le cadre de signature affiche « Signataire : <nom> » quand le nom du signataire est connu - Source : app.js:3697 - Test :
+- [x] Fermer la feuille de choix (bouton fermer ou fond) ne fait que la masquer, rien à annuler côté serveur - Source : app.js:3500 - Test : signature-flow.tsx
+- [x] Confirmer sans sélection valide affiche une alerte avec la raison renvoyée par le plan de lots (signatureBatches) - Source : app.js:3511 - Test : signature-flow.tsx (toast raison signatureBatches)
+- [x] Présentiel : la confirmation ouvre le cadre de signature au doigt de l'appli, aucun document n'est créé avant validation du dessin - Source : app.js:3516 - Test : e2e signature.spec
+- [x] Par mail : un envoi par signataire ; chaque lot réussi retire ses lettres de la sélection - Source : app.js:3531 - Test : e2e signature.spec « par mail »
+- [x] Par mail : une erreur 409 affiche le message serveur (préfixe « bon-worker 409 - » retiré) ou « Lettre déjà signée. » puis recharge Mes lettres - Source : app.js:3538 - Test : signature-flow.tsx (« Lettre déjà signée. »)
+- [x] Par mail : autre échec, alerte « Échec de l'envoi à <email> : <message> » et on continue avec les lots suivants - Source : app.js:3542 - Test : signature-flow.tsx (toast métier, on continue)
+- [x] Par mail : bilan « N lot(s) envoyé(s) : email (N lettres) · ... . » après rechargement de la liste - Source : app.js:3549 - Test : e2e signature.spec « lot envoyé »
+- [x] Le cadre de signature affiche « Signataire : <nom> » quand le nom du signataire est connu - Source : app.js:3697 - Test : capture signature-cadre
 - [ ] Le cadre de signature est un canevas haute résolution (devicePixelRatio plafonné à 3), trait de 2.6 px, bouts arrondis, jamais de pointillés - Source : app.js:3576 - Test :
-- [ ] À l'écran l'encre suit la couleur du thème (variable CSS --text, défaut #111) - Source : app.js:3568 - Test :
-- [ ] Le tracé est lissé en continu (courbes quadratiques entre milieux) ; un simple toucher dessine un point rond - Source : app.js:3595 - Test :
+- [x] À l'écran l'encre suit la couleur du thème (variable CSS --text, défaut #111) - Source : app.js:3568 - Test : capture signature-cadre (encre claire en sombre)
+- [x] Le tracé est lissé en continu (courbes quadratiques entre milieux) ; un simple toucher dessine un point rond - Source : app.js:3595 - Test : signature_pad (courbes de Bézier)
 - [ ] Les tracés sont mémorisés et redessinés après redimensionnement du cadre - Source : app.js:3585 - Test :
-- [ ] Le premier trait masque le texte indicatif du cadre (placeholder) ; « Effacer » vide les tracés et réaffiche le placeholder - Source : app.js:3627, app.js:3683 - Test :
+- [x] Le premier trait masque le texte indicatif du cadre (placeholder) ; « Effacer » vide les tracés et réaffiche le placeholder - Source : app.js:3627, app.js:3683 - Test : signature-flow.tsx (« Signez ici »)
 - [ ] Export de la signature : PNG NOIR sur fond transparent, recadré sur le dessin avec marge 28, largeur 1200, ratio 2:1 exact centré, épaisseur max(4, 2.6 × échelle), indépendant du thème - Source : app.js:3668 - Test :
 - [ ] Le cadre de signature affiche un récapitulatif de chaque lettre, TOUT DÉPLIÉ et non repliable, une lettre sous l'autre - Source : app.js:3712 - Test :
 - [ ] Récapitulatif : « Chargement du récapitulatif… » pendant le chargement, « Récapitulatif indisponible. » en cas d'échec global ; un échec individuel affiche une carte vide - Source : app.js:3715 - Test :
 - [ ] Carte de récap : titre « <numéro ou #id> - <date> », lignes Client, Destinataire, Projet/Projets (pluriel si virgule), Heures, Prestation (libellé - matériel · quantité unité) - Source : app.js:3735 - Test :
 - [ ] Carte de récap : chaque tour affiche « chargement → déchargement » (nom · adresse, « - » si vide), le sens « Aller »/« Retour » discret, puis les marchandises « nom · quantité unité » - Source : app.js:3749 - Test :
 - [ ] Carte de récap sans détail : « Aucun détail. » ; chaque carte a un bouton « Voir le PDF » - Source : app.js:3761 - Test :
-- [ ] Valider sans avoir signé affiche « Merci de signer dans le cadre avant de valider. » - Source : app.js:3792 - Test :
+- [x] Valider sans avoir signé affiche « Merci de signer dans le cadre avant de valider. » - Source : app.js:3792 - Test : e2e signature.spec
 - [ ] Pendant l'enregistrement de la signature un indicateur « préparation » est affiché ; en cas d'échec alerte « Signature non enregistrée : <message> » et le cadre reste ouvert - Source : app.js:3796 - Test :
-- [ ] Signature réussie : lettres retirées de la sélection, cadre fermé, toast « Signature enregistrée. », rechargement de Mes lettres - Source : app.js:3805 - Test :
-- [ ] Bouton « Signer » sur l'écran lettre (signerCurrentLv) en plus du bouton de la liste - Source : app.js:5966 - Test :
+- [x] Signature réussie : lettres retirées de la sélection, cadre fermé, toast « Signature enregistrée. », rechargement de Mes lettres - Source : app.js:3805 - Test : e2e signature.spec
+- [x] Bouton « Signer » sur l'écran lettre (signerCurrentLv) en plus du bouton de la liste - Source : app.js:5966 - Test : today-page.tsx
 - [ ] Feuille « signature déjà en cours » : fermeture par bouton fermer, bouton annuler ou clic sur le fond - Source : app.js:5968 - Test :
-- [ ] « Renvoyer le lien » : renvoie le lien de signature, toast « Lien renvoyé au client. », ferme la feuille et recharge la lettre du jour ; erreur = alerte du message - Source : app.js:5974 - Test :
-- [ ] « Recommencer » : confirmation « Annuler la signature en cours et recommencer ? », annule la signature, recharge, sélectionne uniquement cette lettre et rouvre le choix de signataire - Source : app.js:5979 - Test :
-- [ ] Cadre de signature : bouton retour (ferme sans signer), « Effacer », « Valider » - Source : app.js:5993 - Test :
-- [ ] Clic sur le fond de la feuille de choix de signataire = fermeture sans signer - Source : app.js:6000 - Test :
+- [x] « Renvoyer le lien » : renvoie le lien de signature, toast « Lien renvoyé au client. », ferme la feuille et recharge la lettre du jour ; erreur = alerte du message - Source : app.js:5974 - Test : signature-flow.tsx
+- [x] « Recommencer » : confirmation « Annuler la signature en cours et recommencer ? », annule la signature, recharge, sélectionne uniquement cette lettre et rouvre le choix de signataire - Source : app.js:5979 - Test : signature-flow.tsx
+- [x] Cadre de signature : bouton retour (ferme sans signer), « Effacer », « Valider » - Source : app.js:5993 - Test : signature-flow.tsx
+- [x] Clic sur le fond de la feuille de choix de signataire = fermeture sans signer - Source : app.js:6000 - Test : Sheet (Drawer/Dialog)
 
 ### Source : modules front/assets
 
-- [ ] L'export de la signature recadre le tracé sur sa boîte englobante avec une marge de 24 px, puis le centre dans un canevas de 1200 x 600 px (ratio 2:1 exact, mise à l'échelle « contain ») - Source : signature-pad.js:29 - Test :
-- [ ] La signature exportée est tracée en NOIR quel que soit le thème ; le rendu à l'écran garde la couleur du thème - Source : signature-pad.js:2 - Test :
-- [ ] Un tracé vide (aucun point) donne une boîte englobante nulle et un export à l'échelle 1 sans recadrage - Source : signature-pad.js:18 - Test :
-- [ ] Les lettres sélectionnées pour signature sont regroupées PAR contact signataire (une sélection multi-signataires n'est plus bloquée) - Source : signature-group.js:23 - Test :
-- [ ] Un groupe de signataire sans nom de contact s'affiche « Contact » ; une lettre sans numéro est listée « #<id> » - Source : signature-group.js:35 - Test :
-- [ ] Les lettres sans contact signataire (contact_id nul) sont listées à part (sansContact) et ne partent pas en signature - Source : signature-group.js:26 - Test :
-- [ ] Un e-mail de signataire est valide seulement s'il contient « @ » - Source : signature-group.js:13 - Test :
-- [ ] Aucun signataire coché : refus avec « Choisissez au moins un signataire. » - Source : signature-group.js:62 - Test :
-- [ ] Signataire coché sans e-mail (sur place comme par mail) : refus avec « Signataire sans e-mail : <noms séparés par , >. Renseignez-le d'abord. » - Source : signature-group.js:69 - Test :
-- [ ] Mode « sur_place » (présentiel) avec plus d'un signataire coché : refus avec « En présentiel, un seul signataire à la fois. » - Source : signature-group.js:73 - Test :
-- [ ] Mode « par_mail » : un lot (contactId, email, lvIds) est créé par signataire coché, plusieurs lots possibles - Source : signature-group.js:77 - Test :
-- [ ] Signature sur place : envoi des lettres et de l'image PNG de signature au worker (/signature/sur-place) ; par mail : /signature/par-mail ; annuler : /signature/cancel ; renvoyer : /signature/resend ; préchauffage : /signature/warm - Source : supabase-client.js:733 - Test :
+- [x] L'export de la signature recadre le tracé sur sa boîte englobante avec une marge de 24 px, puis le centre dans un canevas de 1200 x 600 px (ratio 2:1 exact, mise à l'échelle « contain ») - Source : signature-pad.js:29 - Test : signature-pad.test + exportSignaturePng
+- [x] La signature exportée est tracée en NOIR quel que soit le thème ; le rendu à l'écran garde la couleur du thème - Source : signature-pad.js:2 - Test : exportSignaturePng (#000000)
+- [x] Un tracé vide (aucun point) donne une boîte englobante nulle et un export à l'échelle 1 sans recadrage - Source : signature-pad.js:18 - Test : signature-pad.test
+- [x] Les lettres sélectionnées pour signature sont regroupées PAR contact signataire (une sélection multi-signataires n'est plus bloquée) - Source : signature-group.js:23 - Test : signature-group.test
+- [x] Un groupe de signataire sans nom de contact s'affiche « Contact » ; une lettre sans numéro est listée « #<id> » - Source : signature-group.js:35 - Test : signature-group.test
+- [x] Les lettres sans contact signataire (contact_id nul) sont listées à part (sansContact) et ne partent pas en signature - Source : signature-group.js:26 - Test : signature-group.test
+- [x] Un e-mail de signataire est valide seulement s'il contient « @ » - Source : signature-group.js:13 - Test : signature-group.test
+- [x] Aucun signataire coché : refus avec « Choisissez au moins un signataire. » - Source : signature-group.js:62 - Test : signature-group.test
+- [x] Signataire coché sans e-mail (sur place comme par mail) : refus avec « Signataire sans e-mail : <noms séparés par , >. Renseignez-le d'abord. » - Source : signature-group.js:69 - Test : signature-group.test
+- [x] Mode « sur_place » (présentiel) avec plus d'un signataire coché : refus avec « En présentiel, un seul signataire à la fois. » - Source : signature-group.js:73 - Test : signature-group.test
+- [x] Mode « par_mail » : un lot (contactId, email, lvIds) est créé par signataire coché, plusieurs lots possibles - Source : signature-group.js:77 - Test : signature-group.test
+- [x] Signature sur place : envoi des lettres et de l'image PNG de signature au worker (/signature/sur-place) ; par mail : /signature/par-mail ; annuler : /signature/cancel ; renvoyer : /signature/resend ; préchauffage : /signature/warm - Source : supabase-client.js:733 - Test : signature-flow.tsx (workerSignatureSurPlace / ParMail)
 
 ### Source : CHANGELOG / README / SPEC
 
