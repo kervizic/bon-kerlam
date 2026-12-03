@@ -19,13 +19,15 @@ export function createQueryClient(): QueryClient {
   });
 }
 
-const loadData = () => import("./data");
+export const loadData = () => import("./data");
 
 export const queryKeys = {
   profil: ["profil"] as const,
   camions: ["camions"] as const,
   clients: ["clients"] as const,
   lettres: ["lettres-voiture"] as const,
+  corbeille: ["lettres-corbeille"] as const,
+  chauffeur: (email: string | null | undefined) => ["chauffeur", email ?? ""] as const,
 };
 
 export function useProfilQuery() {
@@ -40,6 +42,25 @@ export function useClientsQuery() {
   return useQuery({ queryKey: queryKeys.clients, queryFn: async () => (await loadData()).listClients() });
 }
 
+/** Lettres (plus récentes d'abord) ; rafraîchies au retour sur l'appli : une
+ *  signature a pu se finaliser entre-temps (front/ : visibilitychange/focus). */
 export function useLettresQuery() {
-  return useQuery({ queryKey: queryKeys.lettres, queryFn: async () => (await loadData()).listLettresVoiture() });
+  return useQuery({
+    queryKey: queryKeys.lettres,
+    queryFn: async () => (await loadData()).listLettresVoiture(),
+    refetchOnWindowFocus: true,
+  });
+}
+
+export function useCorbeilleQuery(enabled: boolean) {
+  return useQuery({ queryKey: queryKeys.corbeille, queryFn: async () => (await loadData()).listCorbeille(), enabled });
+}
+
+/** Fiche chauffeur de l'utilisateur connecté (chauffeur_id des lettres, appli de navigation). */
+export function useChauffeurQuery(email: string | null | undefined, enabled = true) {
+  return useQuery({
+    queryKey: queryKeys.chauffeur(email),
+    queryFn: async () => (await loadData()).getChauffeurByEmail(email),
+    enabled: enabled && !!email,
+  });
 }

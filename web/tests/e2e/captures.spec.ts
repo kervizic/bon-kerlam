@@ -36,6 +36,23 @@ const SHOTS: Shot[] = [
   },
   { name: "non-autorise", url: "&screen=non-autorise" },
   { name: "reglages-haut", url: "#/reglages" },
+  { name: "mes-lettres-liste", url: "#/mes-lv" },
+  {
+    name: "mes-lettres-selection",
+    url: "#/mes-lv",
+    prepare: async (page) => {
+      await page.getByRole("checkbox", { name: /^Sélectionner/ }).first().click();
+    },
+  },
+  {
+    name: "mes-lettres-annulation",
+    url: "#/mes-lv",
+    prepare: async (page) => {
+      await page.getByRole("listitem").filter({ hasText: /KER-/ }).first().getByRole("checkbox").click();
+      await page.getByRole("button", { name: "Supprimer la sélection" }).click();
+      await page.getByRole("dialog").waitFor();
+    },
+  },
   { name: "reglages-bas", url: "#/reglages", prepare: scrollToEnd },
 ];
 

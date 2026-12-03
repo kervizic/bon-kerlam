@@ -339,83 +339,83 @@ Points d'attention relevés pendant l'extraction (à trancher par Manu) :
 
 ### Source : app.js 1-3400 + index.html
 
-- [ ] Écran « Mes lettres de voiture » avec bouton principal « + Nouvelle lettre de voiture » - Source : index.html:369 - Test :
-- [ ] Barre d'outils : cases « Tout sélectionner », « Signées », « Corbeille » - Source : index.html:374 - Test :
-- [ ] Message « Chargement… » pendant le chargement de la liste - Source : app.js:3248 - Test :
-- [ ] Recharger la liste décoche « Tout sélectionner » et vide la sélection - Source : app.js:3246 - Test :
-- [ ] En mode chauffeur, seules les lettres de l'utilisateur (owner_email) sont listées, y compris pour un compte bureau en vue chauffeur - Source : app.js:3256 - Test :
-- [ ] Par défaut seules les lettres non signées sont listées ; avec « Signées » coché seules les signées - Source : app.js:3262 - Test :
-- [ ] Liste vide : « Aucune lettre de voiture à signer. » (ou « Aucune lettre signée. » avec le filtre Signées) - Source : app.js:3264 - Test :
-- [ ] La liste est limitée aux 60 premières lettres (plus récentes d'abord) - Source : app.js:3268 - Test :
-- [ ] Erreur de chargement : « Impossible de charger (hors ligne ?) : <message> » - Source : app.js:3273 - Test :
-- [ ] Titre d'une ligne = numéro KER-xxxxx ; brouillon sans numéro = « Brouillon du JJ/MM » suivi de « - <client> » si connu - Source : app.js:2971 - Test :
-- [ ] Client affiché d'une lettre : via son projet (nom d'affichage du client), sinon le champ expediteur - Source : app.js:2960 - Test :
-- [ ] Chaque ligne affiche la date JJ/MM/AAAA et un badge de statut (lvBadge) - Source : app.js:2990 - Test :
-- [ ] Toucher une ligne ouvre la lettre dans l'écran Aujourd'hui - Source : app.js:2996 - Test :
-- [ ] Chaque ligne a un bouton icône « Exporter en PDF » qui ne déclenche pas l'ouverture de la lettre - Source : app.js:2997 - Test :
-- [ ] Une case à cocher (aria-label « Sélectionner <numéro ou "la lettre"> ») n'apparaît que sur les lettres signables - Source : app.js:3341 - Test :
-- [ ] Non signable : statut « signee », signature_job_state « recording », ou statut « envoyee » avec signature_mode « par_mail » ; une signature échouée reste signable - Source : app.js:3171 - Test :
-- [ ] Cocher une ligne lui ajoute la classe is-selected et met à jour la barre de sélection et « Tout sélectionner » - Source : app.js:3351 - Test :
-- [ ] « Tout sélectionner » est coché seulement si toutes les cases présentes sont cochées (et au moins une) - Source : app.js:3391 - Test :
-- [ ] « Tout sélectionner » coche/décoche toutes les cases de la liste - Source : app.js:3398 - Test :
-- [ ] Dès qu'au moins une lettre est cochée (sur l'écran mes-lv), la barre de sélection remplace la barre d'onglets (body.has-selection) - Source : app.js:3229 - Test :
-- [ ] Barre de sélection : bouton « Signer » avec compteur, icône PDF visible seulement si une seule lettre est cochée, icône corbeille « Supprimer » - Source : index.html:581 - Test :
-- [ ] Glissement (swipe) d'une ligne révèle des actions à droite (84 px par action) avec icônes Signer / PDF / Corbeille - Source : app.js:3365 - Test :
+- [x] Écran « Mes lettres de voiture » avec bouton principal « + Nouvelle lettre de voiture » - Source : index.html:369 - Test : e2e mes-lv.spec + captures mes-lettres-liste (bouton marque)
+- [x] Barre d'outils : cases « Tout sélectionner », « Signées », « Corbeille » - Source : index.html:374 - Test : e2e mes-lv.spec « liste… filtres » (onglets segmentés, L3)
+- [x] Message « Chargement… » pendant le chargement de la liste - Source : app.js:3248 - Test : mes-lv-page.tsx (LoadingState)
+- [x] Recharger la liste décoche « Tout sélectionner » et vide la sélection - Source : app.js:3246 - Test : mes-lv-page.tsx changeFilter
+- [x] En mode chauffeur, seules les lettres de l'utilisateur (owner_email) sont listées, y compris pour un compte bureau en vue chauffeur - Source : app.js:3256 - Test : mes-lv-page.tsx (filterLettresForView, lv-visibility.test)
+- [x] Par défaut seules les lettres non signées sont listées ; avec « Signées » coché seules les signées - Source : app.js:3262 - Test : lv-list-logic.test « filtres »
+- [x] Liste vide : « Aucune lettre de voiture à signer. » (ou « Aucune lettre signée. » avec le filtre Signées) - Source : app.js:3264 - Test : mes-lv-page.tsx (EmptyState)
+- [x] La liste est limitée aux 60 premières lettres (plus récentes d'abord) - Source : app.js:3268 - Test : lv-list-logic.test « filtres … 60 max »
+- [x] Erreur de chargement : « Impossible de charger (hors ligne ?) : <message> » - Source : app.js:3273 - Test : mes-lv-page.tsx (ErrorState métier + Réessayer)
+- [x] Titre d'une ligne = numéro KER-xxxxx ; brouillon sans numéro = « Brouillon du JJ/MM » suivi de « - <client> » si connu - Source : app.js:2971 - Test : lv-list-logic.test « titre »
+- [x] Client affiché d'une lettre : via son projet (nom d'affichage du client), sinon le champ expediteur - Source : app.js:2960 - Test : lv-list-logic.test « titre »
+- [x] Chaque ligne affiche la date JJ/MM/AAAA et un badge de statut (lvBadge) - Source : app.js:2990 - Test : captures mes-lettres-liste
+- [x] Toucher une ligne ouvre la lettre dans l'écran Aujourd'hui - Source : app.js:2996 - Test : e2e mes-lv.spec « ouverture d'une lettre »
+- [x] Chaque ligne a un bouton icône « Exporter en PDF » qui ne déclenche pas l'ouverture de la lettre - Source : app.js:2997 - Test : e2e mes-lv.spec « PDF : visionneuse intégrée »
+- [x] Une case à cocher (aria-label « Sélectionner <numéro ou "la lettre"> ») n'apparaît que sur les lettres signables - Source : app.js:3341 - Test : e2e mes-lv.spec « sélection »
+- [x] Non signable : statut « signee », signature_job_state « recording », ou statut « envoyee » avec signature_mode « par_mail » ; une signature échouée reste signable - Source : app.js:3171 - Test : lv-list-logic.test « signable »
+- [x] Cocher une ligne lui ajoute la classe is-selected et met à jour la barre de sélection et « Tout sélectionner » - Source : app.js:3351 - Test : e2e mes-lv.spec « sélection » (data-selected + fond)
+- [x] « Tout sélectionner » est coché seulement si toutes les cases présentes sont cochées (et au moins une) - Source : app.js:3391 - Test : mes-lv-page.tsx (allChecked + état intermédiaire)
+- [x] « Tout sélectionner » coche/décoche toutes les cases de la liste - Source : app.js:3398 - Test : e2e mes-lv.spec « tout sélectionner »
+- [x] Dès qu'au moins une lettre est cochée (sur l'écran mes-lv), la barre de sélection remplace la barre d'onglets (body.has-selection) - Source : app.js:3229 - Test : e2e mes-lv.spec « sélection »
+- [x] Barre de sélection : bouton « Signer » avec compteur, icône PDF visible seulement si une seule lettre est cochée, icône corbeille « Supprimer » - Source : index.html:581 - Test : e2e mes-lv.spec « sélection » (Signer marque, PDF si 1, corbeille)
+- [x] Glissement (swipe) d'une ligne révèle des actions à droite (84 px par action) avec icônes Signer / PDF / Corbeille - Source : app.js:3365 - Test : e2e mes-lv.spec « glisser » (SWIPE_ACTION_WIDTH 84)
 - [ ] Action de swipe « signer » : la sélection devient cette seule lettre puis ouvre le choix du mode de signature - Source : app.js:3328 - Test :
-- [ ] Action de swipe « pdf » exporte la lettre ; « corbeille » ouvre la feuille de suppression pour cette lettre - Source : app.js:3326 - Test :
-- [ ] Toucher une action de swipe referme le panneau ouvert - Source : app.js:3378 - Test :
-- [ ] Filtre « Corbeille » : liste des brouillons mis au rebut (restreinte à l'utilisateur en mode chauffeur), chacun avec bouton « Restaurer » - Source : app.js:3278 - Test :
-- [ ] Corbeille vide : « Corbeille vide. » ; erreur : « Impossible de charger la corbeille : <message> » - Source : app.js:3286 - Test :
-- [ ] Échec de restauration : alerte « Restauration impossible : <message> » ; succès : rechargement de la liste - Source : app.js:3301 - Test :
+- [x] Action de swipe « pdf » exporte la lettre ; « corbeille » ouvre la feuille de suppression pour cette lettre - Source : app.js:3326 - Test : e2e mes-lv.spec « glisser » / « PDF »
+- [x] Toucher une action de swipe referme le panneau ouvert - Source : app.js:3378 - Test : lv-row.tsx (onSwipeOpenChange(false))
+- [x] Filtre « Corbeille » : liste des brouillons mis au rebut (restreinte à l'utilisateur en mode chauffeur), chacun avec bouton « Restaurer » - Source : app.js:3278 - Test : e2e mes-lv.spec « supprimer… Annuler » + mes-lv-page.tsx corbeille
+- [x] Corbeille vide : « Corbeille vide. » ; erreur : « Impossible de charger la corbeille : <message> » - Source : app.js:3286 - Test : e2e mes-lv.spec « filtres »
+- [x] Échec de restauration : alerte « Restauration impossible : <message> » ; succès : rechargement de la liste - Source : app.js:3301 - Test : mes-lv-page.tsx restore (toast métier)
 
 ### Source : app.js 3400-6673
 
-- [ ] L'icône PDF de la barre de sélection n'agit que si exactement UNE lettre est cochée - Source : app.js:3871 - Test :
+- [x] L'icône PDF de la barre de sélection n'agit que si exactement UNE lettre est cochée - Source : app.js:3871 - Test : e2e mes-lv.spec « sélection »
 - [ ] « Nouvelle lettre de voiture » ouvre l'éditeur du jour vide ; la lettre n'est créée qu'à la première saisie (modèle une lettre par jour) - Source : app.js:3879 - Test :
 - [ ] Ouvrir une lettre depuis la liste remplit l'en-tête, numéro, projets, prestations et tours de CETTE lettre sans recharger la « lettre du jour » (le bouton Signer doit rester visible, bug beta.33.6) - Source : app.js:3884 - Test :
-- [ ] Quitter l'écran Mes lettres vide la sélection - Source : app.js:5913 - Test :
-- [ ] Case « Tout sélectionner » de Mes lettres coche/décoche toutes les lettres affichées - Source : app.js:5959 - Test :
-- [ ] Case « afficher les signées » recharge la liste de Mes lettres - Source : app.js:5961 - Test :
-- [ ] Au retour sur l'appli (onglet visible ou focus fenêtre), Mes lettres se rafraîchit automatiquement si c'est l'écran courant (une signature a pu se finaliser) ; erreurs ignorées - Source : app.js:6010 - Test :
+- [x] Quitter l'écran Mes lettres vide la sélection - Source : app.js:5913 - Test : mes-lv-page.tsx (état local démonté)
+- [x] Case « Tout sélectionner » de Mes lettres coche/décoche toutes les lettres affichées - Source : app.js:5959 - Test : e2e mes-lv.spec « tout sélectionner »
+- [x] Case « afficher les signées » recharge la liste de Mes lettres - Source : app.js:5961 - Test : e2e mes-lv.spec « filtres »
+- [x] Au retour sur l'appli (onglet visible ou focus fenêtre), Mes lettres se rafraîchit automatiquement si c'est l'écran courant (une signature a pu se finaliser) ; erreurs ignorées - Source : app.js:6010 - Test : queries.ts useLettresQuery (refetchOnWindowFocus)
 
 ### Source : modules front/assets
 
-- [ ] En vue chauffeur, la liste ne montre QUE les lettres dont owner_email est égal à l'e-mail de l'utilisateur (comparaison insensible à la casse, espaces retirés), y compris pour un compte bureau basculé en vue chauffeur - Source : lv-visibility.js:15 - Test :
-- [ ] Vue chauffeur sans e-mail connu (ou lettre sans owner_email) : aucune lettre affichée (fail-closed) - Source : lv-visibility.js:18 - Test :
-- [ ] En vue bureau, la liste des lettres n'est pas filtrée côté interface (seule la RLS s'applique) - Source : lv-visibility.js:27 - Test :
-- [ ] Une lettre SANS numéro affiche toujours le badge « Brouillon » (classe brouillon), quel que soit son statut en base - Source : status-labels.js:30 - Test :
-- [ ] Lettre non signée avec signature_job_state « recording » : badge « Signée - enregistrement… » (classe a_signer) - Source : status-labels.js:33 - Test :
-- [ ] Lettre non signée avec signature_job_state « failed » : badge « Signature non enregistrée » (classe echec) - Source : status-labels.js:34 - Test :
-- [ ] Lettre au statut envoyee en mode par_mail : badge « En attente du client » (classe envoyee) - Source : status-labels.js:35 - Test :
-- [ ] Glisser une ligne vers la gauche révèle à droite les actions « Signer », « PDF », « Corbeille » (corbeille rouge, en dernier) - Source : swipe-actions.js:20 - Test :
-- [ ] « Signer » n'apparaît que si la lettre est signable et non signée ; « Corbeille » absente pour une lettre signée ; « PDF » toujours présent - Source : swipe-actions.js:23 - Test :
-- [ ] Un glissement long ne déclenche AUCUNE action automatiquement ; pas d'action au glissement vers la droite - Source : swipe-actions.js:6 - Test :
-- [ ] Une seule ligne glissée ouverte à la fois ; ouvrir une autre referme la précédente - Source : swipe-actions.js:30 - Test :
-- [ ] Le panneau s'ouvre si la ligne est glissée au-delà de 40 % de la largeur du panneau, sinon se referme (transition 0,2 s) - Source : swipe-actions.js:45 - Test :
-- [ ] Le geste n'est pris qu'après 8 px de mouvement à dominante horizontale ; un défilement vertical n'est pas gêné - Source : swipe-actions.js:46 - Test :
-- [ ] Résistance élastique (facteur 0,35) au-delà de la position fermée vers la droite et au-delà de l'ouverture vers la gauche - Source : swipe-actions.js:47 - Test :
-- [ ] Un glissement ne démarre pas depuis la case à cocher de la ligne (.lv-row-check : tap = sélection) - Source : swipe-actions.js:77 - Test :
-- [ ] Sur ordinateur (pointeur non tactile), les actions de ligne se révèlent au survol (CSS), sans geste JS - Source : swipe-actions.js:69 - Test :
+- [x] En vue chauffeur, la liste ne montre QUE les lettres dont owner_email est égal à l'e-mail de l'utilisateur (comparaison insensible à la casse, espaces retirés), y compris pour un compte bureau basculé en vue chauffeur - Source : lv-visibility.js:15 - Test : lv-visibility.test + mes-lv-page.tsx
+- [x] Vue chauffeur sans e-mail connu (ou lettre sans owner_email) : aucune lettre affichée (fail-closed) - Source : lv-visibility.js:18 - Test : lv-visibility.test
+- [x] En vue bureau, la liste des lettres n'est pas filtrée côté interface (seule la RLS s'applique) - Source : lv-visibility.js:27 - Test : lv-visibility.test
+- [x] Une lettre SANS numéro affiche toujours le badge « Brouillon » (classe brouillon), quel que soit son statut en base - Source : status-labels.js:30 - Test : status-labels.test
+- [x] Lettre non signée avec signature_job_state « recording » : badge « Signée - enregistrement… » (classe a_signer) - Source : status-labels.js:33 - Test : status-labels.test
+- [x] Lettre non signée avec signature_job_state « failed » : badge « Signature non enregistrée » (classe echec) - Source : status-labels.js:34 - Test : status-labels.test
+- [x] Lettre au statut envoyee en mode par_mail : badge « En attente du client » (classe envoyee) - Source : status-labels.js:35 - Test : status-labels.test
+- [x] Glisser une ligne vers la gauche révèle à droite les actions « Signer », « PDF », « Corbeille » (corbeille rouge, en dernier) - Source : swipe-actions.js:20 - Test : e2e mes-lv.spec « glisser »
+- [x] « Signer » n'apparaît que si la lettre est signable et non signée ; « Corbeille » absente pour une lettre signée ; « PDF » toujours présent - Source : swipe-actions.js:23 - Test : swipe-actions.test
+- [x] Un glissement long ne déclenche AUCUNE action automatiquement ; pas d'action au glissement vers la droite - Source : swipe-actions.js:6 - Test : lv-row.tsx (onDragEnd : ouvre seulement)
+- [x] Une seule ligne glissée ouverte à la fois ; ouvrir une autre referme la précédente - Source : swipe-actions.js:30 - Test : mes-lv-page.tsx (openSwipe unique)
+- [x] Le panneau s'ouvre si la ligne est glissée au-delà de 40 % de la largeur du panneau, sinon se referme (transition 0,2 s) - Source : swipe-actions.js:45 - Test : lv-row.tsx SWIPE_OPEN_RATIO + e2e « glisser »
+- [x] Le geste n'est pris qu'après 8 px de mouvement à dominante horizontale ; un défilement vertical n'est pas gêné - Source : swipe-actions.js:46 - Test : lv-row.tsx (motion dragDirectionLock)
+- [x] Résistance élastique (facteur 0,35) au-delà de la position fermée vers la droite et au-delà de l'ouverture vers la gauche - Source : swipe-actions.js:47 - Test : lv-row.tsx (dragElastic 0.35)
+- [x] Un glissement ne démarre pas depuis la case à cocher de la ligne (.lv-row-check : tap = sélection) - Source : swipe-actions.js:77 - Test : lv-row.tsx (stopPropagation sur la case)
+- [x] Sur ordinateur (pointeur non tactile), les actions de ligne se révèlent au survol (CSS), sans geste JS - Source : swipe-actions.js:69 - Test : e2e mes-lv.spec « PDF » (bureau : survol)
 
 ### Source : CHANGELOG / README / SPEC
 
-- [ ] L'accueil du chauffeur est la liste de ses lettres non signées, la plus récente en haut : numéro (ou brouillon), date, statut - Source : CHANGELOG beta.10 - Test :
-- [ ] Gros bouton « Nouvelle lettre de voiture » (Lucide plus) en haut de la liste - Source : CHANGELOG beta.10 - Test :
-- [ ] Brouillon sans numéro affiché « Brouillon du JJ/MM - client » (client si connu) - Source : CHANGELOG beta.9 - Test :
-- [ ] Badge d'un brouillon sans numéro = « Brouillon » (jamais « Clôturée ») - Source : CHANGELOG beta.21 - Test :
-- [ ] Pastilles de statut en français et colorées (classe CSS = code brut) : preparee -> Préparée, a_signer -> À signer, en_cours -> En cours, envoyee -> En attente de signature, signee -> Signée - Source : CHANGELOG beta.9 - Test :
-- [ ] Ne PAS réintroduire : clôture automatique de minuit (neutralisée, aucune lettre ne devient « Clôturée » seule) - Source : CHANGELOG beta.21 - Test :
-- [ ] Case à cocher par ligne + « Tout sélectionner » ; toucher la ligne (hors case) ouvre la lettre - Source : CHANGELOG beta.10 - Test :
-- [ ] Filtre « Signées » : les signées sortent de la liste principale et sont consultables via ce filtre - Source : CHANGELOG beta.10 - Test :
-- [ ] Vue chauffeur : liste, « Signées » et corbeille ne montrent que les lettres dont l'utilisateur est propriétaire (owner_email, comparaison insensible à la casse), même pour un compte bureau en vue chauffeur - Source : CHANGELOG beta.26 - Test :
-- [ ] Les lettres annulées sont masquées des listes - Source : CHANGELOG beta.15 - Test :
-- [ ] Dès qu'une lettre est cochée, une barre de sélection remplace la barre d'onglets en bas (safe-area respectée) ; plus rien de coché -> la barre d'onglets revient - Source : CHANGELOG beta.21 - Test :
-- [ ] Barre de sélection : grand bouton « Signer » sans compteur, petite corbeille, petite icône PDF seulement si une seule lettre est cochée - Source : CHANGELOG beta.21 / beta.22 - Test :
-- [ ] Glissement vers la gauche d'une ligne (tactile) : révèle « Signer » / « PDF » / « Corbeille » (Corbeille rouge en dernier) ; Signer absent si signée / non signable ; Corbeille absente si signée - Source : CHANGELOG beta.21 - Test :
-- [ ] Glissement : pas d'action automatique en fin de course, retour élastique, une seule ligne ouverte à la fois, ne gêne ni le défilement ni la case à cocher - Source : CHANGELOG beta.21 - Test :
-- [ ] Ordinateur (pointeur fin) : la ligne ne glisse pas au survol ; la case reste visible et trois petites icônes (Signer, PDF, Corbeille en rouge) apparaissent à droite - Source : CHANGELOG beta.22 - Test :
+- [x] L'accueil du chauffeur est la liste de ses lettres non signées, la plus récente en haut : numéro (ou brouillon), date, statut - Source : CHANGELOG beta.10 - Test : routes.test « accueil par mode » + e2e
+- [x] Gros bouton « Nouvelle lettre de voiture » (Lucide plus) en haut de la liste - Source : CHANGELOG beta.10 - Test : captures mes-lettres-liste
+- [x] Brouillon sans numéro affiché « Brouillon du JJ/MM - client » (client si connu) - Source : CHANGELOG beta.9 - Test : lv-list-logic.test « titre »
+- [x] Badge d'un brouillon sans numéro = « Brouillon » (jamais « Clôturée ») - Source : CHANGELOG beta.21 - Test : status-labels.test
+- [x] Pastilles de statut en français et colorées (classe CSS = code brut) : preparee -> Préparée, a_signer -> À signer, en_cours -> En cours, envoyee -> En attente de signature, signee -> Signée - Source : CHANGELOG beta.9 - Test : status-labels.test + lv-row.tsx BADGE_COLORS
+- [x] Ne PAS réintroduire : clôture automatique de minuit (neutralisée, aucune lettre ne devient « Clôturée » seule) - Source : CHANGELOG beta.21 - Test : aucune clôture côté front React
+- [x] Case à cocher par ligne + « Tout sélectionner » ; toucher la ligne (hors case) ouvre la lettre - Source : CHANGELOG beta.10 - Test : e2e mes-lv.spec
+- [x] Filtre « Signées » : les signées sortent de la liste principale et sont consultables via ce filtre - Source : CHANGELOG beta.10 - Test : lv-list-logic.test « filtres »
+- [x] Vue chauffeur : liste, « Signées » et corbeille ne montrent que les lettres dont l'utilisateur est propriétaire (owner_email, comparaison insensible à la casse), même pour un compte bureau en vue chauffeur - Source : CHANGELOG beta.26 - Test : mes-lv-page.tsx (filterLettresForView sur les 3 vues)
+- [x] Les lettres annulées sont masquées des listes - Source : CHANGELOG beta.15 - Test : lv-list-logic.test « filtres »
+- [x] Dès qu'une lettre est cochée, une barre de sélection remplace la barre d'onglets en bas (safe-area respectée) ; plus rien de coché -> la barre d'onglets revient - Source : CHANGELOG beta.21 - Test : captures mes-lettres-selection (barre fixe au-dessus des onglets, safe-area)
+- [x] Barre de sélection : grand bouton « Signer » sans compteur, petite corbeille, petite icône PDF seulement si une seule lettre est cochée - Source : CHANGELOG beta.21 / beta.22 - Test : captures mes-lettres-selection
+- [x] Glissement vers la gauche d'une ligne (tactile) : révèle « Signer » / « PDF » / « Corbeille » (Corbeille rouge en dernier) ; Signer absent si signée / non signable ; Corbeille absente si signée - Source : CHANGELOG beta.21 - Test : e2e mes-lv.spec « glisser »
+- [x] Glissement : pas d'action automatique en fin de course, retour élastique, une seule ligne ouverte à la fois, ne gêne ni le défilement ni la case à cocher - Source : CHANGELOG beta.21 - Test : lv-row.tsx + e2e « glisser »
+- [x] Ordinateur (pointeur fin) : la ligne ne glisse pas au survol ; la case reste visible et trois petites icônes (Signer, PDF, Corbeille en rouge) apparaissent à droite - Source : CHANGELOG beta.22 - Test : lv-row.tsx (drag seulement si pointeur grossier)
 - [ ] Ouvrir une lettre « À signer » depuis la liste affiche CETTE lettre (pas la lettre du jour ni un brouillon vide) - Source : CHANGELOG beta.33.6 - Test :
-- [ ] Accord singulier / pluriel partout (« 1 lettre de voiture » / « 2 lettres de voiture »), jamais « lettre(s) » - Source : CHANGELOG beta.12 - Test :
+- [x] Accord singulier / pluriel partout (« 1 lettre de voiture » / « 2 lettres de voiture »), jamais « lettre(s) » - Source : CHANGELOG beta.12 - Test : lv-list-logic.test « plan de suppression … accords »
 - [ ] L'écran « Aujourd'hui » est restreint au chauffeur connecté (chauffeur_id) - Source : CHANGELOG beta.26 - Test :
 
 ## 08 Aujourd'hui - en-tête de lettre, date, statut

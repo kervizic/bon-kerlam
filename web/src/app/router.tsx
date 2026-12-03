@@ -2,6 +2,8 @@ import { useState } from "react";
 import { HashRouter, Navigate, Route, Routes, useParams } from "react-router";
 import { RoutePage } from "@/features/placeholder/route-page";
 import { SettingsPage } from "@/features/settings/settings-page";
+import { MesLvPage } from "@/features/mes-lv/mes-lv-page";
+import { PdfViewer } from "@/features/pdf/pdf-viewer";
 import { demoScreenParam } from "@/lib/demo";
 import { defaultRouteForMode, isRouteId, routeForDemoScreen, type RouteId } from "./routes";
 import { canSwitchMode, useProfile, useSession } from "./session";
@@ -16,6 +18,7 @@ import { readStoredMode } from "./view-mode";
 /** Écrans reconstruits (les autres routes gardent la page provisoire). */
 const SCREENS: Partial<Record<RouteId, () => React.JSX.Element>> = {
   reglages: SettingsPage,
+  "mes-lv": MesLvPage,
 };
 
 /** Accueil selon le mode mémorisé (chauffeur par défaut). */
@@ -58,6 +61,7 @@ export function AppRouter() {
   return (
     <HashRouter>
       <PasskeyEnrollOffer />
+      <PdfViewer />
       <Routes>
         <Route element={<AppShell />}>
           <Route index element={<HomeRedirect />} />

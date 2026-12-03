@@ -1,0 +1,184 @@
+/**
+ * Ligne de lettre (carte) : case de sélection si signable, zone qui ouvre la
+ * lettre, badge de statut. Actions Signer / PDF / Corbeille :
+ * - tactile : glisser la ligne vers la gauche (motion, seuil 40 %, retour
+ *   élastique 0,35, aucune action automatique, une ligne ouverte à la fois,
+ *   pas de geste depuis la case) + menu « Actions » ;
+ * - ordinateur : petites icônes révélées au survol ou au focus.
+ */
+import { animate, motion, useMotionValue } from "motion/react";
+import { EllipsisVertical, FileDown, PenLine, Trash2 } from "lucide-react";
+import { useEffect, useRef } from "react";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
+import { DropdownContent, DropdownMenu, DropdownTrigger } from "@/components/ui/dropdown";
+import { MenuItem } from "@/components/ui/menu-item";
+import { swipeActionsFor, type SwipeActionKey } from "@/lib/logic/swipe-actions";
+import { lvBadge } from "@/lib/logic/status-labels";
+import { formatDateFr } from "@/lib/format";
+import { spring } from "@/lib/springs";
+import { cn } from "@/lib/utils";
+import type { LettreVoiture } from "@/lib/api/types";
+
+/** front/ swipe-actions.js : 84 px par action, ouverture au-delà de 40 %. */
+export const SWIPE_ACTION_WIDTH = 84;
+export const SWIPE_OPEN_RATIO = 0.4;
+
+const ICONS = { signer: PenLine, pdf: FileDown, corbeille: Trash2 } as const;
+const LABELS = { signer: "Signer", pdf: "PDF", corbeille: "Corbeille" } as const;
+
+/** Couleurs des statuts (badge @fluid : teinte + texte au premier plan). */
+const BADGE_COLORS: Record<string, "gray" | "orange" | "blue" | "green" | "red" | "amber"> = {
+  brouillon: "gray",
+  preparee: "gray",
+  en_cours: "blue",
+  a_signer: "orange",
+  envoyee: "amber",
+  signee: "green",
+  echec: "red",
+  annulee: "gray",
+};
+
+interface LvRowProps {
+  lv: LettreVoiture;
+  title: string;
+  signable: boolean;
+  selected: boolean;
+  onSelect?: (checked: boolean) => void;
+  onOpen: () => void;
+  onAction: (key: SwipeActionKey) => void;
+  swipeEnabled: boolean;
+  isOpen: boolean;
+  onSwipeOpenChange: (open: boolean) => void;
+}
+
+export function LvRow({ lv, title, signable, selected, onSelect, onOpen, onAction, swipeEnabled, isOpen, onSwipeOpenChange }: LvRowProps) {
+  const actions = swipeActionsFor({ statut: lv.statut }, { signable });
+  const panel = actions.length * SWIPE_ACTION_WIDTH;
+  const x = useMotionValue(0);
+  const badge = lvBadge(lv);
+  // Un glissement ne doit pas ouvrir la lettre au relâchement (clic émis après le geste).
+  const dragged = useRef(false);
+
+  useEffect(() => {
+    const c = animate(x, isOpen ? -panel : 0, spring.moderate);
+    return () => c.stop();
+  }, [isOpen, panel, x]);
+
+  return (
+    <li className="group relative overflow-hidden rounded-xl border bg-card" data-selected={selected || undefined}>
+      {swipeEnabled && (
+        <div className="absolute inset-y-0 right-0 flex" aria-hidden={!isOpen}>
+          {actions.map((a) => {
+            const Icon = ICONS[a.key];
+            return (
+              <button
+                key={a.key}
+                type="button"
+                tabIndex={isOpen ? 0 : -1}
+                style={{ width: SWIPE_ACTION_WIDTH }}
+                className={cn(
+                  "flex flex-col items-center justify-center gap-1 text-xs font-medium",
+                  a.key === "corbeille" ? "bg-status-expired-bg text-status-expired" : a.key === "signer" ? "bg-brand text-brand-foreground" : "bg-muted text-foreground",
+                )}
+                onClick={() => {
+                  onSwipeOpenChange(false);
+                  onAction(a.key);
+                }}
+              >
+                <Icon className="size-5" aria-hidden="true" />
+                {LABELS[a.key]}
+              </button>
+            );
+          })}
+        </div>
+      )}
+      <motion.div
+        className={cn("relative flex items-center gap-3 bg-card px-3 py-3 md:px-4", selected && "bg-brand-subtle")}
+        style={{ x }}
+        drag={swipeEnabled ? "x" : false}
+        dragDirectionLock
+        dragConstraints={{ left: -panel, right: 0 }}
+        dragElastic={0.35}
+        dragMomentum={false}
+        onDragStart={() => {
+          dragged.current = true;
+        }}
+        onDragEnd={(_, info) => {
+          const opened = -x.get() > panel * SWIPE_OPEN_RATIO;
+          onSwipeOpenChange(opened && info.offset.x < 0 ? true : opened);
+          if (!opened) void animate(x, 0, spring.moderate);
+        }}
+      >
+        {signable && onSelect ? (
+          // Pas de glissement depuis la case : un toucher = sélection.
+          <span className="flex shrink-0 items-center p-1" onPointerDown={(e) => e.stopPropagation()}>
+            <Checkbox checked={selected} onCheckedChange={onSelect} aria-label={`Sélectionner ${lv.numero ?? "la lettre"}`} />
+          </span>
+        ) : (
+          <span className="w-6 shrink-0" aria-hidden="true" />
+        )}
+        <button
+          type="button"
+          onClick={() => {
+            if (dragged.current) {
+              dragged.current = false;
+              return;
+            }
+            onOpen();
+          }} className="flex min-w-0 flex-1 flex-col items-start gap-1 text-left outline-none focus-visible:ring-1 focus-visible:ring-[color:var(--focus-ring)] rounded-md">
+          <span className="w-full truncate font-medium">{title}</span>
+          <span className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
+            {formatDateFr(lv.date_etablissement)}
+            <Badge color={BADGE_COLORS[badge.cls ?? ""] ?? "gray"} size="compact">
+              {badge.label}
+            </Badge>
+          </span>
+        </button>
+        {/* Ordinateur : icônes au survol / focus. */}
+        <span className="hidden items-center gap-1 opacity-0 transition-opacity duration-80 group-hover:opacity-100 group-focus-within:opacity-100 pointer-fine:flex">
+          {actions.map((a) => {
+            const Icon = ICONS[a.key];
+            return (
+              <Button
+                key={a.key}
+                variant="ghost"
+                size="icon"
+                aria-label={`${LABELS[a.key]} ${lv.numero ?? ""}`.trim()}
+                className={a.key === "corbeille" ? "text-destructive" : undefined}
+                onClick={() => onAction(a.key)}
+              >
+                <Icon />
+              </Button>
+            );
+          })}
+        </span>
+        {/* Tactile : menu d'actions (accessible, en plus du glissement). */}
+        <span className="pointer-fine:hidden" onPointerDown={(e) => e.stopPropagation()}>
+          <DropdownMenu>
+            <DropdownTrigger
+              render={
+                <Button variant="ghost" size="icon" aria-label={`Actions ${lv.numero ?? "de la lettre"}`}>
+                  <EllipsisVertical />
+                </Button>
+              }
+            />
+            <DropdownContent align="end">
+              {actions.map((a, i) => (
+                <MenuItem
+                  key={a.key}
+                  index={i}
+                  icon={ICONS[a.key]}
+                  label={a.key === "corbeille" ? "Supprimer" : a.key === "pdf" ? "Exporter en PDF" : "Signer"}
+                  destructive={a.key === "corbeille"}
+                  onSelect={() => onAction(a.key)}
+                />
+              ))}
+            </DropdownContent>
+          </DropdownMenu>
+        </span>
+      </motion.div>
+    </li>
+  );
+}
