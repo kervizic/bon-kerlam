@@ -26,7 +26,8 @@ export function BottomBar() {
       className="fixed inset-x-0 bottom-0 z-[var(--z-sticky,30)] border-t bg-surface-3 px-2 pt-1.5 pb-[max(0.375rem,env(safe-area-inset-bottom))] md:hidden"
     >
       <Tabs
-        className="w-full justify-between [&>*]:flex-1"
+        activeLabel
+        className="w-full justify-between"
         selectedIndex={found === -1 ? moreIndex : found}
         onSelect={(i) => {
           const id = items[i];
