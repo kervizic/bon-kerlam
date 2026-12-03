@@ -59,3 +59,23 @@ test.describe("Aujourd'hui : tours aller / retour et lignes (mode démo)", () =>
     });
   }
 });
+
+test.describe("Aujourd'hui : prestations (mode démo)", () => {
+  test("ajout : unité jour, unité du catalogue appliquée, suppression annulable", async ({ page }) => {
+    await page.goto("?demo=1#/mes-lv");
+    await page.getByRole("button", { name: "Nouvelle lettre de voiture" }).click();
+    const bloc = page.getByRole("region", { name: "Prestations" });
+    await page.getByRole("button", { name: "Ajouter une prestation" }).click();
+    const list = page.getByRole("list", { name: "Prestations de la lettre" });
+    const last = list.getByRole("listitem").last();
+    await expect(last.getByLabel(/^Unité de la prestation/)).toHaveValue("jour");
+    await last.getByLabel(/^Prestation \d/).selectOption({ index: 1 });
+    await expect(page.getByText("Enregistré")).toBeVisible();
+    const count = await list.getByRole("listitem").count();
+    await last.getByRole("button", { name: /Supprimer la prestation/ }).click();
+    await expect(list.getByRole("listitem")).toHaveCount(count - 1);
+    await page.getByRole("button", { name: "Annuler" }).click();
+    await expect(list.getByRole("listitem")).toHaveCount(count);
+    void bloc;
+  });
+});

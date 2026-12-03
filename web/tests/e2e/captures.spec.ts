@@ -75,6 +75,14 @@ const SHOTS: Shot[] = [
   { name: "aujourdhui-haut", url: "#/today" },
   { name: "aujourdhui-bas", url: "#/today", prepare: scrollToEnd },
   {
+    name: "aujourdhui-prestations",
+    url: "#/today",
+    prepare: async (page) => {
+      await page.getByRole("button", { name: "Ajouter une prestation" }).click();
+      await page.getByRole("region", { name: "Prestations" }).evaluate((el) => el.scrollIntoView({ block: "center" }));
+    },
+  },
+  {
     name: "aujourdhui-tour",
     url: "#/mes-lv",
     prepare: async (page) => {

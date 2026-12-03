@@ -1,0 +1,234 @@
+/**
+ * Prestations de la lettre (port de front/ loadPrestationsFor /
+ * renderPrestationRow / handleAddPrestation) : bloc placé AVANT les tours.
+ * - nouvelle ligne : unité « jour », matériel déduit du camion, ordre = n + 1 ;
+ * - choisir une prestation applique son unité par défaut du catalogue ;
+ * - nouvelle lettre : la 1re prestation de la dernière lettre du chauffeur est
+ *   proposée « en attente » (modifiable / supprimable sans appel serveur) et
+ *   enregistrée (ordre 1) dès la première modification, la lettre étant alors
+ *   créée ; en cas d'échec, la saisie est conservée ;
+ * - chaque champ d'une prestation enregistrée est sauvegardé à la volée.
+ */
+import { Plus, X } from "lucide-react";
+import { useCallback, useEffect, useState } from "react";
+import { nativeControlClass } from "@/components/app/form-field";
+import { Button } from "@/components/ui/button";
+import { loadData } from "@/lib/api/queries";
+import type { Camion, LettreVoiture, LvPrestation, Materiel, Prestation } from "@/lib/api/types";
+import { notifyDeleted, notifyError } from "@/lib/notify";
+import { patchRemote } from "@/lib/offline/sync";
+import { frQty, parseFrFloat } from "./tours";
+
+export const UNITES_PRESTATION = [
+  { value: "jour", label: "jour" },
+  { value: "heure", label: "heure" },
+  { value: "unite", label: "unité" },
+] as const;
+
+type Pending = Pick<LvPrestation, "prestation_id" | "quantite" | "unite" | "materiel_id">;
+
+/** Matériel par défaut : celui du camion de la lettre (sinon du prefill). */
+export function defaultMateriel(camionId: Camion["id"] | null | undefined, camions: Pick<Camion, "id" | "materiel_id">[]): Materiel["id"] | null {
+  if (camionId == null) return null;
+  return camions.find((c) => String(c.id) === String(camionId))?.materiel_id ?? null;
+}
+
+interface Props {
+  lv: LettreVoiture | null;
+  camionId: Camion["id"] | null | undefined;
+  chauffeurId: number | null;
+  readOnly: boolean;
+  ensureLv: () => Promise<LettreVoiture["id"]>;
+  prestations: Prestation[];
+  materiels: Materiel[];
+  camions: Camion[];
+}
+
+export function Prestations({ lv, camionId, chauffeurId, readOnly, ensureLv, prestations, materiels, camions }: Props) {
+  const [rows, setRows] = useState<LvPrestation[]>([]);
+  const [pending, setPending] = useState<Pending | null>(null);
+  const lvId = lv?.id ?? null;
+
+  const load = useCallback(async () => {
+    const d = await loadData();
+    if (lvId != null) {
+      setRows(await d.getPrestationsLv(lvId).catch(() => []));
+      return;
+    }
+    setRows([]);
+    if (chauffeurId == null) return;
+    const prefill = await d.rpcDernierePrestation(chauffeurId).catch(() => null);
+    if (prefill && (prefill.prestation_id != null || prefill.unite)) {
+      setPending({
+        prestation_id: prefill.prestation_id ?? null,
+        quantite: prefill.quantite ?? null,
+        unite: prefill.unite ?? null,
+        materiel_id: prefill.materiel_id ?? defaultMateriel(camionId, camions),
+      });
+    }
+    // camionId / camions : seulement à l'ouverture
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [lvId, chauffeurId]);
+
+  useEffect(() => {
+    // Chargement à l'ouverture de la lettre.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    void load();
+  }, [load]);
+
+  const promote = async (p: Pending) => {
+    setPending(p);
+    try {
+      const id = await ensureLv();
+      await (await loadData()).createPrestationLigne({ lv_id: id, ...p, ordre: 1 });
+      setPending(null);
+      setRows(await (await loadData()).getPrestationsLv(id));
+    } catch {
+      notifyError("Prestation non enregistrée pour le moment : votre saisie est conservée.");
+    }
+  };
+
+  const add = async () => {
+    try {
+      const id = await ensureLv();
+      const ligne = await (await loadData()).createPrestationLigne({
+        lv_id: id,
+        unite: "jour",
+        materiel_id: defaultMateriel(camionId, camions),
+        ordre: rows.length + 1,
+      });
+      setRows((r) => [...r, ligne]);
+    } catch {
+      notifyError("Impossible d'ajouter la prestation pour le moment (hors ligne ?). La création nécessite le réseau.");
+    }
+  };
+
+  const save = (ligne: LvPrestation, patch: Partial<LvPrestation>) => {
+    setRows((r) => r.map((x) => (x.id === ligne.id ? { ...x, ...patch } : x)));
+    void patchRemote("lv_prestations", ligne.id, patch as Record<string, unknown>).catch(() =>
+      notifyError("Modification non enregistrée. Vérifiez le réseau puis réessayez."),
+    );
+  };
+
+  const remove = async (ligne: LvPrestation) => {
+    const d = await loadData();
+    await d.deletePrestationLigne(ligne.id);
+    setRows((r) => r.filter((x) => x.id !== ligne.id));
+    notifyDeleted("Prestation supprimée", async () => {
+      const { id: _id, ...rest } = ligne;
+      await d.createPrestationLigne(rest);
+      await load();
+    });
+  };
+
+  const uniteFor = (prestationId: string, current: string | null) => prestations.find((p) => String(p.id) === prestationId)?.unite_defaut ?? current;
+
+  return (
+    <section aria-labelledby="prestations-title" className="flex flex-col gap-3 rounded-xl border bg-card p-4 md:p-5">
+      <div className="flex items-center justify-between">
+        <h2 id="prestations-title" className="text-base font-semibold">
+          Prestations
+        </h2>
+        {!readOnly && (
+          <Button variant="ghost" size="icon" aria-label="Ajouter une prestation" onClick={() => void add()}>
+            <Plus />
+          </Button>
+        )}
+      </div>
+      {rows.length === 0 && !pending && <p className="text-sm text-muted-foreground">Aucune prestation (facultatif).</p>}
+      <ul className="flex flex-col gap-3 [&>li:not(:first-child)]:border-t [&>li:not(:first-child)]:pt-3" aria-label="Prestations de la lettre">
+        {pending && (
+          <PrestationRow
+            key="pending"
+            index={0}
+            value={pending}
+            readOnly={readOnly}
+            prestations={prestations}
+            materiels={materiels}
+            onChange={(patch) => {
+              const next = { ...pending, ...patch };
+              if (patch.prestation_id !== undefined) next.unite = uniteFor(String(patch.prestation_id ?? ""), next.unite);
+              void promote(next);
+            }}
+            onDelete={() => setPending(null)}
+          />
+        )}
+        {rows.map((r, i) => (
+          <PrestationRow
+            key={r.id}
+            index={i + (pending ? 1 : 0)}
+            value={r}
+            readOnly={readOnly}
+            prestations={prestations}
+            materiels={materiels}
+            onChange={(patch) => {
+              if (patch.prestation_id !== undefined) {
+                const unite = uniteFor(String(patch.prestation_id ?? ""), r.unite);
+                if (unite !== r.unite) patch = { ...patch, unite };
+              }
+              save(r, patch);
+            }}
+            onDelete={() => void remove(r)}
+          />
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+function PrestationRow({
+  index,
+  value,
+  readOnly,
+  prestations,
+  materiels,
+  onChange,
+  onDelete,
+}: {
+  index: number;
+  value: Pending;
+  readOnly: boolean;
+  prestations: Prestation[];
+  materiels: Materiel[];
+  onChange: (patch: Partial<LvPrestation>) => void;
+  onDelete: () => void;
+}) {
+  const [qte, setQte] = useState(frQty(value.quantite));
+  const n = index + 1;
+  const toId = (v: string) => (v === "" ? null : Number(v));
+  return (
+    <li className="grid grid-cols-[minmax(0,1fr)_5.5rem_6rem_auto] items-center gap-2 max-[480px]:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto]">
+      <select aria-label={`Prestation ${n}`} className={`${nativeControlClass} max-[480px]:col-span-3`} disabled={readOnly} value={value.prestation_id != null ? String(value.prestation_id) : ""} onChange={(e) => onChange({ prestation_id: toId(e.target.value) })}>
+        <option value="">Prestation…</option>
+        {prestations.filter((p) => p.actif !== false).map((p) => (
+          <option key={p.id} value={String(p.id)}>
+            {p.libelle}
+          </option>
+        ))}
+      </select>
+      <input aria-label={`Quantité de la prestation ${n}`} inputMode="decimal" placeholder="Quantité" className={nativeControlClass} disabled={readOnly} value={qte} onChange={(e) => setQte(e.target.value)} onBlur={() => onChange({ quantite: parseFrFloat(qte) })} />
+      <select aria-label={`Unité de la prestation ${n}`} className={nativeControlClass} disabled={readOnly} value={value.unite ?? "jour"} onChange={(e) => onChange({ unite: e.target.value })}>
+        {UNITES_PRESTATION.map((u) => (
+          <option key={u.value} value={u.value}>
+            {u.label}
+          </option>
+        ))}
+      </select>
+      {!readOnly ? (
+        <Button variant="ghost" size="icon" aria-label={`Supprimer la prestation ${n}`} onClick={onDelete}>
+          <X />
+        </Button>
+      ) : (
+        <span className="w-9" />
+      )}
+      <select aria-label={`Matériel de la prestation ${n}`} className={`${nativeControlClass} col-span-3 max-[480px]:col-span-3`} disabled={readOnly} value={value.materiel_id != null ? String(value.materiel_id) : ""} onChange={(e) => onChange({ materiel_id: toId(e.target.value) })}>
+        <option value="">Matériel…</option>
+        {materiels.filter((m) => m.actif !== false).map((m) => (
+          <option key={m.id} value={String(m.id)}>
+            {m.libelle}
+          </option>
+        ))}
+      </select>
+    </li>
+  );
+}

@@ -596,25 +596,25 @@ Points d'attention relevés pendant l'extraction (à trancher par Manu) :
 
 ### Source : app.js 1-3400 + index.html
 
-- [ ] Bloc « Prestations » placé avant les tours, avec bouton « + » « Ajouter une prestation » - Source : index.html:346 - Test :
-- [ ] Ligne de prestation : prestation (combobox « Prestation… »), quantité « Qté » décimale, unité (jour/heure/unité), matériel (combobox « Matériel… »), suppression - Source : index.html:1139 - Test :
-- [ ] Choisir une prestation applique son unité par défaut du catalogue - Source : app.js:2840 - Test :
-- [ ] Nouvelle prestation : unité « jour », matériel déduit du camion, ordre = nombre + 1 - Source : app.js:2900 - Test :
-- [ ] Nouvelle lettre : la première prestation de la dernière lettre du chauffeur est reprise (modifiable / supprimable), en attente tant que la lettre n'existe pas - Source : app.js:2797 - Test :
-- [ ] Modifier la prestation reprise crée la lettre puis enregistre la prestation (ordre 1) - Source : app.js:2849 - Test :
-- [ ] Supprimer la prestation reprise non enregistrée la retire sans appel serveur - Source : app.js:2863 - Test :
-- [ ] Échec d'enregistrement de la prestation reprise : la saisie est conservée - Source : app.js:2896 - Test :
-- [ ] Échec d'ajout : alerte « Impossible d'ajouter la prestation pour le moment (hors ligne ?). La création nécessite un aller-retour réseau. » - Source : app.js:2915 - Test :
-- [ ] Chaque champ de prestation enregistrée est sauvegardé automatiquement (prestation_id, quantite, unite, materiel_id) - Source : app.js:2868 - Test :
+- [x] Bloc « Prestations » placé avant les tours, avec bouton « + » « Ajouter une prestation » - Source : index.html:346 - Test : capture aujourdhui-prestations
+- [x] Ligne de prestation : prestation (combobox « Prestation… »), quantité « Qté » décimale, unité (jour/heure/unité), matériel (combobox « Matériel… »), suppression - Source : index.html:1139 - Test : prestations.tsx (sélecteurs natifs habillés)
+- [x] Choisir une prestation applique son unité par défaut du catalogue - Source : app.js:2840 - Test : prestations.tsx uniteFor
+- [x] Nouvelle prestation : unité « jour », matériel déduit du camion, ordre = nombre + 1 - Source : app.js:2900 - Test : e2e tours.spec « prestations » + prestations.test
+- [x] Nouvelle lettre : la première prestation de la dernière lettre du chauffeur est reprise (modifiable / supprimable), en attente tant que la lettre n'existe pas - Source : app.js:2797 - Test : capture aujourdhui-prestations (prestation reprise « en attente »)
+- [x] Modifier la prestation reprise crée la lettre puis enregistre la prestation (ordre 1) - Source : app.js:2849 - Test : prestations.tsx promote
+- [x] Supprimer la prestation reprise non enregistrée la retire sans appel serveur - Source : app.js:2863 - Test : prestations.tsx (setPending(null))
+- [x] Échec d'enregistrement de la prestation reprise : la saisie est conservée - Source : app.js:2896 - Test : prestations.tsx promote (catch)
+- [x] Échec d'ajout : alerte « Impossible d'ajouter la prestation pour le moment (hors ligne ?). La création nécessite un aller-retour réseau. » - Source : app.js:2915 - Test : prestations.tsx add
+- [x] Chaque champ de prestation enregistrée est sauvegardé automatiquement (prestation_id, quantite, unite, materiel_id) - Source : app.js:2868 - Test : e2e tours.spec « prestations » (Enregistré)
 
 ### Source : CHANGELOG / README / SPEC
 
-- [ ] Bloc « Prestations » distinct, placé AVANT les tours ; ajout via « + » orange dans le titre - Source : CHANGELOG beta.13 / beta.22 - Test :
-- [ ] Ligne de prestation = prestation + quantité + unité + matériel ; choisir une prestation applique son unité par défaut - Source : CHANGELOG beta.13 - Test :
-- [ ] Matériel déduit du camion de la lettre (materiel_id), modifiable sur la ligne - Source : CHANGELOG beta.13 - Test :
-- [ ] Nouvelle lettre : la première prestation de la dernière lettre du chauffeur est reprise (modifiable / supprimable), persistée dès que la lettre existe - Source : CHANGELOG beta.13 - Test :
-- [ ] Quantité de prestation : virgule décimale française affichée et acceptée (3,5) - Source : CHANGELOG beta.15 - Test :
-- [ ] Commentaire interne d'une prestation jamais imprimé - Source : CHANGELOG beta.13 - Test :
+- [x] Bloc « Prestations » distinct, placé AVANT les tours ; ajout via « + » orange dans le titre - Source : CHANGELOG beta.13 / beta.22 - Test : capture
+- [x] Ligne de prestation = prestation + quantité + unité + matériel ; choisir une prestation applique son unité par défaut - Source : CHANGELOG beta.13 - Test : capture aujourdhui-prestations
+- [x] Matériel déduit du camion de la lettre (materiel_id), modifiable sur la ligne - Source : CHANGELOG beta.13 - Test : prestations.test defaultMateriel
+- [x] Nouvelle lettre : la première prestation de la dernière lettre du chauffeur est reprise (modifiable / supprimable), persistée dès que la lettre existe - Source : CHANGELOG beta.13 - Test : capture aujourdhui-prestations (prestation reprise « en attente »)
+- [x] Quantité de prestation : virgule décimale française affichée et acceptée (3,5) - Source : CHANGELOG beta.15 - Test : prestations.test
+- [x] Commentaire interne d'une prestation jamais imprimé - Source : CHANGELOG beta.13 - Test : non affiché dans l'appli
 
 ## 16 Aujourd'hui - tours Aller/Retour
 

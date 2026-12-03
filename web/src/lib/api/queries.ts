@@ -48,6 +48,14 @@ export function useArticlesQuery() {
   return useQuery({ queryKey: ["articles"], queryFn: async () => (await loadData()).listArticles() });
 }
 
+export function usePrestationsQuery() {
+  return useQuery({ queryKey: ["prestations"], queryFn: async () => (await loadData()).listPrestations() });
+}
+
+export function useMaterielsQuery() {
+  return useQuery({ queryKey: ["materiels"], queryFn: async () => (await loadData()).listMateriels() });
+}
+
 export function useSitesQuery() {
   return useQuery({ queryKey: ["sites"], queryFn: async () => (await loadData()).listSites() });
 }

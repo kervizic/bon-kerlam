@@ -30,6 +30,8 @@ import {
   useProjetsQuery,
   useArticlesQuery,
   useSitesQuery,
+  usePrestationsQuery,
+  useMaterielsQuery,
 } from "@/lib/api/queries";
 import type { Creneau, LettreVoiture, Projet } from "@/lib/api/types";
 import { cn } from "@/lib/utils";
@@ -49,6 +51,7 @@ import {
   projetLabel,
   sortProjets,
 } from "./today-logic";
+import { Prestations } from "./prestations";
 import { Tours } from "./tours";
 import { useLvEditor, type OpenRequest } from "./use-lv-editor";
 
@@ -69,6 +72,8 @@ export function TodayPage() {
   const projets = useProjetsQuery();
   const articles = useArticlesQuery();
   const sites = useSitesQuery();
+  const prestationsRef = usePrestationsQuery();
+  const materiels = useMaterielsQuery();
 
   const editor = useLvEditor({
     chauffeurId: (chauffeur.data?.id as number | undefined) ?? null,
@@ -403,6 +408,18 @@ export function TodayPage() {
           ))}
         </ul>
       </section>
+
+      <Prestations
+        key={`p-${String(lv?.id ?? "nouvelle")}`}
+        lv={lv}
+        camionId={draft.camion_id}
+        chauffeurId={(chauffeur.data?.id as number | undefined) ?? null}
+        readOnly={readOnly}
+        ensureLv={editor.ensureLv}
+        prestations={prestationsRef.data ?? []}
+        materiels={materiels.data ?? []}
+        camions={camions.data ?? []}
+      />
 
       <Tours
         key={String(lv?.id ?? "nouvelle")}
