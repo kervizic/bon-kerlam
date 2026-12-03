@@ -1,5 +1,7 @@
+import { QueryClientProvider } from "@tanstack/react-query";
 import { MotionConfig } from "motion/react";
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
+import { createQueryClient } from "@/lib/api/queries";
 import { Toaster } from "@/components/ui/sonner";
 import { useTheme } from "@/lib/theme";
 import { SessionProvider } from "./session";
@@ -15,12 +17,15 @@ function ThemedToaster() {
  * du système (transformations et mises en page coupées, fondus conservés).
  */
 export function AppProviders({ children }: { children: ReactNode }) {
+  const [queryClient] = useState(createQueryClient);
   return (
     <MotionConfig reducedMotion="user">
-      <SessionProvider>
-        {children}
-        <ThemedToaster />
-      </SessionProvider>
+      <QueryClientProvider client={queryClient}>
+        <SessionProvider>
+          {children}
+          <ThemedToaster />
+        </SessionProvider>
+      </QueryClientProvider>
     </MotionConfig>
   );
 }

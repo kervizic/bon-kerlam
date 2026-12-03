@@ -5,19 +5,14 @@
  * profil, la coquille affiche l'écran d'attente de connexion.
  */
 import { createContext, useContext, type ReactNode } from "react";
+import { DEMO_PROFILE } from "@/lib/api/demo-data";
+import type { Profil } from "@/lib/api/types";
 import { isDemoMode } from "@/lib/demo";
 
-export interface Profile {
-  email: string;
-  nom: string;
-  roles: string[];
-}
+export type Profile = Pick<Profil, "email" | "nom" | "roles">;
 
-export const DEMO_SHELL_PROFILE: Profile = {
-  email: "demo.directeur@kerlam.fr",
-  nom: "Amine Cherif",
-  roles: ["bureau", "chauffeur"],
-};
+/** Profil démo de front/ (demo-data : rôles bureau + chauffeur). */
+export const DEMO_SHELL_PROFILE: Profile = DEMO_PROFILE;
 
 const SessionContext = createContext<Profile | null>(null);
 
