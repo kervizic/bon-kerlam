@@ -422,38 +422,38 @@ Points d'attention relevés pendant l'extraction (à trancher par Manu) :
 
 ### Source : app.js 1-3400 + index.html
 
-- [ ] Titre « Aujourd'hui » avec numéro de lettre, bouton PDF et bouton corbeille (caché par défaut) - Source : index.html:262 - Test :
-- [ ] Le numéro affiche KER-xxxxx ; sans numéro (aucun tour) il affiche « Brouillon » discret (jamais « - ») - Source : app.js:1765 - Test :
-- [ ] Champ « Date » (type date) prérempli avec la date du jour si la lettre n'a pas de date - Source : app.js:1579 - Test :
-- [ ] Ouverture : si le prefill serveur fournit lv_id, cette lettre est chargée ; sinon la lettre du jour du chauffeur ; sinon nouvelle lettre non enregistrée - Source : app.js:2241 - Test :
-- [ ] Aucune lettre n'est créée en base à l'ouverture : elle est créée à la première saisie utile (ensureLv) avec statut « en_cours », chauffeur_id et owner_email - Source : app.js:1883 - Test :
-- [ ] À la création, les champs déjà saisis (camion, client, contact) ou le prefill sont repris, ainsi que les créneaux déjà présents - Source : app.js:1886 - Test :
-- [ ] Format de date affiché JJ/MM/AAAA, « - » si vide ou invalide - Source : app.js:689 - Test :
+- [x] Titre « Aujourd'hui » avec numéro de lettre, bouton PDF et bouton corbeille (caché par défaut) - Source : index.html:262 - Test : e2e today.spec « lettre numérotée » + captures aujourdhui-*
+- [x] Le numéro affiche KER-xxxxx ; sans numéro (aucun tour) il affiche « Brouillon » discret (jamais « - ») - Source : app.js:1765 - Test : e2e today.spec « nouvelle lettre » (« Brouillon »)
+- [x] Champ « Date » (type date) prérempli avec la date du jour si la lettre n'a pas de date - Source : app.js:1579 - Test : use-lv-editor.ts (todayLocalIso)
+- [x] Ouverture : si le prefill serveur fournit lv_id, cette lettre est chargée ; sinon la lettre du jour du chauffeur ; sinon nouvelle lettre non enregistrée - Source : app.js:2241 - Test : use-lv-editor.ts (lvId demandé > prefill.lv_id > lettre du jour > nouvelle)
+- [x] Aucune lettre n'est créée en base à l'ouverture : elle est créée à la première saisie utile (ensureLv) avec statut « en_cours », chauffeur_id et owner_email - Source : app.js:1883 - Test : e2e today.spec « nouvelle lettre : rien d'enregistré… créée à la première saisie »
+- [x] À la création, les champs déjà saisis (camion, client, contact) ou le prefill sont repris, ainsi que les créneaux déjà présents - Source : app.js:1886 - Test : use-lv-editor.ts ensureLv
+- [x] Format de date affiché JJ/MM/AAAA, « - » si vide ou invalide - Source : app.js:689 - Test : format.ts formatDateFr (listes) ; champ date natif
 - [ ] Le numéro KER-##### est attribué par le serveur à la création du premier tour - Source : app.js:2650 - Test :
 
 ### Source : modules front/assets
 
-- [ ] Lettre du jour : la plus récente du chauffeur pour la date du jour (date locale AAAA-MM-JJ), hors corbeille - Source : supabase-client.js:154 - Test :
+- [x] Lettre du jour : la plus récente du chauffeur pour la date du jour (date locale AAAA-MM-JJ), hors corbeille - Source : supabase-client.js:154 - Test : use-lv-editor.ts (getLvDuJour, date locale)
 
 ### Source : CHANGELOG / README / SPEC
 
-- [ ] Titre de la lettre : « Brouillon » discret tant qu'aucun numéro n'est attribué, puis « KER-xxxxx » en police système (pas de « - », pas de Sarpanch) - Source : CHANGELOG beta.11 - Test :
+- [x] Titre de la lettre : « Brouillon » discret tant qu'aucun numéro n'est attribué, puis « KER-xxxxx » en police système (pas de « - », pas de Sarpanch) - Source : CHANGELOG beta.11 - Test : e2e today.spec
 - [ ] Numérotation KER-##### continue sans trou, attribuée au premier tour (pas à la création de la lettre) ; une lettre annulée conserve son numéro - Source : SPEC.md:163 / CHANGELOG beta.1 - Test :
-- [ ] Un seul champ « Date » (jour du transport), librement modifiable (passé compris) tant que non signée ; pré-rempli à la date du jour - Source : CHANGELOG beta.15 / SPEC.md:228 - Test :
-- [ ] Ne PAS réintroduire : « Date d'établissement » séparée ni « Heure de départ » par tour ; created_at / updated_at jamais affichés - Source : CHANGELOG beta.15 - Test :
+- [x] Un seul champ « Date » (jour du transport), librement modifiable (passé compris) tant que non signée ; pré-rempli à la date du jour - Source : CHANGELOG beta.15 / SPEC.md:228 - Test : today-page.tsx (champ Date, désactivé si signée)
+- [x] Ne PAS réintroduire : « Date d'établissement » séparée ni « Heure de départ » par tour ; created_at / updated_at jamais affichés - Source : CHANGELOG beta.15 - Test : today-page.tsx (absent)
 - [ ] Champs d'en-tête en ligne façon Réglages iOS (Date, Camion, Client, Adresse, Projet, Contact, Destinataire) : libellé + ⓘ à gauche dans une colonne commune, valeur à droite - Source : CHANGELOG beta.22 / beta.22.3 - Test :
 - [ ] Sous 340 px seulement, tous les champs d'en-tête passent en pile ensemble ; au-dessus, jamais en pile (vérifié 320/360/375/390/393/430 px) - Source : CHANGELOG beta.22.3 - Test :
 - [ ] Champ Date : même hauteur (56 px) que les selects, texte centré verticalement et aligné à gauche, icône Lucide calendrier décorative à droite ; le picker natif s'ouvre au toucher - Source : CHANGELOG beta.16 - Test :
-- [ ] Pré-remplissage d'une nouvelle lettre : date du jour, camion attribué, client / projet / contact repris du dernier bon du chauffeur ; une lettre préparée par le bureau prime - Source : SPEC.md:226 - Test :
-- [ ] Ne PAS réintroduire : « Quantité estimée de la journée » (interface et PDF) - Source : CHANGELOG beta.22 - Test :
-- [ ] Icône PDF dans la lettre ouverte (Lucide file-down, aria-label / title « Exporter en PDF », aucun texte) - Source : CHANGELOG beta.8 - Test :
+- [x] Pré-remplissage d'une nouvelle lettre : date du jour, camion attribué, client / projet / contact repris du dernier bon du chauffeur ; une lettre préparée par le bureau prime - Source : SPEC.md:226 - Test : use-lv-editor.ts (rpcPrefill) + capture aujourdhui-haut
+- [x] Ne PAS réintroduire : « Quantité estimée de la journée » (interface et PDF) - Source : CHANGELOG beta.22 - Test : today-page.tsx (absent)
+- [x] Icône PDF dans la lettre ouverte (Lucide file-down, aria-label / title « Exporter en PDF », aucun texte) - Source : CHANGELOG beta.8 - Test : today-page.tsx (bouton icône « Exporter en PDF »)
 
 ## 09 Aujourd'hui - camion
 
 ### Source : app.js 1-3400 + index.html
 
-- [ ] Champ « Camion » : combobox des immatriculations, placeholder « Choisir ou taper… », sans création - Source : app.js:924 - Test :
-- [ ] Le choix du camion est enregistré automatiquement (camion_id) - Source : app.js:1911 - Test :
+- [x] Champ « Camion » : combobox des immatriculations, placeholder « Choisir ou taper… », sans création - Source : app.js:924 - Test : today-page.tsx EntityCombobox camion
+- [x] Le choix du camion est enregistré automatiquement (camion_id) - Source : app.js:1911 - Test : today-page.tsx saveField camion_id
 - [ ] Le matériel par défaut d'une prestation est déduit du camion de la lettre (materiel_id du camion) - Source : app.js:2771 - Test :
 - [ ] Les comboboxes mémorisent des « récents » par chauffeur (id chauffeur, sinon e-mail) - Source : app.js:912 - Test :
 
@@ -463,26 +463,26 @@ Points d'attention relevés pendant l'extraction (à trancher par Manu) :
 
 ### Source : CHANGELOG / README / SPEC
 
-- [ ] Camion pré-rempli depuis le camion attribué au chauffeur, modifiable ponctuellement sur la lettre sans changer l'attribution - Source : SPEC.md:76 / SPEC.md:176 - Test :
-- [ ] Camion choisi via combobox de recherche (pas de select natif visible) - Source : CHANGELOG beta.17 - Test :
-- [ ] Le PTAC et le poids à vide n'apparaissent que sur la fiche camion, jamais sur la lettre - Source : CHANGELOG beta.11 - Test :
+- [x] Camion pré-rempli depuis le camion attribué au chauffeur, modifiable ponctuellement sur la lettre sans changer l'attribution - Source : SPEC.md:76 / SPEC.md:176 - Test : use-lv-editor.ts (prefill.camion_id)
+- [x] Camion choisi via combobox de recherche (pas de select natif visible) - Source : CHANGELOG beta.17 - Test : entity-combobox.tsx (Combobox @fluid)
+- [x] Le PTAC et le poids à vide n'apparaissent que sur la fiche camion, jamais sur la lettre - Source : CHANGELOG beta.11 - Test : today-page.tsx (absents)
 
 ## 10 Aujourd'hui - client
 
 ### Source : app.js 1-3400 + index.html
 
-- [ ] Champ « Client » : combobox « Choisir ou taper… » cherchant sur raison sociale et tous les alias - Source : app.js:927 - Test :
+- [x] Champ « Client » : combobox « Choisir ou taper… » cherchant sur raison sociale et tous les alias - Source : app.js:927 - Test : today-logic.test « recherche sur tous les alias »
 - [ ] Dernière ligne du combobox « + Créer un client » ouvre la fiche rapide préremplie avec le texte tapé ; crayon pour modifier le client choisi - Source : app.js:929 - Test :
-- [ ] Nom affiché d'un client fusionné (plusieurs adresses) = alias de groupe ; sinon raison sociale - Source : app.js:856 - Test :
+- [x] Nom affiché d'un client fusionné (plusieurs adresses) = alias de groupe ; sinon raison sociale - Source : app.js:856 - Test : today-logic.test « alias de groupe »
 - [ ] Fiche rapide client : « Nom / raison sociale » (obligatoire, « Nom manquant »), « Adresse, CP et ville (imprimée sur la lettre) » (obligatoire, « Adresse manquante »), « SIREN (facultatif) » numérique - Source : app.js:961 - Test :
 - [ ] Client créé par fiche rapide avec actif = true - Source : app.js:970 - Test :
-- [ ] Changer de client purge le contact s'il n'appartient pas au nouveau client et refiltre la liste des contacts - Source : app.js:1451 - Test :
-- [ ] Si la société n'a qu'une adresse (ou aucune), le champ « Adresse » reste caché et l'unique adresse est enregistrée d'office (client_adresse_id) - Source : app.js:1491 - Test :
-- [ ] Si la société a plusieurs adresses, un sélecteur « Adresse » apparaît, présélectionné sur l'adresse principale (sinon la première) - Source : app.js:1497 - Test :
-- [ ] Libellé d'adresse « <libellé> · <adresse> » (sinon adresse ou libellé, sinon « Adresse #id ») - Source : app.js:1471 - Test :
-- [ ] Le choix d'adresse est enregistré automatiquement (client_adresse_id) - Source : app.js:1915 - Test :
+- [x] Changer de client purge le contact s'il n'appartient pas au nouveau client et refiltre la liste des contacts - Source : app.js:1451 - Test : today-page.tsx onClient
+- [x] Si la société n'a qu'une adresse (ou aucune), le champ « Adresse » reste caché et l'unique adresse est enregistrée d'office (client_adresse_id) - Source : app.js:1491 - Test : today-page.tsx (enregistrée d'office)
+- [x] Si la société a plusieurs adresses, un sélecteur « Adresse » apparaît, présélectionné sur l'adresse principale (sinon la première) - Source : app.js:1497 - Test : today-logic.test « principale par défaut »
+- [x] Libellé d'adresse « <libellé> · <adresse> » (sinon adresse ou libellé, sinon « Adresse #id ») - Source : app.js:1471 - Test : today-logic.test « adresses »
+- [x] Le choix d'adresse est enregistré automatiquement (client_adresse_id) - Source : app.js:1915 - Test : today-page.tsx client_adresse_id
 - [ ] Ancienne lettre sans client_id : le client est déduit du projet rattaché - Source : app.js:1584 - Test :
-- [ ] Le client est enregistré automatiquement sur la lettre (client_id) - Source : app.js:1923 - Test :
+- [x] Le client est enregistré automatiquement sur la lettre (client_id) - Source : app.js:1923 - Test : e2e today.spec
 
 ### Source : app.js 3400-6673
 
@@ -490,11 +490,11 @@ Points d'attention relevés pendant l'extraction (à trancher par Manu) :
 
 ### Source : CHANGELOG / README / SPEC
 
-- [ ] Un seul champ « Client » sur la lettre (client_id direct, plus déduit du projet) - Source : CHANGELOG beta.12 / beta.17 - Test :
+- [x] Un seul champ « Client » sur la lettre (client_id direct, plus déduit du projet) - Source : CHANGELOG beta.12 / beta.17 - Test : today-page.tsx
 - [ ] Client = société puis adresse : si la société n'a qu'une adresse, elle est prise d'office ; sinon champ « Adresse » (sélecteur combobox avec flèche, fondu, ⓘ, même hauteur) - Source : CHANGELOG beta.22 / beta.22.4 - Test :
-- [ ] Infobulle ⓘ « Adresse » : « Établissement du client pour cette lettre. » - Source : CHANGELOG beta.22.2 - Test :
+- [x] Infobulle ⓘ « Adresse » : « Établissement du client pour cette lettre. » - Source : CHANGELOG beta.22.2 - Test : today-page.tsx
 - [ ] Société à plusieurs adresses (nb_adresses > 1) affichée avec son nom de groupe (alias, ex. « Veolia ») côté chauffeur ; la raison sociale légale reste sur le PDF - Source : CHANGELOG beta.22.2 - Test :
-- [ ] Changer de client purge le projet / contact devenu incohérent - Source : CHANGELOG beta.17 - Test :
+- [x] Changer de client purge le projet / contact devenu incohérent - Source : CHANGELOG beta.17 - Test : today-page.tsx onClient (contact) ; projets liés par lettre
 - [ ] Le chauffeur peut créer un client et modifier les fiches qu'il a créées (created_by), pas celles d'un autre - Source : CHANGELOG beta.17 - Test :
 - [ ] Fiche rapide Client : raison sociale, adresse imprimée sur la lettre, SIREN - Source : CHANGELOG beta.17 - Test :
 
@@ -502,18 +502,18 @@ Points d'attention relevés pendant l'extraction (à trancher par Manu) :
 
 ### Source : app.js 1-3400 + index.html
 
-- [ ] Champ « Projets » en puces ; aucun projet : « Aucun projet (facultatif) » - Source : app.js:1348 - Test :
-- [ ] Puces triées par libellé (ordre alphabétique fr) ; libellé = nom, sinon adresse, sinon « Projet #id » - Source : app.js:1327 - Test :
-- [ ] Bouton « Projets du bon… » ouvre une feuille plein écran ; sans client choisi : alerte « Choisissez d'abord un client. » - Source : app.js:1391 - Test :
-- [ ] Feuille « Projets du bon » avec recherche « Rechercher un projet… » (accents/casse ignorés, sur nom + adresse) - Source : app.js:1410 - Test :
-- [ ] La feuille ne liste que les projets du client ayant un nom (projets durables) - Source : app.js:1331 - Test :
+- [x] Champ « Projets » en puces ; aucun projet : « Aucun projet (facultatif) » - Source : app.js:1348 - Test : capture aujourdhui-haut (« Aucun projet (facultatif) »)
+- [x] Puces triées par libellé (ordre alphabétique fr) ; libellé = nom, sinon adresse, sinon « Projet #id » - Source : app.js:1327 - Test : today-logic.test « tri français »
+- [x] Bouton « Projets du bon… » ouvre une feuille plein écran ; sans client choisi : alerte « Choisissez d'abord un client. » - Source : app.js:1391 - Test : today-page.tsx (toast « Choisissez d'abord un client. »)
+- [x] Feuille « Projets du bon » avec recherche « Rechercher un projet… » (accents/casse ignorés, sur nom + adresse) - Source : app.js:1410 - Test : today-page.tsx ProjetsSheet (normalizeText)
+- [x] La feuille ne liste que les projets du client ayant un nom (projets durables) - Source : app.js:1331 - Test : today-page.tsx ProjetsSheet
 - [ ] Première ligne « + Nouveau projet » (ou « + Nouveau projet « texte » » avec recherche) ouvre la fiche rapide projet et lie le projet créé à la lettre - Source : app.js:1416 - Test :
-- [ ] Aucun projet : « Aucun projet pour ce client. » - Source : app.js:1428 - Test :
-- [ ] Toucher un projet le lie ou le délie de la lettre (sélection multiple, coche + aria-pressed) - Source : app.js:1429 - Test :
-- [ ] Lier/délier un projet sur une lettre signée (403/409) : alerte « Lettre signée : projets non modifiables. » ; autre échec : « Modification impossible : <message> » - Source : app.js:1377 - Test :
+- [x] Aucun projet : « Aucun projet pour ce client. » - Source : app.js:1428 - Test : today-page.tsx ProjetsSheet
+- [x] Toucher un projet le lie ou le délie de la lettre (sélection multiple, coche + aria-pressed) - Source : app.js:1429 - Test : today-page.tsx (aria-pressed)
+- [x] Lier/délier un projet sur une lettre signée (403/409) : alerte « Lettre signée : projets non modifiables. » ; autre échec : « Modification impossible : <message> » - Source : app.js:1377 - Test : today-page.tsx (message métier)
 - [ ] Fiche rapide projet : nom ET/OU adresse (au moins l'un), libellés « Nom du projet (facultatif si adresse) » et « Adresse, CP et ville (facultatif si nom) » - Source : app.js:976 - Test :
 - [ ] Un projet choisi dans un tour est automatiquement rattaché à la lettre - Source : app.js:1385 - Test :
-- [ ] Une lettre sans projet reste complète (projet facultatif) - Source : app.js:1368 - Test :
+- [x] Une lettre sans projet reste complète (projet facultatif) - Source : app.js:1368 - Test : completeness.test
 
 ### Source : app.js 3400-6673
 
@@ -523,74 +523,74 @@ Points d'attention relevés pendant l'extraction (à trancher par Manu) :
 
 ### Source : CHANGELOG / README / SPEC
 
-- [ ] Projets facultatifs : lettre sans projet complète, aucun champ rouge, aucun blocage - Source : CHANGELOG beta.30 - Test :
-- [ ] Plusieurs projets par lettre : récap « Projets » en puces dans l'en-tête - Source : CHANGELOG beta.30 - Test :
+- [x] Projets facultatifs : lettre sans projet complète, aucun champ rouge, aucun blocage - Source : CHANGELOG beta.30 - Test : completeness.test
+- [x] Plusieurs projets par lettre : récap « Projets » en puces dans l'en-tête - Source : CHANGELOG beta.30 - Test : today-page.tsx
 - [ ] Bouton « Projets du bon… » ouvrant une feuille plein écran de multi-sélection parmi les projets du client, avec création rapide (nom et/ou adresse, saisie BAN / « Ici ») - Source : CHANGELOG beta.30 - Test :
 - [ ] Un projet est défini par un nom ET/OU une adresse (au moins l'un, jamais vide) - Source : CHANGELOG beta.30 - Test :
-- [ ] Projets filtrés par le client de la lettre - Source : CHANGELOG beta.17 - Test :
+- [x] Projets filtrés par le client de la lettre - Source : CHANGELOG beta.17 - Test : today-page.tsx clientProjets
 - [ ] Le récap inclut automatiquement les projets choisis comme adresse dans les tours - Source : CHANGELOG beta.30 - Test :
 - [ ] Projets « adresse seule » absents de la liste durable mais visibles via « Chantiers récents » (30 j) ; l'étoile « Garder » leur donne un nom (projet durable) - Source : CHANGELOG beta.30 - Test :
-- [ ] Libellé « Projet » (jamais « Projet / régie ») - Source : CHANGELOG beta.14 - Test :
+- [x] Libellé « Projet » (jamais « Projet / régie ») - Source : CHANGELOG beta.14 - Test : today-page.tsx
 - [ ] Ne PAS réintroduire : étiquette de projet par tour (ni écran ni PDF) - Source : CHANGELOG beta.31.1 - Test :
 
 ## 12 Aujourd'hui - contact
 
 ### Source : app.js 1-3400 + index.html
 
-- [ ] Champ « Contact » : combobox filtrée sur les contacts du client choisi (tous si pas de client) - Source : app.js:1319 - Test :
+- [x] Champ « Contact » : combobox filtrée sur les contacts du client choisi (tous si pas de client) - Source : app.js:1319 - Test : today-page.tsx contactOptions
 - [ ] « + Créer un contact signataire » ouvre la fiche rapide ; crayon pour modifier - Source : app.js:936 - Test :
 - [ ] Fiche rapide contact : « Nom » (obligatoire), « E-mail (obligatoire) » validé (« E-mail invalide »), « Téléphone (facultatif) » ; signataire = false à la création - Source : app.js:992 - Test :
 - [ ] Fiche rapide projet/contact sans client choisi : champs désactivés et bandeau « Choisissez d'abord un client sur la lettre. » - Source : app.js:1153 - Test :
-- [ ] Le contact est enregistré automatiquement (contact_id) - Source : app.js:1913 - Test :
+- [x] Le contact est enregistré automatiquement (contact_id) - Source : app.js:1913 - Test : today-page.tsx
 - [ ] Validation e-mail côté client : motif x@y.z sans espace - Source : app.js:1238 - Test :
 
 ### Source : CHANGELOG / README / SPEC
 
-- [ ] Libellé « Contact » (pas « Contact signataire »), infobulle « Signe les lettres de voiture. » - Source : CHANGELOG beta.22 - Test :
+- [x] Libellé « Contact » (pas « Contact signataire »), infobulle « Signe les lettres de voiture. » - Source : CHANGELOG beta.22 - Test : today-page.tsx (ⓘ « Signe les lettres de voiture. »)
 - [ ] E-mail du contact toujours obligatoire - Source : CHANGELOG beta.22 / SPEC.md:100 - Test :
-- [ ] Contact filtré par le client de la lettre - Source : CHANGELOG beta.17 - Test :
-- [ ] Champ Contact : même hauteur et même taille de texte que les autres champs - Source : CHANGELOG beta.22.3 - Test :
+- [x] Contact filtré par le client de la lettre - Source : CHANGELOG beta.17 - Test : today-page.tsx
+- [x] Champ Contact : même hauteur et même taille de texte que les autres champs - Source : CHANGELOG beta.22.3 - Test : captures aujourdhui-*
 - [ ] Fiche rapide Contact : nom, e-mail, téléphone, client - Source : CHANGELOG beta.17 - Test :
 
 ## 13 Aujourd'hui - destinataire
 
 ### Source : app.js 1-3400 + index.html
 
-- [ ] Champ « Destinataire » : « Identique au client » (défaut) ou « Autre destinataire… » - Source : index.html:315 - Test :
-- [ ] En « Autre destinataire… », un combobox client apparaît (« + Créer un destinataire », crayon d'édition) - Source : app.js:946 - Test :
-- [ ] Enregistrement : dest_identique, destinataire (raison sociale) et destinataire_client_id - Source : app.js:1730 - Test :
-- [ ] Le destinataire distinct a son propre sélecteur d'adresse (dest_adresse_id) si sa société a plusieurs adresses ; caché en mode « Identique » - Source : app.js:1714 - Test :
-- [ ] Ancienne lettre à destinataire en texte libre sans client correspondant : affiché en lecture seule « Destinataire (ancienne saisie) », jamais réécrit tant qu'on ne change rien - Source : app.js:1700 - Test :
+- [x] Champ « Destinataire » : « Identique au client » (défaut) ou « Autre destinataire… » - Source : index.html:315 - Test : e2e today.spec « signer avec des champs manquants »
+- [x] En « Autre destinataire… », un combobox client apparaît (« + Créer un destinataire », crayon d'édition) - Source : app.js:946 - Test : today-page.tsx
+- [x] Enregistrement : dest_identique, destinataire (raison sociale) et destinataire_client_id - Source : app.js:1730 - Test : today-page.tsx
+- [x] Le destinataire distinct a son propre sélecteur d'adresse (dest_adresse_id) si sa société a plusieurs adresses ; caché en mode « Identique » - Source : app.js:1714 - Test : today-page.tsx destAdresses
+- [x] Ancienne lettre à destinataire en texte libre sans client correspondant : affiché en lecture seule « Destinataire (ancienne saisie) », jamais réécrit tant qu'on ne change rien - Source : app.js:1700 - Test : today-page.tsx (« Destinataire (ancienne saisie) »)
 - [ ] Correspondance d'un ancien destinataire : d'abord destinataire_client_id, sinon raison sociale identique au texte - Source : app.js:1702 - Test :
 - [ ] Le nom et l'adresse du destinataire sont imprimés sur le PDF (mention obligatoire arrêté du 9/11/1999 art. 5) - Source : app.js:943 - Test :
 
 ### Source : CHANGELOG / README / SPEC
 
-- [ ] « Destinataire » = sélecteur : « Identique (client) » par défaut, un autre client, ou « Autre… » (saisie libre) - Source : CHANGELOG beta.12 - Test :
-- [ ] Ne PAS réintroduire : champ « Expéditeur » ni case « destinataire identique à l'expéditeur » (l'expéditeur est dérivé du client, uniquement sur le PDF) - Source : CHANGELOG beta.12 - Test :
+- [x] « Destinataire » = sélecteur : « Identique (client) » par défaut, un autre client, ou « Autre… » (saisie libre) - Source : CHANGELOG beta.12 - Test : today-page.tsx
+- [x] Ne PAS réintroduire : champ « Expéditeur » ni case « destinataire identique à l'expéditeur » (l'expéditeur est dérivé du client, uniquement sur le PDF) - Source : CHANGELOG beta.12 - Test : today-page.tsx (absent)
 
 ## 14 Aujourd'hui - heures / créneaux
 
 ### Source : app.js 1-3400 + index.html
 
-- [ ] Section « Heures » avec bouton « + » « Ajouter un créneau » ; chaque créneau = début – fin (input time, pas 60 s) + croix « Supprimer le créneau » - Source : index.html:335 - Test :
-- [ ] Sans créneau, une ligne vide est affichée - Source : app.js:1640 - Test :
-- [ ] Fin < début accepté sans message (astreinte, passage au lendemain) - Source : app.js:1610 - Test :
-- [ ] Heures affichées tronquées à HH:MM (« 08:00:00 » -> « 08:00 ») - Source : app.js:1616 - Test :
-- [ ] Un créneau est retenu dès qu'une heure (début ou fin) est saisie - Source : app.js:1645 - Test :
-- [ ] Enregistrement des créneaux 600 ms après modification (colonne heures, null si aucun) - Source : app.js:1656 - Test :
-- [ ] Aucune lettre et aucun créneau : rien n'est enregistré (pas de brouillon vide) - Source : app.js:1664 - Test :
-- [ ] Nouvelle lettre : reprise des créneaux de la dernière lettre du chauffeur ; à défaut, créneau 07:00–16:00 - Source : app.js:2265 - Test :
+- [x] Section « Heures » avec bouton « + » « Ajouter un créneau » ; chaque créneau = début – fin (input time, pas 60 s) + croix « Supprimer le créneau » - Source : index.html:335 - Test : captures aujourdhui-* + today-page.tsx
+- [x] Sans créneau, une ligne vide est affichée - Source : app.js:1640 - Test : today-logic.test « ligne vide à l'affichage »
+- [x] Fin < début accepté sans message (astreinte, passage au lendemain) - Source : app.js:1610 - Test : today-logic.test « astreinte acceptée »
+- [x] Heures affichées tronquées à HH:MM (« 08:00:00 » -> « 08:00 ») - Source : app.js:1616 - Test : today-logic.test « HH:MM »
+- [x] Un créneau est retenu dès qu'une heure (début ou fin) est saisie - Source : app.js:1645 - Test : today-logic.test « retenus dès une heure »
+- [x] Enregistrement des créneaux 600 ms après modification (colonne heures, null si aucun) - Source : app.js:1656 - Test : today-page.tsx scheduleCreneaux (600 ms)
+- [x] Aucune lettre et aucun créneau : rien n'est enregistré (pas de brouillon vide) - Source : app.js:1664 - Test : today-page.tsx scheduleCreneaux
+- [x] Nouvelle lettre : reprise des créneaux de la dernière lettre du chauffeur ; à défaut, créneau 07:00–16:00 - Source : app.js:2265 - Test : today-logic.test defaultCreneaux + capture
 
 ### Source : CHANGELOG / README / SPEC
 
-- [ ] Section « Heures » = liste de créneaux (début + fin), sélecteur d'heure natif 24 h, pas de 15 min ; croix pour supprimer un créneau - Source : CHANGELOG beta.15 - Test :
+- [x] Section « Heures » = liste de créneaux (début + fin), sélecteur d'heure natif 24 h, pas de 15 min ; croix pour supprimer un créneau - Source : CHANGELOG beta.15 - Test : today-page.tsx
 - [ ] Ajout de créneau via « + » orange dans le titre de section (zone tactile ≥ 44 px), pas de bouton « + Ajouter … » - Source : CHANGELOG beta.22 - Test :
-- [ ] Fin antérieure au début = passage au lendemain (astreinte), accepté sans message ni mention - Source : CHANGELOG beta.15 - Test :
-- [ ] Nouvelle lettre : reprend les créneaux de la dernière lettre du même chauffeur ; sans historique, créneau 07:00–16:00 pré-rempli - Source : CHANGELOG beta.15 / beta.16 - Test :
-- [ ] Heures affichées en HH:MM partout (jamais de secondes) - Source : CHANGELOG beta.22 - Test :
+- [x] Fin antérieure au début = passage au lendemain (astreinte), accepté sans message ni mention - Source : CHANGELOG beta.15 - Test : today-logic.test
+- [x] Nouvelle lettre : reprend les créneaux de la dernière lettre du même chauffeur ; sans historique, créneau 07:00–16:00 pré-rempli - Source : CHANGELOG beta.15 / beta.16 - Test : today-logic.test defaultCreneaux
+- [x] Heures affichées en HH:MM partout (jamais de secondes) - Source : CHANGELOG beta.22 - Test : today-logic.test hhmm
 - [ ] Les deux cases début / fin ont la même largeur et tiennent avec le ✕, sans débordement ; même hauteur que les selects (56 px), icône Lucide horloge - Source : CHANGELOG beta.22.3 / beta.16 - Test :
-- [ ] Ne PAS réintroduire : champ texte libre « Heures régie » - Source : CHANGELOG beta.15 - Test :
+- [x] Ne PAS réintroduire : champ texte libre « Heures régie » - Source : CHANGELOG beta.15 - Test : today-page.tsx (absent)
 
 ## 15 Aujourd'hui - prestations
 

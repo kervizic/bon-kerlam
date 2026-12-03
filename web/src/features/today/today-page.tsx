@@ -1,0 +1,528 @@
+/**
+ * « Aujourd'hui » : la lettre de voiture du jour (port de front/ #view-today).
+ * En-tête : numéro (ou « Brouillon »), date, camion, client (+ adresse si la
+ * société en a plusieurs), contact, destinataire, projets, heures. Libellés AU-
+ * DESSUS des champs (mobile), enregistrement automatique sans bouton, champs
+ * manquants en rouge, blocage seulement à la signature, lettre signée immuable.
+ */
+import { useQueryClient } from "@tanstack/react-query";
+import { Clock, FileDown, Lock, PenLine, Plus, Trash2, X } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useLocation, useNavigate } from "react-router";
+import { BrandButton } from "@/components/app/brand-button";
+import { FormField, nativeControlClass } from "@/components/app/form-field";
+import { ErrorState, LoadingState } from "@/components/app/page-state";
+import { Sheet } from "@/components/app/sheet";
+import { SyncBadge } from "@/components/app/sync-badge";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { lvCompleteness } from "@/lib/logic/completeness";
+import { notifyError, notifySuccess } from "@/lib/notify";
+import {
+  loadData,
+  queryKeys,
+  useCamionsQuery,
+  useChauffeurQuery,
+  useClientAdressesQuery,
+  useClientsQuery,
+  useContactsQuery,
+  useLvProjetsQuery,
+  useProjetsQuery,
+} from "@/lib/api/queries";
+import type { Creneau, LettreVoiture, Projet } from "@/lib/api/types";
+import { cn } from "@/lib/utils";
+import { useProfile } from "@/app/session";
+import { exportLvPdf } from "@/features/pdf/lv-pdf";
+import { startSignature } from "@/features/signature/sign-launcher";
+import { describeSelectionDeletion, signatureManageState } from "@/features/mes-lv/lv-list-logic";
+import { EntityCombobox, type EntityOption } from "./entity-combobox";
+import {
+  adresseLabel,
+  clientDisplayName,
+  clientSearchText,
+  collectCreneaux,
+  creneauxForDisplay,
+  defaultAdresseId,
+  normalizeText,
+  projetLabel,
+  sortProjets,
+} from "./today-logic";
+import { useLvEditor, type OpenRequest } from "./use-lv-editor";
+
+const idStr = (v: unknown) => (v == null ? "" : String(v));
+const toId = (v: string) => (v === "" ? null : Number(v));
+
+export function TodayPage() {
+  const location = useLocation();
+  const navigate = useNavigate();
+  const qc = useQueryClient();
+  const profile = useProfile();
+  const request = (location.state ?? {}) as OpenRequest;
+  const chauffeur = useChauffeurQuery(profile?.email);
+  const chauffeurReady = !profile?.email || chauffeur.isFetched;
+  const camions = useCamionsQuery();
+  const clients = useClientsQuery();
+  const contacts = useContactsQuery();
+  const projets = useProjetsQuery();
+
+  const editor = useLvEditor({
+    chauffeurId: (chauffeur.data?.id as number | undefined) ?? null,
+    ownerEmail: profile?.email ?? null,
+    request,
+  });
+  const { lv, draft, readOnly, save } = editor;
+  const clientId = draft.client_id ?? null;
+  const adresses = useClientAdressesQuery(clientId);
+  const destClientId = draft.dest_identique === false ? (draft.destinataire_client_id ?? null) : null;
+  const destAdresses = useClientAdressesQuery(destClientId);
+  const lvProjets = useLvProjetsQuery(lv?.id);
+
+  const [creneaux, setCreneaux] = useState<Creneau[]>([]);
+  const [deleteOpen, setDeleteOpen] = useState(false);
+  const [projetsOpen, setProjetsOpen] = useState(false);
+  const [showMissing, setShowMissing] = useState(false);
+  const creneauTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  // Créneaux repris à l'ouverture d'une lettre (puis édités localement).
+  const openedKey = editor.loading ? null : String(lv?.id ?? "nouvelle");
+  const [creneauxKey, setCreneauxKey] = useState<string | null>(null);
+  if (openedKey !== null && openedKey !== creneauxKey) {
+    setCreneauxKey(openedKey);
+    setCreneaux(creneauxForDisplay(draft.heures));
+  }
+
+  // Société à 0 ou 1 adresse : l'adresse est enregistrée d'office.
+  useEffect(() => {
+    if (!adresses.data || !lv || readOnly) return;
+    if (adresses.data.length <= 1) {
+      const only = adresses.data[0]?.id ?? null;
+      if ((lv.client_adresse_id ?? null) !== only) void save({ client_adresse_id: only }, { createIfMissing: false });
+    }
+  }, [adresses.data, lv, readOnly, save]);
+
+  const camionOptions: EntityOption[] = useMemo(
+    () => (camions.data ?? []).filter((c) => c.actif !== false).map((c) => ({ value: String(c.id), label: c.immatriculation })),
+    [camions.data],
+  );
+  const clientOptions: EntityOption[] = useMemo(
+    () =>
+      (clients.data ?? [])
+        .filter((c) => c.actif !== false)
+        .map((c) => ({ value: String(c.id), label: clientDisplayName(c), search: clientSearchText(c) })),
+    [clients.data],
+  );
+  const contactOptions: EntityOption[] = useMemo(
+    () =>
+      (contacts.data ?? [])
+        .filter((c) => clientId == null || String(c.client_id) === String(clientId))
+        .map((c) => ({ value: String(c.id), label: c.nom })),
+    [contacts.data, clientId],
+  );
+
+  const refs = { clients: clients.data ?? [], contacts: contacts.data ?? [] };
+  const missing = lvCompleteness(
+    { ...draft, client_id: draft.client_id ?? null } as Parameters<typeof lvCompleteness>[0],
+    [],
+    refs as unknown as Parameters<typeof lvCompleteness>[2],
+  );
+  const miss = (code: string) => showMissing && missing.some((m) => m.code === code || m.code.startsWith(code + "_"));
+
+  if (!chauffeurReady || editor.loading) return <LoadingState label="Ouverture de la lettre…" />;
+  if (editor.error) return <ErrorState title="Impossible d'ouvrir la lettre" onRetry={() => void editor.reload()} />;
+
+  const saveField = (patch: Partial<LettreVoiture>) =>
+    save(patch).catch(() => notifyError("Modification non enregistrée. Vérifiez le réseau puis réessayez."));
+
+  const onClient = (v: string) => {
+    const id = toId(v);
+    const patch: Partial<LettreVoiture> = { client_id: id, client_adresse_id: null };
+    // Le contact qui n'appartient pas au nouveau client est retiré.
+    const ct = (contacts.data ?? []).find((c) => String(c.id) === String(draft.contact_id));
+    if (ct && String(ct.client_id) !== v) patch.contact_id = null;
+    void saveField(patch);
+  };
+
+  const scheduleCreneaux = (rows: Creneau[]) => {
+    setCreneaux(rows);
+    if (creneauTimer.current) clearTimeout(creneauTimer.current);
+    creneauTimer.current = setTimeout(() => {
+      const heures = collectCreneaux(rows);
+      // Pas de lettre et aucun créneau : rien n'est créé (pas de brouillon vide).
+      if (!lv && !heures.length) return;
+      void saveField({ heures: heures.length ? heures : null });
+    }, 600);
+  };
+
+  const sign = () => {
+    if (!lv) return;
+    if (signatureManageState(lv)) return startSignature([lv]);
+    if (missing.length) {
+      setShowMissing(true);
+      document.getElementById("lv-completeness")?.scrollIntoView({ block: "center", behavior: "smooth" });
+      return;
+    }
+    startSignature([lv]);
+  };
+
+  const plan = lv ? describeSelectionDeletion([lv]) : null;
+  const linkedIds = new Set((lvProjets.data ?? []).map(String));
+  const clientProjets = sortProjets((projets.data ?? []).filter((p) => clientId != null && String(p.client_id) === String(clientId)));
+  const linked = sortProjets((projets.data ?? []).filter((p) => linkedIds.has(String(p.id))));
+
+  return (
+    <div className="mx-auto flex max-w-2xl flex-col gap-4 pb-20 md:pb-6">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="min-w-0">
+          <h1 id="page-title" className="text-2xl font-semibold">
+            Aujourd'hui
+          </h1>
+          <p className="mt-0.5 text-sm text-muted-foreground">
+            {lv?.numero ? <span className="font-medium text-foreground">{lv.numero}</span> : "Brouillon"}
+          </p>
+        </div>
+        <div className="flex items-center gap-1">
+          <SyncBadge />
+          <Button variant="ghost" size="icon" aria-label="Exporter en PDF" disabled={!lv} onClick={() => void exportLvPdf(lv, (chauffeur.data?.id as number | undefined) ?? null)}>
+            <FileDown />
+          </Button>
+          {lv && !readOnly && (
+            <Button variant="ghost" size="icon" aria-label={lv.numero ? "Annuler la lettre" : "Supprimer le brouillon"} className="text-destructive" onClick={() => setDeleteOpen(true)}>
+              <Trash2 />
+            </Button>
+          )}
+        </div>
+      </div>
+
+      {readOnly && (
+        <p className="flex items-center gap-2 rounded-xl border bg-status-ok-bg px-4 py-3 text-sm text-status-ok">
+          <Lock className="size-4 shrink-0" aria-hidden="true" />
+          Lettre signée : elle n'est plus modifiable.
+        </p>
+      )}
+
+      {showMissing && missing.length > 0 && (
+        <div id="lv-completeness" role="alert" className="rounded-xl border border-destructive/40 bg-status-expired-bg px-4 py-3 text-sm text-status-expired">
+          <p className="font-medium">À compléter avant la signature :</p>
+          <ul className="mt-1 list-disc pl-5">
+            {missing.map((m) => (
+              <li key={m.code}>
+                <a href={m.anchor} onClick={(e) => (e.preventDefault(), document.querySelector<HTMLElement>(m.anchor)?.focus())} className="underline underline-offset-2">
+                  {m.label}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
+      <section aria-label="En-tête de la lettre" className="flex flex-col gap-4 rounded-xl border bg-card p-4 md:p-5">
+        <FormField id="f-date" label="Date" missing={miss("date")} required info="Jour du transport. Modifiable tant que la lettre n'est pas signée.">
+          {(p) => (
+            <input
+              {...p}
+              type="date"
+              className={nativeControlClass}
+              disabled={readOnly}
+              value={draft.date_etablissement ?? ""}
+              onChange={(e) => void saveField({ date_etablissement: e.target.value || undefined })}
+            />
+          )}
+        </FormField>
+
+        <FormField id="f-camion" label="Camion">
+          {(p) => <EntityCombobox id={p.id} options={camionOptions} value={idStr(draft.camion_id)} disabled={readOnly} onChange={(v) => void saveField({ camion_id: toId(v) })} />}
+        </FormField>
+
+        <FormField id="f-client" label="Client" missing={miss("client")} required info="Le client pour qui le transport est fait.">
+          {(p) => (
+            <EntityCombobox id={p.id} invalid={p["aria-invalid"]} options={clientOptions} value={idStr(clientId)} disabled={readOnly} onChange={onClient} />
+          )}
+        </FormField>
+
+        {(adresses.data?.length ?? 0) > 1 && (
+          <FormField id="f-client-adresse" label="Adresse" info="Établissement du client pour cette lettre.">
+            {(p) => (
+              <select
+                {...p}
+                  className={nativeControlClass}
+                disabled={readOnly}
+                value={idStr(draft.client_adresse_id ?? defaultAdresseId(adresses.data ?? []))}
+                onChange={(e) => void saveField({ client_adresse_id: toId(e.target.value) })}
+              >
+                {(adresses.data ?? []).map((a) => (
+                  <option key={a.id} value={String(a.id)}>
+                    {adresseLabel(a)}
+                  </option>
+                ))}
+              </select>
+            )}
+          </FormField>
+        )}
+
+        <FormField label="Projets" info="Facultatif. Plusieurs projets possibles par lettre.">
+          {(p) => (
+            <div id={p.id} className="flex flex-wrap items-center gap-2">
+              {linked.length ? (
+                linked.map((pr) => (
+                  <Badge key={pr.id} color="gray">
+                    {projetLabel(pr)}
+                  </Badge>
+                ))
+              ) : (
+                <span className="text-sm text-muted-foreground">Aucun projet (facultatif)</span>
+              )}
+              {!readOnly && (
+                <Button
+                  variant="secondary"
+                  size="compact"
+                  onClick={() => (clientId == null ? notifyError("Choisissez d'abord un client.") : setProjetsOpen(true))}
+                >
+                  Projets du bon…
+                </Button>
+              )}
+            </div>
+          )}
+        </FormField>
+
+        <FormField id="f-contact" label="Contact" missing={miss("contact")} required info="Signe les lettres de voiture.">
+          {(p) => (
+            <EntityCombobox
+              id={p.id}
+              invalid={p["aria-invalid"]}
+              options={contactOptions}
+              value={idStr(draft.contact_id)}
+              disabled={readOnly}
+              onChange={(v) => void saveField({ contact_id: toId(v) })}
+            />
+          )}
+        </FormField>
+
+        <FormField id="f-dest-mode" label="Destinataire" missing={miss("destinataire")} info="Imprimé sur la lettre (nom et adresse).">
+          {(p) => (
+            <div className="flex flex-col gap-2">
+              <select
+                {...p}
+                  className={nativeControlClass}
+                disabled={readOnly}
+                value={draft.dest_identique === false ? "autre_client" : "identique"}
+                onChange={(e) =>
+                  void saveField(
+                    e.target.value === "identique"
+                      ? { dest_identique: true, destinataire: null, destinataire_client_id: null }
+                      : { dest_identique: false },
+                  )
+                }
+              >
+                <option value="identique">Identique au client</option>
+                <option value="autre_client">Autre destinataire…</option>
+              </select>
+              {draft.dest_identique === false && (
+                <EntityCombobox
+                  id="f-dest-client"
+                  options={clientOptions}
+                  value={idStr(draft.destinataire_client_id)}
+                  disabled={readOnly}
+                  onChange={(v) => {
+                    const c = (clients.data ?? []).find((x) => String(x.id) === v);
+                    void saveField({ destinataire_client_id: c ? c.id : null, destinataire: c ? c.raison_sociale : null, dest_adresse_id: null });
+                  }}
+                />
+              )}
+              {draft.dest_identique === false && !draft.destinataire_client_id && draft.destinataire && (
+                <p className="text-sm text-muted-foreground">Destinataire (ancienne saisie) : {draft.destinataire}</p>
+              )}
+              {(destAdresses.data?.length ?? 0) > 1 && (
+                <select
+                  aria-label="Adresse du destinataire"
+                  className={nativeControlClass}
+                  disabled={readOnly}
+                  value={idStr(draft.dest_adresse_id ?? defaultAdresseId(destAdresses.data ?? []))}
+                  onChange={(e) => void saveField({ dest_adresse_id: toId(e.target.value) })}
+                >
+                  {(destAdresses.data ?? []).map((a) => (
+                    <option key={a.id} value={String(a.id)}>
+                      {adresseLabel(a)}
+                    </option>
+                  ))}
+                </select>
+              )}
+            </div>
+          )}
+        </FormField>
+      </section>
+
+      <section aria-labelledby="heures-title" className="flex flex-col gap-3 rounded-xl border bg-card p-4 md:p-5">
+        <div className="flex items-center justify-between">
+          <h2 id="heures-title" className="flex items-center gap-2 text-base font-semibold">
+            <Clock className="size-4 text-muted-foreground" aria-hidden="true" />
+            Heures
+          </h2>
+          {!readOnly && (
+            <Button variant="ghost" size="icon" aria-label="Ajouter un créneau" onClick={() => setCreneaux((r) => [...r, { debut: "", fin: "" }])}>
+              <Plus />
+            </Button>
+          )}
+        </div>
+        <ul className="flex flex-col gap-2">
+          {creneaux.map((c, i) => (
+            <li key={i} className="grid grid-cols-[1fr_auto_1fr_auto] items-center gap-2">
+              <input
+                type="time"
+                step={60}
+                aria-label={`Début du créneau ${i + 1}`}
+                className={nativeControlClass}
+                disabled={readOnly}
+                value={c.debut}
+                onChange={(e) => scheduleCreneaux(creneaux.map((x, j) => (j === i ? { ...x, debut: e.target.value } : x)))}
+              />
+              <span aria-hidden="true" className="text-muted-foreground">
+                –
+              </span>
+              <input
+                type="time"
+                step={60}
+                aria-label={`Fin du créneau ${i + 1}`}
+                className={nativeControlClass}
+                disabled={readOnly}
+                value={c.fin}
+                onChange={(e) => scheduleCreneaux(creneaux.map((x, j) => (j === i ? { ...x, fin: e.target.value } : x)))}
+              />
+              {!readOnly ? (
+                <Button variant="ghost" size="icon" aria-label={`Supprimer le créneau ${i + 1}`} onClick={() => scheduleCreneaux(creneaux.filter((_, j) => j !== i))}>
+                  <X />
+                </Button>
+              ) : (
+                <span />
+              )}
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <div id="tours-zone" />
+
+      {lv && !readOnly && (
+        // Barre d'action : au-dessus des onglets sur mobile (aucun chevauchement des
+        // champs : la page réserve sa hauteur), collée en bas du contenu sur ordinateur.
+        <div
+          role="region"
+          aria-label="Action principale"
+          className="fixed inset-x-0 bottom-[calc(2.6875rem+max(0.375rem,env(safe-area-inset-bottom)))] z-[var(--z-sticky,30)] flex justify-end border-t bg-surface-3 px-4 py-2 md:sticky md:bottom-4 md:border-0 md:bg-transparent md:p-0"
+        >
+          <BrandButton leadingIcon={PenLine} className="w-full md:w-auto md:shadow-lg" onClick={sign}>
+            Signer
+          </BrandButton>
+        </div>
+      )}
+
+      <ProjetsSheet
+        open={projetsOpen}
+        onOpenChange={setProjetsOpen}
+        projets={clientProjets}
+        linked={linkedIds}
+        onToggle={async (projetId, on) => {
+          try {
+            const d = await loadData();
+            const id = await editor.ensureLv();
+            if (on) await d.linkLvProjet(id, projetId);
+            else await d.unlinkLvProjet(id, projetId);
+            await qc.invalidateQueries({ queryKey: ["lv-projets", id] });
+          } catch (err) {
+            const status = (err as { status?: number })?.status;
+            notifyError(status === 403 || status === 409 ? "Lettre signée : projets non modifiables." : "Modification impossible. Réessayez dans un instant.");
+          }
+        }}
+      />
+
+      <Sheet
+        open={deleteOpen}
+        onOpenChange={setDeleteOpen}
+        title={lv?.numero ? "Annuler la lettre" : "Supprimer le brouillon"}
+        description={lv?.numero ? "Une lettre numérotée n'est jamais effacée : elle est annulée et reste tracée." : "Le brouillon part à la corbeille (restaurable 30 jours)."}
+        footer={
+          <>
+            <Button variant="secondary" onClick={() => setDeleteOpen(false)}>
+              Garder
+            </Button>
+            <Button
+              variant="destructive"
+              className="text-destructive"
+              onClick={async () => {
+                if (!lv || !plan) return;
+                try {
+                  await (await loadData()).rpcLvSupprimer(lv.id, plan.needsMotif ? "erreur" : null, null);
+                  setDeleteOpen(false);
+                  await qc.invalidateQueries({ queryKey: queryKeys.lettres });
+                  notifySuccess(lv.numero ? "Lettre annulée." : "Brouillon mis à la corbeille.");
+                  navigate("/mes-lv");
+                } catch {
+                  notifyError("Suppression impossible. Vérifiez le réseau puis réessayez.");
+                }
+              }}
+            >
+              {lv?.numero ? "Annuler la lettre" : "Supprimer"}
+            </Button>
+          </>
+        }
+      />
+    </div>
+  );
+}
+
+function ProjetsSheet({
+  open,
+  onOpenChange,
+  projets,
+  linked,
+  onToggle,
+}: {
+  open: boolean;
+  onOpenChange: (o: boolean) => void;
+  projets: Projet[];
+  linked: Set<string>;
+  onToggle: (id: number | string, on: boolean) => Promise<void>;
+}) {
+  const [q, setQ] = useState("");
+  // Projets durables (avec un nom) du client.
+  const list = projets.filter((p) => (p.nom ?? "").trim()).filter((p) => normalizeText(`${p.nom} ${p.adresse ?? ""}`).includes(normalizeText(q)));
+  return (
+    <Sheet open={open} onOpenChange={onOpenChange} title="Projets du bon" description="Touchez un projet pour le lier ou le délier de la lettre.">
+      <input
+        type="search"
+        aria-label="Rechercher un projet"
+        placeholder="Rechercher un projet…"
+        className={nativeControlClass}
+        value={q}
+        onChange={(e) => setQ(e.target.value)}
+      />
+      {list.length === 0 ? (
+        <p className="py-4 text-sm text-muted-foreground">Aucun projet pour ce client.</p>
+      ) : (
+        <ul className="flex max-h-[50dvh] flex-col gap-1 overflow-y-auto pb-2">
+          {list.map((p) => {
+            const on = linked.has(String(p.id));
+            return (
+              <li key={p.id}>
+                <button
+                  type="button"
+                  aria-pressed={on}
+                  onClick={() => void onToggle(p.id, !on)}
+                  className={cn(
+                    "flex w-full items-center justify-between gap-3 rounded-lg px-3 py-2.5 text-left outline-none hover:bg-hover focus-visible:ring-1 focus-visible:ring-[color:var(--focus-ring)]",
+                    on && "bg-brand-subtle",
+                  )}
+                >
+                  <span className="min-w-0">
+                    <span className="block truncate font-medium">{projetLabel(p)}</span>
+                    {p.adresse && <span className="block truncate text-sm text-muted-foreground">{p.adresse}</span>}
+                  </span>
+                  {on && <span className="text-sm font-medium text-brand-text">Lié</span>}
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </Sheet>
+  );
+}

@@ -16,3 +16,9 @@ export function daysUntil(iso: string | null | undefined, today = new Date()): n
   const start = new Date(today.getFullYear(), today.getMonth(), today.getDate());
   return Math.round((target.getTime() - start.getTime()) / 86_400_000);
 }
+
+/** Date du jour LOCALE au format AAAA-MM-JJ (front/ todayIso). */
+export function todayLocalIso(d = new Date()): string {
+  const p = (n: number) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+}

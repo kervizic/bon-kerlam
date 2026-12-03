@@ -3,6 +3,7 @@ import { HashRouter, Navigate, Route, Routes, useParams } from "react-router";
 import { RoutePage } from "@/features/placeholder/route-page";
 import { SettingsPage } from "@/features/settings/settings-page";
 import { MesLvPage } from "@/features/mes-lv/mes-lv-page";
+import { TodayPage } from "@/features/today/today-page";
 import { PdfViewer } from "@/features/pdf/pdf-viewer";
 import { demoScreenParam } from "@/lib/demo";
 import { defaultRouteForMode, isRouteId, routeForDemoScreen, type RouteId } from "./routes";
@@ -19,6 +20,7 @@ import { readStoredMode } from "./view-mode";
 const SCREENS: Partial<Record<RouteId, () => React.JSX.Element>> = {
   reglages: SettingsPage,
   "mes-lv": MesLvPage,
+  today: TodayPage,
 };
 
 /** Accueil selon le mode mémorisé (chauffeur par défaut). */

@@ -44,11 +44,37 @@ export function useClientsQuery() {
 
 /** Lettres (plus récentes d'abord) ; rafraîchies au retour sur l'appli : une
  *  signature a pu se finaliser entre-temps (front/ : visibilitychange/focus). */
+export function useContactsQuery() {
+  return useQuery({ queryKey: ["contacts"], queryFn: async () => (await loadData()).listContacts() });
+}
+
+export function useProjetsQuery() {
+  return useQuery({ queryKey: ["projets"], queryFn: async () => (await loadData()).listProjets() });
+}
+
+export function useClientAdressesQuery(clientId: string | number | null | undefined) {
+  return useQuery({
+    queryKey: ["client-adresses", clientId ?? null],
+    queryFn: async () => (await loadData()).listClientAdresses(clientId!),
+    enabled: clientId != null,
+  });
+}
+
+export function useLvProjetsQuery(lvId: string | number | null | undefined) {
+  return useQuery({
+    queryKey: ["lv-projets", lvId ?? null],
+    queryFn: async () => (await loadData()).listLvProjets(lvId!),
+    enabled: lvId != null,
+  });
+}
+
 export function useLettresQuery() {
   return useQuery({
     queryKey: queryKeys.lettres,
     queryFn: async () => (await loadData()).listLettresVoiture(),
     refetchOnWindowFocus: true,
+    // Toujours relue à l'affichage : une lettre a pu être créée ou modifiée ailleurs.
+    staleTime: 0,
   });
 }
 

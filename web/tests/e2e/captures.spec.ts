@@ -37,6 +37,8 @@ const SHOTS: Shot[] = [
   { name: "non-autorise", url: "&screen=non-autorise" },
   { name: "reglages-haut", url: "#/reglages" },
   { name: "mes-lettres-liste", url: "#/mes-lv" },
+  { name: "aujourdhui-haut", url: "#/today" },
+  { name: "aujourdhui-bas", url: "#/today", prepare: scrollToEnd },
   {
     name: "mes-lettres-selection",
     url: "#/mes-lv",

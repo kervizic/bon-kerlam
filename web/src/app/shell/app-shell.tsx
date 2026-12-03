@@ -1,4 +1,5 @@
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
+import { outbox } from "@/lib/offline/sync";
 import { Outlet } from "react-router";
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
 import { readStorage, writeStorage } from "@/lib/safe-storage";
@@ -19,6 +20,9 @@ export function AppShell() {
     setOpen(next);
     writeStorage(STORAGE.local.sidebarOpen, next ? "1" : "0");
   }, []);
+
+  // File d'écritures hors ligne : rejeu au retour du réseau et toutes les 30 s.
+  useEffect(() => outbox.start(), []);
 
   return (
     <ViewModeProvider>
