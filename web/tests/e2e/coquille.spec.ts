@@ -81,3 +81,19 @@ test.describe("coquille (mode démo)", () => {
     });
   }
 });
+
+test.describe("menu « Plus » (mobile)", () => {
+  for (const theme of ["clair", "sombre"] as const) {
+    test(`Drawer : une seule entrée active, déconnexion, axe (${theme})`, async ({ page, isMobile }) => {
+      test.skip(!isMobile, "menu mobile");
+      await page.goto(`?demo=1&theme=${theme}#/clients`);
+      await page.getByRole("tab", { name: "Plus" }).click();
+      const menu = page.getByRole("navigation", { name: "Toutes les sections" });
+      await expect(menu).toBeVisible();
+      await expect(menu.locator('[aria-current="page"]')).toHaveCount(1);
+      await expect(page.getByRole("dialog").getByRole("button", { name: "Se déconnecter" })).toBeVisible();
+      await page.waitForTimeout(400);
+      await axe(page);
+    });
+  }
+});

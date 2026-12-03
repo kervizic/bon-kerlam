@@ -1304,18 +1304,18 @@ Points d'attention relevés pendant l'extraction (à trancher par Manu) :
 
 ### Source : app.js 1-3400 + index.html
 
-- [ ] Bouton « Plus » ouvre le tiroir « Menu » (dialog modal, croix « Fermer ») - Source : index.html:615 - Test :
-- [ ] Tiroir : sélecteur Chauffeur/Bureau (rôle bureau seulement), liens selon le mode, « Mes documents », « Réglages », « Se déconnecter » - Source : index.html:627 - Test :
+- [x] Bouton « Plus » ouvre le tiroir « Menu » (dialog modal, croix « Fermer ») - Source : index.html:615 - Test : e2e coquille.spec « menu Plus » (Drawer shadcn, fermeture par glisser / fond / Échap)
+- [x] Tiroir : sélecteur Chauffeur/Bureau (rôle bureau seulement), liens selon le mode, « Mes documents », « Réglages », « Se déconnecter » - Source : index.html:627 - Test : capture menu-plus + e2e coquille.spec
 
 ### Source : app.js 3400-6673
 
-- [ ] Le menu Plus (tiroir) propose la déconnexion ; il se ferme avant d'ouvrir la confirmation - Source : app.js:6108 - Test :
+- [x] Le menu Plus (tiroir) propose la déconnexion ; il se ferme avant d'ouvrir la confirmation - Source : app.js:6108 - Test : more-drawer.tsx + e2e coquille.spec
 
 ### Source : CHANGELOG / README / SPEC
 
-- [ ] Menu « Plus » : sélecteur Chauffeur | Bureau en haut (rôle bureau uniquement) - Source : CHANGELOG beta.8 - Test :
-- [ ] Menu « Plus » contient « Mes documents » et « Se déconnecter » (avec feuille de confirmation) - Source : CHANGELOG beta.36 / beta.32 - Test :
-- [ ] Ne PAS réintroduire : « Documents des chauffeurs » dans le menu Plus - Source : CHANGELOG beta.38.2 - Test :
+- [x] Menu « Plus » : sélecteur Chauffeur | Bureau en haut (rôle bureau uniquement) - Source : CHANGELOG beta.8 - Test : capture menu-plus
+- [x] Menu « Plus » contient « Mes documents » et « Se déconnecter » (avec feuille de confirmation) - Source : CHANGELOG beta.36 / beta.32 - Test : capture menu-plus
+- [x] Ne PAS réintroduire : « Documents des chauffeurs » dans le menu Plus - Source : CHANGELOG beta.38.2 - Test : routes.ts (absent)
 
 ## 29 Installation de l'application
 

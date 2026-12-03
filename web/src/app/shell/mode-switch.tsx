@@ -7,7 +7,7 @@ import { useViewMode } from "../view-mode";
 const MODES: ViewMode[] = ["chauffeur", "bureau"];
 
 /** Sélecteur de vue Chauffeur | Bureau (rôles bureau uniquement). */
-export function ModeSwitch({ className }: { className?: string }) {
+export function ModeSwitch({ className, onSwitched }: { className?: string; onSwitched?: () => void }) {
   const { mode, canSwitch, switchMode } = useViewMode();
   const { isMobile, setOpenMobile } = useSidebar();
   if (!canSwitch) return null;
@@ -21,6 +21,7 @@ export function ModeSwitch({ className }: { className?: string }) {
         if (!next || next === mode) return;
         switchMode(next);
         if (isMobile) setOpenMobile(false);
+        onSwitched?.();
       }}
     >
       <TabsItem index={0} icon={Truck} label="Chauffeur" />

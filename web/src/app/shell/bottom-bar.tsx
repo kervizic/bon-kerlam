@@ -1,7 +1,8 @@
 import { Ellipsis } from "lucide-react";
+import { useState } from "react";
+import { MoreDrawer } from "./more-drawer";
 import { useLocation, useNavigate } from "react-router";
 import { Tabs, TabsItem } from "@/components/ui/tabs";
-import { useSidebar } from "@/components/ui/sidebar";
 import { BOTTOM_BAR, getRoute } from "../routes";
 import { useViewMode } from "../view-mode";
 
@@ -14,7 +15,7 @@ export function BottomBar() {
   const { mode } = useViewMode();
   const { pathname } = useLocation();
   const navigate = useNavigate();
-  const { setOpenMobile } = useSidebar();
+  const [moreOpen, setMoreOpen] = useState(false);
   const items = BOTTOM_BAR[mode];
   const current = pathname.replace(/^\//, "");
   const found = items.findIndex((id) => id === current);
@@ -40,8 +41,9 @@ export function BottomBar() {
         })}
         {/* onClick (et non onSelect) : « Plus » reste sélectionné sur les sections
             du menu, un 2e appui doit quand même rouvrir le menu. */}
-        <TabsItem index={moreIndex} icon={Ellipsis} label="Plus" aria-haspopup="dialog" onClick={() => setOpenMobile(true)} />
+        <TabsItem index={moreIndex} icon={Ellipsis} label="Plus" aria-haspopup="dialog" onClick={() => setMoreOpen(true)} />
       </Tabs>
+      <MoreDrawer open={moreOpen} onOpenChange={setMoreOpen} />
     </nav>
   );
 }

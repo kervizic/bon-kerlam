@@ -23,6 +23,13 @@ export async function scrollToEnd(page: Page) {
 
 const SHOTS: Shot[] = [
   { name: "coquille-chauffeur", url: "#/mes-lv" },
+  {
+    name: "menu-plus",
+    url: "#/clients",
+    prepare: async (page, isMobile) => {
+      if (isMobile) await page.getByRole("tab", { name: "Plus" }).click();
+    },
+  },
   { name: "connexion-choix", url: "&screen=connexion&faceid=1" },
   {
     name: "connexion-code",
