@@ -82,3 +82,15 @@ statut à actif. Aucun changement serveur : `api.sites` (0022) expose tous les
 statuts, la lecture est ouverte aux membres (`sites_select`, 0004) et la
 modification au bureau (`sites_update`, 0018). Seul le client filtrait
 `statut = actif` ; nouvelle lecture `listSitesTermines` (hors sites fusionnés).
+
+## Documents des chauffeurs gérés par l'admin : en ligne seulement (accepté par Manu, 05/12/2026)
+
+L'ajout, la modification et la suppression d'un document d'un chauffeur par
+l'admin (fiche Chauffeur) passent par une opération directe, sans file hors
+ligne.
+
+## Photo importée sans date : heure de l'import en base (EN ATTENTE de confirmation de Manu)
+
+La colonne `taken_at` (obligatoire) reçoit l'heure de l'import ; elle n'est
+PAS inscrite sur la photo. À confirmer, sinon rendre la colonne facultative
+côté serveur.
