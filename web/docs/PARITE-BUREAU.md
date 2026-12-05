@@ -28,7 +28,7 @@ Les numéros de ligne renvoient à `front/` au commit e9229c5 (beta.38.2).
 
 ## B03 Lettres de voiture (toutes)
 
-- [x] Liste de TOUTES les lettres visibles par le bureau (pas seulement les siennes), date JJ/MM/AAAA, statut en clair - Source : app.js:3937 / CHANGELOG beta.6 - Test : bureau-ecrans.spec « Lettres de voiture : toutes les lettres »
+- [x] Liste de TOUTES les lettres visibles par le bureau (pas seulement les siennes), date JJ/MM/AAAA, statut en clair ; tableau sur ordinateur (N°, Date, Client, Chauffeur, Camion, Statut, tri, sélection, actions), cartes sous 900 px - Source : app.js:3937 / CHANGELOG beta.6 - Test : bureau-ecrans.spec « Lettres de voiture : toutes les lettres »
 - [x] Recherche (numéro, client, chauffeur…) ; liste vide : « Aucune lettre de voiture. » ; chargement : « Chargement… » - Source : app.js:3940-3955 - Test : bureau-ecrans.spec « Lettres de voiture… recherche »
 - [x] Mêmes lignes que « Mes lettres » : ouvrir la lettre, PDF dans la visionneuse intégrée, sélection multiple, « Signer » (sur place / par mail), suppression d'un brouillon (corbeille) ou annulation d'une lettre numérotée avec motif (Doublon / Erreur / Autre + précision) - Source : app.js buildLvRow / CHANGELOG beta.6 - Test : mes-lv-page.tsx (bureau) + mes-lv.spec
 - [x] Corbeille : brouillons supprimés, restaurables ; lettres numérotées jamais effacées (numéro conservé) - Source : CHANGELOG beta.6 - Test : mes-lv.spec (onglet Corbeille, même composant)
@@ -119,7 +119,7 @@ Les numéros de ligne renvoient à `front/` au commit e9229c5 (beta.38.2).
 
 - [x] Visibles uniquement par leur propriétaire et l'admin ; le bureau seul ne les voit pas - Source : CHANGELOG beta.36 / beta.38.1 - Test : bureau-referentiels.spec « Chauffeurs : section Documents pour l'admin seulement »
 - [x] « Mes documents » d'un admin ne montre que SES documents - Source : CHANGELOG beta.38.2 - Test : data.test « Mes documents d'un admin : seulement SES documents » + docs-store (owner = soi)
-- [ ] Ancien écran « Documents des chauffeurs » remplacé par la section Documents de la fiche Chauffeur (ancienne adresse redirigée) - Source : CHANGELOG beta.38.1 - Test :
+- [x] Ancien écran « Documents des chauffeurs » remplacé par la section Documents de la fiche Chauffeur (ancienne adresse redirigée) - Source : CHANGELOG beta.38.1 - Test : bureau-referentiels.spec « ancienne adresse Documents des chauffeurs »
 
 ## B15 Réglages côté bureau
 
@@ -147,7 +147,5 @@ Les numéros de ligne renvoient à `front/` au commit e9229c5 (beta.38.2).
 - Section « Documents » de la fiche Chauffeur : faite (lecture, échéances,
   ajout / modification / suppression par l'admin, en ligne seulement) ; la
   visionneuse « Montrer » et le scanner n'y sont pas repris.
-- Ancien écran « Documents des chauffeurs » : n'existe pas dans web/ (une
-  adresse inconnue revient à l'accueil) ; pas de redirection vers Chauffeurs.
 - Tableau : composition locale au lieu de DataTable @fluid (DECISIONS.md),
   en attente de la décision de Manu sur les dépendances.

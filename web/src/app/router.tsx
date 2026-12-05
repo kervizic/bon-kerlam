@@ -119,6 +119,11 @@ function HomeRedirect() {
 function RouteById() {
   const { routeId = "" } = useParams();
   const profile = useProfile();
+  // Ancienne adresse « Documents des chauffeurs » (front/ beta.38.1) : admin du bureau -> Chauffeurs, sinon Mes documents.
+  if (routeId === "documents-chauffeurs") {
+    const roles = profile?.roles ?? [];
+    return <Navigate to={roles.includes("admin") && roles.includes("bureau") ? "/chauffeurs" : "/mes-documents"} replace />;
+  }
   if (!isRouteId(routeId)) return <HomeRedirect />;
   // Écrans bureau : rôle bureau exigé (sinon retour à l'accueil, comme front/).
   if (getRoute(routeId).scope === "bureau" && !profile?.roles.includes("bureau")) return <HomeRedirect />;

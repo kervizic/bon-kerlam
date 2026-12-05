@@ -119,3 +119,12 @@ test("Chauffeurs (admin) : ajouter puis supprimer un document du chauffeur", asy
   await page.getByRole("alertdialog").getByRole("button", { name: "Supprimer" }).click();
   await expect(page.getByRole("listitem").filter({ hasText: "CAC-42" })).toHaveCount(0);
 });
+
+test("ancienne adresse « Documents des chauffeurs » : admin -> Chauffeurs, sinon Mes documents", async ({ page }) => {
+  await page.goto("?demo=1&role=admin#/documents-chauffeurs");
+  await expect(page).toHaveURL(/#\/chauffeurs$/);
+  await expect(page.getByRole("heading", { level: 1, name: "Chauffeurs" })).toBeVisible();
+  await page.goto("?demo=1&role=chauffeur#/documents-chauffeurs");
+  await page.reload();
+  await expect(page).toHaveURL(/#\/mes-documents$/);
+});
