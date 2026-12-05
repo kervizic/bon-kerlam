@@ -41,6 +41,8 @@ const SCREENS: Partial<Record<RouteId, LazyExoticComponent<ComponentType>>> = {
     () => import("@/features/documents/documents-page"),
     "DocumentsPage",
   ),
+  clients: screen(() => import("@/features/bureau/clients-sites"), "ClientsPage"),
+  sites: screen(() => import("@/features/bureau/clients-sites"), "SitesPage"),
   projets: screen(() => import("@/features/bureau/referentiels"), "ProjetsPage"),
   camions: screen(() => import("@/features/bureau/referentiels"), "CamionsPage"),
   chauffeurs: screen(() => import("@/features/bureau/referentiels"), "ChauffeursPage"),

@@ -34,8 +34,8 @@ describe("coquille (mode démo)", () => {
   });
 
   it("une route bureau bascule la vue en Bureau et la mémorise", async () => {
-    boot("/react/?demo=1#/clients");
-    expect(await screen.findByRole("heading", { level: 1, name: "Clients" })).toBeTruthy();
+    boot("/react/?demo=1#/planning");
+    expect(await screen.findByRole("heading", { level: 1, name: "Planning" }, { timeout: 5000 })).toBeTruthy();
     expect(screen.getByRole("navigation", { name: "Sections bureau" })).toBeTruthy();
     await waitFor(() => expect(localStorage.getItem(STORAGE.local.viewMode)).toBe("bureau"));
   });
@@ -59,14 +59,14 @@ describe("coquille (mode démo)", () => {
   });
 
   it("états standard forcés en démo : chargement, vide, erreur", async () => {
-    const { unmount } = boot("/react/?demo=1&etat=chargement#/clients");
+    const { unmount } = boot("/react/?demo=1&etat=chargement#/planning");
     expect((await screen.findByRole("status")).getAttribute("aria-busy")).toBe("true");
     unmount();
-    const r2 = boot("/react/?demo=1&etat=erreur#/clients");
+    const r2 = boot("/react/?demo=1&etat=erreur#/planning");
     expect(await screen.findByRole("alert")).toBeTruthy();
     expect(screen.getByRole("button", { name: "Réessayer" })).toBeTruthy();
     r2.unmount();
-    boot("/react/?demo=1&etat=vide#/clients");
+    boot("/react/?demo=1&etat=vide#/planning");
     expect(await screen.findByRole("heading", { name: "Rien pour le moment" })).toBeTruthy();
   });
 });

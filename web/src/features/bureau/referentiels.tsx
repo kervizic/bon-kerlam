@@ -156,7 +156,7 @@ export function ChauffeursPage() {
       { key: "actif", label: "Chauffeur en service", type: "checkbox", wide: true },
     ],
     extra: (c) => (
-      <div className="mt-4 flex flex-col gap-4 border-t pt-4">
+      <div className="flex flex-col gap-4 border-t pt-4">
         {roles.includes("admin") && <ChauffeurDocuments chauffeur={c} />}
         {roles.includes("bureau") && !c.date_sortie && (
           <Button
@@ -216,7 +216,7 @@ export function ArticlesPage() {
       { key: "actif", label: "Article actif", type: "checkbox", wide: true },
     ],
     extra: (a, { patch }) => (
-      <fieldset className="mt-4 flex flex-col gap-2 border-t pt-4">
+      <fieldset className="flex flex-col gap-2 border-t pt-4">
         <legend className="text-sm font-medium">Unités disponibles</legend>
         <div className="flex flex-wrap gap-4">
           {UNITES_ARTICLE.map(([v, label]) => (
@@ -301,7 +301,7 @@ export function UtilisateursPage() {
       { key: "actif", label: "Compte actif", type: "checkbox", wide: true },
     ],
     extra: (u, { patch }) => (
-      <fieldset className="mt-4 flex flex-col gap-2 border-t pt-4">
+      <fieldset className="flex flex-col gap-2 border-t pt-4">
         <legend className="text-sm font-medium">Rôles</legend>
         <div className="flex flex-wrap gap-4">
           {["chauffeur", "bureau", "admin"].map((r) => {

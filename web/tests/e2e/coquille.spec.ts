@@ -75,7 +75,7 @@ test.describe("coquille (mode démo)", () => {
       await expect(page.getByRole("heading", { level: 1, name: "Tableau de bord" })).toBeVisible();
       await page.waitForTimeout(400); // fin des fondus d'entrée
       await axe(page);
-      await page.goto(`${DEMO}&theme=${theme}&etat=erreur#/clients`);
+      await page.goto(`${DEMO}&theme=${theme}&etat=erreur#/planning`);
       await expect(page.getByRole("alert")).toBeVisible();
       await axe(page);
     });

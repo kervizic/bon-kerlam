@@ -1,0 +1,51 @@
+import { expect, test } from "@playwright/test";
+import { expectNoAxeViolations } from "./helpers/axe";
+
+test.describe("bureau : clients et sites (mode démo)", () => {
+  test("Clients : fiche avec adresses et contacts signataires, axe", async ({ page }) => {
+    await page.goto("?demo=1#/clients");
+    await expect(page.getByRole("heading", { level: 1, name: "Clients" })).toBeVisible();
+    await page.getByRole("button", { name: /^Ouvrir / }).first().click();
+    const sheet = page.getByRole("dialog");
+    await expect(sheet.getByRole("heading", { name: "Contacts signataires" })).toBeVisible();
+    await expect(sheet.getByText("Signe les lettres de voiture.")).toBeVisible();
+    await sheet.getByRole("button", { name: "Contact signataire" }).click();
+    await expect(sheet.getByLabel("Nom").last()).toHaveValue("Nouveau contact");
+    await expectNoAxeViolations(page);
+  });
+
+  test("Clients : fusion réversible (garder une fiche, toast « Annuler »)", async ({ page }) => {
+    await page.goto("?demo=1#/clients");
+    await page.getByRole("button", { name: "Fusionner", exact: true }).first().click();
+    const sheet = page.getByRole("dialog", { name: "Fusionner des clients" });
+    const confirmBtn = sheet.getByRole("button", { name: /^Fusionner/ });
+    await expect(confirmBtn).toBeDisabled();
+    const boxes = sheet.getByRole("checkbox");
+    await boxes.nth(0).click();
+    await boxes.nth(1).click();
+    await expect(confirmBtn).toHaveText("Fusionner 2 fiches dans la gardée");
+    await confirmBtn.click();
+    await expect(page.getByText("Fusion effectuée (2 fiches).")).toBeVisible();
+    await page.getByRole("button", { name: "Annuler" }).click();
+    await expect(page.getByText("Fusion annulée.")).toBeVisible();
+  });
+
+  test("Sites : société en colonne, « Près de moi », client visible seulement pour un chantier", async ({ page, context, isMobile }) => {
+    await context.grantPermissions(["geolocation"]);
+    await context.setGeolocation({ latitude: 48.8234, longitude: 2.3908 });
+    await page.goto("?demo=1#/sites");
+    await expect(page.getByRole("heading", { level: 1, name: "Sites" })).toBeVisible();
+    const near = page.getByRole("button", { name: "Près de moi" });
+    await near.click();
+    await expect(near).toHaveAttribute("aria-pressed", "true");
+    const first = page.getByRole("button", { name: /^Ouvrir / }).first();
+    await expect(first).toHaveAccessibleName("Ouvrir Cemex Ivry béton");
+    if (!isMobile) await expect(page.getByRole("columnheader", { name: /Distance/ })).toBeVisible();
+    await first.click();
+    const sheet = page.getByRole("dialog");
+    await expect(sheet.getByLabel("Client (chantier uniquement)")).toHaveCount(0);
+    await sheet.getByLabel("Portée").selectOption("chantier");
+    await expect(sheet.getByLabel("Client (chantier uniquement)")).toBeVisible();
+    await expectNoAxeViolations(page);
+  });
+});

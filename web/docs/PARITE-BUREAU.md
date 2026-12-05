@@ -51,31 +51,31 @@ Les numéros de ligne renvoient à `front/` au commit e9229c5 (beta.38.2).
 
 ## B06 Clients (société → adresses, contacts)
 
-- [ ] Liste filtrable (raison sociale, alias) ; filtre « À compléter » ; vide : « Aucun client. » - Source : app.js:4347-4370 - Test :
+- [x] Liste filtrable (raison sociale, alias) ; filtre « À compléter » ; vide : « Aucun client. » - Source : app.js:4347-4370 - Test : bureau-referentiels / capture bureau-clients
 - [ ] Carte : titre = nom d'affichage (nom de groupe pour une société à plusieurs adresses, ex. « Veolia »), sous-titre SIREN, pastilles « À compléter » et « Inactif » - Source : app.js:4385-4390 / CHANGELOG beta.22.1 - Test :
-- [ ] « Nouveau client » : crée « Nouveau client » actif, fiche ouverte en tête - Source : app.js:4374 - Test :
-- [ ] Champs à la volée : Raison sociale, Adresse, SIREN, case « Client actif » - Source : app.js:4393-4420 - Test :
-- [ ] Contacts signataires dans la fiche : « Signe les lettres de voiture. », liste (vide : « Aucun contact. »), « + Contact signataire » (crée « Nouveau contact ») - Source : app.js:4422-4468 - Test :
-- [ ] Contact : Nom, Téléphone, E-mail (obligatoire), Fonction, case « Habilité à signer », pastille « Signataire », « Supprimer ce contact » avec confirmation « Supprimer le contact <nom> ? » - Source : app.js:4471-4536 - Test :
-- [ ] Adresses d'une société (client_adresses) : libellé + adresse, adresse principale - Source : CHANGELOG beta.22 - Test :
+- [x] « Nouveau client » : crée « Nouveau client » actif, fiche ouverte en tête - Source : app.js:4374 - Test : clients-sites.tsx ClientsPage
+- [x] Champs à la volée : Raison sociale, Adresse, SIREN, case « Client actif » - Source : app.js:4393-4420 - Test : capture bureau-clients-fiche
+- [x] Contacts signataires dans la fiche : « Signe les lettres de voiture. », liste (vide : « Aucun contact. »), « + Contact signataire » (crée « Nouveau contact ») - Source : app.js:4422-4468 - Test : bureau-clients-sites.spec « Clients : fiche avec adresses et contacts »
+- [x] Contact : Nom, Téléphone, E-mail (obligatoire), Fonction, case « Habilité à signer », pastille « Signataire », « Supprimer ce contact » avec confirmation « Supprimer le contact <nom> ? » - Source : app.js:4471-4536 - Test : bureau-clients-sites.spec « Clients : fiche… »
+- [x] Adresses d'une société (client_adresses) : libellé + adresse, adresse principale - Source : CHANGELOG beta.22 - Test : clients-sites.tsx AdressesSection
 
 ## B07 Fusion des doublons (Clients et Sites)
 
-- [ ] Bouton « Fusionner » à côté de « Nouveau » ; feuille « Fusionner des clients » / « Fusionner des sites » avec recherche - Source : app.js:4320-4330 / 4199 - Test :
-- [ ] Cocher 2 fiches ou plus, choisir la fiche « Garder » (radio actif seulement sur une fiche cochée) ; bouton « Fusionner N fiches dans la gardée », désactivé sinon - Source : app.js:4226-4290 - Test :
-- [ ] Fiches déjà fusionnées absentes de la liste - Source : app.js:4210 - Test :
-- [ ] Après fusion : toast « Fusion effectuée (N fiches). » avec « Annuler » (8 s) qui défait la fusion puis « Fusion annulée. » - Source : app.js:4292-4305 - Test :
-- [ ] Échec : « Fusion impossible : <message> » - Source : app.js:4307 - Test :
-- [ ] Bandeau « Doublons possibles (N) » (même SIREN, nom proche, GPS proche), 8 paires max « A · B » avec « Fusionner » qui ouvre la feuille présélectionnée ; jamais de fusion automatique - Source : app.js:4309-4325 / CHANGELOG beta.22 - Test :
+- [x] Bouton « Fusionner » à côté de « Nouveau » ; feuille « Fusionner des clients » / « Fusionner des sites » avec recherche - Source : app.js:4320-4330 / 4199 - Test : bureau-clients-sites.spec « fusion réversible »
+- [x] Cocher 2 fiches ou plus, choisir la fiche « Garder » (radio actif seulement sur une fiche cochée) ; bouton « Fusionner N fiches dans la gardée », désactivé sinon - Source : app.js:4226-4290 - Test : bureau-clients-sites.spec « fusion réversible »
+- [x] Fiches déjà fusionnées absentes de la liste - Source : app.js:4210 - Test : fusion.tsx (merged_into_id)
+- [x] Après fusion : toast « Fusion effectuée (N fiches). » avec « Annuler » (8 s) qui défait la fusion puis « Fusion annulée. » - Source : app.js:4292-4305 - Test : bureau-clients-sites.spec « fusion réversible »
+- [x] Échec : « Fusion impossible : <message> » - Source : app.js:4307 - Test : fusion.tsx
+- [x] Bandeau « Doublons possibles (N) » (même SIREN, nom proche, GPS proche), 8 paires max « A · B » avec « Fusionner » qui ouvre la feuille présélectionnée ; jamais de fusion automatique - Source : app.js:4309-4325 / CHANGELOG beta.22 - Test : fusion.tsx banner
 
 ## B08 Sites
 
-- [ ] Liste filtrable ; vide : « Aucun site. » ; « Nouveau site » crée « Nouveau site » commun actif - Source : app.js:4539-4570 - Test :
-- [ ] Carte : nom, adresse, badge de portée (commun / chantier), « Terminé », « À compléter » - Source : app.js:4577-4582 - Test :
-- [ ] Champs : Nom, Portée (Commun / Chantier), Client (chantier uniquement), Adresse, Latitude, Longitude, « Ma position », Statut (Actif / Terminé) - Source : app.js:4585-4660 - Test :
-- [ ] « Ma position » : « Géolocalisation non disponible sur cet appareil. » ; refus : « Impossible d'obtenir la position (autorisation refusée ?). » - Source : app.js:4700-4723 - Test :
-- [ ] Sites groupés par société (société → adresses) ; « Près de moi » trie par distance - Source : CHANGELOG beta.22.1 - Test :
-- [ ] Fusion des doublons et bandeau (cf. B07) - Source : app.js:4199 - Test :
+- [x] Liste filtrable ; vide : « Aucun site. » ; « Nouveau site » crée « Nouveau site » commun actif - Source : app.js:4539-4570 - Test : bureau-clients-sites.spec « Sites… »
+- [x] Carte : nom, adresse, badge de portée (commun / chantier), « Terminé », « À compléter » - Source : app.js:4577-4582 - Test : capture bureau-sites
+- [x] Champs : Nom, Portée (Commun / Chantier), Client (chantier uniquement), Adresse, Latitude, Longitude, « Ma position », Statut (Actif / Terminé) - Source : app.js:4585-4660 - Test : bureau-clients-sites.spec « client visible seulement pour un chantier »
+- [x] « Ma position » : « Géolocalisation non disponible sur cet appareil. » ; refus : « Impossible d'obtenir la position (autorisation refusée ?). » - Source : app.js:4700-4723 - Test : clients-sites.tsx maPosition
+- [x] Sites groupés par société (société → adresses) ; « Près de moi » trie par distance - Source : CHANGELOG beta.22.1 - Test : bureau-clients-sites.spec « Près de moi » (colonne Société, tri distance)
+- [x] Fusion des doublons et bandeau (cf. B07) - Source : app.js:4199 - Test : fusion.tsx (kind sites)
 
 ## B09 Camions
 
@@ -139,5 +139,5 @@ Les numéros de ligne renvoient à `front/` au commit e9229c5 (beta.38.2).
 - [x] États vide / chargement / erreur sur chaque liste - Source : app.js « Chargement… » / entity-empty - Test : entity-list.tsx (LoadingState / EmptyState / ErrorState)
 - [x] Fiche d'édition : boîte de dialogue de largeur raisonnable sur ordinateur, tiroir sur mobile ; enregistrement à la volée comme front/ (pas de bouton « Enregistrer ») - Source : app.js wireAutosaveField - Test : capture bureau-chauffeurs-fiche (540 px, tiroir sur mobile)
 - [x] Création échouée : « Création impossible : <message> » ; modification échouée : « Échec : <message> » - Source : app.js - Test : entity-screen.tsx / auto-field.tsx
-- [ ] Pastille « À compléter » (champs manquants listés) et filtre « À compléter » sur Projets, Clients, Sites - Source : app.js:775 - Test :
+- [x] Pastille « À compléter » (champs manquants listés) et filtre « À compléter » sur Projets, Clients, Sites - Source : app.js:775 - Test : entity-screen.tsx (missing) + capture bureau-clients
 - [ ] Contrastes AA clair et sombre, navigation clavier complète (tableaux compris) - Source : décision Manu - Test :

@@ -65,13 +65,16 @@ export interface EntitySpec<T extends { id: string | number }> {
   toolbar?: ReactNode;
   beforeList?: ReactNode;
   emptyTitle: string;
+  /** Ordre imposé avant le tri par colonne (ex. « Près de moi »). */
+  order?: (rows: T[]) => T[];
 }
 
 export const toId = (v: FieldValue) => (v == null || v === "" ? null : Number(v));
 
 export function EntityScreen<T extends { id: string | number }>({ spec }: { spec: EntitySpec<T> }) {
   const qc = useQueryClient();
-  const query = useQuery({ queryKey: spec.queryKey, queryFn: spec.list });
+  // Sans partage structurel : la démo modifie les fiches en place, il faut tout de même redessiner.
+  const query = useQuery({ queryKey: spec.queryKey, queryFn: spec.list, structuralSharing: false });
   const [openId, setOpenId] = useState<T["id"] | null>(null);
   const [incomplete, setIncomplete] = useState(false);
   const [asking, setAsking] = useState(false);
@@ -134,7 +137,7 @@ export function EntityScreen<T extends { id: string | number }>({ spec }: { spec
       {spec.beforeList}
       <EntityList<T>
         label={spec.title}
-        rows={query.data}
+        rows={query.data && spec.order ? spec.order(query.data) : query.data}
         loading={query.isPending}
         error={query.isError}
         onRetry={() => void query.refetch()}
@@ -163,7 +166,7 @@ export function EntityScreen<T extends { id: string | number }>({ spec }: { spec
 
       {row && (
         <Sheet open onOpenChange={(o) => !o && setOpenId(null)} title={spec.sheetTitle?.(row) ?? spec.cardTitle(row)} size="lg">
-          <div className="grid gap-4 pb-2 md:grid-cols-2">
+          <div className="grid gap-4 md:grid-cols-2">
             {spec.fields
               .filter((f) => !f.hidden?.(row))
               .map((f) => {

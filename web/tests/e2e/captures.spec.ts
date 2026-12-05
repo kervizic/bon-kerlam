@@ -199,7 +199,7 @@ const SHOTS: Shot[] = [
   },
   { name: "reglages-bas", url: "#/reglages", prepare: scrollToEnd },
   // Étape 2b : écrans bureau (liste puis fiche ouverte).
-  ...(["projets", "camions", "chauffeurs", "articles", "prestations", "utilisateurs"] as const).flatMap((route) => [
+  ...(["clients", "sites", "projets", "camions", "chauffeurs", "articles", "prestations", "utilisateurs"] as const).flatMap((route) => [
     { name: `bureau-${route}`, url: `#/${route}`, prepare: async (page: Page) => void (await page.getByRole("button", { name: /^Ouvrir / }).first().waitFor()) },
     {
       name: `bureau-${route}-fiche`,
