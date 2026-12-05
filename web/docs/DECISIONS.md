@@ -28,3 +28,14 @@ Code initial : 1 068,8 Ko (338,2 Ko gzip) avant, 825,5 Ko (267,3 Ko gzip)
 après. Le reste est le socle (react-dom, motion requis par les composants
 @fluid, react-router, TanStack Query) : on ne peut pas le découper sans
 modifier les fichiers du registre.
+
+## Tableau des écrans bureau : composition au lieu de DataTable @fluid (05/12/2026, à valider par Manu)
+
+DataTable @fluid ajouterait 6 dépendances npm (`@tanstack/react-table`,
+`@daypicker/react`, `@radix-ui/react-select`, `@radix-ui/react-switch`, `clsx`,
+`tailwind-merge`) et réinstallerait une vingtaine de fichiers du registre déjà en
+place. Consigne : pas de nouvelle dépendance sans accord. Le tableau est donc
+composé (`components/app/entity-list.tsx`) : `<table>` sémantique, tri par en-tête
+(`aria-sort`), recherche, menu d'actions @fluid (DropdownMenu + MenuItem), cartes
+sous 900 px. Tout passe par ce seul composant : il pourra être remplacé par
+DataTable si Manu accepte ses dépendances.

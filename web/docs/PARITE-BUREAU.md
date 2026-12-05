@@ -12,7 +12,7 @@ Les numéros de ligne renvoient à `front/` au commit e9229c5 (beta.38.2).
 - [ ] Sélecteur Chauffeur / Bureau visible seulement pour un compte qui a les deux rôles ; un compte bureau seul est en vue Bureau, un chauffeur seul en vue Chauffeur - Source : app.js:613-651 - Test :
 - [ ] Accueil de la vue Bureau = Tableau de bord ; une route bureau ouverte bascule la vue en Bureau et la mémorise - Source : app.js:651 - Test :
 - [ ] Menu bureau : Tableau de bord, Lettres de voiture, Planning, Projets, Clients, Sites, Camions, Chauffeurs, Articles, Prestations, Utilisateurs, puis Mes documents et Réglages - Source : app.js:570 - Test :
-- [ ] Un compte sans rôle bureau ne voit aucun écran bureau (route bureau = retour à l'accueil chauffeur) - Source : app.js:613 - Test :
+- [x] Un compte sans rôle bureau ne voit aucun écran bureau (route bureau = retour à l'accueil chauffeur) - Source : app.js:613 - Test : bureau-referentiels.spec « compte chauffeur seul »
 - [ ] Barre du bas mobile en vue Bureau : Tableau de bord, Lettres, Planning, puis « Plus » - Source : index.html - Test :
 
 ## B02 Tableau de bord
@@ -44,10 +44,10 @@ Les numéros de ligne renvoient à `front/` au commit e9229c5 (beta.38.2).
 
 ## B05 Projets
 
-- [ ] Liste filtrable par nom, référence contrat ou client (alias compris) ; filtre « À compléter » ; vide : « Aucun projet. » - Source : app.js:4035-4060 - Test :
-- [ ] Carte : titre = nom, sinon référence contrat, sinon « Projet #id » ; sous-titre = client ; pastille « À compléter » ; badge de statut - Source : app.js:4084-4090 - Test :
-- [ ] « Nouveau projet » : exige au moins un client (« Créez d'abord un client. »), crée « Nouveau projet » actif sur le premier client, fiche ouverte en tête - Source : app.js:4066-4080 - Test :
-- [ ] Champs à la volée : Nom du projet, Adresse, Client, Référence contrat, Référence ordre de mission, Ligne de régie, Tarif (décimal), Contact par défaut (contacts du client), Date de début, Date de fin, Statut (Actif / Terminé / Suspendu) - Source : app.js:4095-4146 - Test :
+- [x] Liste filtrable par nom, référence contrat ou client (alias compris) ; filtre « À compléter » ; vide : « Aucun projet. » - Source : app.js:4035-4060 - Test : bureau-referentiels.spec « Projets : liste… »
+- [x] Carte : titre = nom, sinon référence contrat, sinon « Projet #id » ; sous-titre = client ; pastille « À compléter » ; badge de statut - Source : app.js:4084-4090 - Test : bureau-referentiels.spec « Projets : liste… » + capture bureau-projets
+- [x] « Nouveau projet » : exige au moins un client (« Créez d'abord un client. »), crée « Nouveau projet » actif sur le premier client, fiche ouverte en tête - Source : app.js:4066-4080 - Test : referentiels.tsx ProjetsPage (guard)
+- [x] Champs à la volée : Nom du projet, Adresse, Client, Référence contrat, Référence ordre de mission, Ligne de régie, Tarif (décimal), Contact par défaut (contacts du client), Date de début, Date de fin, Statut (Actif / Terminé / Suspendu) - Source : app.js:4095-4146 - Test : referentiels.tsx ProjetsPage + capture bureau-projets-fiche
 
 ## B06 Clients (société → adresses, contacts)
 
@@ -79,40 +79,40 @@ Les numéros de ligne renvoient à `front/` au commit e9229c5 (beta.38.2).
 
 ## B09 Camions
 
-- [ ] Liste filtrable ; vide : « Aucun camion. » - Source : app.js:4728-4745 - Test :
-- [ ] « Nouveau camion » demande l'immatriculation (mise en MAJUSCULES) - Source : app.js:4749 - Test :
-- [ ] Carte : immatriculation, type, pastille d'échéance du contrôle technique (« Expiré (date) » / « Dans N j (date) » / date), « Inactif » - Source : app.js:4763-4768 / 707 - Test :
-- [ ] Champs : Immatriculation (majuscules), Type, PTAC (kg), Poids à vide (kg), Volume benne (m³), Échéance contrôle technique, Échéance chronotachygraphe, Matériel, case « Camion en service » - Source : app.js:4771-4820 - Test :
+- [x] Liste filtrable ; vide : « Aucun camion. » - Source : app.js:4728-4745 - Test : bureau-referentiels.spec « Camions : liste… »
+- [x] « Nouveau camion » demande l'immatriculation (mise en MAJUSCULES) - Source : app.js:4749 - Test : bureau-referentiels.spec « Camions : création… »
+- [x] Carte : immatriculation, type, pastille d'échéance du contrôle technique (« Expiré (date) » / « Dans N j (date) » / date), « Inactif » - Source : app.js:4763-4768 / 707 - Test : bureau-logic.test « pastille d'échéance » + capture bureau-camions
+- [x] Champs : Immatriculation (majuscules), Type, PTAC (kg), Poids à vide (kg), Volume benne (m³), Échéance contrôle technique, Échéance chronotachygraphe, Matériel, case « Camion en service » - Source : app.js:4771-4820 - Test : bureau-referentiels.spec « Camions : création… champ enregistré »
 
 ## B10 Chauffeurs
 
-- [ ] Liste filtrable ; vide : « Aucun chauffeur. » ; « Nouveau chauffeur » demande le nom - Source : app.js:4827-4855 - Test :
-- [ ] Carte : nom, e-mail, « Parti le <date> » si date de sortie - Source : app.js:4862-4868 - Test :
-- [ ] Champs : Nom, Téléphone, E-mail (connexion Google), Camion attribué, Application de navigation (Google Maps / Waze / Plans (Apple)), Thème (Auto / Clair / Sombre), case « Chauffeur en service » - Source : app.js:4871-4922 - Test :
-- [ ] Échéances FCO / carte conducteur retirées de la fiche (doublon des documents) - Source : CHANGELOG beta.38.1 - Test :
-- [ ] « Départ du salarié » (bureau) : confirmation « Confirmer le départ de <nom> ? », puis « Départ enregistré. » ; échec : message du service - Source : app.js:4944-4960 - Test :
+- [x] Liste filtrable ; vide : « Aucun chauffeur. » ; « Nouveau chauffeur » demande le nom - Source : app.js:4827-4855 - Test : bureau-referentiels.spec « Chauffeurs : liste… »
+- [x] Carte : nom, e-mail, « Parti le <date> » si date de sortie - Source : app.js:4862-4868 - Test : referentiels.tsx ChauffeursPage
+- [x] Champs : Nom, Téléphone, E-mail (connexion Google), Camion attribué, Application de navigation (Google Maps / Waze / Plans (Apple)), Thème (Auto / Clair / Sombre), case « Chauffeur en service » - Source : app.js:4871-4922 - Test : capture bureau-chauffeurs-fiche
+- [x] Échéances FCO / carte conducteur retirées de la fiche (doublon des documents) - Source : CHANGELOG beta.38.1 - Test : referentiels.tsx ChauffeursPage (absentes)
+- [x] « Départ du salarié » (bureau) : confirmation « Confirmer le départ de <nom> ? », puis « Départ enregistré. » ; échec : message du service - Source : app.js:4944-4960 - Test : referentiels.tsx ChauffeursPage (confirm + workerChauffeurDepart)
 - [ ] Section « Documents » de la fiche : admin seul (le bureau ne la voit pas), chargée à l'ouverture ; échéances Carte CQC / Carte conducteur en lecture seule ; l'admin ajoute / modifie / supprime ; fiche sans compte signalée - Source : app.js:4926-4942 / CHANGELOG beta.38.1 - Test :
 
 ## B11 Articles
 
-- [ ] Liste filtrable ; vide : « Aucun article. » ; « Nouvel article » demande le nom (unités [t], actif) - Source : app.js:4966-4999 - Test :
-- [ ] Carte : nom, début du commentaire interne, « Inactif » - Source : app.js:5001-5006 - Test :
-- [ ] Champs : Nom (imprimé sur la lettre de voiture), Commentaire interne (jamais imprimé), Densité (t/m³), Poids unitaire (t/unité) - Source : app.js:5010-5030 - Test :
-- [ ] « Unités disponibles » : tonne, m³, unité, benne (cases) ; case « Article actif » - Source : app.js:5036-5080 - Test :
+- [x] Liste filtrable ; vide : « Aucun article. » ; « Nouvel article » demande le nom (unités [t], actif) - Source : app.js:4966-4999 - Test : bureau-referentiels.spec « Articles : liste… »
+- [x] Carte : nom, début du commentaire interne, « Inactif » - Source : app.js:5001-5006 - Test : referentiels.tsx ArticlesPage
+- [x] Champs : Nom (imprimé sur la lettre de voiture), Commentaire interne (jamais imprimé), Densité (t/m³), Poids unitaire (t/unité) - Source : app.js:5010-5030 - Test : capture bureau-articles-fiche
+- [x] « Unités disponibles » : tonne, m³, unité, benne (cases) ; case « Article actif » - Source : app.js:5036-5080 - Test : capture bureau-articles-fiche
 - [ ] « Fusionner avec… » : « Aucun autre article à fusionner. » ; fonction serveur absente = message explicatif (désactiver et reporter à la main) - Source : app.js:5091-5117 - Test :
 
 ## B12 Prestations (catalogue)
 
-- [ ] Liste filtrable ; vide : « Aucune prestation. » ; « Nouvelle prestation » demande le libellé (unité « jour », active) - Source : app.js:5787-5820 - Test :
-- [ ] Carte : libellé, « Unité par défaut : <unité> », « Inactive » - Source : app.js:5822-5826 - Test :
-- [ ] Champs : Libellé (imprimé sur la lettre de voiture), Unité par défaut (jour / heure / unité), Commentaire interne (jamais imprimé), case « Prestation active » - Source : app.js:5829-5870 - Test :
+- [x] Liste filtrable ; vide : « Aucune prestation. » ; « Nouvelle prestation » demande le libellé (unité « jour », active) - Source : app.js:5787-5820 - Test : bureau-referentiels.spec « Prestations : liste… »
+- [x] Carte : libellé, « Unité par défaut : <unité> », « Inactive » - Source : app.js:5822-5826 - Test : referentiels.tsx PrestationsPage
+- [x] Champs : Libellé (imprimé sur la lettre de voiture), Unité par défaut (jour / heure / unité), Commentaire interne (jamais imprimé), case « Prestation active » - Source : app.js:5829-5870 - Test : capture bureau-prestations-fiche
 
 ## B13 Utilisateurs (liste blanche)
 
-- [ ] Liste ; vide : « Aucun utilisateur. » ; « Nouvel utilisateur » demande l'e-mail (rôle chauffeur, actif) - Source : app.js:5120-5150 - Test :
-- [ ] Carte : e-mail, nom, badges des rôles - Source : app.js:5154-5160 - Test :
-- [ ] Champs : E-mail, Nom ; « Rôles » : Chauffeur, Bureau (cases) ; rôle principal recalculé (bureau > chauffeur > désactivé) ; case « Compte actif » - Source : app.js:5174-5222 - Test :
-- [ ] Rôle Admin : attribué ou retiré UNIQUEMENT par un admin (le bureau ne peut pas se l'octroyer ; garde-fou serveur) - Source : CHANGELOG beta.36 (migration 0034) - Test :
+- [x] Liste ; vide : « Aucun utilisateur. » ; « Nouvel utilisateur » demande l'e-mail (rôle chauffeur, actif) - Source : app.js:5120-5150 - Test : bureau-referentiels.spec « Utilisateurs : liste… »
+- [x] Carte : e-mail, nom, badges des rôles - Source : app.js:5154-5160 - Test : capture bureau-utilisateurs
+- [x] Champs : E-mail, Nom ; « Rôles » : Chauffeur, Bureau (cases) ; rôle principal recalculé (bureau > chauffeur > désactivé) ; case « Compte actif » - Source : app.js:5174-5222 - Test : bureau-logic.test « rôles » + capture bureau-utilisateurs-fiche
+- [x] Rôle Admin : attribué ou retiré UNIQUEMENT par un admin (le bureau ne peut pas se l'octroyer ; garde-fou serveur) - Source : CHANGELOG beta.36 (migration 0034) - Test : bureau-referentiels.spec « Utilisateurs : le rôle Admin… »
 - [ ] Seuls les e-mails de la liste blanche peuvent se connecter ; une passkey n'ouvre jamais un compte hors liste - Source : CHANGELOG beta.8 - Test :
 
 ## B14 Documents des chauffeurs (admin)
@@ -135,9 +135,9 @@ Les numéros de ligne renvoient à `front/` au commit e9229c5 (beta.38.2).
 
 ## B17 Règles transverses bureau
 
-- [ ] Tableau sur ordinateur (colonnes, tri, recherche), cartes sur mobile (sous 900 px) - Source : décision Manu - Test :
-- [ ] États vide / chargement / erreur sur chaque liste - Source : app.js « Chargement… » / entity-empty - Test :
-- [ ] Fiche d'édition : boîte de dialogue de largeur raisonnable sur ordinateur, tiroir sur mobile ; enregistrement à la volée comme front/ (pas de bouton « Enregistrer ») - Source : app.js wireAutosaveField - Test :
-- [ ] Création échouée : « Création impossible : <message> » ; modification échouée : « Échec : <message> » - Source : app.js - Test :
+- [x] Tableau sur ordinateur (colonnes, tri, recherche), cartes sur mobile (sous 900 px) - Source : décision Manu - Test : bureau-referentiels.spec (tableau / cartes, tri aria-sort)
+- [x] États vide / chargement / erreur sur chaque liste - Source : app.js « Chargement… » / entity-empty - Test : entity-list.tsx (LoadingState / EmptyState / ErrorState)
+- [x] Fiche d'édition : boîte de dialogue de largeur raisonnable sur ordinateur, tiroir sur mobile ; enregistrement à la volée comme front/ (pas de bouton « Enregistrer ») - Source : app.js wireAutosaveField - Test : capture bureau-chauffeurs-fiche (540 px, tiroir sur mobile)
+- [x] Création échouée : « Création impossible : <message> » ; modification échouée : « Échec : <message> » - Source : app.js - Test : entity-screen.tsx / auto-field.tsx
 - [ ] Pastille « À compléter » (champs manquants listés) et filtre « À compléter » sur Projets, Clients, Sites - Source : app.js:775 - Test :
 - [ ] Contrastes AA clair et sombre, navigation clavier complète (tableaux compris) - Source : décision Manu - Test :

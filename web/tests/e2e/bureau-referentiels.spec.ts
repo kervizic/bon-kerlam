@@ -1,0 +1,66 @@
+import { expect, test } from "@playwright/test";
+import { expectNoAxeViolations } from "./helpers/axe";
+
+const SCREENS = [
+  ["projets", "Projets"],
+  ["camions", "Camions"],
+  ["chauffeurs", "Chauffeurs"],
+  ["articles", "Articles"],
+  ["prestations", "Prestations"],
+  ["utilisateurs", "Utilisateurs"],
+] as const;
+
+test.describe("bureau : référentiels (mode démo)", () => {
+  for (const [route, title] of SCREENS) {
+    test(`${title} : liste (tableau ou cartes), recherche, fiche, axe`, async ({ page, isMobile }) => {
+      await page.goto(`?demo=1#/${route}`);
+      await expect(page.getByRole("heading", { level: 1, name: title })).toBeVisible();
+      const list = isMobile ? page.getByRole("list", { name: title }) : page.getByRole("table", { name: title });
+      await expect(list).toBeVisible();
+      const open = list.getByRole("button", { name: /^Ouvrir / }).first();
+      await open.click();
+      await expect(page.getByRole("dialog")).toBeVisible();
+      await expectNoAxeViolations(page);
+      await page.keyboard.press("Escape");
+      await page.getByRole("searchbox", { name: `Rechercher : ${title}` }).fill("zzzzzz-introuvable");
+      await expect(page.getByText("Aucun résultat")).toBeVisible();
+    });
+  }
+
+  test("Camions : création (immatriculation en majuscules), champ enregistré à la volée, tri", async ({ page, isMobile }) => {
+    await page.goto("?demo=1#/camions");
+    await page.getByRole("button", { name: "Nouveau camion" }).click();
+    await page.getByLabel("Immatriculation du nouveau camion").fill("zz-123-zz");
+    await page.getByRole("button", { name: "Créer" }).click();
+    const sheet = page.getByRole("dialog", { name: "ZZ-123-ZZ" });
+    await expect(sheet).toBeVisible();
+    await sheet.getByLabel("Type").fill("Semi benne");
+    await sheet.getByLabel("Type").blur();
+    await page.keyboard.press("Escape");
+    await expect(page.getByText("Semi benne")).toBeVisible();
+    if (!isMobile) {
+      const th = page.getByRole("columnheader", { name: /Immatriculation/ });
+      await th.getByRole("button").click();
+      await expect(th).toHaveAttribute("aria-sort", "ascending");
+      await th.getByRole("button").click();
+      await expect(th).toHaveAttribute("aria-sort", "descending");
+    }
+  });
+
+  test("Utilisateurs : le rôle Admin n'est modifiable que par un admin", async ({ page }) => {
+    await page.goto("?demo=1&role=bureau#/utilisateurs");
+    await page.getByRole("button", { name: /^Ouvrir / }).first().click();
+    await expect(page.getByRole("checkbox", { name: "Admin" })).toBeDisabled();
+    await expect(page.getByText("Le rôle Admin n'est donné ou retiré que par un administrateur.")).toBeVisible();
+    await page.goto("?demo=1&role=admin#/utilisateurs");
+    await page.reload();
+    await page.getByRole("button", { name: /^Ouvrir / }).first().click();
+    await expect(page.getByRole("checkbox", { name: "Admin" })).toBeEnabled();
+  });
+
+  test("compte chauffeur seul : écran bureau inaccessible", async ({ page }) => {
+    await page.goto("?demo=1&role=chauffeur#/camions");
+    await expect(page.getByRole("heading", { level: 1, name: "Camions" })).toHaveCount(0);
+    await expect(page).toHaveURL(/#\/mes-lv$/);
+  });
+});

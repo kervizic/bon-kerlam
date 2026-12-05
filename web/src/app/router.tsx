@@ -12,6 +12,7 @@ import { QuickCreateHost } from "@/features/today/quick-create-host";
 import { demoScreenParam } from "@/lib/demo";
 import {
   defaultRouteForMode,
+  getRoute,
   isRouteId,
   routeForDemoScreen,
   type RouteId,
@@ -40,6 +41,12 @@ const SCREENS: Partial<Record<RouteId, LazyExoticComponent<ComponentType>>> = {
     () => import("@/features/documents/documents-page"),
     "DocumentsPage",
   ),
+  projets: screen(() => import("@/features/bureau/referentiels"), "ProjetsPage"),
+  camions: screen(() => import("@/features/bureau/referentiels"), "CamionsPage"),
+  chauffeurs: screen(() => import("@/features/bureau/referentiels"), "ChauffeursPage"),
+  articles: screen(() => import("@/features/bureau/referentiels"), "ArticlesPage"),
+  prestations: screen(() => import("@/features/bureau/referentiels"), "PrestationsPage"),
+  utilisateurs: screen(() => import("@/features/bureau/referentiels"), "UtilisateursPage"),
 };
 
 // Hôtes globaux et écrans hors session : chargés à la demande eux aussi.
@@ -89,7 +96,10 @@ function HomeRedirect() {
 
 function RouteById() {
   const { routeId = "" } = useParams();
+  const profile = useProfile();
   if (!isRouteId(routeId)) return <HomeRedirect />;
+  // Écrans bureau : rôle bureau exigé (sinon retour à l'accueil, comme front/).
+  if (getRoute(routeId).scope === "bureau" && !profile?.roles.includes("bureau")) return <HomeRedirect />;
   const Screen = SCREENS[routeId];
   return Screen ? (
     <Suspense fallback={<ScreenLoading />}>
