@@ -1,0 +1,293 @@
+/**
+ * Choix d'un lieu de chargement / déchargement (port de front/ app.js
+ * 5226-5786 + tour-address.js) :
+ * - sans frappe : projets de la lettre, « Chantiers récents » du client
+ *   (30 jours, 5 max), sites (ordre alphabétique, ou par distance avec
+ *   « Près de moi »), invite « Nouvelle adresse » ;
+ * - en frappe : le texte tel quel « Utiliser cette adresse », puis complétion
+ *   locale (projets, chantiers du client, autres chantiers, sites) et
+ *   suggestions d'adresses BAN (≥ 3 caractères, 300 ms ; hors ligne ignorées ;
+ *   en démo, jeu d'adresses fictif sans appel réseau) ;
+ * - « Ici » : position GPS -> adresse (géocodage inverse) placée dans la
+ *   recherche, modifiable, SANS valider ; « Près de moi » : tri par distance ;
+ * - étoile « Garder comme site » sur une adresse de chantier ; « + Créer un site ».
+ */
+import { LocateFixed, Navigation2, Plus, Star, X } from "lucide-react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { nativeControlClass } from "@/components/app/form-field";
+import { Sheet } from "@/components/app/sheet";
+import { Button } from "@/components/ui/button";
+import { loadData } from "@/lib/api/queries";
+import type { Projet, Site, Tour } from "@/lib/api/types";
+import { addressPatch, buildCompletion, recentChantiers, sitePatch, type BanResult, type ChantierUsage, type Which } from "@/lib/logic/tour-address";
+import { getGps } from "@/lib/logic/photo-watermark";
+import { notifyError, notifySuccess } from "@/lib/notify";
+import { projetLabel } from "./today-logic";
+import { openQuickCreate } from "./quick-create-host";
+
+/** Distance à vol d'oiseau (haversine, R = 6 371 000 m). */
+export function haversine(a: { lat: number; lon: number }, b: { lat: number; lon: number }): number {
+  const R = 6_371_000;
+  const rad = (d: number) => (d * Math.PI) / 180;
+  const dLat = rad(b.lat - a.lat);
+  const dLon = rad(b.lon - a.lon);
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(rad(a.lat)) * Math.cos(rad(b.lat)) * Math.sin(dLon / 2) ** 2;
+  return 2 * R * Math.asin(Math.sqrt(h));
+}
+
+/** « N m » sous 1000 m, sinon « N.N km » (front/). */
+export function formatDistance(m: number): string {
+  return m < 1000 ? `${Math.round(m)} m` : `${(m / 1000).toFixed(1)} km`;
+}
+
+interface Props {
+  open: boolean;
+  which: Which;
+  projets: Projet[];
+  sites: Site[];
+  clientId: number | null;
+  /** Adresse déjà posée de ce côté : préremplie dans la recherche. */
+  current?: string | null;
+  onClose: () => void;
+  onChoose: (patch: Partial<Tour>) => void;
+}
+
+export function LieuSheet({ open, which, projets, sites, clientId, current, onClose, onChoose }: Props) {
+  const [q, setQ] = useState(current ?? "");
+  const [ban, setBan] = useState<BanResult[]>([]);
+  const [usages, setUsages] = useState<ChantierUsage[]>([]);
+  const [near, setNear] = useState<{ lat: number; lon: number } | null>(null);
+  const [locating, setLocating] = useState(false);
+  const input = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    let alive = true;
+    void loadData()
+      .then((d) => d.rpcAdressesChantier(clientId))
+      .then((u) => alive && setUsages(u as ChantierUsage[]))
+      .catch(() => alive && setUsages([])); // échec réseau : liste vide, sans erreur
+    return () => {
+      alive = false;
+    };
+  }, [open, clientId]);
+
+  // Suggestions BAN : à partir de 3 caractères, 300 ms après la frappe.
+  useEffect(() => {
+    const text = q.trim();
+    if (text.length < 3) return;
+    let alive = true;
+    const t = setTimeout(() => {
+      void loadData()
+        .then((d) => d.searchAddress(text))
+        .then((r) => alive && setBan(r.slice(0, 5)))
+        .catch(() => alive && setBan([])); // hors ligne : ignoré silencieusement
+    }, 300);
+    return () => {
+      alive = false;
+      clearTimeout(t);
+    };
+  }, [q]);
+
+  const typed = q.trim();
+  const items = useMemo(
+    () =>
+      typed
+        ? buildCompletion({ query: typed, usages, clientId, sites, siteLabel: (s) => s.nom, banResults: typed.length >= 3 ? ban : [], projets })
+        : [],
+    [typed, usages, clientId, sites, ban, projets],
+  );
+  // Horodatage pris à l'ouverture (fonction impure hors du rendu).
+  const [now] = useState(() => Date.now());
+  const recents = useMemo(() => (typed ? [] : recentChantiers(usages, clientId, now)), [typed, usages, clientId, now]);
+  const projetsAdr = projets.filter((p) => (p.adresse ?? "").trim());
+  const sortedSites = useMemo(() => {
+    const list = [...sites];
+    if (near) {
+      const d = (s: Site) => (s.lat != null && s.lon != null ? haversine(near, { lat: s.lat, lon: s.lon }) : Infinity);
+      return list.sort((a, b) => d(a) - d(b));
+    }
+    return list.sort((a, b) => a.nom.localeCompare(b.nom, "fr"));
+  }, [sites, near]);
+
+  const choose = (patch: Partial<Tour>) => {
+    setQ("");
+    input.current?.blur(); // ferme le clavier
+    onChoose(patch);
+  };
+
+  const ici = async () => {
+    if (!navigator.geolocation) return notifyError("Géolocalisation indisponible sur cet appareil.");
+    setLocating(true);
+    try {
+      const pos = await getGps(10_000);
+      if (!pos) return notifyError("Position non autorisée.");
+      const adr = await (await loadData()).reverseAddress(pos.lat, pos.lng).catch(() => null);
+      if (!adr) return notifyError("Adresse introuvable à cette position.");
+      setQ(adr.label); // modifiable, sans valider
+      input.current?.focus();
+    } finally {
+      setLocating(false);
+    }
+  };
+
+  const toggleNear = async () => {
+    if (near) return setNear(null);
+    if (!navigator.geolocation) return notifyError("Géolocalisation indisponible sur cet appareil.");
+    const pos = await getGps(10_000);
+    if (!pos) return notifyError("Position non autorisée. Tri par distance indisponible.");
+    setNear({ lat: pos.lat, lon: pos.lng });
+  };
+
+  const garder = async (adresse: string, lat?: number | null, lon?: number | null) => {
+    try {
+      const site = await (await loadData()).createSite({
+        nom: adresse.split(",")[0]!.trim(),
+        adresse,
+        lat: lat ?? null,
+        lon: lon ?? null,
+        statut: "actif",
+        portee: clientId != null ? "chantier" : "commun",
+        client_id: clientId,
+      } as never);
+      notifySuccess("Adresse gardée comme site.");
+      choose(sitePatch(which, site.id) as Partial<Tour>);
+    } catch {
+      notifyError("Impossible de garder comme site. Réessayez dans un instant.");
+    }
+  };
+
+  const siteRow = (s: Site) => (
+    <LieuItem
+      key={`s${s.id}`}
+      title={s.nom}
+      subtitle={[s.adresse, near && s.lat != null && s.lon != null ? formatDistance(haversine(near, { lat: s.lat, lon: s.lon })) : null].filter(Boolean).join(" · ")}
+      onClick={() => choose(sitePatch(which, s.id) as Partial<Tour>)}
+    />
+  );
+  const chantierRow = (adresse: string, lat: number | null | undefined, lon: number | null | undefined, key: string) => (
+    <LieuItem
+      key={key}
+      title={adresse}
+      onClick={() => choose(addressPatch(which, { adresse, lat, lon }) as Partial<Tour>)}
+      action={
+        <Button variant="ghost" size="icon" aria-label="Garder comme site" onClick={() => void garder(adresse, lat, lon)}>
+          <Star />
+        </Button>
+      }
+    />
+  );
+
+  return (
+    <Sheet open={open} onOpenChange={(o) => !o && (setQ(""), onClose())} title={which === "chargement" ? "Lieu de chargement" : "Lieu de déchargement"}>
+      <div className="flex items-center gap-1">
+        <div className="relative min-w-0 flex-1">
+          <input
+            ref={input}
+            type="text"
+            enterKeyHint="go"
+            aria-label="Rechercher ou saisir une adresse"
+            placeholder="Rechercher ou saisir une adresse…"
+            className={nativeControlClass}
+            value={q}
+            onChange={(e) => setQ(e.target.value)}
+            onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
+          />
+        </div>
+        {q && (
+          <Button variant="ghost" size="icon" aria-label="Effacer la recherche" onClick={() => (setQ(""), input.current?.focus())}>
+            <X />
+          </Button>
+        )}
+      </div>
+      <div className="flex flex-wrap gap-1">
+        <Button variant="secondary" size="compact" leadingIcon={LocateFixed} loading={locating} onClick={() => void ici()}>
+          Ici
+        </Button>
+        <Button variant="secondary" size="compact" leadingIcon={Navigation2} aria-pressed={!!near} onClick={() => void toggleNear()}>
+          Près de moi
+        </Button>
+        <Button
+          variant="ghost"
+          size="compact"
+          leadingIcon={Plus}
+          onClick={() => {
+            const text = typed;
+            onClose();
+            void openQuickCreate({ entity: "site", text, clientId }).then((id) => id != null && onChoose(sitePatch(which, id as number) as Partial<Tour>));
+          }}
+        >
+          Créer un site
+        </Button>
+      </div>
+      <div className="flex max-h-[50dvh] flex-col gap-3 overflow-y-auto pb-2" onScroll={() => input.current?.blur()}>
+        {typed ? (
+          <>
+            <LieuGroup title="Adresse saisie">
+              <LieuItem title={typed} subtitle="Utiliser cette adresse" onClick={() => choose(addressPatch(which, { adresse: typed }) as Partial<Tour>)} />
+            </LieuGroup>
+            {(["projet", "client", "autre", "site", "ban"] as const).map((kind) => {
+              const group = items.filter((it) => it.kind === kind);
+              if (!group.length) return null;
+              const title = { projet: "Projets du client", client: "Chantiers", autre: "Autres chantiers", site: "Sites", ban: "Adresses" }[kind];
+              return (
+                <LieuGroup key={kind} title={title}>
+                  {group.map((it, i) =>
+                    it.kind === "site"
+                      ? siteRow(it.site as Site)
+                      : it.kind === "projet"
+                        ? (
+                            <LieuItem
+                              key={`p${i}`}
+                              title={it.label}
+                              subtitle={it.adresse}
+                              onClick={() => choose({ ...(addressPatch(which, { adresse: it.adresse, lat: it.lat, lon: it.lon }) as Partial<Tour>), projet_id: (it.projet.id as number | undefined) ?? null })}
+                            />
+                          )
+                        : chantierRow(it.adresse, it.lat, it.lon, `${kind}${i}`),
+                  )}
+                </LieuGroup>
+              );
+            })}
+          </>
+        ) : (
+          <>
+            {projetsAdr.length > 0 && (
+              <LieuGroup title="Projets de la lettre">
+                {projetsAdr.map((p) => (
+                  <LieuItem key={`p${p.id}`} title={projetLabel(p)} subtitle={p.adresse ?? ""} onClick={() => choose({ ...(addressPatch(which, { adresse: p.adresse ?? "", lat: p.lat, lon: p.lon }) as Partial<Tour>), projet_id: p.id as number })} />
+                ))}
+              </LieuGroup>
+            )}
+            {recents.length > 0 && <LieuGroup title="Chantiers récents">{recents.map((u, i) => chantierRow(u.adresse ?? "", u.lat, u.lon, `r${i}`))}</LieuGroup>}
+            <LieuGroup title="Sites">{sortedSites.map(siteRow)}</LieuGroup>
+            <LieuGroup title="Nouvelle adresse">
+              <p className="px-3 text-sm text-muted-foreground">Tapez une adresse ci-dessus, ou touchez « Ici » pour votre position.</p>
+            </LieuGroup>
+          </>
+        )}
+      </div>
+    </Sheet>
+  );
+}
+
+function LieuGroup({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <div className="flex flex-col gap-1">
+      <h3 className="px-3 text-xs font-medium text-muted-foreground">{title}</h3>
+      <ul className="flex flex-col">{children}</ul>
+    </div>
+  );
+}
+
+function LieuItem({ title, subtitle, onClick, action }: { title: string; subtitle?: string; onClick: () => void; action?: ReactNode }) {
+  return (
+    <li className="flex items-center gap-1">
+      <button type="button" className="min-w-0 flex-1 rounded-lg px-3 py-2 text-left outline-none hover:bg-hover focus-visible:ring-1 focus-visible:ring-[color:var(--focus-ring)]" onClick={onClick}>
+        <span className="block font-medium break-words">{title}</span>
+        {subtitle && <span className="block text-sm break-words text-muted-foreground">{subtitle}</span>}
+      </button>
+      {action}
+    </li>
+  );
+}

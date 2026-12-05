@@ -53,6 +53,7 @@ import {
 } from "./today-logic";
 import { Prestations } from "./prestations";
 import { Tours } from "./tours";
+import { openQuickCreate } from "./quick-create-host";
 import { linePhotos } from "@/features/photos/line-photos-store";
 import { useLvEditor, type OpenRequest } from "./use-lv-editor";
 
@@ -256,7 +257,20 @@ export function TodayPage() {
 
         <FormField id="f-client" label="Client" missing={miss("client")} required info="Le client pour qui le transport est fait.">
           {(p) => (
-            <EntityCombobox id={p.id} invalid={p["aria-invalid"]} options={clientOptions} value={idStr(clientId)} disabled={readOnly} onChange={onClient} />
+            <EntityCombobox
+              id={p.id}
+              invalid={p["aria-invalid"]}
+              options={clientOptions}
+              value={idStr(clientId)}
+              disabled={readOnly}
+              onChange={onClient}
+              createLabel={(q) => `Créer un client « ${q} »`}
+              onCreate={(text) => void openQuickCreate({ entity: "client", text }).then((id) => id != null && onClient(String(id)))}
+              onEdit={() => {
+                const c = (clients.data ?? []).find((x) => String(x.id) === String(clientId));
+                if (c) void openQuickCreate({ entity: "client", edit: { id: c.id, values: { raison_sociale: c.raison_sociale, adresse: c.adresse, siren: c.siren } } });
+              }}
+            />
           )}
         </FormField>
 
@@ -314,6 +328,14 @@ export function TodayPage() {
               value={idStr(draft.contact_id)}
               disabled={readOnly}
               onChange={(v) => void saveField({ contact_id: toId(v) })}
+              createLabel={(q) => `Créer un contact signataire « ${q} »`}
+              onCreate={(text) =>
+                void openQuickCreate({ entity: "contact", text, clientId: clientId as number | null }).then((id) => id != null && void saveField({ contact_id: Number(id) }))
+              }
+              onEdit={() => {
+                const c = (contacts.data ?? []).find((x) => String(x.id) === String(draft.contact_id));
+                if (c) void openQuickCreate({ entity: "contact", edit: { id: c.id, values: { nom: c.nom, email: c.email, tel: c.tel } } });
+              }}
             />
           )}
         </FormField>
@@ -435,6 +457,7 @@ export function TodayPage() {
       <Tours
         key={String(lv?.id ?? "nouvelle")}
         lv={lv}
+        clientId={(clientId as number | null) ?? null}
         readOnly={readOnly}
         ensureLv={editor.ensureLv}
         articles={articles.data ?? []}
@@ -457,6 +480,15 @@ export function TodayPage() {
       )}
 
       <ProjetsSheet
+        onNew={(text) => {
+          setProjetsOpen(false);
+          void openQuickCreate({ entity: "projet", text, clientId: clientId as number | null }).then(async (id) => {
+            if (id == null) return;
+            const lvIdNew = await editor.ensureLv();
+            await (await loadData()).linkLvProjet(lvIdNew, id);
+            await qc.invalidateQueries({ queryKey: ["lv-projets", lvIdNew] });
+          });
+        }}
         open={projetsOpen}
         onOpenChange={setProjetsOpen}
         projets={clientProjets}
@@ -516,12 +548,14 @@ function ProjetsSheet({
   projets,
   linked,
   onToggle,
+  onNew,
 }: {
   open: boolean;
   onOpenChange: (o: boolean) => void;
   projets: Projet[];
   linked: Set<string>;
   onToggle: (id: number | string, on: boolean) => Promise<void>;
+  onNew: (text: string) => void;
 }) {
   const [q, setQ] = useState("");
   // Projets durables (avec un nom) du client.
@@ -536,6 +570,9 @@ function ProjetsSheet({
         value={q}
         onChange={(e) => setQ(e.target.value)}
       />
+      <Button variant="ghost" leadingIcon={Plus} className="self-start" onClick={() => onNew(q.trim())}>
+        {q.trim() ? `Nouveau projet « ${q.trim()} »` : "Nouveau projet"}
+      </Button>
       {list.length === 0 ? (
         <p className="py-4 text-sm text-muted-foreground">Aucun projet pour ce client.</p>
       ) : (

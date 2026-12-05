@@ -18,19 +18,21 @@ import { ArrowDownUp, MapPin, Navigation, Plus, Trash2, Undo2, X } from "lucide-
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { confirm } from "@/components/app/confirm";
 import { nativeControlClass } from "@/components/app/form-field";
-import { Sheet } from "@/components/app/sheet";
 import { Button } from "@/components/ui/button";
 import { loadData } from "@/lib/api/queries";
 import type { Article, LettreVoiture, Projet, Site, Tour, TourLigne } from "@/lib/api/types";
-import { addressPatch, endpointLabel, sitePatch, swapPatch, type Which } from "@/lib/logic/tour-address";
+import { endpointLabel, swapPatch, type Which } from "@/lib/logic/tour-address";
 import { lieuDeChargement, lignesDuSens, lignesReprises, peutReprendre, UNITE_PAR_DEFAUT, type Sens } from "@/lib/logic/tour-prefill";
 import { siteNavUrl } from "@/lib/nav-app";
 import { notifyDeleted, notifyError } from "@/lib/notify";
 import { patchRemote } from "@/lib/offline/sync";
 import { trackSave } from "@/lib/sync-status";
-import { normalizeText, projetLabel } from "./today-logic";
+import { LieuSheet } from "./lieu-sheet";
+import { openQuickCreate } from "./quick-create-host";
 import { PhotoButton, PhotoStrip } from "@/features/photos/line-photos";
 import { linePhotos } from "@/features/photos/line-photos-store";
+
+const NEW_ARTICLE = "__nouvel_article__";
 
 export const UNITES: ReadonlyArray<{ value: string; label: string }> = [
   { value: "t", label: "t" },
@@ -56,6 +58,7 @@ interface Entry {
 
 interface ToursProps {
   lv: LettreVoiture | null;
+  clientId: number | null;
   readOnly: boolean;
   ensureLv: () => Promise<LettreVoiture["id"]>;
   articles: Article[];
@@ -63,7 +66,7 @@ interface ToursProps {
   projets: Projet[];
 }
 
-export function Tours({ lv, readOnly, ensureLv, articles, sites, projets }: ToursProps) {
+export function Tours({ lv, clientId, readOnly, ensureLv, articles, sites, projets }: ToursProps) {
   const qc = useQueryClient();
   const [entries, setEntries] = useState<Entry[] | null>(null);
   const [picker, setPicker] = useState<{ index: number | "draft"; which: Which } | null>(null);
@@ -225,6 +228,8 @@ export function Tours({ lv, readOnly, ensureLv, articles, sites, projets }: Tour
         which={picker?.which ?? "chargement"}
         projets={projets}
         sites={sites}
+        clientId={clientId}
+        current={picker && typeof picker.index === "number" ? (entries[picker.index]?.tour[`${picker.which}_adresse`] ?? null) : null}
         onClose={() => setPicker(null)}
         onChoose={(patch) => {
           const p = picker;
@@ -455,13 +460,33 @@ function LigneRow({
   onDelete?: () => void;
 }) {
   const [qte, setQte] = useState(frQty(ligne?.quantite));
+  const [articleId, setArticleId] = useState(ligne?.article_id != null ? String(ligne.article_id) : "");
   const options = useMemo(() => articles.filter((a) => a.actif !== false), [articles]);
   const n = index + 1;
   return (
     <li className="flex flex-col gap-2">
       <div className="grid grid-cols-[minmax(0,1fr)_5.5rem_5.5rem_auto_auto] items-center gap-2 max-[420px]:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto_auto] max-[420px]:[&>select:first-child]:col-span-4">
-      <select aria-label={`Article de la ligne ${n}`} className={nativeControlClass} disabled={readOnly} defaultValue={ligne?.article_id != null ? String(ligne.article_id) : ""} onChange={(e) => onSave({ article_id: e.target.value ? Number(e.target.value) : null })}>
+      <select
+        aria-label={`Article de la ligne ${n}`}
+        className={nativeControlClass}
+        disabled={readOnly}
+        value={articleId}
+        onChange={(e) => {
+          if (e.target.value === NEW_ARTICLE) {
+            // Création libre d'un article par le chauffeur (fiche rapide).
+            void openQuickCreate({ entity: "article" }).then((id) => {
+              if (id == null) return;
+              setArticleId(String(id));
+              onSave({ article_id: Number(id) });
+            });
+            return;
+          }
+          setArticleId(e.target.value);
+          onSave({ article_id: e.target.value ? Number(e.target.value) : null });
+        }}
+      >
         <option value="">Article…</option>
+        <option value={NEW_ARTICLE}>+ Créer un article…</option>
         {options.map((a) => (
           <option key={a.id} value={String(a.id)}>
             {a.nom}
@@ -499,79 +524,6 @@ function LigneRow({
       />
       </div>
       <PhotoStrip ligneId={ligne?.id ?? null} />
-    </li>
-  );
-}
-
-/** Choix d'un lieu (version simplifiée) : projets de la lettre avec adresse, sites, adresse saisie. */
-function LieuSheet({
-  open,
-  which,
-  projets,
-  sites,
-  onClose,
-  onChoose,
-}: {
-  open: boolean;
-  which: Which;
-  projets: Projet[];
-  sites: Site[];
-  onClose: () => void;
-  onChoose: (patch: Partial<Tour>) => void;
-}) {
-  const [q, setQ] = useState("");
-  const nq = normalizeText(q);
-  const proj = projets.filter((p) => (p.adresse ?? "").trim() && normalizeText(`${projetLabel(p)} ${p.adresse}`).includes(nq));
-  const st = sites.filter((s) => normalizeText(`${s.nom} ${s.adresse ?? ""}`).includes(nq)).sort((a, b) => a.nom.localeCompare(b.nom, "fr"));
-  const choose = (patch: Partial<Tour>) => {
-    setQ("");
-    onChoose(patch);
-  };
-  return (
-    <Sheet open={open} onOpenChange={(o) => !o && (setQ(""), onClose())} title={which === "chargement" ? "Lieu de chargement" : "Lieu de déchargement"}>
-      <input type="search" enterKeyHint="go" aria-label="Rechercher ou saisir une adresse" placeholder="Rechercher ou saisir une adresse…" className={nativeControlClass} value={q} onChange={(e) => setQ(e.target.value)} />
-      <div className="flex max-h-[55dvh] flex-col gap-3 overflow-y-auto pb-2">
-        {q.trim() && (
-          <button type="button" className="rounded-lg px-3 py-2 text-left hover:bg-hover" onClick={() => choose(addressPatch(which, { adresse: q.trim() }) as Partial<Tour>)}>
-            <span className="block font-medium">{q.trim()}</span>
-            <span className="text-sm text-muted-foreground">Utiliser cette adresse</span>
-          </button>
-        )}
-        {proj.length > 0 && (
-          <LieuGroup title="Projets de la lettre">
-            {proj.map((p) => (
-              <LieuItem key={`p${p.id}`} title={projetLabel(p)} subtitle={p.adresse ?? ""} onClick={() => choose({ ...(addressPatch(which, { adresse: p.adresse ?? "", lat: p.lat, lon: p.lon }) as Partial<Tour>), projet_id: p.id })} />
-            ))}
-          </LieuGroup>
-        )}
-        <LieuGroup title="Sites">
-          {st.length ? (
-            st.map((s) => <LieuItem key={`s${s.id}`} title={s.nom} subtitle={s.adresse ?? ""} onClick={() => choose(sitePatch(which, s.id) as Partial<Tour>)} />)
-          ) : (
-            <p className="px-3 text-sm text-muted-foreground">Tapez une adresse ci-dessus.</p>
-          )}
-        </LieuGroup>
-      </div>
-    </Sheet>
-  );
-}
-
-function LieuGroup({ title, children }: { title: string; children: React.ReactNode }) {
-  return (
-    <div className="flex flex-col gap-1">
-      <h3 className="px-3 text-xs font-medium text-muted-foreground">{title}</h3>
-      <ul className="flex flex-col">{children}</ul>
-    </div>
-  );
-}
-
-function LieuItem({ title, subtitle, onClick }: { title: string; subtitle: string; onClick: () => void }) {
-  return (
-    <li>
-      <button type="button" className="w-full rounded-lg px-3 py-2 text-left outline-none hover:bg-hover focus-visible:ring-1 focus-visible:ring-[color:var(--focus-ring)]" onClick={onClick}>
-        <span className="block font-medium">{title}</span>
-        {subtitle && <span className="block text-sm text-muted-foreground">{subtitle}</span>}
-      </button>
     </li>
   );
 }

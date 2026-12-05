@@ -44,6 +44,25 @@ const SHOTS: Shot[] = [
   { name: "non-autorise", url: "&screen=non-autorise" },
   { name: "reglages-haut", url: "#/reglages" },
   { name: "mes-lettres-liste", url: "#/mes-lv" },
+  {
+    name: "fiche-rapide-client",
+    url: "#/today",
+    prepare: async (page) => {
+      await page.locator("#f-client").fill("Carrières Démo Nouvelles");
+      await page.getByRole("option", { name: /Créer un client/ }).click();
+      await page.getByRole("dialog", { name: "Nouveau client" }).getByLabel(/Adresse, CP et ville/).focus();
+    },
+  },
+  {
+    name: "lieu-recherche",
+    url: "#/mes-lv",
+    prepare: async (page) => {
+      await page.getByRole("button", { name: "Nouvelle lettre de voiture" }).click();
+      await page.getByRole("article", { name: "Tour n°1" }).getByRole("button", { name: /Lieu de déchargement/ }).click();
+      await page.getByLabel("Rechercher ou saisir une adresse").fill("Port");
+      await page.getByRole("heading", { name: "Adresses" }).waitFor();
+    },
+  },
   ...(["documents-liste", "documents-fiche", "documents-scanner", "documents-montrer"] as const).map((name) => ({
     name,
     url: "#/mes-documents",

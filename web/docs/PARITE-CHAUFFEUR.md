@@ -472,10 +472,10 @@ Points d'attention relevés pendant l'extraction (à trancher par Manu) :
 ### Source : app.js 1-3400 + index.html
 
 - [x] Champ « Client » : combobox « Choisir ou taper… » cherchant sur raison sociale et tous les alias - Source : app.js:927 - Test : today-logic.test « recherche sur tous les alias »
-- [ ] Dernière ligne du combobox « + Créer un client » ouvre la fiche rapide préremplie avec le texte tapé ; crayon pour modifier le client choisi - Source : app.js:929 - Test :
+- [x] Dernière ligne du combobox « + Créer un client » ouvre la fiche rapide préremplie avec le texte tapé ; crayon pour modifier le client choisi - Source : app.js:929 - Test : e2e today-complements.spec « fiche rapide client »
 - [x] Nom affiché d'un client fusionné (plusieurs adresses) = alias de groupe ; sinon raison sociale - Source : app.js:856 - Test : today-logic.test « alias de groupe »
-- [ ] Fiche rapide client : « Nom / raison sociale » (obligatoire, « Nom manquant »), « Adresse, CP et ville (imprimée sur la lettre) » (obligatoire, « Adresse manquante »), « SIREN (facultatif) » numérique - Source : app.js:961 - Test :
-- [ ] Client créé par fiche rapide avec actif = true - Source : app.js:970 - Test :
+- [x] Fiche rapide client : « Nom / raison sociale » (obligatoire, « Nom manquant »), « Adresse, CP et ville (imprimée sur la lettre) » (obligatoire, « Adresse manquante »), « SIREN (facultatif) » numérique - Source : app.js:961 - Test : quick-create.tsx QC_SPECS.client + e2e
+- [x] Client créé par fiche rapide avec actif = true - Source : app.js:970 - Test : quick-create.tsx
 - [x] Changer de client purge le contact s'il n'appartient pas au nouveau client et refiltre la liste des contacts - Source : app.js:1451 - Test : today-page.tsx onClient
 - [x] Si la société n'a qu'une adresse (ou aucune), le champ « Adresse » reste caché et l'unique adresse est enregistrée d'office (client_adresse_id) - Source : app.js:1491 - Test : today-page.tsx (enregistrée d'office)
 - [x] Si la société a plusieurs adresses, un sélecteur « Adresse » apparaît, présélectionné sur l'adresse principale (sinon la première) - Source : app.js:1497 - Test : today-logic.test « principale par défaut »
@@ -486,7 +486,7 @@ Points d'attention relevés pendant l'extraction (à trancher par Manu) :
 
 ### Source : app.js 3400-6673
 
-- [ ] Fiche rapide (création rapide) fermable par bouton ou clic sur le fond - Source : app.js:6123 - Test :
+- [x] Fiche rapide (création rapide) fermable par bouton ou clic sur le fond - Source : app.js:6123 - Test : Sheet (Drawer / Dialog)
 
 ### Source : CHANGELOG / README / SPEC
 
@@ -495,8 +495,8 @@ Points d'attention relevés pendant l'extraction (à trancher par Manu) :
 - [x] Infobulle ⓘ « Adresse » : « Établissement du client pour cette lettre. » - Source : CHANGELOG beta.22.2 - Test : today-page.tsx
 - [ ] Société à plusieurs adresses (nb_adresses > 1) affichée avec son nom de groupe (alias, ex. « Veolia ») côté chauffeur ; la raison sociale légale reste sur le PDF - Source : CHANGELOG beta.22.2 - Test :
 - [x] Changer de client purge le projet / contact devenu incohérent - Source : CHANGELOG beta.17 - Test : today-page.tsx onClient (contact) ; projets liés par lettre
-- [ ] Le chauffeur peut créer un client et modifier les fiches qu'il a créées (created_by), pas celles d'un autre - Source : CHANGELOG beta.17 - Test :
-- [ ] Fiche rapide Client : raison sociale, adresse imprimée sur la lettre, SIREN - Source : CHANGELOG beta.17 - Test :
+- [x] Le chauffeur peut créer un client et modifier les fiches qu'il a créées (created_by), pas celles d'un autre - Source : CHANGELOG beta.17 - Test : quick-create (création + « Modifier la fiche » ; droits par RLS)
+- [x] Fiche rapide Client : raison sociale, adresse imprimée sur la lettre, SIREN - Source : CHANGELOG beta.17 - Test : capture fiche-rapide-client
 
 ## 11 Aujourd'hui - projets
 
@@ -507,18 +507,18 @@ Points d'attention relevés pendant l'extraction (à trancher par Manu) :
 - [x] Bouton « Projets du bon… » ouvre une feuille plein écran ; sans client choisi : alerte « Choisissez d'abord un client. » - Source : app.js:1391 - Test : today-page.tsx (toast « Choisissez d'abord un client. »)
 - [x] Feuille « Projets du bon » avec recherche « Rechercher un projet… » (accents/casse ignorés, sur nom + adresse) - Source : app.js:1410 - Test : today-page.tsx ProjetsSheet (normalizeText)
 - [x] La feuille ne liste que les projets du client ayant un nom (projets durables) - Source : app.js:1331 - Test : today-page.tsx ProjetsSheet
-- [ ] Première ligne « + Nouveau projet » (ou « + Nouveau projet « texte » » avec recherche) ouvre la fiche rapide projet et lie le projet créé à la lettre - Source : app.js:1416 - Test :
+- [x] Première ligne « + Nouveau projet » (ou « + Nouveau projet « texte » » avec recherche) ouvre la fiche rapide projet et lie le projet créé à la lettre - Source : app.js:1416 - Test : today-page.tsx ProjetsSheet (« Nouveau projet « texte » », projet lié)
 - [x] Aucun projet : « Aucun projet pour ce client. » - Source : app.js:1428 - Test : today-page.tsx ProjetsSheet
 - [x] Toucher un projet le lie ou le délie de la lettre (sélection multiple, coche + aria-pressed) - Source : app.js:1429 - Test : today-page.tsx (aria-pressed)
 - [x] Lier/délier un projet sur une lettre signée (403/409) : alerte « Lettre signée : projets non modifiables. » ; autre échec : « Modification impossible : <message> » - Source : app.js:1377 - Test : today-page.tsx (message métier)
-- [ ] Fiche rapide projet : nom ET/OU adresse (au moins l'un), libellés « Nom du projet (facultatif si adresse) » et « Adresse, CP et ville (facultatif si nom) » - Source : app.js:976 - Test :
-- [ ] Un projet choisi dans un tour est automatiquement rattaché à la lettre - Source : app.js:1385 - Test :
+- [x] Fiche rapide projet : nom ET/OU adresse (au moins l'un), libellés « Nom du projet (facultatif si adresse) » et « Adresse, CP et ville (facultatif si nom) » - Source : app.js:976 - Test : quick-create.tsx (atLeastOne nom / adresse)
+- [x] Un projet choisi dans un tour est automatiquement rattaché à la lettre - Source : app.js:1385 - Test : lieu-sheet.tsx (projet_id posé sur le tour)
 - [x] Une lettre sans projet reste complète (projet facultatif) - Source : app.js:1368 - Test : completeness.test
 
 ### Source : app.js 3400-6673
 
-- [ ] Dans le choix de lieu, les projets de la lettre ayant une adresse apparaissent en tête, puis les autres projets du client avec adresse - Source : app.js:5417 - Test :
-- [ ] Choisir un projet dans le choix de lieu remplit l'adresse de l'extrémité, rattache le tour au projet (projet_id) et ajoute le projet au récap de la lettre - Source : app.js:5450 - Test :
+- [x] Dans le choix de lieu, les projets de la lettre ayant une adresse apparaissent en tête, puis les autres projets du client avec adresse - Source : app.js:5417 - Test : lieu-sheet.tsx
+- [x] Choisir un projet dans le choix de lieu remplit l'adresse de l'extrémité, rattache le tour au projet (projet_id) et ajoute le projet au récap de la lettre - Source : app.js:5450 - Test : lieu-sheet.tsx
 - [ ] Bouton « Projets du bon » ouvre une feuille de projets avec recherche, croix d'effacement (visible si texte), Entrée = ferme le clavier, retour ‹ et clic sur le fond pour fermer - Source : app.js:6160 - Test :
 
 ### Source : CHANGELOG / README / SPEC
@@ -526,7 +526,7 @@ Points d'attention relevés pendant l'extraction (à trancher par Manu) :
 - [x] Projets facultatifs : lettre sans projet complète, aucun champ rouge, aucun blocage - Source : CHANGELOG beta.30 - Test : completeness.test
 - [x] Plusieurs projets par lettre : récap « Projets » en puces dans l'en-tête - Source : CHANGELOG beta.30 - Test : today-page.tsx
 - [ ] Bouton « Projets du bon… » ouvrant une feuille plein écran de multi-sélection parmi les projets du client, avec création rapide (nom et/ou adresse, saisie BAN / « Ici ») - Source : CHANGELOG beta.30 - Test :
-- [ ] Un projet est défini par un nom ET/OU une adresse (au moins l'un, jamais vide) - Source : CHANGELOG beta.30 - Test :
+- [x] Un projet est défini par un nom ET/OU une adresse (au moins l'un, jamais vide) - Source : CHANGELOG beta.30 - Test : quick-create.tsx
 - [x] Projets filtrés par le client de la lettre - Source : CHANGELOG beta.17 - Test : today-page.tsx clientProjets
 - [ ] Le récap inclut automatiquement les projets choisis comme adresse dans les tours - Source : CHANGELOG beta.30 - Test :
 - [ ] Projets « adresse seule » absents de la liste durable mais visibles via « Chantiers récents » (30 j) ; l'étoile « Garder » leur donne un nom (projet durable) - Source : CHANGELOG beta.30 - Test :
@@ -538,19 +538,19 @@ Points d'attention relevés pendant l'extraction (à trancher par Manu) :
 ### Source : app.js 1-3400 + index.html
 
 - [x] Champ « Contact » : combobox filtrée sur les contacts du client choisi (tous si pas de client) - Source : app.js:1319 - Test : today-page.tsx contactOptions
-- [ ] « + Créer un contact signataire » ouvre la fiche rapide ; crayon pour modifier - Source : app.js:936 - Test :
-- [ ] Fiche rapide contact : « Nom » (obligatoire), « E-mail (obligatoire) » validé (« E-mail invalide »), « Téléphone (facultatif) » ; signataire = false à la création - Source : app.js:992 - Test :
-- [ ] Fiche rapide projet/contact sans client choisi : champs désactivés et bandeau « Choisissez d'abord un client sur la lettre. » - Source : app.js:1153 - Test :
+- [x] « + Créer un contact signataire » ouvre la fiche rapide ; crayon pour modifier - Source : app.js:936 - Test : e2e today-complements.spec (menu « Modifier la fiche »)
+- [x] Fiche rapide contact : « Nom » (obligatoire), « E-mail (obligatoire) » validé (« E-mail invalide »), « Téléphone (facultatif) » ; signataire = false à la création - Source : app.js:992 - Test : e2e today-complements.spec « e-mail invalide »
+- [x] Fiche rapide projet/contact sans client choisi : champs désactivés et bandeau « Choisissez d'abord un client sur la lettre. » - Source : app.js:1153 - Test : quick-create.tsx (« Choisissez d'abord un client sur la lettre. »)
 - [x] Le contact est enregistré automatiquement (contact_id) - Source : app.js:1913 - Test : today-page.tsx
-- [ ] Validation e-mail côté client : motif x@y.z sans espace - Source : app.js:1238 - Test :
+- [x] Validation e-mail côté client : motif x@y.z sans espace - Source : app.js:1238 - Test : quick-create.tsx isValidEmail
 
 ### Source : CHANGELOG / README / SPEC
 
 - [x] Libellé « Contact » (pas « Contact signataire »), infobulle « Signe les lettres de voiture. » - Source : CHANGELOG beta.22 - Test : today-page.tsx (ⓘ « Signe les lettres de voiture. »)
-- [ ] E-mail du contact toujours obligatoire - Source : CHANGELOG beta.22 / SPEC.md:100 - Test :
+- [x] E-mail du contact toujours obligatoire - Source : CHANGELOG beta.22 / SPEC.md:100 - Test : quick-create.tsx
 - [x] Contact filtré par le client de la lettre - Source : CHANGELOG beta.17 - Test : today-page.tsx
 - [x] Champ Contact : même hauteur et même taille de texte que les autres champs - Source : CHANGELOG beta.22.3 - Test : captures aujourdhui-*
-- [ ] Fiche rapide Contact : nom, e-mail, téléphone, client - Source : CHANGELOG beta.17 - Test :
+- [x] Fiche rapide Contact : nom, e-mail, téléphone, client - Source : CHANGELOG beta.17 - Test : quick-create.tsx
 
 ## 13 Aujourd'hui - destinataire
 
@@ -632,9 +632,9 @@ Points d'attention relevés pendant l'extraction (à trancher par Manu) :
 - [x] Chargement prérempli : reprise des lignes du dernier chargement à ce lieu - Source : app.js:2689 - Test : tours.tsx applyLieu (rpcDernierChargementLignes + lignesReprises)
 - [ ] Champs « Site de chargement » et « Site de déchargement » (« Choisir un site… ») avec bouton « Choisir dans la liste » et lien « Ouvrir dans l'app de navigation » - Source : index.html:1079 - Test :
 - [x] Bouton « Inverser » (« Inverser chargement et livraison ») entre les deux lieux - Source : index.html:1087 - Test : e2e tours.spec « inversion »
-- [ ] Feuille plein écran « Choisir un lieu » : recherche « Rechercher ou saisir une adresse… », bouton effacer, retour « Fermer sans changer », boutons « Ici » et « Près de moi » - Source : index.html:816 - Test :
+- [x] Feuille plein écran « Choisir un lieu » : recherche « Rechercher ou saisir une adresse… », bouton effacer, retour « Fermer sans changer », boutons « Ici » et « Près de moi » - Source : index.html:816 - Test : e2e today-complements.spec « lieu »
 - [ ] Dans une recherche de feuille, Entrée choisit l'unique résultat (hors retour/création), sinon ferme le clavier ; enterkeyhint « go » - Source : app.js:2166 - Test :
-- [ ] Création de site par fiche rapide : « Nom du site » et « Adresse, CP et ville » obligatoires ; avec client -> portée « chantier » rattachée au client, sinon « commun » - Source : app.js:1009 - Test :
+- [x] Création de site par fiche rapide : « Nom du site » et « Adresse, CP et ville » obligatoires ; avec client -> portée « chantier » rattachée au client, sinon « commun » - Source : app.js:1009 - Test : quick-create.tsx QC_SPECS.site (chantier si client, sinon commun)
 - [ ] Repli manuel d'un tour (tous ouverts par défaut) ; replié, une ligne de résumé « A → B · <quantité> <unité> · N photo(s) » ; sans lieu « Tour vide » - Source : app.js:2355 - Test :
 - [ ] Résumé d'un tour avec retour : trajet A → B → A - Source : app.js:2362 - Test :
 - [x] Bouton pleine largeur « + Retour chargé : B → A » sous l'aller, grisé tant que chargement et déchargement ne sont pas remplis (libellé « + Retour chargé (vers le lieu de départ) ») - Source : app.js:2444 - Test : e2e tours.spec « Retour chargé : remplir d'abord »
@@ -651,9 +651,9 @@ Points d'attention relevés pendant l'extraction (à trancher par Manu) :
 ### Source : app.js 3400-6673
 
 - [ ] Le récap de signature distingue visuellement un tour « Retour » (classe is-retour) - Source : app.js:3754 - Test :
-- [ ] Distance à vol d'oiseau (haversine, R = 6 371 000 m) affichée « N m » sous 1000 m, sinon « N.N km » (1 décimale) - Source : app.js:5228, app.js:5235 - Test :
+- [x] Distance à vol d'oiseau (haversine, R = 6 371 000 m) affichée « N m » sous 1000 m, sinon « N.N km » (1 décimale) - Source : app.js:5228, app.js:5235 - Test : lieu-sheet.test
 - [ ] Un lieu de site appartenant à une société s'affiche « Société · adresse » (préfixe société retiré du nom) - Source : app.js:5248 - Test :
-- [ ] Les adresses de chantier déjà utilisées pour le client courant sont mises en cache (invalidé après chaque modification d'extrémité) ; échec réseau = liste vide sans erreur - Source : app.js:5259 - Test :
+- [x] Les adresses de chantier déjà utilisées pour le client courant sont mises en cache (invalidé après chaque modification d'extrémité) ; échec réseau = liste vide sans erreur - Source : app.js:5259 - Test : lieu-sheet.tsx (rpcAdressesChantier ; échec = liste vide)
 - [ ] Le client courant d'une extrémité est celui de la lettre, à défaut celui du pré-remplissage - Source : app.js:5265 - Test :
 - [x] Bouton d'extrémité de tour sans lieu : libellé « Choisir… » (style placeholder) - Source : app.js:5293 - Test : e2e tours.spec « Choisir… »
 - [x] Le lien de navigation d'une extrémité n'est visible que si le lieu a des coordonnées GPS (lien construit selon l'application de navigation) - Source : app.js:5297 - Test : tours.tsx navUrl + nav-app.test
@@ -662,35 +662,35 @@ Points d'attention relevés pendant l'extraction (à trancher par Manu) :
 - [x] Choisir une extrémité sur un tour brouillon (pas encore en base) matérialise d'abord le tour puis applique le choix - Source : app.js:5405 - Test : e2e tours.spec
 - [ ] La feuille de choix de lieu est plein écran et tient compte du clavier virtuel - Source : app.js:5424 - Test :
 - [ ] À la réouverture, l'adresse de chantier déjà posée est pré-remplie dans la recherche, modifiable, curseur en fin - Source : app.js:5427 - Test :
-- [ ] Bouton « Près de moi » (aria-pressed reflète l'état actif) et bouton « Ici » dans la feuille de choix de lieu - Source : app.js:5429 - Test :
+- [x] Bouton « Près de moi » (aria-pressed reflète l'état actif) et bouton « Ici » dans la feuille de choix de lieu - Source : app.js:5429 - Test : e2e today-complements.spec
 - [ ] Le GPS d'une adresse éditée est conservé s'il correspond à une source connue (GPS Ici, adresse déjà posée, projets, adresses déjà utilisées) - Source : app.js:5409, app.js:5469 - Test :
 - [x] Choisir un site permanent efface l'adresse de chantier de ce côté - Source : app.js:5444 - Test : tour-address.test (sitePatch)
-- [ ] Bouton « Ici » sans géolocalisation : toast « Géolocalisation indisponible sur cet appareil. » - Source : app.js:5481 - Test :
-- [ ] « Ici » met l'adresse trouvée (géocodage inverse BAN) dans le champ de recherche, modifiable, SANS valider ; le bouton est désactivé pendant la recherche - Source : app.js:5483, app.js:5489 - Test :
-- [ ] « Ici » : adresse introuvable ou erreur de géocodage = toast « Adresse introuvable à cette position. » ; refus de position = toast « Position non autorisée. » - Source : app.js:5502, app.js:5507 - Test :
-- [ ] Géolocalisation « Ici » et « Près de moi » : haute précision, délai max 10 000 ms - Source : app.js:5508 - Test :
-- [ ] Étoile « Garder comme site » (aria-label) sur une adresse de chantier : crée un site de portée « chantier » rattaché au client courant, ou « commun » sans client, puis toast « Adresse gardée comme site. » - Source : app.js:5512 - Test :
-- [ ] Échec de « Garder comme site » : alerte « Impossible de garder comme site : <message> » - Source : app.js:5522 - Test :
+- [x] Bouton « Ici » sans géolocalisation : toast « Géolocalisation indisponible sur cet appareil. » - Source : app.js:5481 - Test : lieu-sheet.tsx ici()
+- [x] « Ici » met l'adresse trouvée (géocodage inverse BAN) dans le champ de recherche, modifiable, SANS valider ; le bouton est désactivé pendant la recherche - Source : app.js:5483, app.js:5489 - Test : e2e today-complements.spec « Ici »
+- [x] « Ici » : adresse introuvable ou erreur de géocodage = toast « Adresse introuvable à cette position. » ; refus de position = toast « Position non autorisée. » - Source : app.js:5502, app.js:5507 - Test : lieu-sheet.tsx
+- [x] Géolocalisation « Ici » et « Près de moi » : haute précision, délai max 10 000 ms - Source : app.js:5508 - Test : lieu-sheet.tsx (getGps 10 000 ms)
+- [x] Étoile « Garder comme site » (aria-label) sur une adresse de chantier : crée un site de portée « chantier » rattaché au client courant, ou « commun » sans client, puis toast « Adresse gardée comme site. » - Source : app.js:5512 - Test : lieu-sheet.tsx garder() + capture lieu-recherche
+- [x] Échec de « Garder comme site » : alerte « Impossible de garder comme site : <message> » - Source : app.js:5522 - Test : lieu-sheet.tsx (toast métier)
 - [x] Bouton d'inversion chargement <-> déchargement d'un tour (réel ou brouillon), enregistré automatiquement ; échec = alerte « Inversion impossible : <message> » - Source : app.js:5526 - Test : e2e tours.spec « inversion »
-- [ ] « Près de moi » bascule : 2e appui désactive le tri par distance ; sans géolocalisation toast « Géolocalisation indisponible sur cet appareil. » ; refus = toast « Position non autorisée. Tri par distance indisponible. » - Source : app.js:5558 - Test :
-- [ ] Sans permission de position l'appli fonctionne normalement (tri alphabétique) - Source : app.js:5556 - Test :
-- [ ] Fermer la feuille de choix de lieu retire le focus de la recherche (ferme le clavier) - Source : app.js:5576 - Test :
-- [ ] La croix d'effacement de la recherche de lieu n'est visible que s'il y a du texte - Source : app.js:5583 - Test :
-- [ ] Tri des adresses de sites : par distance si « Près de moi » actif (sans GPS = en fin), sinon alphabétique français ; la dernière adresse utilisée remonte toujours en tête - Source : app.js:5590 - Test :
-- [ ] Ligne de site dans la feuille : libellé principal + adresse + « · distance » si connue - Source : app.js:5610 - Test :
+- [x] « Près de moi » bascule : 2e appui désactive le tri par distance ; sans géolocalisation toast « Géolocalisation indisponible sur cet appareil. » ; refus = toast « Position non autorisée. Tri par distance indisponible. » - Source : app.js:5558 - Test : lieu-sheet.tsx toggleNear
+- [x] Sans permission de position l'appli fonctionne normalement (tri alphabétique) - Source : app.js:5556 - Test : lieu-sheet.tsx (tri alphabétique)
+- [x] Fermer la feuille de choix de lieu retire le focus de la recherche (ferme le clavier) - Source : app.js:5576 - Test : lieu-sheet.tsx (blur)
+- [x] La croix d'effacement de la recherche de lieu n'est visible que s'il y a du texte - Source : app.js:5583 - Test : lieu-sheet.tsx
+- [x] Tri des adresses de sites : par distance si « Près de moi » actif (sans GPS = en fin), sinon alphabétique français ; la dernière adresse utilisée remonte toujours en tête - Source : app.js:5590 - Test : lieu-sheet.tsx sortedSites
+- [x] Ligne de site dans la feuille : libellé principal + adresse + « · distance » si connue - Source : app.js:5610 - Test : e2e today-complements.spec (distance affichée)
 - [ ] Les sites terminés ou fusionnés et les sociétés inactives ne sont pas proposés - Source : app.js:5653 - Test :
 - [ ] Sites groupés par société (tri alphabétique) sous l'en-tête « Sites » ; une société à une seule adresse se choisit directement, sinon « N adresses › » ouvre ses adresses avec un retour « ‹ Sociétés » - Source : app.js:5651 - Test :
 - [x] Titre de la feuille : « Lieu de chargement » ou « Lieu de déchargement » - Source : app.js:5714 - Test : tours.tsx LieuSheet
 - [x] En-tête « Projets de la lettre » toujours en tête, filtré par la frappe (normalisation sans accents/casse) - Source : app.js:5717 - Test : tours.tsx LieuSheet
 - [x] En frappe, première proposition : le texte saisi TEL QUEL (casse conservée) avec sous-titre « Utiliser cette adresse » - Source : app.js:5729 - Test : e2e tours.spec « Utiliser cette adresse »
-- [ ] En frappe : complétion locale instantanée (en-têtes « Projets du client », « Chantiers », « Sites »), puis suggestions BAN ajoutées en fin sous « Adresses » (délai 300 ms, sans faire sauter la liste, doublons écartés, réponses périmées ignorées) - Source : app.js:5731, app.js:5768 - Test :
-- [ ] Hors ligne, les suggestions BAN sont ignorées silencieusement ; la complétion locale suffit - Source : app.js:5701 - Test :
-- [ ] Sans frappe : « Chantiers récents » du client (30 derniers jours, 5 max), puis les sites, puis « Nouvelle adresse » avec « Tapez une adresse ci-dessus, ou touchez « Ici » pour votre position. » - Source : app.js:5752 - Test :
+- [x] En frappe : complétion locale instantanée (en-têtes « Projets du client », « Chantiers », « Sites »), puis suggestions BAN ajoutées en fin sous « Adresses » (délai 300 ms, sans faire sauter la liste, doublons écartés, réponses périmées ignorées) - Source : app.js:5731, app.js:5768 - Test : lieu-sheet.tsx (buildCompletion) + tour-address.test
+- [x] Hors ligne, les suggestions BAN sont ignorées silencieusement ; la complétion locale suffit - Source : app.js:5701 - Test : lieu-sheet.tsx (catch -> [])
+- [x] Sans frappe : « Chantiers récents » du client (30 derniers jours, 5 max), puis les sites, puis « Nouvelle adresse » avec « Tapez une adresse ci-dessus, ou touchez « Ici » pour votre position. » - Source : app.js:5752 - Test : lieu-sheet.tsx recentChantiers + tour-address.test
 - [ ] Feuille de choix de lieu vide : « Tapez une adresse ou touchez « Ici ». » - Source : app.js:5765 - Test :
 - [ ] Feuille de choix de lieu : flèche ‹ ferme la feuille et le clavier SANS rien changer ; clic sur le fond = fermeture - Source : app.js:6130 - Test :
-- [ ] Recherche de lieu : Entrée/OK ferme seulement le clavier (la feuille et la liste restent) - Source : app.js:6138 - Test :
-- [ ] Croix d'effacement de la recherche de lieu : vide la recherche, la liste et le clavier restent - Source : app.js:6140 - Test :
-- [ ] Faire défiler la liste de lieux ferme le clavier (une fois) ; toucher le champ le rouvre - Source : app.js:6147 - Test :
+- [x] Recherche de lieu : Entrée/OK ferme seulement le clavier (la feuille et la liste restent) - Source : app.js:6138 - Test : lieu-sheet.tsx (Entrée -> blur)
+- [x] Croix d'effacement de la recherche de lieu : vide la recherche, la liste et le clavier restent - Source : app.js:6140 - Test : lieu-sheet.tsx
+- [x] Faire défiler la liste de lieux ferme le clavier (une fois) ; toucher le champ le rouvre - Source : app.js:6147 - Test : lieu-sheet.tsx onScroll blur
 
 ### Source : modules front/assets
 
@@ -702,16 +702,16 @@ Points d'attention relevés pendant l'extraction (à trancher par Manu) :
 - [x] Si le tour précédent n'a pas de lieu de déchargement, le chargement du nouveau tour reste vide - Source : tour-prefill.js:122 - Test : tour-prefill.test
 - [x] Le tour précédent est celui d'ordre le plus élevé (à égalité, id le plus grand), en ignorant les tours supprimés (deleted_at) - Source : tour-prefill.js:101 - Test : tour-prefill.test
 - [x] Une extrémité de tour est SOIT un site permanent SOIT une adresse de chantier libre (adresse + lat/lon) ; les adresses de chantier ne sont jamais ajoutées à la liste des sites - Source : tour-address.js:4 - Test : tour-address.test
-- [ ] La recherche d'adresse est tolérante : minuscules, sans accents, ponctuation condensée ; tous les mots de la requête doivent être présents, dans n'importe quel ordre - Source : tour-address.js:10 - Test :
-- [ ] Sans frappe, section « Chantiers récents <client> » : adresses de chantier du client sur les 30 derniers jours, dédoublonnées, triées par dernière utilisation, 5 maximum - Source : tour-address.js:37 - Test :
-- [ ] Ordre de complétion pendant la frappe : projets du client avec adresse, chantiers du même client, chantiers des autres clients, sites permanents, puis résultats BAN ; dédoublonnage par adresse normalisée - Source : tour-address.js:58 - Test :
-- [ ] Un résultat BAN ne doublonne pas l'adresse d'un site permanent déjà proposé - Source : tour-address.js:95 - Test :
+- [x] La recherche d'adresse est tolérante : minuscules, sans accents, ponctuation condensée ; tous les mots de la requête doivent être présents, dans n'importe quel ordre - Source : tour-address.js:10 - Test : tour-address.test matchesTokens
+- [x] Sans frappe, section « Chantiers récents <client> » : adresses de chantier du client sur les 30 derniers jours, dédoublonnées, triées par dernière utilisation, 5 maximum - Source : tour-address.js:37 - Test : tour-address.test recentChantiers
+- [x] Ordre de complétion pendant la frappe : projets du client avec adresse, chantiers du même client, chantiers des autres clients, sites permanents, puis résultats BAN ; dédoublonnage par adresse normalisée - Source : tour-address.js:58 - Test : tour-address.test buildCompletion
+- [x] Un résultat BAN ne doublonne pas l'adresse d'un site permanent déjà proposé - Source : tour-address.js:95 - Test : tour-address.test
 - [x] Le bouton d'inversion chargement / livraison échange sites, adresses et coordonnées des deux extrémités (patch autosave) - Source : tour-address.js:108 - Test : tour-address.test (swapPatch)
 - [x] Poser une adresse de chantier efface le site permanent du même côté ; poser un site efface l'adresse et les coordonnées du même côté - Source : tour-address.js:123 - Test : tour-address.test
 - [x] Libellé d'une extrémité : adresse de chantier si présente, sinon libellé du site, sinon placeholder « Choisir… » - Source : tour-address.js:141 - Test : tour-address.test (endpointLabel)
 - [ ] Adresse éditée à la main : les coordonnées GPS sont conservées si le texte correspond exactement à une source connue (GPS « Ici », suggestion BAN, adresse déjà posée) ou si le numéro de voirie (1 à 4 chiffres) ET le code postal (5 chiffres) sont identiques ; sinon lat/lon sont effacés - Source : tour-address.js:169 - Test :
 - [ ] Coordonnées de navigation d'une extrémité : celles de l'adresse de chantier, sinon celles du site permanent, sinon aucune - Source : tour-address.js:187 - Test :
-- [ ] Recherche d'adresse BAN (api-adresse.data.gouv.fr) seulement à partir de 3 caractères, 5 résultats ; géocodage inverse pour le bouton « Ici » - Source : supabase-client.js:778 - Test :
+- [x] Recherche d'adresse BAN (api-adresse.data.gouv.fr) seulement à partir de 3 caractères, 5 résultats ; géocodage inverse pour le bouton « Ici » - Source : supabase-client.js:778 - Test : lieu-sheet.tsx (≥ 3 caractères, 5 résultats, 300 ms ; démo sans réseau)
 - [x] La reprise des lignes du dernier chargement exclut le tour en cours d'édition et les lettres en corbeille (signées incluses) - Source : supabase-client.js:845 - Test : tours.tsx (excludeTourId) + data.ts
 - [x] Tours listés par ordre croissant, tours supprimés (deleted_at) exclus - Source : supabase-client.js:188 - Test : data.ts getTours
 
@@ -755,7 +755,7 @@ Points d'attention relevés pendant l'extraction (à trancher par Manu) :
 ### Source : app.js 1-3400 + index.html
 
 - [ ] Ligne d'article : article (combobox « Article… »), quantité « Qté » (inputmode decimal), unité (t, m³, unité, big bag, benne), bouton photo, suppression - Source : index.html:1122 - Test :
-- [ ] « + Créer un article » depuis le combobox ouvre la fiche rapide « Nom de l'article » (obligatoire) ; crayon pour modifier - Source : app.js:2516 - Test :
+- [x] « + Créer un article » depuis le combobox ouvre la fiche rapide « Nom de l'article » (obligatoire) ; crayon pour modifier - Source : app.js:2516 - Test : e2e today-complements.spec « création d'article »
 - [x] Unité par défaut d'une nouvelle ligne : « benne » (UNITE_PAR_DEFAUT) - Source : app.js:2609 - Test : e2e tours.spec « unité benne par défaut »
 - [x] Quantités affichées avec virgule décimale (3,5) et acceptées avec virgule ou point en saisie - Source : app.js:461 - Test : e2e tours.spec « quantité à virgule » (frQty / parseFrFloat)
 - [x] Chaque tour (aller/retour) sans ligne affiche d'office une ligne vide non enregistrée (absente du PDF, aucun champ rouge) - Source : app.js:2379 - Test : tours.tsx Lignes (ligne brouillon)
@@ -808,7 +808,7 @@ Points d'attention relevés pendant l'extraction (à trancher par Manu) :
 - [ ] Une ligne portant une photo n'est jamais remplacée par la reprise - Source : CHANGELOG beta.37 - Test :
 - [ ] Reprise au retour : lignes du retour pré-remplies depuis le dernier chargement au lieu B (aller ou retour d'un autre tour), seulement si vides - Source : CHANGELOG beta.38 - Test :
 - [ ] Le pré-remplissage du chargement du tour N déclenche la reprise : la ligne vide d'office est remplacée par les lignes reprises - Source : CHANGELOG beta.37 - Test :
-- [ ] Article : commentaire interne visible dans l'appli, jamais imprimé ; création libre par le chauffeur (fiche rapide : nom) - Source : SPEC.md:143 / CHANGELOG beta.17 - Test :
+- [x] Article : commentaire interne visible dans l'appli, jamais imprimé ; création libre par le chauffeur (fiche rapide : nom) - Source : SPEC.md:143 / CHANGELOG beta.17 - Test : quick-create.tsx article
 
 ## 18 Aujourd'hui - poids / PTAC
 

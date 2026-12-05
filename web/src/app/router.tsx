@@ -7,6 +7,7 @@ import { TodayPage } from "@/features/today/today-page";
 import { DocumentsPage } from "@/features/documents/documents-page";
 import { PdfViewer } from "@/features/pdf/pdf-viewer";
 import { SignatureFlow } from "@/features/signature/signature-flow";
+import { QuickCreateHost } from "@/features/today/quick-create-host";
 import { demoScreenParam } from "@/lib/demo";
 import { defaultRouteForMode, isRouteId, routeForDemoScreen, type RouteId } from "./routes";
 import { canSwitchMode, useProfile, useSession } from "./session";
@@ -68,6 +69,7 @@ export function AppRouter() {
       <PasskeyEnrollOffer />
       <PdfViewer />
       <SignatureFlow />
+      <QuickCreateHost />
       <Routes>
         <Route element={<AppShell />}>
           <Route index element={<HomeRedirect />} />

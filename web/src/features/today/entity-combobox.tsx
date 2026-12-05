@@ -4,6 +4,10 @@
  * client). Remplace front/assets/combobox.js. Valeur "" = aucun choix.
  */
 import { Combobox, ComboboxContent, ComboboxEmpty, ComboboxInput, ComboboxItem, ComboboxList } from "@/components/ui/combobox";
+import { EllipsisVertical, Pencil } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { DropdownContent, DropdownMenu, DropdownTrigger } from "@/components/ui/dropdown";
+import { MenuItem } from "@/components/ui/menu-item";
 import { normalizeText } from "./today-logic";
 
 export interface EntityOption {
@@ -23,6 +27,8 @@ interface EntityComboboxProps {
   invalid?: boolean;
   emptyText?: string;
   onCreate?: (query: string) => void;
+  /** « Modifier la fiche » (menu d'actions, à la place du crayon de front/). */
+  onEdit?: () => void;
   createLabel?: (query: string) => string;
 }
 
@@ -37,9 +43,10 @@ export function EntityCombobox({
   emptyText = "Aucun résultat",
   onCreate,
   createLabel,
+  onEdit,
 }: EntityComboboxProps) {
   const searchOf = new Map(options.map((o) => [o.value, normalizeText(o.search ?? o.label)]));
-  return (
+  const box = (
     <Combobox
       items={options}
       value={value}
@@ -73,5 +80,23 @@ export function EntityCombobox({
         <ComboboxEmpty>{emptyText}</ComboboxEmpty>
       </ComboboxContent>
     </Combobox>
+  );
+  if (!onEdit || !value || disabled) return box;
+  return (
+    <div className="flex items-center gap-1">
+      <div className="min-w-0 flex-1">{box}</div>
+      <DropdownMenu>
+        <DropdownTrigger
+          render={
+            <Button variant="ghost" size="icon" aria-label="Actions sur la fiche">
+              <EllipsisVertical />
+            </Button>
+          }
+        />
+        <DropdownContent align="end">
+          <MenuItem index={0} icon={Pencil} label="Modifier la fiche" onSelect={onEdit} />
+        </DropdownContent>
+      </DropdownMenu>
+    </div>
   );
 }
