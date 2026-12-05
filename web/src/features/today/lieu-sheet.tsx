@@ -12,12 +12,14 @@
  *   recherche, modifiable, SANS valider ; « Près de moi » : tri par distance ;
  * - étoile « Garder comme site » sur une adresse de chantier ; « + Créer un site ».
  */
-import { LocateFixed, Navigation2, Plus, Star, X } from "lucide-react";
+import { ChevronRight, LocateFixed, Navigation2, Plus, Star, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { nativeControlClass } from "@/components/app/form-field";
 import { Sheet } from "@/components/app/sheet";
 import { Button } from "@/components/ui/button";
-import { loadData } from "@/lib/api/queries";
+import { loadData, useSiteSocietesQuery } from "@/lib/api/queries";
+import { stripSocietePrefix } from "@/lib/logic/site-label";
+import { cn } from "@/lib/utils";
 import type { Projet, Site, Tour } from "@/lib/api/types";
 import { addressPatch, buildCompletion, recentChantiers, sitePatch, type BanResult, type ChantierUsage, type Which } from "@/lib/logic/tour-address";
 import { getGps } from "@/lib/logic/photo-watermark";
@@ -101,14 +103,11 @@ export function LieuSheet({ open, which, projets, sites, clientId, current, onCl
   const [now] = useState(() => Date.now());
   const recents = useMemo(() => (typed ? [] : recentChantiers(usages, clientId, now)), [typed, usages, clientId, now]);
   const projetsAdr = projets.filter((p) => (p.adresse ?? "").trim());
-  const sortedSites = useMemo(() => {
-    const list = [...sites];
-    if (near) {
-      const d = (s: Site) => (s.lat != null && s.lon != null ? haversine(near, { lat: s.lat, lon: s.lon }) : Infinity);
-      return list.sort((a, b) => d(a) - d(b));
-    }
-    return list.sort((a, b) => a.nom.localeCompare(b.nom, "fr"));
-  }, [sites, near]);
+  const societes = useSiteSocietesQuery().data;
+  const [openSoc, setOpenSoc] = useState<string | null>(null);
+  // Sites proposés : ni terminés ni fusionnés, sociétés inactives exclues ;
+  // groupés par société (une société à une seule adresse se choisit directement).
+  const siteGroups = useMemo(() => groupSites(sites, societes ?? [], near), [sites, societes, near]);
 
   const choose = (patch: Partial<Tour>) => {
     setQ("");
@@ -157,10 +156,10 @@ export function LieuSheet({ open, which, projets, sites, clientId, current, onCl
     }
   };
 
-  const siteRow = (s: Site) => (
+  const siteRow = (s: Site, short?: string) => (
     <LieuItem
       key={`s${s.id}`}
-      title={s.nom}
+      title={short ?? s.nom}
       subtitle={[s.adresse, near && s.lat != null && s.lon != null ? formatDistance(haversine(near, { lat: s.lat, lon: s.lon })) : null].filter(Boolean).join(" · ")}
       onClick={() => choose(sitePatch(which, s.id) as Partial<Tour>)}
     />
@@ -260,7 +259,28 @@ export function LieuSheet({ open, which, projets, sites, clientId, current, onCl
               </LieuGroup>
             )}
             {recents.length > 0 && <LieuGroup title="Chantiers récents">{recents.map((u, i) => chantierRow(u.adresse ?? "", u.lat, u.lon, `r${i}`))}</LieuGroup>}
-            <LieuGroup title="Sites">{sortedSites.map(siteRow)}</LieuGroup>
+            <LieuGroup title="Sites">
+              {siteGroups.map((g) =>
+                g.sites.length === 1 ? (
+                  siteRow(g.sites[0]!, g.societe ? `${g.societe.nom} · ${stripSocietePrefix(g.sites[0]!.nom, g.societe.nom)}` : undefined)
+                ) : (
+                  <li key={`soc${g.societe!.id}`} className="flex flex-col">
+                    <button
+                      type="button"
+                      aria-expanded={openSoc === String(g.societe!.id)}
+                      onClick={() => setOpenSoc((o) => (o === String(g.societe!.id) ? null : String(g.societe!.id)))}
+                      className="flex min-h-11 w-full items-center justify-between gap-2 rounded-lg px-3 py-2 text-left outline-none hover:bg-muted focus-visible:ring-1 focus-visible:ring-ring"
+                    >
+                      <span className="text-sm font-medium">
+                        {g.societe!.nom} - {g.sites.length} adresses
+                      </span>
+                      <ChevronRight aria-hidden="true" className={cn("size-4 shrink-0 transition-transform", openSoc === String(g.societe!.id) && "rotate-90")} />
+                    </button>
+                    {openSoc === String(g.societe!.id) && <ul className="ml-3 flex flex-col border-l pl-2">{g.sites.map((s) => siteRow(s, stripSocietePrefix(s.nom, g.societe!.nom)))}</ul>}
+                  </li>
+                ),
+              )}
+            </LieuGroup>
             <LieuGroup title="Nouvelle adresse">
               <p className="px-3 text-sm text-muted-foreground">Tapez une adresse ci-dessus, ou touchez « Ici » pour votre position.</p>
             </LieuGroup>
@@ -290,4 +310,30 @@ function LieuItem({ title, subtitle, onClick, action }: { title: string; subtitl
       {action}
     </li>
   );
+}
+
+interface SiteGroup {
+  key: string;
+  societe: { id: string | number; nom: string } | null;
+  sites: Site[];
+}
+
+/** Sites actifs groupés par société (tri alphabétique, ou distance avec « Près de moi »). */
+export function groupSites(sites: Site[], societes: { id: string | number; nom: string; actif?: boolean | null; merged_into_id?: unknown }[], near: { lat: number; lon: number } | null): SiteGroup[] {
+  const socById = new Map(societes.map((x) => [String(x.id), x]));
+  const dist = (s: Site) => (near && s.lat != null && s.lon != null ? haversine(near, { lat: s.lat, lon: s.lon }) : Infinity);
+  const groups = new Map<string, SiteGroup>();
+  for (const s of sites) {
+    if (s.statut === "termine" || s.merged_into_id != null) continue;
+    const soc = s.societe_id != null ? socById.get(String(s.societe_id)) : undefined;
+    if (soc && (soc.actif === false || soc.merged_into_id != null)) continue;
+    const key = soc ? `soc${soc.id}` : `site${s.id}`;
+    const g = groups.get(key) ?? { key, societe: soc ? { id: soc.id, nom: soc.nom } : null, sites: [] };
+    g.sites.push(s);
+    groups.set(key, g);
+  }
+  const list = [...groups.values()];
+  for (const g of list) g.sites.sort((a, b) => (near ? dist(a) - dist(b) : a.nom.localeCompare(b.nom, "fr")));
+  const name = (g: SiteGroup) => g.societe?.nom ?? g.sites[0]!.nom;
+  return list.sort((a, b) => (near ? dist(a.sites[0]!) - dist(b.sites[0]!) : name(a).localeCompare(name(b), "fr")));
 }

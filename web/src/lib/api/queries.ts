@@ -56,6 +56,10 @@ export function useMaterielsQuery() {
   return useQuery({ queryKey: ["materiels"], queryFn: async () => (await loadData()).listMateriels() });
 }
 
+export function useSiteSocietesQuery() {
+  return useQuery({ queryKey: ["site_societes"], queryFn: async () => (await loadData()).listSiteSocietes() });
+}
+
 export function useSitesQuery() {
   return useQuery({ queryKey: ["sites"], queryFn: async () => (await loadData()).listSites() });
 }

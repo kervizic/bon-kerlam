@@ -50,6 +50,19 @@ test.describe("Aujourd'hui : tours aller / retour et lignes (mode démo)", () =>
     await expect(cards.first()).toHaveAccessibleName("Tour n°2");
   });
 
+  test("sites groupés par société : « Cemex - 4 adresses » se déplie, adresses sans préfixe", async ({ page }) => {
+    await newLetter(page);
+    const tour = page.getByRole("article", { name: "Tour n°1" });
+    await tour.getByRole("button", { name: /Lieu de chargement/ }).click();
+    const sheet = page.getByRole("dialog", { name: "Lieu de chargement" });
+    const soc = sheet.getByRole("button", { name: "Cemex - 4 adresses" });
+    await expect(soc).toHaveAttribute("aria-expanded", "false");
+    await soc.click();
+    await expect(soc).toHaveAttribute("aria-expanded", "true");
+    await sheet.getByRole("button", { name: /^Ivry béton/ }).click();
+    await expect(tour.getByRole("button", { name: /Lieu de chargement : Cemex Ivry béton/ })).toBeVisible();
+  });
+
   test("reprise du dernier chargement au même lieu + enchaînement du tour suivant", async ({ page }) => {
     await newLetter(page);
     const tour = page.getByRole("article", { name: "Tour n°1" });
@@ -68,6 +81,14 @@ test.describe("Aujourd'hui : tours aller / retour et lignes (mode démo)", () =>
     const t2 = page.getByRole("article", { name: "Tour n°2" });
     await expect(t2.getByRole("button", { name: /Lieu de chargement : 12 rue du Port/ })).toBeVisible();
     await expect(tour.getByLabel("Quantité de la ligne 1")).toHaveValue("7");
+    // Repli manuel : une ligne de résumé « A → B · quantité unité ».
+    const toggle = tour.getByRole("button", { name: "Tour n°1 : replier ou déplier" });
+    await toggle.click();
+    await expect(toggle).toHaveAttribute("aria-expanded", "false");
+    await expect(tour.getByText(/^Site Nord Valoris → 12 rue du Port · 7 /)).toBeVisible();
+    await expect(tour.getByLabel("Quantité de la ligne 1")).toHaveCount(0);
+    await toggle.click();
+    await expect(tour.getByLabel("Quantité de la ligne 1")).toBeVisible();
   });
 
   for (const theme of ["clair", "sombre"] as const) {

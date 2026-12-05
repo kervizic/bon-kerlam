@@ -14,16 +14,44 @@
  * restent à porter.
  */
 import { useQueryClient } from "@tanstack/react-query";
-import { ArrowDownUp, MapPin, Navigation, Plus, Trash2, Undo2, X } from "lucide-react";
+import {
+  ArrowDownUp,
+  ChevronDown,
+  MapPin,
+  Navigation,
+  Plus,
+  Trash2,
+  Undo2,
+  X,
+} from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { confirm } from "@/components/app/confirm";
 import { nativeControlClass } from "@/components/app/form-field";
 import { Button } from "@/components/ui/button";
 import { loadData } from "@/lib/api/queries";
-import type { Article, LettreVoiture, Projet, Site, Tour, TourLigne } from "@/lib/api/types";
+import type {
+  Article,
+  LettreVoiture,
+  Projet,
+  Site,
+  Tour,
+  TourLigne,
+} from "@/lib/api/types";
 import { endpointLabel, swapPatch, type Which } from "@/lib/logic/tour-address";
-import { chargementDepuisPrecedent, cleChargement, lieuDeChargement, lignesDuSens, lignesReprises, peutReprendre, tourPrecedent, UNITE_PAR_DEFAUT, type Sens } from "@/lib/logic/tour-prefill";
+import {
+  chargementDepuisPrecedent,
+  cleChargement,
+  uniteLabel,
+  lieuDeChargement,
+  lignesDuSens,
+  lignesReprises,
+  peutReprendre,
+  tourPrecedent,
+  UNITE_PAR_DEFAUT,
+  type Sens,
+} from "@/lib/logic/tour-prefill";
 import { siteNavUrl } from "@/lib/nav-app";
+import { cn } from "@/lib/utils";
 import { notifyDeleted, notifyError } from "@/lib/notify";
 import { patchRemote } from "@/lib/offline/sync";
 import { trackSave } from "@/lib/sync-status";
@@ -32,7 +60,7 @@ import { InfoPopover } from "@/components/app/info-popover";
 import { HELP } from "@/lib/help-texts";
 import { openQuickCreate } from "./quick-create-host";
 import { PhotoButton, PhotoStrip } from "@/features/photos/line-photos";
-import { linePhotos } from "@/features/photos/line-photos-store";
+import { linePhotos, useLinePhotos } from "@/features/photos/line-photos-store";
 
 const NEW_ARTICLE = "__nouvel_article__";
 
@@ -44,7 +72,8 @@ const NEW_ARTICLE = "__nouvel_article__";
 const repriseIds = new Set<string>(); // lignes reprises non modifiées (remplaçables)
 const repriseHints = new Map<string, string>(); // « <tour>:<sens> » -> indice
 const toursBus = new EventTarget();
-const markReprise = (l: TourLigne): TourLigne => (repriseIds.has(String(l.id)) ? ({ ...l, _reprise: true } as TourLigne) : l);
+const markReprise = (l: TourLigne): TourLigne =>
+  repriseIds.has(String(l.id)) ? ({ ...l, _reprise: true } as TourLigne) : l;
 
 export const UNITES: ReadonlyArray<{ value: string; label: string }> = [
   { value: "t", label: "t" },
@@ -55,7 +84,8 @@ export const UNITES: ReadonlyArray<{ value: string; label: string }> = [
 ];
 
 /** Quantités : virgule française affichée et acceptée (front frQty / parseFrFloat). */
-export const frQty = (v: number | null | undefined) => (v == null ? "" : String(v).replace(".", ","));
+export const frQty = (v: number | null | undefined) =>
+  v == null ? "" : String(v).replace(".", ",");
 export function parseFrFloat(v: string): number | null {
   const s = v.replace(",", ".").trim();
   if (s === "") return null;
@@ -78,10 +108,21 @@ interface ToursProps {
   projets: Projet[];
 }
 
-export function Tours({ lv, clientId, readOnly, ensureLv, articles, sites, projets }: ToursProps) {
+export function Tours({
+  lv,
+  clientId,
+  readOnly,
+  ensureLv,
+  articles,
+  sites,
+  projets,
+}: ToursProps) {
   const qc = useQueryClient();
   const [entries, setEntries] = useState<Entry[] | null>(null);
-  const [picker, setPicker] = useState<{ index: number | "draft"; which: Which } | null>(null);
+  const [picker, setPicker] = useState<{
+    index: number | "draft";
+    which: Which;
+  } | null>(null);
   const lvId = lv?.id ?? null;
 
   const load = useCallback(async () => {
@@ -91,7 +132,9 @@ export function Tours({ lv, clientId, readOnly, ensureLv, articles, sites, proje
     const withLignes = await Promise.all(
       tours.map(async (tour) => ({
         tour,
-        lignes: (await d.getLignes(tour.id).catch(() => [] as TourLigne[])).map(markReprise),
+        lignes: (await d.getLignes(tour.id).catch(() => [] as TourLigne[])).map(
+          markReprise,
+        ),
       })),
     );
     setEntries(withLignes);
@@ -109,7 +152,11 @@ export function Tours({ lv, clientId, readOnly, ensureLv, articles, sites, proje
     return () => toursBus.removeEventListener("changed", reload);
   }, [load]);
 
-  const siteLabel = useCallback((id: string | number) => sites.find((s) => String(s.id) === String(id))?.nom ?? null, [sites]);
+  const siteLabel = useCallback(
+    (id: string | number) =>
+      sites.find((s) => String(s.id) === String(id))?.nom ?? null,
+    [sites],
+  );
 
   if (entries === null) return null;
 
@@ -118,7 +165,11 @@ export function Tours({ lv, clientId, readOnly, ensureLv, articles, sites, proje
     const d = await loadData();
     const tour = await trackSave(d.createTour({ lv_id: id, ...patch }));
     // Ligne d'article d'office (unité benne par défaut).
-    const ligne = await d.createLigne({ tour_id: tour.id, unite: UNITE_PAR_DEFAUT, sens: "aller" });
+    const ligne = await d.createLigne({
+      tour_id: tour.id,
+      unite: UNITE_PAR_DEFAUT,
+      sens: "aller",
+    });
     const fresh = await d.getTours(id);
     const created = fresh.find((t) => String(t.id) === String(tour.id)) ?? tour;
     setEntries((prev) => [...(prev ?? []), { tour: created, lignes: [ligne] }]);
@@ -133,7 +184,9 @@ export function Tours({ lv, clientId, readOnly, ensureLv, articles, sites, proje
       const created = await createTour((patch ?? {}) as Partial<Tour>);
       if (patch) void reprendre(created.id, "aller");
     } catch {
-      notifyError("Impossible de créer le tour pour le moment (hors ligne ?). La création nécessite le réseau.");
+      notifyError(
+        "Impossible de créer le tour pour le moment (hors ligne ?). La création nécessite le réseau.",
+      );
     }
   };
 
@@ -142,32 +195,48 @@ export function Tours({ lv, clientId, readOnly, ensureLv, articles, sites, proje
     if (!e) return;
     try {
       await patchRemote("tours", e.tour.id, patch as Record<string, unknown>);
-      setEntries((prev) => prev!.map((x, i) => (i === index ? { ...x, tour: { ...x.tour, ...patch } } : x)));
+      setEntries((prev) =>
+        prev!.map((x, i) =>
+          i === index ? { ...x, tour: { ...x.tour, ...patch } } : x,
+        ),
+      );
     } catch {
-      notifyError("Enregistrement impossible. Vérifiez le réseau puis réessayez.");
+      notifyError(
+        "Enregistrement impossible. Vérifiez le réseau puis réessayez.",
+      );
     }
   };
 
   /** Lieu choisi (tour existant ou tour vide à créer), avec reprise des lignes du dernier chargement. */
-  const applyLieu = async (target: number | "draft", which: Which, patch: Partial<Tour>) => {
+  const applyLieu = async (
+    target: number | "draft",
+    which: Which,
+    patch: Partial<Tour>,
+  ) => {
     try {
       let index = target;
       if (target === "draft") {
         const t = await createTour(patch);
-        index = (entries?.length ?? 0);
+        index = entries?.length ?? 0;
         void t;
       } else {
         await updateTour(target, patch);
       }
       if (typeof index !== "number") return;
-      const current = entries[index]?.tour ?? (await (await loadData()).getTours(lvId ?? (await ensureLv()))).at(index);
+      const current =
+        entries[index]?.tour ??
+        (await (await loadData()).getTours(lvId ?? (await ensureLv()))).at(
+          index,
+        );
       if (!current) return;
       if (which === "chargement") await reprendre(current.id, "aller");
       // Le camion recharge en B pour revenir : la reprise du retour suit B.
       else if (current.avec_retour) await reprendre(current.id, "retour");
       return;
     } catch {
-      notifyError("Enregistrement impossible. Vérifiez le réseau puis réessayez.");
+      notifyError(
+        "Enregistrement impossible. Vérifiez le réseau puis réessayez.",
+      );
     }
   };
 
@@ -180,18 +249,28 @@ export function Tours({ lv, clientId, readOnly, ensureLv, articles, sites, proje
   const reprendre = async (tourId: Tour["id"], sens: Sens) => {
     const d = await loadData();
     const snapshot = async () => {
-      const tour = (await d.getTours(lvId ?? (await ensureLv()))).find((t) => String(t.id) === String(tourId)) ?? null;
-      const lignes = tour ? lignesDuSens((await d.getLignes(tour.id)).map(markReprise), sens) : [];
+      const tour =
+        (await d.getTours(lvId ?? (await ensureLv()))).find(
+          (t) => String(t.id) === String(tourId),
+        ) ?? null;
+      const lignes = tour
+        ? lignesDuSens((await d.getLignes(tour.id)).map(markReprise), sens)
+        : [];
       return { tour, lignes };
     };
     const remplacable = (x: { tour: Tour | null; lignes: TourLigne[] }) =>
-      !!x.tour && (sens === "aller" || !!x.tour.avec_retour) && peutReprendre(x.lignes) && !x.lignes.some((l) => linePhotos.photosOf(l.id).length > 0);
+      !!x.tour &&
+      (sens === "aller" || !!x.tour.avec_retour) &&
+      peutReprendre(x.lignes) &&
+      !x.lignes.some((l) => linePhotos.photosOf(l.id).length > 0);
     const before = await snapshot();
     if (!remplacable(before)) return;
     const lieu = lieuDeChargement(before.tour, sens);
     if (lieu.siteId == null && !lieu.adresse) return;
     const cle = cleChargement(before.tour, sens);
-    const rows = await d.rpcDernierChargementLignes(lieu.siteId, lieu.adresse, tourId).catch(() => []);
+    const rows = await d
+      .rpcDernierChargementLignes(lieu.siteId, lieu.adresse, tourId)
+      .catch(() => []);
     const reprises = lignesReprises(rows);
     if (!reprises.length) return;
     const after = await snapshot();
@@ -204,7 +283,11 @@ export function Tours({ lv, clientId, readOnly, ensureLv, articles, sites, proje
     for (const r of reprises) {
       try {
         // Les lignes reprises gardent leur unité d'origine.
-        const ligne = await d.createLigne({ tour_id: tourId, sens, ...r } as Partial<TourLigne>);
+        const ligne = await d.createLigne({
+          tour_id: tourId,
+          sens,
+          ...r,
+        } as Partial<TourLigne>);
         repriseIds.add(String(ligne.id));
         n += 1;
       } catch {
@@ -212,11 +295,21 @@ export function Tours({ lv, clientId, readOnly, ensureLv, articles, sites, proje
       }
     }
     if (n) {
-      const which = lieu.which === "dechargement" ? "dechargement" : "chargement";
-      const nom = endpointLabel(after.tour, which, siteLabel, "").split(",")[0]?.trim() ?? "";
-      repriseHints.set(`${tourId}:${sens}`, nom ? `Repris du dernier chargement à ${nom}` : "Repris du dernier chargement");
+      const which =
+        lieu.which === "dechargement" ? "dechargement" : "chargement";
+      const nom =
+        endpointLabel(after.tour, which, siteLabel, "").split(",")[0]?.trim() ??
+        "";
+      repriseHints.set(
+        `${tourId}:${sens}`,
+        nom
+          ? `Repris du dernier chargement à ${nom}`
+          : "Repris du dernier chargement",
+      );
     } else {
-      await d.createLigne({ tour_id: tourId, sens, unite: UNITE_PAR_DEFAUT }).catch(() => undefined);
+      await d
+        .createLigne({ tour_id: tourId, sens, unite: UNITE_PAR_DEFAUT })
+        .catch(() => undefined);
     }
     toursBus.dispatchEvent(new Event("changed"));
   };
@@ -247,12 +340,19 @@ export function Tours({ lv, clientId, readOnly, ensureLv, articles, sites, proje
   return (
     <section aria-labelledby="tours-title" className="flex flex-col gap-3">
       <div className="flex items-center justify-between">
-        <h2 id="tours-title" className="flex items-center gap-2 text-base font-semibold">
+        <h2
+          id="tours-title"
+          className="flex items-center gap-2 text-base font-semibold"
+        >
           Tours
           <InfoPopover label="Tours">{HELP.tours}</InfoPopover>
         </h2>
         {!readOnly && (
-          <Button variant="secondary" leadingIcon={Plus} onClick={() => void addTour()}>
+          <Button
+            variant="secondary"
+            leadingIcon={Plus}
+            onClick={() => void addTour()}
+          >
             Ajouter un tour
           </Button>
         )}
@@ -294,7 +394,10 @@ export function Tours({ lv, clientId, readOnly, ensureLv, articles, sites, proje
           onDelete={() => void deleteTour(i)}
           onLignesChanged={() => void load()}
           onRetourAdded={() => void reprendre(e.tour.id, "retour")}
-          hints={{ aller: repriseHints.get(`${e.tour.id}:aller`), retour: repriseHints.get(`${e.tour.id}:retour`) }}
+          hints={{
+            aller: repriseHints.get(`${e.tour.id}:aller`),
+            retour: repriseHints.get(`${e.tour.id}:retour`),
+          }}
           onTouched={touch}
         />
       ))}
@@ -305,7 +408,11 @@ export function Tours({ lv, clientId, readOnly, ensureLv, articles, sites, proje
         projets={projets}
         sites={sites}
         clientId={clientId}
-        current={picker && typeof picker.index === "number" ? (entries[picker.index]?.tour[`${picker.which}_adresse`] ?? null) : null}
+        current={
+          picker && typeof picker.index === "number"
+            ? (entries[picker.index]?.tour[`${picker.which}_adresse`] ?? null)
+            : null
+        }
         onClose={() => setPicker(null)}
         onChoose={(patch) => {
           const p = picker;
@@ -336,23 +443,75 @@ interface TourCardProps {
   onTouched?: (id: TourLigne["id"]) => void;
 }
 
-function TourCard({ numero, tour, lignes, readOnly, articles, sites, siteLabel, onPick, onSwap, onUpdate, onDelete, onLignesChanged, onFirstLine, onRetourAdded, hints, onTouched }: TourCardProps) {
-  const label = (which: Which) => endpointLabel(tour, which, siteLabel, "Choisir…");
-  const filled = (which: Which) => !!tour && (tour[`site_${which}_id`] != null || !!tour[`${which}_adresse`]);
+function TourCard({
+  numero,
+  tour,
+  lignes,
+  readOnly,
+  articles,
+  sites,
+  siteLabel,
+  onPick,
+  onSwap,
+  onUpdate,
+  onDelete,
+  onLignesChanged,
+  onFirstLine,
+  onRetourAdded,
+  hints,
+  onTouched,
+}: TourCardProps) {
+  const label = (which: Which) =>
+    endpointLabel(tour, which, siteLabel, "Choisir…");
+  const filled = (which: Which) =>
+    !!tour && (tour[`site_${which}_id`] != null || !!tour[`${which}_adresse`]);
   const both = filled("chargement") && filled("dechargement");
   const short = (which: Which) => label(which).split(",")[0];
+  // Tours tous ouverts par défaut ; repli manuel seulement (jamais automatique).
+  const [collapsed, setCollapsed] = useState(false);
+  useLinePhotos(null); // rafraîchit le compteur de photos du résumé
+  const photos = tour ? linePhotos.countForTour(tour.id) : 0;
+  const qty = lignes
+    .filter((l) => l.quantite != null)
+    .map((l) => `${frQty(l.quantite)} ${uniteLabel(l.unite, l.quantite)}`)
+    .join(", ");
+  const summary = [
+    tour?.avec_retour
+      ? `${short("chargement")} → ${short("dechargement")} → ${short("chargement")}`
+      : `${short("chargement")} → ${short("dechargement")}`,
+    qty,
+    photos ? `${photos} photo${photos > 1 ? "s" : ""}` : "",
+  ]
+    .filter(Boolean)
+    .join(" · ");
 
   const navUrl = (which: Which) => {
     if (!tour) return null;
-    const lat = tour[`${which}_lat`] ?? sites.find((s) => String(s.id) === String(tour[`site_${which}_id`]))?.lat ?? null;
-    const lon = tour[`${which}_lon`] ?? sites.find((s) => String(s.id) === String(tour[`site_${which}_id`]))?.lon ?? null;
+    const lat =
+      tour[`${which}_lat`] ??
+      sites.find((s) => String(s.id) === String(tour[`site_${which}_id`]))
+        ?.lat ??
+      null;
+    const lon =
+      tour[`${which}_lon`] ??
+      sites.find((s) => String(s.id) === String(tour[`site_${which}_id`]))
+        ?.lon ??
+      null;
     return siteNavUrl({ lat, lon });
   };
 
   const removeRetour = async () => {
     const retour = lignesDuSens(lignes, "retour");
     const used = retour.some((l) => l.article_id != null || l.quantite != null);
-    if (used && !(await confirm({ title: "Supprimer le retour et ses lignes ?", confirmLabel: "Supprimer", destructive: true }))) return;
+    if (
+      used &&
+      !(await confirm({
+        title: "Supprimer le retour et ses lignes ?",
+        confirmLabel: "Supprimer",
+        destructive: true,
+      }))
+    )
+      return;
     const d = await loadData();
     for (const l of retour) await d.deleteLigne(l.id);
     onUpdate({ avec_retour: false });
@@ -363,94 +522,186 @@ function TourCard({ numero, tour, lignes, readOnly, articles, sites, siteLabel, 
     if (!tour) return;
     const d = await loadData();
     onUpdate({ avec_retour: true });
-    await d.createLigne({ tour_id: tour.id, sens: "retour", unite: UNITE_PAR_DEFAUT });
+    await d.createLigne({
+      tour_id: tour.id,
+      sens: "retour",
+      unite: UNITE_PAR_DEFAUT,
+    });
     onLignesChanged();
     onRetourAdded?.();
   };
 
   return (
-    <article aria-label={`Tour n°${numero}`} className="flex scroll-mt-20 flex-col gap-4 rounded-xl border bg-card p-4 md:p-5">
+    <article
+      aria-label={`Tour n°${numero}`}
+      className="flex scroll-mt-20 flex-col gap-4 rounded-xl border bg-card p-4 md:p-5"
+    >
       <div className="flex items-center justify-between">
-        <h3 className="font-semibold">Tour n°{numero}</h3>
+        <h3 className="font-semibold">
+          {tour ? (
+            <button
+              type="button"
+              aria-expanded={!collapsed}
+              aria-label={`Tour n°${numero} : replier ou déplier`}
+              onClick={() => setCollapsed((c) => !c)}
+              className="-ml-1 flex items-center gap-1 rounded-md px-1 outline-none focus-visible:ring-1 focus-visible:ring-ring"
+            >
+              <ChevronDown
+                aria-hidden="true"
+                className={cn(
+                  "size-4 transition-transform",
+                  collapsed && "-rotate-90",
+                )}
+              />
+              Tour n°{numero}
+            </button>
+          ) : (
+            <>Tour n°{numero}</>
+          )}
+        </h3>
         {!readOnly && tour && (
-          <Button variant="ghost" size="icon" aria-label={`Supprimer le tour n°${numero}`} className="text-destructive" onClick={onDelete}>
+          <Button
+            variant="ghost"
+            size="icon"
+            aria-label={`Supprimer le tour n°${numero}`}
+            className="text-destructive"
+            onClick={onDelete}
+          >
             <Trash2 />
           </Button>
         )}
       </div>
 
-      {tour?.avec_retour && <p className="text-sm font-medium text-muted-foreground">Aller : {short("chargement")} → {short("dechargement")}</p>}
-
-      <div className="grid grid-cols-[1fr_auto] items-end gap-2">
-        <div className="flex flex-col gap-3">
-          {(["chargement", "dechargement"] as const).map((which) => {
-            const url = navUrl(which);
-            return (
-              <div key={which} className="flex flex-col gap-1.5">
-                <span className="text-sm text-muted-foreground">{which === "chargement" ? "Chargement" : "Déchargement"}</span>
-                <div className="flex items-center gap-1">
-                  <button
-                    type="button"
-                    disabled={readOnly}
-                    onClick={() => onPick(which)}
-                    aria-label={`${which === "chargement" ? "Lieu de chargement" : "Lieu de déchargement"} : ${label(which)}`}
-                    className={`${nativeControlClass} flex h-auto min-h-9 items-center gap-2 py-1.5 text-left ${filled(which) ? "" : "text-muted-foreground"}`}
-                  >
-                    <MapPin className="size-4 shrink-0" aria-hidden="true" />
-                    <span className="min-w-0 flex-1 break-words">{label(which)}</span>
-                  </button>
-                  {url ? (
-                    <Button variant="ghost" size="icon" asChild>
-                      <a href={url} target="_blank" rel="noreferrer" aria-label="Ouvrir dans l'app de navigation">
-                        <Navigation />
-                      </a>
-                    </Button>
-                  ) : (
-                    <span className="w-9 shrink-0" aria-hidden="true" />
-                  )}
-                </div>
-              </div>
-            );
-          })}
-        </div>
-        {!readOnly && tour && (
-          <Button variant="ghost" size="icon" aria-label="Inverser chargement et livraison" onClick={onSwap} className="mb-6">
-            <ArrowDownUp />
-          </Button>
-        )}
-      </div>
-
-      <Lignes tourId={tour?.id ?? null} sens="aller" lignes={tour ? lignesDuSens(lignes, "aller") : []} readOnly={readOnly} articles={articles} onChanged={onLignesChanged} onFirstLine={onFirstLine} hint={hints?.aller} onTouched={onTouched} />
-
-      {tour?.avec_retour ? (
-        <div className="flex flex-col gap-3 border-t pt-3">
-          <div className="flex items-center justify-between">
+      {collapsed && tour ? (
+        <p className="text-sm text-muted-foreground">{summary}</p>
+      ) : (
+        <>
+          {tour?.avec_retour && (
             <p className="text-sm font-medium text-muted-foreground">
-              Retour : {short("dechargement")} → {short("chargement")}
+              Aller : {short("chargement")} → {short("dechargement")}
             </p>
-            {!readOnly && (
-              <Button variant="ghost" size="icon" aria-label="Supprimer le retour" onClick={() => void removeRetour()}>
-                <X />
+          )}
+
+          <div className="grid grid-cols-[1fr_auto] items-end gap-2">
+            <div className="flex flex-col gap-3">
+              {(["chargement", "dechargement"] as const).map((which) => {
+                const url = navUrl(which);
+                return (
+                  <div key={which} className="flex flex-col gap-1.5">
+                    <span className="text-sm text-muted-foreground">
+                      {which === "chargement" ? "Chargement" : "Déchargement"}
+                    </span>
+                    <div className="flex items-center gap-1">
+                      <button
+                        type="button"
+                        disabled={readOnly}
+                        onClick={() => onPick(which)}
+                        aria-label={`${which === "chargement" ? "Lieu de chargement" : "Lieu de déchargement"} : ${label(which)}`}
+                        className={`${nativeControlClass} flex h-auto min-h-9 items-center gap-2 py-1.5 text-left ${filled(which) ? "" : "text-muted-foreground"}`}
+                      >
+                        <MapPin
+                          className="size-4 shrink-0"
+                          aria-hidden="true"
+                        />
+                        <span className="min-w-0 flex-1 break-words">
+                          {label(which)}
+                        </span>
+                      </button>
+                      {url ? (
+                        <Button variant="ghost" size="icon" asChild>
+                          <a
+                            href={url}
+                            target="_blank"
+                            rel="noreferrer"
+                            aria-label="Ouvrir dans l'app de navigation"
+                          >
+                            <Navigation />
+                          </a>
+                        </Button>
+                      ) : (
+                        <span className="w-9 shrink-0" aria-hidden="true" />
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+            {!readOnly && tour && (
+              <Button
+                variant="ghost"
+                size="icon"
+                aria-label="Inverser chargement et livraison"
+                onClick={onSwap}
+                className="mb-6"
+              >
+                <ArrowDownUp />
               </Button>
             )}
           </div>
-          <Lignes tourId={tour.id} sens="retour" lignes={lignesDuSens(lignes, "retour")} readOnly={readOnly} articles={articles} onChanged={onLignesChanged} hint={hints?.retour} onTouched={onTouched} />
-        </div>
-      ) : (
-        !readOnly &&
-        tour && (
-          <Button
-            variant="tertiary"
-            leadingIcon={Undo2}
-            // Noms de lieux longs : le libellé revient à la ligne au lieu de déborder.
-            className="h-auto min-h-9 w-full py-2 whitespace-normal text-left"
-            disabled={!both}
-            title={both ? undefined : "Remplir d'abord le chargement et le déchargement"}
-            onClick={() => void addRetour()}
-          >
-            {both ? `Retour chargé : ${short("dechargement")} → ${short("chargement")}` : "Retour chargé (vers le lieu de départ)"}
-          </Button>
-        )
+
+          <Lignes
+            tourId={tour?.id ?? null}
+            sens="aller"
+            lignes={tour ? lignesDuSens(lignes, "aller") : []}
+            readOnly={readOnly}
+            articles={articles}
+            onChanged={onLignesChanged}
+            onFirstLine={onFirstLine}
+            hint={hints?.aller}
+            onTouched={onTouched}
+          />
+
+          {tour?.avec_retour ? (
+            <div className="flex flex-col gap-3 border-t pt-3">
+              <div className="flex items-center justify-between">
+                <p className="text-sm font-medium text-muted-foreground">
+                  Retour : {short("dechargement")} → {short("chargement")}
+                </p>
+                {!readOnly && (
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    aria-label="Supprimer le retour"
+                    onClick={() => void removeRetour()}
+                  >
+                    <X />
+                  </Button>
+                )}
+              </div>
+              <Lignes
+                tourId={tour.id}
+                sens="retour"
+                lignes={lignesDuSens(lignes, "retour")}
+                readOnly={readOnly}
+                articles={articles}
+                onChanged={onLignesChanged}
+                hint={hints?.retour}
+                onTouched={onTouched}
+              />
+            </div>
+          ) : (
+            !readOnly &&
+            tour && (
+              <Button
+                variant="tertiary"
+                leadingIcon={Undo2}
+                // Noms de lieux longs : le libellé revient à la ligne au lieu de déborder.
+                className="h-auto min-h-9 w-full py-2 whitespace-normal text-left"
+                disabled={!both}
+                title={
+                  both
+                    ? undefined
+                    : "Remplir d'abord le chargement et le déchargement"
+                }
+                onClick={() => void addRetour()}
+              >
+                {both
+                  ? `Retour chargé : ${short("dechargement")} → ${short("chargement")}`
+                  : "Retour chargé (vers le lieu de départ)"}
+              </Button>
+            )
+          )}
+        </>
       )}
     </article>
   );
@@ -487,7 +738,12 @@ function Lignes({
         return;
       }
       onTouched?.(ligne.id);
-      await patchRemote("tour_lignes", ligne.id, patch as Record<string, unknown>);
+      await patchRemote(
+        "tour_lignes",
+        ligne.id,
+        patch as Record<string, unknown>,
+      );
+      onChanged(); // résumé du tour replié et complétude à jour
     } catch {
       notifyError("Ligne non enregistrée pour le moment (hors ligne ?).");
     }
@@ -506,21 +762,49 @@ function Lignes({
     await linePhotos.removeLine(ligne.id); // les photos partent avec la ligne
     onChanged();
     notifyDeleted("Ligne supprimée", async () => {
-      await d.createLigne({ tour_id: ligne.tour_id, sens: ligne.sens, article_id: ligne.article_id, quantite: ligne.quantite, unite: ligne.unite });
+      await d.createLigne({
+        tour_id: ligne.tour_id,
+        sens: ligne.sens,
+        article_id: ligne.article_id,
+        quantite: ligne.quantite,
+        unite: ligne.unite,
+      });
       onChanged();
     });
   };
 
   return (
     <div className="flex flex-col gap-2">
-      <ul className="flex flex-col gap-2" aria-label={sens === "retour" ? "Marchandises du retour" : "Marchandises"}>
+      <ul
+        className="flex flex-col gap-2"
+        aria-label={
+          sens === "retour" ? "Marchandises du retour" : "Marchandises"
+        }
+      >
         {rows.map((l, i) => (
-          <LigneRow key={l?.id ?? `draft-${i}`} ensureLine={async () => (save(null, {}), null)} ligne={l} index={i} readOnly={readOnly} articles={articles} onSave={(p) => void save(l, p)} onDelete={l && rows.length > 1 ? () => void remove(l) : undefined} />
+          <LigneRow
+            key={l?.id ?? `draft-${i}`}
+            ensureLine={async () => (save(null, {}), null)}
+            ligne={l}
+            index={i}
+            readOnly={readOnly}
+            articles={articles}
+            onSave={(p) => void save(l, p)}
+            onDelete={l && rows.length > 1 ? () => void remove(l) : undefined}
+          />
         ))}
       </ul>
-      {hint && lignes.some((l) => (l as TourLigne & { _reprise?: boolean })._reprise) && <p className="text-xs text-muted-foreground">{hint}</p>}
+      {hint &&
+        lignes.some(
+          (l) => (l as TourLigne & { _reprise?: boolean })._reprise,
+        ) && <p className="text-xs text-muted-foreground">{hint}</p>}
       {!readOnly && tourId != null && (
-        <Button variant="ghost" leadingIcon={Plus} className="self-start" onClick={() => void add()}>
+        <Button
+          variant="ghost"
+          leadingIcon={Plus}
+          className="self-start"
+          onClick={() => void add()}
+        >
           Ajouter une ligne
         </Button>
       )}
@@ -537,7 +821,10 @@ function LigneRow({
   onDelete,
   ensureLine,
 }: {
-  ensureLine?: () => Promise<{ ligneId: string | number; tourId: string | number } | null>;
+  ensureLine?: () => Promise<{
+    ligneId: string | number;
+    tourId: string | number;
+  } | null>;
   ligne: TourLigne | null;
   index: number;
   readOnly: boolean;
@@ -546,70 +833,88 @@ function LigneRow({
   onDelete?: () => void;
 }) {
   const [qte, setQte] = useState(frQty(ligne?.quantite));
-  const [articleId, setArticleId] = useState(ligne?.article_id != null ? String(ligne.article_id) : "");
-  const options = useMemo(() => articles.filter((a) => a.actif !== false), [articles]);
+  const [articleId, setArticleId] = useState(
+    ligne?.article_id != null ? String(ligne.article_id) : "",
+  );
+  const options = useMemo(
+    () => articles.filter((a) => a.actif !== false),
+    [articles],
+  );
   const n = index + 1;
   return (
     <li className="flex flex-col gap-2">
       <div className="grid grid-cols-[minmax(0,1fr)_5.5rem_5.5rem_auto_auto] items-center gap-2 max-[420px]:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto_auto] max-[420px]:[&>select:first-child]:col-span-4">
-      <select
-        aria-label={`Article de la ligne ${n}`}
-        className={nativeControlClass}
-        disabled={readOnly}
-        value={articleId}
-        onChange={(e) => {
-          if (e.target.value === NEW_ARTICLE) {
-            // Création libre d'un article par le chauffeur (fiche rapide).
-            void openQuickCreate({ entity: "article" }).then((id) => {
-              if (id == null) return;
-              setArticleId(String(id));
-              onSave({ article_id: Number(id) });
+        <select
+          aria-label={`Article de la ligne ${n}`}
+          className={nativeControlClass}
+          disabled={readOnly}
+          value={articleId}
+          onChange={(e) => {
+            if (e.target.value === NEW_ARTICLE) {
+              // Création libre d'un article par le chauffeur (fiche rapide).
+              void openQuickCreate({ entity: "article" }).then((id) => {
+                if (id == null) return;
+                setArticleId(String(id));
+                onSave({ article_id: Number(id) });
+              });
+              return;
+            }
+            setArticleId(e.target.value);
+            onSave({
+              article_id: e.target.value ? Number(e.target.value) : null,
             });
-            return;
-          }
-          setArticleId(e.target.value);
-          onSave({ article_id: e.target.value ? Number(e.target.value) : null });
-        }}
-      >
-        <option value="">Article…</option>
-        <option value={NEW_ARTICLE}>+ Créer un article…</option>
-        {options.map((a) => (
-          <option key={a.id} value={String(a.id)}>
-            {a.nom}
-          </option>
-        ))}
-      </select>
-      <input
-        aria-label={`Quantité de la ligne ${n}`}
-        inputMode="decimal"
-        placeholder="Quantité"
-        className={nativeControlClass}
-        disabled={readOnly}
-        value={qte}
-        onChange={(e) => setQte(e.target.value)}
-        onBlur={() => onSave({ quantite: parseFrFloat(qte) })}
-        enterKeyHint="done"
-        onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
-      />
-      <select aria-label={`Unité de la ligne ${n}`} className={nativeControlClass} disabled={readOnly} defaultValue={ligne?.unite || UNITE_PAR_DEFAUT} onChange={(e) => onSave({ unite: e.target.value })}>
-        {UNITES.map((u) => (
-          <option key={u.value} value={u.value}>
-            {u.label}
-          </option>
-        ))}
-      </select>
-      {onDelete && !readOnly ? (
-        <Button variant="ghost" size="icon" aria-label={`Supprimer la ligne ${n}`} onClick={onDelete}>
-          <X />
-        </Button>
-      ) : (
-        <span className="w-9" />
-      )}
-      <PhotoButton
-        label={`Photos de la ligne ${n}`}
-        target={ligne ? { ligneId: ligne.id, tourId: ligne.tour_id } : null}
-        ensure={ensureLine}
-      />
+          }}
+        >
+          <option value="">Article…</option>
+          <option value={NEW_ARTICLE}>+ Créer un article…</option>
+          {options.map((a) => (
+            <option key={a.id} value={String(a.id)}>
+              {a.nom}
+            </option>
+          ))}
+        </select>
+        <input
+          aria-label={`Quantité de la ligne ${n}`}
+          inputMode="decimal"
+          placeholder="Quantité"
+          className={nativeControlClass}
+          disabled={readOnly}
+          value={qte}
+          onChange={(e) => setQte(e.target.value)}
+          onBlur={() => onSave({ quantite: parseFrFloat(qte) })}
+          enterKeyHint="done"
+          onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
+        />
+        <select
+          aria-label={`Unité de la ligne ${n}`}
+          className={nativeControlClass}
+          disabled={readOnly}
+          defaultValue={ligne?.unite || UNITE_PAR_DEFAUT}
+          onChange={(e) => onSave({ unite: e.target.value })}
+        >
+          {UNITES.map((u) => (
+            <option key={u.value} value={u.value}>
+              {u.label}
+            </option>
+          ))}
+        </select>
+        {onDelete && !readOnly ? (
+          <Button
+            variant="ghost"
+            size="icon"
+            aria-label={`Supprimer la ligne ${n}`}
+            onClick={onDelete}
+          >
+            <X />
+          </Button>
+        ) : (
+          <span className="w-9" />
+        )}
+        <PhotoButton
+          label={`Photos de la ligne ${n}`}
+          target={ligne ? { ligneId: ligne.id, tourId: ligne.tour_id } : null}
+          ensure={ensureLine}
+        />
       </div>
       <PhotoStrip ligneId={ligne?.id ?? null} />
     </li>
