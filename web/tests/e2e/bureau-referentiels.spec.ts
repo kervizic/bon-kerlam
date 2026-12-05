@@ -85,3 +85,19 @@ test.describe("bureau : compléments (mode démo)", () => {
     await expect(page.getByRole("dialog").getByRole("heading", { name: "Documents" })).toHaveCount(0);
   });
 });
+
+test("clavier : tri au clavier, ouverture d'une fiche par Entrée, fermeture par Échap", async ({ page, isMobile }) => {
+  test.skip(isMobile, "tableau : ordinateur");
+  await page.goto("?demo=1#/camions");
+  const sortBtn = page.getByRole("columnheader", { name: /Immatriculation/ }).getByRole("button");
+  await sortBtn.focus();
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("columnheader", { name: /Immatriculation/ })).toHaveAttribute("aria-sort", "ascending");
+  const open = page.getByRole("button", { name: /^Ouvrir / }).first();
+  await open.focus();
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("dialog")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(open).toBeFocused();
+});

@@ -6,7 +6,7 @@
  */
 import { useQuery, useQueryClient, type QueryKey } from "@tanstack/react-query";
 import { Plus } from "lucide-react";
-import { useState, type ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import { AutoField, type FieldOption, type FieldValue } from "@/components/app/auto-field";
 import { BrandButton } from "@/components/app/brand-button";
 import { EntityList, PillBadge, type Column, type Pill, type RowAction } from "@/components/app/entity-list";
@@ -76,7 +76,17 @@ export function EntityScreen<T extends { id: string | number }>({ spec }: { spec
   const qc = useQueryClient();
   // Sans partage structurel : la démo modifie les fiches en place, il faut tout de même redessiner.
   const query = useQuery({ queryKey: spec.queryKey, queryFn: spec.list, structuralSharing: false });
-  const [openId, setOpenId] = useState<T["id"] | null>(null);
+  const [openId, setOpenIdState] = useState<T["id"] | null>(null);
+  // Fermeture de la fiche : le focus revient sur l'élément qui l'a ouverte (clavier).
+  const opener = useRef<HTMLElement | null>(null);
+  const setOpenId = (id: T["id"] | null) => {
+    if (id != null) opener.current = document.activeElement as HTMLElement | null;
+    else {
+      const el = opener.current;
+      setTimeout(() => el?.isConnected && el.focus(), 60);
+    }
+    setOpenIdState(id);
+  };
   const [incomplete, setIncomplete] = useState(false);
   const [asking, setAsking] = useState(false);
   const [askValue, setAskValue] = useState("");
