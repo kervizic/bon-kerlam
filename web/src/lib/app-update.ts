@@ -116,3 +116,35 @@ export function createUpdateScheduler(
     },
   };
 }
+
+/* ------------------------------------------------------------------------
+ * Garde anti-boucle (front/ app-version.js : bon_update_target /
+ * bon_update_version). Avant d'appliquer une mise à jour, on mémorise le build
+ * qu'on quitte. Si, après rechargement, on tourne TOUJOURS sur ce build et
+ * qu'une mise à jour est encore annoncée, on ne recharge plus tout seul (le
+ * bouton du toast reste disponible). Arrivé sur un autre build : drapeau effacé.
+ * ---------------------------------------------------------------------- */
+
+/** Build courant (injecté par vite.config.ts ; « dev » hors build). */
+export const BUILD_ID: string = String(import.meta.env.VITE_BUILD_ID ?? "dev");
+
+export function markUpdateAttempt(buildId: string = BUILD_ID): void {
+  writeStorage(STORAGE.session.updateTarget, buildId, "session");
+}
+
+/** Faux si on a déjà tenté de quitter ce build : pas de second rechargement automatique. */
+export function canAutoApplyUpdate(buildId: string = BUILD_ID): boolean {
+  return readStorage(STORAGE.session.updateTarget, "session") !== buildId;
+}
+
+/** Au démarrage : arrivé sur un autre build, la tentative précédente a réussi. */
+export function settleUpdateAttempt(buildId: string = BUILD_ID): void {
+  const target = readStorage(STORAGE.session.updateTarget, "session");
+  if (target != null && target !== buildId) writeStorage(STORAGE.session.updateTarget, null, "session");
+}
+
+/** Démarrage réussi : désarme le garde-fou anti page blanche (boot-guard.js). */
+export function markBooted(): void {
+  (window as Window & { __bonBooted?: boolean }).__bonBooted = true;
+  writeStorage(STORAGE.session.blankRecovered, null, "session");
+}

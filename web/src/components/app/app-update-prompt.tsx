@@ -10,7 +10,7 @@
  */
 import { createContext, useContext, useEffect, useRef } from "react";
 import { toast } from "sonner";
-import { consumeJustUpdated, createUpdateScheduler, isCalmMoment, markJustUpdated } from "@/lib/app-update";
+import { canAutoApplyUpdate, consumeJustUpdated, createUpdateScheduler, isCalmMoment, markJustUpdated, markUpdateAttempt, settleUpdateAttempt } from "@/lib/app-update";
 import { notifySuccess } from "@/lib/notify";
 import { getSyncSnapshot } from "@/lib/sync-status";
 
@@ -34,19 +34,23 @@ export function AppUpdatePrompt({ isCalm = isCalmMoment }: { isCalm?: () => bool
   const useSource = useContext(AppUpdateSourceContext);
   const { needRefresh, applyUpdate } = useSource();
   const applyRef = useRef(applyUpdate);
-  
 
   useEffect(() => {
     applyRef.current = applyUpdate;
   }, [applyUpdate]);
 
   useEffect(() => {
+    settleUpdateAttempt();
     if (consumeJustUpdated()) notifySuccess("Application mise à jour.");
   }, []);
 
   useEffect(() => {
     if (!needRefresh) return;
-    const scheduler = createUpdateScheduler(() => applyRef.current(), { isCalm });
+    const apply = () => {
+      markUpdateAttempt();
+      return applyRef.current();
+    };
+    const scheduler = createUpdateScheduler(apply, { isCalm });
 
     toast(UPDATE_MESSAGE, {
       id: UPDATE_TOAST_ID,
@@ -61,12 +65,13 @@ export function AppUpdatePrompt({ isCalm = isCalmMoment }: { isCalm?: () => bool
           if (s.queueLength === 0 && s.pendingSaves === 0) {
             scheduler.dispose();
             markJustUpdated();
-            void applyRef.current();
+            void apply();
           }
         },
       },
     });
-    scheduler.request();
+    // Anti-boucle : déjà tenté de quitter ce build -> plus de rechargement automatique.
+    if (canAutoApplyUpdate()) scheduler.request();
     return () => {
       scheduler.dispose();
 

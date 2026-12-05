@@ -7,3 +7,5 @@
       `/react/sw.js` en `no-cache` (vérification de version et garde anti-boucle).
 - [ ] Les assets `/react/assets/*` (noms avec empreinte) en cache long et immuable.
 - [ ] `img-src` autorise `blob:` et l'URL de l'API, comme pour front/.
+- [ ] `/react/boot-guard.js` et `/react/theme-boot.js` : scripts externes (aucun
+      script en ligne dans index.html), servis avec index.html (`no-cache`).
