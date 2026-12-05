@@ -1,7 +1,10 @@
 /** Tableau des listes bureau sur ordinateur (DataTable @fluid, sans retouche). */
 import type { ReactNode } from "react";
 import type { Column as TanColumn } from "@tanstack/react-table";
-import { DataTable, DataTableColumnHeader, rowActionsColumn, selectColumn, useDataTable, type ColumnDef } from "@/components/ui/data-table";
+import { ArrowDown, ArrowUp, ArrowUpDown } from "lucide-react";
+import { DataTable, rowActionsColumn, useDataTable, type ColumnDef } from "@/components/ui/data-table";
+import { Checkbox } from "@/components/ui/checkbox";
+import { cn } from "@/lib/utils";
 import { MenuItem } from "@/components/ui/menu-item";
 import type { Column, EntityListProps, RowAction } from "./entity-list";
 
@@ -31,7 +34,8 @@ export function EntityDataTable<T>({
 }) {
   "use no memo";
   const defs: ColumnDef<T>[] = [
-    ...(select ? [selectColumn<T>()] : []),
+    // Cases de sélection TOUJOURS visibles (pas le révélé au survol du registre), libellés français.
+    ...(select ? [{ id: "select", enableSorting: false, enableHiding: false, enableResizing: false, size: 36, header: SelectAllCell as ColumnDef<T>["header"], cell: SelectRowCell as ColumnDef<T>["cell"], meta: { className: "w-0 pl-2 pr-1" } } as ColumnDef<T>] : []),
     ...columns.map(
       (c, i): ColumnDef<T> => ({
         id: c.id,
@@ -41,7 +45,7 @@ export function EntityDataTable<T>({
         // Rendus STABLES (module) : une fonction recréée à chaque rendu ferait remonter les cellules.
         header: EntityHeaderCell as ColumnDef<T>["header"],
         cell: EntityBodyCell as ColumnDef<T>["cell"],
-        meta: { className: c.className, entity: { title: c.header, sortable: !!c.sort, render: c.cell, open: i === 0 ? onOpen : undefined, name } } as ColumnDef<T>["meta"],
+        meta: { className: cn(c.className, (c.grow ?? (i === 0 && !columns.some((x) => x.grow))) && "w-full"), entity: { title: c.header, sortable: !!c.sort, render: c.cell, open: i === 0 ? onOpen : undefined, name } } as ColumnDef<T>["meta"],
       }),
     ),
     ...(actions.length
@@ -62,6 +66,8 @@ export function EntityDataTable<T>({
     columns: defs,
     getRowId: (r) => String(rowKey(r)),
     pageSize: Math.max(rows.length, 10),
+    // Aucune colonne figée (tableaux de 4 à 7 colonnes) ; le menu de ligne reste à droite.
+    initialState: { columnPinning: { left: [], right: ["actions"] } },
     enableRowSelection: select ? (row) => select.can(row.original) : false,
     state: { rowSelection },
     onRowSelectionChange: (updater) => {
@@ -87,9 +93,39 @@ interface EntityCellMeta {
   entity: { title: string; sortable: boolean; render: (row: never) => ReactNode; open?: (row: never) => void; name: (row: never) => string };
 }
 
+/** En-tête en français : tri direct au clic (croissant / décroissant), flèche d'état ; aria-sort posé par le tableau. */
 function EntityHeaderCell({ column }: { column: TanColumn<unknown, unknown> }) {
   const m = (column.columnDef.meta as EntityCellMeta).entity;
-  return m.sortable ? <DataTableColumnHeader column={column} title={m.title} /> : <>{m.title}</>;
+  if (!m.sortable) return <>{m.title}</>;
+  const sorted = column.getIsSorted();
+  const Icon = sorted === "asc" ? ArrowUp : sorted === "desc" ? ArrowDown : ArrowUpDown;
+  return (
+    <button
+      type="button"
+      onClick={() => column.toggleSorting(sorted === "asc")}
+      title={sorted === "asc" ? "Trier par ordre décroissant" : "Trier par ordre croissant"}
+      className="-mx-1 inline-flex items-center gap-1 rounded px-1 outline-none hover:text-foreground focus-visible:ring-1 focus-visible:ring-ring"
+    >
+      {m.title}
+      <Icon aria-hidden="true" className={cn("size-3.5", !sorted && "opacity-50")} />
+    </button>
+  );
+}
+
+interface SelTable {
+  getRowModel: () => { rows: { getCanSelect: () => boolean; getIsSelected: () => boolean; toggleSelected: (v: boolean) => void }[] };
+}
+
+function SelectAllCell({ table }: { table: SelTable }) {
+  const rows = table.getRowModel().rows.filter((r) => r.getCanSelect());
+  if (!rows.length) return null;
+  const all = rows.every((r) => r.getIsSelected());
+  return <Checkbox checked={all} indeterminate={!all && rows.some((r) => r.getIsSelected())} aria-label="Tout sélectionner" onCheckedChange={(v) => rows.forEach((r) => r.toggleSelected(v))} />;
+}
+
+function SelectRowCell({ row }: { row: { getCanSelect: () => boolean; getIsSelected: () => boolean; toggleSelected: (v: boolean) => void } }) {
+  if (!row.getCanSelect()) return null;
+  return <Checkbox checked={row.getIsSelected()} aria-label="Sélectionner la ligne" onCheckedChange={(v) => row.toggleSelected(v)} />;
 }
 
 function EntityBodyCell({ row, column }: { row: { original: unknown }; column: TanColumn<unknown, unknown> }) {

@@ -63,6 +63,7 @@ export function MesLvPage({ bureau = false }: { bureau?: boolean } = {}) {
   const wide = useMediaQuery(TABLE_QUERY);
   const camions = useCamionsQuery();
   const chauffeurs = useQuery({ queryKey: ["bureau", "chauffeurs"], queryFn: async () => (await loadData()).listChauffeurs(), enabled: bureau });
+  // (cartes mobiles du bureau et tableau partagent ces deux libellés)
   const chauffeurNom = (lv: LettreVoiture) => chauffeurs.data?.find((c) => String(c.id) === String(lv.chauffeur_id))?.nom ?? "";
   const camionImmat = (lv: LettreVoiture) => camions.data?.find((c) => String(c.id) === String(lv.camion_id))?.immatriculation ?? "";
 
@@ -240,7 +241,7 @@ export function MesLvPage({ bureau = false }: { bureau?: boolean } = {}) {
             columns={[
               { id: "numero", header: "N°", cell: (lv) => lv.numero ?? "Brouillon", sort: (lv) => lv.numero ?? "", className: "whitespace-nowrap" },
               { id: "date", header: "Date", cell: (lv) => formatDateFr(lv.date_etablissement), sort: (lv) => lv.date_etablissement ?? "", className: "tabular-nums whitespace-nowrap" },
-              { id: "client", header: "Client", cell: (lv) => lvClientName(lv, refs), sort: (lv) => lvClientName(lv, refs) },
+              { id: "client", header: "Client", cell: (lv) => lvClientName(lv, refs), sort: (lv) => lvClientName(lv, refs), grow: true },
               { id: "chauffeur", header: "Chauffeur", cell: chauffeurNom, sort: chauffeurNom },
               { id: "camion", header: "Camion", cell: camionImmat, sort: camionImmat, className: "whitespace-nowrap" },
               { id: "statut", header: "Statut", cell: (lv) => <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium whitespace-nowrap ${TONE_CLASS_LITE[STATUT_TONE[lvBadge(lv).cls ?? ""] ?? "neutral"]}`}>{lvBadge(lv).label}</span>, sort: (lv) => lvBadge(lv).label, className: "whitespace-nowrap" },
@@ -264,7 +265,8 @@ export function MesLvPage({ bureau = false }: { bureau?: boolean } = {}) {
             <LvRow
               key={lv.id}
               lv={lv}
-              title={lvRowTitle(lv, refs)}
+              title={bureau ? (lv.numero ?? "Brouillon") : lvRowTitle(lv, refs)}
+              lines={bureau ? [[formatDateFr(lv.date_etablissement), lvClientName(lv, refs)].filter(Boolean).join(" · "), [chauffeurNom(lv), camionImmat(lv)].filter(Boolean).join(" · ")] : undefined}
               signable={filter === "a-signer" && isSignable(lv)}
               selected={selection.has(lv.id)}
               onSelect={(c) => toggle(lv, c)}

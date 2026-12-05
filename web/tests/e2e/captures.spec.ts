@@ -231,6 +231,7 @@ const SHOTS: Shot[] = [
     url: "#/reglages",
     prepare: async (page: Page) => page.getByRole("region", { name: "Réglages bureau" }).scrollIntoViewIfNeeded(),
   },
+  { name: "bureau-lv-tri", url: "#/lv", prepare: async (page: Page, isMobile: boolean) => { if (!isMobile) await page.getByRole("columnheader", { name: /^Date/ }).getByRole("button").click(); await page.getByText("KER-03042").first().waitFor(); } },
   { name: "bureau-sites-termines", url: "#/sites", prepare: async (page: Page) => { await page.getByRole("tab", { name: "Terminés" }).click(); await page.getByRole("button", { name: /^Ouvrir / }).first().waitFor(); } },
   // Liste puis fiche ouverte.
   ...(["clients", "sites", "projets", "camions", "chauffeurs", "articles", "prestations", "utilisateurs"] as const).flatMap((route) => [

@@ -37,6 +37,8 @@ export interface Column<T> {
   /** Valeur de tri (absente = colonne non triable). */
   sort?: (row: T) => string | number | null | undefined;
   className?: string;
+  /** Colonne principale : prend la largeur restante (par défaut, la première). */
+  grow?: boolean;
 }
 
 export interface RowAction<T> {

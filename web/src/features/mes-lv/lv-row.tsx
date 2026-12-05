@@ -43,6 +43,8 @@ const BADGE_COLORS: Record<string, "gray" | "orange" | "blue" | "green" | "red" 
 interface LvRowProps {
   lv: LettreVoiture;
   title: string;
+  /** Vue Bureau (mobile) : lignes « date · client » et « chauffeur · camion ». */
+  lines?: [string, string];
   signable: boolean;
   selected: boolean;
   onSelect?: (checked: boolean) => void;
@@ -53,7 +55,7 @@ interface LvRowProps {
   onSwipeOpenChange: (open: boolean) => void;
 }
 
-export function LvRow({ lv, title, signable, selected, onSelect, onOpen, onAction, swipeEnabled, isOpen, onSwipeOpenChange }: LvRowProps) {
+export function LvRow({ lv, title, lines, signable, selected, onSelect, onOpen, onAction, swipeEnabled, isOpen, onSwipeOpenChange }: LvRowProps) {
   const actions = swipeActionsFor({ statut: lv.statut }, { signable });
   const panel = actions.length * SWIPE_ACTION_WIDTH;
   const x = useMotionValue(0);
@@ -128,13 +130,28 @@ export function LvRow({ lv, title, signable, selected, onSelect, onOpen, onActio
             }
             onOpen();
           }} className="flex min-w-0 flex-1 flex-col items-start gap-1 text-left outline-none focus-visible:ring-1 focus-visible:ring-[color:var(--focus-ring)] rounded-md">
-          <span className="w-full truncate font-medium">{title}</span>
-          <span className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
-            {formatDateFr(lv.date_etablissement)}
-            <Badge color={BADGE_COLORS[badge.cls ?? ""] ?? "gray"} size="compact">
-              {badge.label}
-            </Badge>
-          </span>
+          {lines ? (
+            <>
+              <span className="flex w-full min-w-0 items-center gap-2">
+                <span className="truncate font-medium">{title}</span>
+                <Badge color={BADGE_COLORS[badge.cls ?? ""] ?? "gray"} size="compact">
+                  {badge.label}
+                </Badge>
+              </span>
+              <span className="w-full truncate text-sm text-muted-foreground">{lines[0]}</span>
+              {lines[1] && <span className="w-full truncate text-sm text-muted-foreground">{lines[1]}</span>}
+            </>
+          ) : (
+            <>
+              <span className="w-full truncate font-medium">{title}</span>
+              <span className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
+                {formatDateFr(lv.date_etablissement)}
+                <Badge color={BADGE_COLORS[badge.cls ?? ""] ?? "gray"} size="compact">
+                  {badge.label}
+                </Badge>
+              </span>
+            </>
+          )}
         </button>
         {/* Ordinateur : icônes au survol / focus. */}
         <span className="hidden items-center gap-1 opacity-0 transition-opacity duration-80 group-hover:opacity-100 group-focus-within:opacity-100 pointer-fine:flex">

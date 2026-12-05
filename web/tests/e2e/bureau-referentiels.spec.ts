@@ -39,13 +39,11 @@ test.describe("bureau : référentiels (mode démo)", () => {
     await page.keyboard.press("Escape");
     await expect(page.getByText("Semi benne")).toBeVisible();
     if (!isMobile) {
-      // En-tête DataTable @fluid : un clic ouvre le menu de colonne (libellés du registre).
+      // En-tête en français : un clic trie directement (croissant puis décroissant).
       const th = page.getByRole("columnheader", { name: /Immatriculation/ });
       await th.getByRole("button").click();
-      await page.getByRole("menuitem", { name: "Sort ascending" }).click();
       await expect(th).toHaveAttribute("aria-sort", "ascending");
       await th.getByRole("button").click();
-      await page.getByRole("menuitem", { name: "Sort descending" }).click();
       await expect(th).toHaveAttribute("aria-sort", "descending");
     }
   });
@@ -94,9 +92,7 @@ test("clavier : tri au clavier, ouverture d'une fiche par Entrée, fermeture par
   await page.goto("?demo=1#/camions");
   const sortBtn = page.getByRole("columnheader", { name: /Immatriculation/ }).getByRole("button");
   await sortBtn.focus();
-  await page.keyboard.press("Enter"); // ouvre le menu de colonne
-  await expect(page.getByRole("menuitem", { name: "Sort ascending" })).toBeVisible();
-  await page.keyboard.press("Enter"); // premier choix : tri croissant
+  await page.keyboard.press("Enter"); // tri direct, sans menu
   await expect(page.getByRole("columnheader", { name: /Immatriculation/ })).toHaveAttribute("aria-sort", "ascending");
   const open = page.getByRole("button", { name: /^Ouvrir / }).first();
   await open.focus();
