@@ -39,7 +39,7 @@ test.describe("bureau : clients et sites (mode démo)", () => {
     await near.click();
     await expect(near).toHaveAttribute("aria-pressed", "true");
     const first = page.getByRole("button", { name: /^Ouvrir / }).first();
-    await expect(first).toHaveAccessibleName("Ouvrir Cemex Ivry béton");
+    await expect(first).toHaveAccessibleName(/^Ouvrir Cemex Ivry béton/);
     if (!isMobile) await expect(page.getByRole("columnheader", { name: /Distance/ })).toBeVisible();
     await first.click();
     const sheet = page.getByRole("dialog");

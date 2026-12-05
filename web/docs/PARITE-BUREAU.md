@@ -52,7 +52,7 @@ Les numéros de ligne renvoient à `front/` au commit e9229c5 (beta.38.2).
 ## B06 Clients (société → adresses, contacts)
 
 - [x] Liste filtrable (raison sociale, alias) ; filtre « À compléter » ; vide : « Aucun client. » - Source : app.js:4347-4370 - Test : bureau-referentiels / capture bureau-clients
-- [ ] Carte : titre = nom d'affichage (nom de groupe pour une société à plusieurs adresses, ex. « Veolia »), sous-titre SIREN, pastilles « À compléter » et « Inactif » - Source : app.js:4385-4390 / CHANGELOG beta.22.1 - Test :
+- [x] Carte : titre = nom d'affichage (nom de groupe pour une société à plusieurs adresses, ex. « Veolia »), sous-titre SIREN, pastilles « À compléter » et « Inactif » - Source : app.js:4385-4390 / CHANGELOG beta.22.1 - Test : today-logic clientDisplayName + capture bureau-clients
 - [x] « Nouveau client » : crée « Nouveau client » actif, fiche ouverte en tête - Source : app.js:4374 - Test : clients-sites.tsx ClientsPage
 - [x] Champs à la volée : Raison sociale, Adresse, SIREN, case « Client actif » - Source : app.js:4393-4420 - Test : capture bureau-clients-fiche
 - [x] Contacts signataires dans la fiche : « Signe les lettres de voiture. », liste (vide : « Aucun contact. »), « + Contact signataire » (crée « Nouveau contact ») - Source : app.js:4422-4468 - Test : bureau-clients-sites.spec « Clients : fiche avec adresses et contacts »
@@ -99,7 +99,7 @@ Les numéros de ligne renvoient à `front/` au commit e9229c5 (beta.38.2).
 - [x] Carte : nom, début du commentaire interne, « Inactif » - Source : app.js:5001-5006 - Test : referentiels.tsx ArticlesPage
 - [x] Champs : Nom (imprimé sur la lettre de voiture), Commentaire interne (jamais imprimé), Densité (t/m³), Poids unitaire (t/unité) - Source : app.js:5010-5030 - Test : capture bureau-articles-fiche
 - [x] « Unités disponibles » : tonne, m³, unité, benne (cases) ; case « Article actif » - Source : app.js:5036-5080 - Test : capture bureau-articles-fiche
-- [ ] « Fusionner avec… » : « Aucun autre article à fusionner. » ; fonction serveur absente = message explicatif (désactiver et reporter à la main) - Source : app.js:5091-5117 - Test :
+- [x] « Fusionner avec… » : « Aucun autre article à fusionner. » ; fonction serveur absente = message explicatif (désactiver et reporter à la main) - Source : app.js:5091-5117 - Test : bureau-referentiels.spec « Articles : Fusionner avec… »
 
 ## B12 Prestations (catalogue)
 
@@ -113,11 +113,11 @@ Les numéros de ligne renvoient à `front/` au commit e9229c5 (beta.38.2).
 - [x] Carte : e-mail, nom, badges des rôles - Source : app.js:5154-5160 - Test : capture bureau-utilisateurs
 - [x] Champs : E-mail, Nom ; « Rôles » : Chauffeur, Bureau (cases) ; rôle principal recalculé (bureau > chauffeur > désactivé) ; case « Compte actif » - Source : app.js:5174-5222 - Test : bureau-logic.test « rôles » + capture bureau-utilisateurs-fiche
 - [x] Rôle Admin : attribué ou retiré UNIQUEMENT par un admin (le bureau ne peut pas se l'octroyer ; garde-fou serveur) - Source : CHANGELOG beta.36 (migration 0034) - Test : bureau-referentiels.spec « Utilisateurs : le rôle Admin… »
-- [ ] Seuls les e-mails de la liste blanche peuvent se connecter ; une passkey n'ouvre jamais un compte hors liste - Source : CHANGELOG beta.8 - Test :
+- [x] Seuls les e-mails de la liste blanche peuvent se connecter ; une passkey n'ouvre jamais un compte hors liste - Source : CHANGELOG beta.8 - Test : auth.spec « accès non autorisé » + auth-logic (passkey après connexion)
 
 ## B14 Documents des chauffeurs (admin)
 
-- [ ] Visibles uniquement par leur propriétaire et l'admin ; le bureau seul ne les voit pas - Source : CHANGELOG beta.36 / beta.38.1 - Test :
+- [x] Visibles uniquement par leur propriétaire et l'admin ; le bureau seul ne les voit pas - Source : CHANGELOG beta.36 / beta.38.1 - Test : bureau-referentiels.spec « Chauffeurs : section Documents pour l'admin seulement »
 - [ ] « Mes documents » d'un admin ne montre que SES documents - Source : CHANGELOG beta.38.2 - Test :
 - [ ] Ancien écran « Documents des chauffeurs » remplacé par la section Documents de la fiche Chauffeur (ancienne adresse redirigée) - Source : CHANGELOG beta.38.1 - Test :
 
@@ -141,3 +141,16 @@ Les numéros de ligne renvoient à `front/` au commit e9229c5 (beta.38.2).
 - [x] Création échouée : « Création impossible : <message> » ; modification échouée : « Échec : <message> » - Source : app.js - Test : entity-screen.tsx / auto-field.tsx
 - [x] Pastille « À compléter » (champs manquants listés) et filtre « À compléter » sur Projets, Clients, Sites - Source : app.js:775 - Test : entity-screen.tsx (missing) + capture bureau-clients
 - [x] Contrastes AA clair et sombre, navigation clavier complète (tableaux compris) - Source : décision Manu - Test : axe sur chaque écran bureau (bureau-*.spec) + tableaux à boutons natifs
+
+## Non couvert et pourquoi (état au 05/12/2026, fin de l'étape 2b)
+
+- Section « Documents » de la fiche Chauffeur : l'admin la voit (lecture,
+  échéances CQC / carte conducteur), mais l'ajout, la modification et la
+  suppression d'un document pour un chauffeur ne sont pas encore portés
+  (reprise du formulaire de « Mes documents » avec un propriétaire imposé).
+- « Mes documents » d'un admin limité à SES documents : règle serveur (RLS
+  0038) et filtre `owner_id` côté chauffeur ; pas de test dédié côté web.
+- Ancien écran « Documents des chauffeurs » : n'existe pas dans web/ (une
+  adresse inconnue revient à l'accueil) ; pas de redirection vers Chauffeurs.
+- Tableau : composition locale au lieu de DataTable @fluid (DECISIONS.md),
+  en attente de la décision de Manu sur les dépendances.

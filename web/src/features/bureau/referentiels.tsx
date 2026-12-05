@@ -13,7 +13,9 @@ import { loadData, useCamionsQuery, useClientsQuery, useContactsQuery, useMateri
 import type { Article, Camion, Chauffeur, Prestation, Projet, Utilisateur } from "@/lib/api/types";
 import { formatDateFr } from "@/lib/format";
 import { entityMissingFields } from "@/lib/logic/completeness";
-import { notifyError, notifySuccess } from "@/lib/notify";
+import { notifyError, notifyInfo, notifySuccess } from "@/lib/notify";
+import { nativeControlClass } from "@/components/app/form-field";
+import { useState } from "react";
 import { clientDisplayName } from "@/features/today/today-logic";
 import { ChauffeurDocuments } from "./chauffeur-documents";
 import { alerteJours, echeancePill, editableRoles, rolePrincipal, toggleRole } from "./bureau-logic";
@@ -191,6 +193,51 @@ const UNITES_ARTICLE = [
   ["benne", "benne"],
 ] as const;
 
+/** front/ handleFusionArticle : fusion « avec… » ; sans fonction serveur, message explicatif. */
+function ArticleFusion({ article }: { article: Article }) {
+  const all = useQuery({ queryKey: ["bureau", "articles"], queryFn: async () => (await data()).listArticlesAll() });
+  const others = (all.data ?? []).filter((a) => String(a.id) !== String(article.id));
+  const [target, setTarget] = useState("");
+  const cible = others.find((o) => String(o.id) === target);
+  return (
+    <div className="flex flex-col gap-2 border-t pt-4">
+      <h3 className="text-sm font-medium">Fusionner avec…</h3>
+      {others.length === 0 ? (
+        <p className="text-sm text-muted-foreground">Aucun autre article à fusionner.</p>
+      ) : (
+        <div className="flex flex-wrap items-center gap-2">
+          <select aria-label="Article cible de la fusion" className={`${nativeControlClass} max-w-xs`} value={target} onChange={(e) => setTarget(e.target.value)}>
+            <option value="">Choisir l'article…</option>
+            {others.map((o) => (
+              <option key={o.id} value={String(o.id)}>
+                {o.nom}
+              </option>
+            ))}
+          </select>
+          <Button
+            variant="secondary"
+            disabled={!cible}
+            onClick={async () => {
+              if (!cible) return;
+              try {
+                await (await data()).rpcFusionnerArticle();
+                notifySuccess("Fusion effectuée.");
+              } catch {
+                notifyInfo(
+                  "Fusion non disponible dans cette bêta",
+                  `Aucune fonction serveur dédiée n'existe encore. Fusionnez à la main : désactivez « ${article.nom} » et reportez ses lignes sur « ${cible.nom} ».`,
+                );
+              }
+            }}
+          >
+            Fusionner
+          </Button>
+        </div>
+      )}
+    </div>
+  );
+}
+
 export function ArticlesPage() {
   const spec: EntitySpec<Article> = {
     title: "Articles",
@@ -216,6 +263,7 @@ export function ArticlesPage() {
       { key: "actif", label: "Article actif", type: "checkbox", wide: true },
     ],
     extra: (a, { patch }) => (
+      <>
       <fieldset className="flex flex-col gap-2 border-t pt-4">
         <legend className="text-sm font-medium">Unités disponibles</legend>
         <div className="flex flex-wrap gap-4">
@@ -235,6 +283,8 @@ export function ArticlesPage() {
           ))}
         </div>
       </fieldset>
+      <ArticleFusion article={a} />
+      </>
     ),
     emptyTitle: "Aucun article.",
   };

@@ -219,8 +219,12 @@ export function EntityList<T>(props: EntityListProps<T>) {
       <ul className="flex flex-col gap-2" aria-label={label}>
         {visible.map((r) => (
           <li key={rowKey(r)} className="flex items-start gap-2 rounded-xl border bg-card p-3">
-            <button type="button" className="flex min-w-0 flex-1 flex-col gap-1 rounded text-left outline-none focus-visible:ring-1 focus-visible:ring-ring" onClick={() => onOpen?.(r)} aria-label={`Ouvrir ${name(r)}`} disabled={!onOpen}>
-              <span className="font-medium break-words">{cardTitle(r)}</span>
+            <button type="button" className="flex min-w-0 flex-1 flex-col gap-1 rounded text-left outline-none focus-visible:ring-1 focus-visible:ring-ring" onClick={() => onOpen?.(r)} disabled={!onOpen}>
+              {/* Nom accessible = texte visible précédé de « Ouvrir » (WCAG 2.5.3). */}
+              <span className="font-medium break-words">
+                <span className="sr-only">Ouvrir </span>
+                {cardTitle(r)}
+              </span>
               {cardSubtitle && <span className="text-sm break-words text-muted-foreground">{cardSubtitle(r)}</span>}
               {pills && pills(r).length > 0 && (
                 <span className="flex flex-wrap gap-1">

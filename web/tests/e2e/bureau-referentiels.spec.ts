@@ -64,3 +64,24 @@ test.describe("bureau : référentiels (mode démo)", () => {
     await expect(page).toHaveURL(/#\/mes-lv$/);
   });
 });
+
+test.describe("bureau : compléments (mode démo)", () => {
+  test("Articles : « Fusionner avec… » sans fonction serveur = message explicatif", async ({ page }) => {
+    await page.goto("?demo=1#/articles");
+    await page.getByRole("button", { name: /^Ouvrir / }).first().click();
+    await page.getByLabel("Article cible de la fusion").selectOption({ index: 1 });
+    await page.getByRole("dialog").getByRole("button", { name: "Fusionner", exact: true }).click();
+    await expect(page.getByText("Fusion non disponible dans cette bêta")).toBeVisible();
+  });
+
+  test("Chauffeurs : section « Documents » pour l'admin seulement", async ({ page }) => {
+    await page.goto("?demo=1&role=admin#/chauffeurs");
+    await page.getByRole("button", { name: /^Ouvrir / }).first().click();
+    await expect(page.getByRole("dialog").getByRole("heading", { name: "Documents" })).toBeVisible();
+    await page.goto("?demo=1&role=bureau#/chauffeurs");
+    await page.reload();
+    await page.getByRole("button", { name: /^Ouvrir / }).first().click();
+    await expect(page.getByRole("dialog").getByRole("button", { name: "Départ du salarié" })).toBeVisible();
+    await expect(page.getByRole("dialog").getByRole("heading", { name: "Documents" })).toHaveCount(0);
+  });
+});
