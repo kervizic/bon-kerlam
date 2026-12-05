@@ -224,7 +224,7 @@ const SHOTS: Shot[] = [
   { name: "annexe-conditions", url: "#/conditions" },
   { name: "annexe-confidentialite", url: "#/confidentialite" },
   { name: "bureau-dashboard", url: "#/dashboard", prepare: async (page: Page) => void (await page.getByText("Camions actifs").waitFor()) },
-  { name: "bureau-lv", url: "#/lv", prepare: async (page: Page) => void (await page.getByRole("list", { name: "Lettres à signer" }).waitFor()) },
+  { name: "bureau-lv", url: "#/lv", prepare: async (page: Page) => void (await page.getByText("KER-03042").first().waitFor()) },
   { name: "bureau-planning", url: "#/planning" },
   {
     name: "bureau-reglages",

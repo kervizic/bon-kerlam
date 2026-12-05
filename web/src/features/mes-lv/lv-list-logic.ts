@@ -20,8 +20,11 @@ export interface Refs {
   clientDisplayName?: (c: Pick<Client, "id" | "raison_sociale">) => string;
 }
 
-/** Client d'une lettre : via son projet, sinon le champ saisi (expediteur). */
+/** Client d'une lettre : client_id de la lettre (beta.17), sinon via son projet, sinon le champ saisi (expediteur). */
 export function lvClientName(lv: LvLike, refs: Refs = {}): string {
+  const clientId = (lv as { client_id?: unknown }).client_id;
+  const direct = clientId != null ? (refs.clients ?? []).find((c) => String(c.id) === String(clientId)) : undefined;
+  if (direct?.raison_sociale) return refs.clientDisplayName ? refs.clientDisplayName(direct) : direct.raison_sociale;
   const projet = (refs.projets ?? []).find((p) => p.id === lv.projet_id);
   if (projet) {
     const client = (refs.clients ?? []).find((c) => c.id === projet.client_id);

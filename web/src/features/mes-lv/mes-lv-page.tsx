@@ -3,8 +3,8 @@
  * sélection, barre de sélection, glisser, suppression / annulation, corbeille).
  * Filtres en onglets segmentés (À signer / Signées / Corbeille, point L3).
  */
-import { useQueryClient } from "@tanstack/react-query";
-import { FileDown, Plus, RotateCcw, Trash2 } from "lucide-react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { FileDown, PenLine, Plus, RotateCcw, Trash2 } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useNavigate } from "react-router";
 import { BrandButton } from "@/components/app/brand-button";
@@ -16,15 +16,20 @@ import { Tabs, TabsItem } from "@/components/ui/tabs";
 import { formatDateFr } from "@/lib/format";
 import { filterLettresForView } from "@/lib/logic/lv-visibility";
 import { notifyDeleted, notifyError, notifySuccess } from "@/lib/notify";
-import { loadData, queryKeys, useChauffeurQuery, useClientsQuery, useCorbeilleQuery, useLettresQuery } from "@/lib/api/queries";
+import { loadData, queryKeys, useChauffeurQuery, useClientsQuery, useCorbeilleQuery, useLettresQuery, useCamionsQuery } from "@/lib/api/queries";
 import type { LettreVoiture } from "@/lib/api/types";
 import { COARSE_QUERY, useMediaQuery } from "@/lib/use-media-query";
 import { useProfile } from "@/app/session";
 import { useViewMode } from "@/app/view-mode";
 import { exportLvPdf } from "@/features/pdf/lv-pdf";
 import { startSignature } from "@/features/signature/sign-launcher";
-import { deletionDoneText, describeSelectionDeletion, isSignable, lvRowTitle, plur, rowsForFilter, type MesLvFilter } from "./lv-list-logic";
+import { deletionDoneText, describeSelectionDeletion, isSignable, lvClientName, lvRowTitle, plur, rowsForFilter, signatureManageState, type MesLvFilter } from "./lv-list-logic";
 import { LvRow } from "./lv-row";
+import { EntityList, PillBadge, TABLE_QUERY, type Tone } from "@/components/app/entity-list";
+import { lvBadge } from "@/lib/logic/status-labels";
+
+/** Statut -> teinte de pastille (mêmes familles que les cartes). */
+const STATUT_TONE: Record<string, Tone> = { brouillon: "neutral", preparee: "neutral", en_cours: "neutral", a_signer: "soon", envoyee: "soon", signee: "ok", echec: "expired", annulee: "neutral" };
 import { normalizeText } from "@/features/today/today-logic";
 import { nativeControlClass } from "@/components/app/form-field";
 
@@ -53,6 +58,11 @@ export function MesLvPage({ bureau = false }: { bureau?: boolean } = {}) {
   const [motif, setMotif] = useState("doublon");
   const [busy, setBusy] = useState(false);
   const coarse = useMediaQuery(COARSE_QUERY);
+  const wide = useMediaQuery(TABLE_QUERY);
+  const camions = useCamionsQuery();
+  const chauffeurs = useQuery({ queryKey: ["bureau", "chauffeurs"], queryFn: async () => (await loadData()).listChauffeurs(), enabled: bureau });
+  const chauffeurNom = (lv: LettreVoiture) => chauffeurs.data?.find((c) => String(c.id) === String(lv.chauffeur_id))?.nom ?? "";
+  const camionImmat = (lv: LettreVoiture) => camions.data?.find((c) => String(c.id) === String(lv.camion_id))?.immatriculation ?? "";
 
   const lettres = useLettresQuery();
   const corbeille = useCorbeilleQuery(filter === "corbeille");
@@ -154,7 +164,7 @@ export function MesLvPage({ bureau = false }: { bureau?: boolean } = {}) {
   const hasSelection = selected.length > 0 && filter === "a-signer";
 
   return (
-    <div className="mx-auto flex max-w-3xl flex-col gap-4">
+    <div className={`mx-auto flex flex-col gap-4 ${bureau ? "max-w-6xl" : "max-w-3xl"}`}>
       <PageHeader
         title={bureau ? "Lettres de voiture" : "Mes lettres de voiture"}
         titleId="page-title"
@@ -217,6 +227,33 @@ export function MesLvPage({ bureau = false }: { bureau?: boolean } = {}) {
           title={filter === "signees" ? "Aucune lettre signée" : "Aucune lettre de voiture à signer"}
           description={filter === "signees" ? "Les lettres signées apparaîtront ici." : "Créez la lettre du jour avec « Nouvelle lettre de voiture »."}
         />
+      ) : bureau && wide ? (
+        // Vue Bureau sur ordinateur : tableau (décision Manu), mêmes actions que les cartes.
+        <div className={hasSelection ? "pb-24 md:pb-0" : undefined}>
+          <EntityList<LettreVoiture>
+            label={filter === "signees" ? "Lettres signées" : "Lettres à signer"}
+            rows={rows}
+            rowKey={(lv) => lv.id}
+            columns={[
+              { id: "numero", header: "N°", cell: (lv) => lv.numero ?? "Brouillon", sort: (lv) => lv.numero ?? "", className: "whitespace-nowrap" },
+              { id: "date", header: "Date", cell: (lv) => formatDateFr(lv.date_etablissement), sort: (lv) => lv.date_etablissement ?? "", className: "tabular-nums whitespace-nowrap" },
+              { id: "client", header: "Client", cell: (lv) => lvClientName(lv, refs), sort: (lv) => lvClientName(lv, refs) },
+              { id: "chauffeur", header: "Chauffeur", cell: chauffeurNom, sort: chauffeurNom },
+              { id: "camion", header: "Camion", cell: camionImmat, sort: camionImmat, className: "whitespace-nowrap" },
+              { id: "statut", header: "Statut", cell: (lv) => <PillBadge pill={{ label: lvBadge(lv).label, tone: STATUT_TONE[lvBadge(lv).cls ?? ""] ?? "neutral" }} />, sort: (lv) => lvBadge(lv).label, className: "whitespace-nowrap" },
+            ]}
+            cardTitle={(lv) => lvRowTitle(lv, refs)}
+            onOpen={(lv) => navigate("/today", { state: { lvId: lv.id } })}
+            openLabel={(lv) => lvRowTitle(lv, refs)}
+            select={{ can: (lv) => filter === "a-signer" && isSignable(lv), is: (lv) => selection.has(lv.id), onChange: (lv, c) => toggle(lv, c) }}
+            actions={[
+              { label: "Signer", icon: PenLine, onSelect: (lv) => onAction(lv, "signer"), hidden: (lv) => !(filter === "a-signer" && isSignable(lv)) && !signatureManageState(lv) },
+              { label: "Exporter en PDF", icon: FileDown, onSelect: (lv) => onAction(lv, "pdf") },
+              { label: "Supprimer", icon: Trash2, destructive: true, onSelect: (lv) => onAction(lv, "corbeille"), hidden: (lv) => lv.statut === "signee" },
+            ]}
+            emptyTitle="Aucune lettre de voiture."
+          />
+        </div>
       ) : (
         <ul className={hasSelection ? "flex flex-col gap-2 pb-24 md:pb-0" : "flex flex-col gap-2"} aria-label={filter === "signees" ? "Lettres signées" : "Lettres à signer"}>
           {rows.map((lv) => (

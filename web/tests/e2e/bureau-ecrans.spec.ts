@@ -21,13 +21,33 @@ test.describe("bureau : tableau de bord, lettres, planning, réglages (mode dém
     await expect(page.getByRole("link", { name: /Lettre de voiture du jour/ })).toHaveCount(0);
   });
 
-  test("Lettres de voiture : toutes les lettres, recherche, axe", async ({ page }) => {
+  test("Lettres de voiture : tableau sur ordinateur (colonnes, tri, sélection, actions), cartes sur mobile", async ({ page, isMobile }) => {
     await page.goto("?demo=1#/lv");
     await expect(page.getByRole("heading", { level: 1, name: "Lettres de voiture" })).toBeVisible();
-    const list = page.getByRole("list", { name: "Lettres à signer" });
-    await expect(list.getByRole("listitem").first()).toBeVisible();
+    if (isMobile) {
+      const list = page.getByRole("list", { name: "Lettres à signer" });
+      await expect(list.getByRole("listitem").first()).toBeVisible();
+      await page.getByRole("searchbox", { name: "Rechercher une lettre" }).fill("KER-03042");
+      await expect(list.getByRole("listitem")).toHaveCount(1);
+      await expectNoAxeViolations(page);
+      return;
+    }
+    const table = page.getByRole("table", { name: "Lettres à signer" });
+    for (const h of ["N°", "Date", "Client", "Chauffeur", "Camion", "Statut"]) await expect(table.getByRole("columnheader", { name: new RegExp(`^${h}`) })).toBeVisible();
+    const row = table.getByRole("row").filter({ hasText: "KER-03042" });
+    await expect(row).toContainText("Travaux Publics Chantereine");
+    await expect(row).toContainText("À signer");
+    await table.getByRole("columnheader", { name: /^Date/ }).getByRole("button").click();
+    await expect(table.getByRole("columnheader", { name: /^Date/ })).toHaveAttribute("aria-sort", "ascending");
+    await row.getByRole("checkbox").click();
+    const sel = page.getByRole("region", { name: "Sélection" });
+    await expect(sel).toContainText("1 lettre sélectionnée");
+    await expect(sel.getByRole("button", { name: "Signer" })).toBeVisible();
+    await row.getByRole("button", { name: /^Actions/ }).click();
+    await expect(page.getByRole("menuitem", { name: "Exporter en PDF" })).toBeVisible();
+    await page.keyboard.press("Escape");
     await page.getByRole("searchbox", { name: "Rechercher une lettre" }).fill("KER-03042");
-    await expect(list.getByRole("listitem")).toHaveCount(1);
+    await expect(table.getByRole("row")).toHaveCount(2); // en-tête + 1 lettre
     await expectNoAxeViolations(page);
   });
 

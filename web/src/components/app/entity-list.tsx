@@ -10,6 +10,7 @@ import { useMemo, useState, type ReactNode } from "react";
 import { EmptyState, ErrorState, LoadingState } from "@/components/app/page-state";
 import { nativeControlClass } from "@/components/app/form-field";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import { DropdownContent, DropdownMenu, DropdownTrigger } from "@/components/ui/dropdown";
 import { MenuItem } from "@/components/ui/menu-item";
 import { normalizeText } from "@/features/today/today-logic";
@@ -67,6 +68,8 @@ export interface EntityListProps<T> {
   toolbar?: ReactNode;
   /** Filtre supplémentaire (ex. « À compléter »). */
   filter?: (row: T) => boolean;
+  /** Sélection multiple (ex. signature groupée) : colonne de cases en tête. */
+  select?: { can: (row: T) => boolean; is: (row: T) => boolean; onChange: (row: T, checked: boolean) => void };
 }
 
 export const TONE_CLASS: Record<Tone, string> = {
@@ -126,7 +129,7 @@ function RowMenu<T>({ row, actions, name }: { row: T; actions: RowAction<T>[]; n
 const textOf = (n: ReactNode): string => (typeof n === "string" || typeof n === "number" ? String(n) : "");
 
 export function EntityList<T>(props: EntityListProps<T>) {
-  const { label, rows, loading, error, onRetry, rowKey, columns, searchText, searchPlaceholder, cardTitle, cardSubtitle, pills, onOpen, openLabel, actions = [], emptyTitle, emptyDescription, toolbar, filter } = props;
+  const { label, rows, loading, error, onRetry, rowKey, columns, searchText, searchPlaceholder, cardTitle, cardSubtitle, pills, onOpen, openLabel, actions = [], emptyTitle, emptyDescription, toolbar, filter, select } = props;
   const wide = useMediaQuery(TABLE_QUERY);
   const [q, setQ] = useState("");
   const [sort, setSort] = useState<SortState>(null);
@@ -163,6 +166,11 @@ export function EntityList<T>(props: EntityListProps<T>) {
         <table className="w-full border-collapse text-sm" aria-label={label}>
           <thead>
             <tr className="border-b text-left text-muted-foreground">
+              {select && (
+                <th scope="col" className="w-10 px-3 py-2">
+                  <span className="sr-only">Sélection</span>
+                </th>
+              )}
               {columns.map((c) => {
                 const active = sort?.id === c.id ? sort.dir : null;
                 return (
@@ -191,7 +199,12 @@ export function EntityList<T>(props: EntityListProps<T>) {
           </thead>
           <tbody>
             {visible.map((r) => (
-              <tr key={rowKey(r)} className="border-b last:border-b-0 hover:bg-muted/50">
+              <tr key={rowKey(r)} className={cn("border-b last:border-b-0 hover:bg-muted/50", select?.is(r) && "bg-muted/60")}>
+                {select && (
+                  <td className="px-3 py-2 align-middle">
+                    {select.can(r) && <Checkbox checked={select.is(r)} onCheckedChange={(c) => select.onChange(r, c === true)} aria-label={`Sélectionner ${name(r)}`} />}
+                  </td>
+                )}
                 {columns.map((c, i) => (
                   <td key={c.id} className={cn("px-3 py-2 align-middle", c.className)}>
                     {i === 0 && onOpen ? (
