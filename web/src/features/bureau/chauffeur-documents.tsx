@@ -3,10 +3,20 @@
  * mountChauffeurDocs) : ADMIN SEUL (le bureau ne la voit pas), chargée à
  * l'ouverture de la fiche ; cartes par document (type, n°, expiration,
  * pastille) et échéances Carte CQC / Carte conducteur en lecture seule.
- * L'ajout / la modification / la suppression par l'admin restent à porter
- * (PARITE-BUREAU.md, B10).
+ * L'admin ajoute, modifie et supprime (en ligne : opération directe, sans file
+ * hors ligne) ; propriétaire = le compte du chauffeur (même e-mail), sinon
+ * document de fiche sans compte (chemin c/<fiche>/…).
  */
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { Pencil, Plus, Trash2 } from "lucide-react";
+import { useState } from "react";
+import { confirm } from "@/components/app/confirm";
+import { FormField, nativeControlClass } from "@/components/app/form-field";
+import { Sheet } from "@/components/app/sheet";
+import { Button } from "@/components/ui/button";
+import { notifyError } from "@/lib/notify";
+import { DOC_TYPES, filePath } from "@/lib/logic/doc-store";
+import type { DocumentChauffeur } from "@/lib/api/types";
 import { PillBadge, type Pill } from "@/components/app/entity-list";
 import { loadData } from "@/lib/api/queries";
 import type { Chauffeur } from "@/lib/api/types";
@@ -19,10 +29,74 @@ const pillOf = (iso: string | null | undefined): Pill | null => {
   return null;
 };
 
+type Draft = Pick<DocumentChauffeur, "id" | "type" | "libelle" | "numero" | "expiration" | "recto_path" | "verso_path">;
+
+function AdminDocSheet({ chauffeur, doc, onClose }: { chauffeur: Chauffeur; doc: Draft | null; onClose: () => void }) {
+  const qc = useQueryClient();
+  const compte = useQuery({ queryKey: ["bureau", "compte-chauffeur", chauffeur.id], queryFn: async () => (await loadData()).rpcDocumentsCompteChauffeur(chauffeur.id) });
+  const [d, setD] = useState<Draft>(doc ?? { id: crypto.randomUUID(), type: "permis", libelle: null, numero: null, expiration: null, recto_path: "", verso_path: null });
+  const exists = !!doc;
+  const owner = compte.data?.owner_id ?? null;
+  const send = async (next: Draft, files?: Record<string, Blob>) => {
+    if (!next.recto_path) return; // recto obligatoire : rien n'est créé avant
+    try {
+      await (await loadData()).sendDocumentOp({ kind: "upsert", docId: next.id, row: { ...next, owner_id: owner, chauffeur_id: owner == null ? chauffeur.id : null }, files });
+      await qc.invalidateQueries({ queryKey: ["bureau", "documents-chauffeur", chauffeur.id] });
+    } catch (e) {
+      notifyError(`Échec : ${e instanceof Error ? e.message : String(e)}`);
+    }
+  };
+  const change = (patch: Partial<Draft>) => {
+    const next = { ...d, ...patch };
+    setD(next);
+    void send(next);
+  };
+  const pick = (side: "recto" | "verso", file: File | undefined) => {
+    if (!file) return;
+    if (file.size > 10 * 1024 * 1024) return notifyError("Fichier trop volumineux (10 Mo max).");
+    const ext = file.type === "application/pdf" ? "pdf" : "jpg";
+    const path = filePath(owner ?? 0, d.id, crypto.randomUUID(), ext, { chauffeurId: owner == null ? chauffeur.id : null });
+    const next = { ...d, [`${side}_path`]: path } as Draft;
+    setD(next);
+    void send(next, { [path]: file });
+  };
+  return (
+    <Sheet open onOpenChange={(o) => !o && onClose()} title={exists ? "Modifier le document" : "Nouveau document"} description={owner == null ? "Fiche sans compte : document rattaché à la fiche." : `Propriétaire : ${compte.data?.email ?? ""}`}>
+      <div className="flex flex-col gap-4 pb-2">
+        <FormField label="Type">
+          {(p) => (
+            <select {...p} className={nativeControlClass} value={d.type} onChange={(e) => change({ type: e.target.value as Draft["type"] })}>
+              {DOC_TYPES.map((t) => (
+                <option key={t.value} value={t.value}>
+                  {t.label}
+                </option>
+              ))}
+            </select>
+          )}
+        </FormField>
+        {d.type === "autre" && <FormField label="Libellé">{(p) => <input {...p} className={nativeControlClass} defaultValue={d.libelle ?? ""} onBlur={(e) => change({ libelle: e.target.value.trim() || null })} />}</FormField>}
+        <FormField label="N° (facultatif)">{(p) => <input {...p} className={nativeControlClass} defaultValue={d.numero ?? ""} onBlur={(e) => change({ numero: e.target.value.trim() || null })} />}</FormField>
+        <FormField label="Date d'expiration (facultatif)">{(p) => <input {...p} type="date" className={nativeControlClass} defaultValue={d.expiration ?? ""} onChange={(e) => change({ expiration: e.target.value || null })} />}</FormField>
+        <FormField label={d.recto_path ? "Recto (remplacer)" : "Recto (obligatoire)"} required>
+          {(p) => <input {...p} type="file" accept="image/*,application/pdf" className="text-sm" onChange={(e) => pick("recto", e.target.files?.[0])} />}
+        </FormField>
+        <FormField label="Verso (facultatif)">{(p) => <input {...p} type="file" accept="image/*,application/pdf" className="text-sm" disabled={!d.recto_path} onChange={(e) => pick("verso", e.target.files?.[0])} />}</FormField>
+      </div>
+    </Sheet>
+  );
+}
+
 export function ChauffeurDocuments({ chauffeur }: { chauffeur: Chauffeur }) {
+  const qc = useQueryClient();
+  const [editing, setEditing] = useState<Draft | null | "new">(null);
   const docs = useQuery({
     queryKey: ["bureau", "documents-chauffeur", chauffeur.id],
-    queryFn: async () => (await loadData()).listDocumentsChauffeur(null, chauffeur.id),
+    // Compte du chauffeur (même e-mail) : ses documents ; fiche sans compte : documents de la fiche.
+    queryFn: async () => {
+      const d = await loadData();
+      const compte = await d.rpcDocumentsCompteChauffeur(chauffeur.id).catch(() => null);
+      return compte ? d.listDocumentsChauffeur(compte.owner_id, null) : d.listDocumentsChauffeur(null, chauffeur.id);
+    },
   });
   const list = sortDocs((docs.data ?? []) as unknown as Parameters<typeof sortDocs>[0]) as unknown as NonNullable<typeof docs.data>;
   const exp = (type: string) => list.find((d) => d.type === type)?.expiration ?? null;
@@ -53,14 +127,38 @@ export function ChauffeurDocuments({ chauffeur }: { chauffeur: Chauffeur }) {
                       {d.numero ? `N° ${d.numero}` : null}
                       {d.expiration ? ` Exp. ${formatDateFr(d.expiration)}` : null}
                       {pill && <PillBadge pill={pill} />}
+                      <Button variant="ghost" size="icon" aria-label={`Modifier ${docTitle(d as unknown as Parameters<typeof docTitle>[0])}`} onClick={() => setEditing(d)}>
+                        <Pencil />
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="text-destructive"
+                        aria-label={`Supprimer ${docTitle(d as unknown as Parameters<typeof docTitle>[0])}`}
+                        onClick={async () => {
+                          if (!(await confirm({ title: "Supprimer ce document ?", confirmLabel: "Supprimer", destructive: true }))) return;
+                          try {
+                            await (await loadData()).sendDocumentOp({ kind: "delete", docId: d.id });
+                            await qc.invalidateQueries({ queryKey: ["bureau", "documents-chauffeur", chauffeur.id] });
+                          } catch (e) {
+                            notifyError(`Échec : ${e instanceof Error ? e.message : String(e)}`);
+                          }
+                        }}
+                      >
+                        <Trash2 />
+                      </Button>
                     </span>
                   </li>
                 );
               })}
             </ul>
           )}
+          <Button variant="secondary" leadingIcon={Plus} className="self-start" onClick={() => setEditing("new")}>
+            Ajouter un document
+          </Button>
         </>
       )}
+      {editing && <AdminDocSheet chauffeur={chauffeur} doc={editing === "new" ? null : editing} onClose={() => setEditing(null)} />}
     </section>
   );
 }

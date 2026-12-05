@@ -91,7 +91,7 @@ Les numéros de ligne renvoient à `front/` au commit e9229c5 (beta.38.2).
 - [x] Champs : Nom, Téléphone, E-mail (connexion Google), Camion attribué, Application de navigation (Google Maps / Waze / Plans (Apple)), Thème (Auto / Clair / Sombre), case « Chauffeur en service » - Source : app.js:4871-4922 - Test : capture bureau-chauffeurs-fiche
 - [x] Échéances FCO / carte conducteur retirées de la fiche (doublon des documents) - Source : CHANGELOG beta.38.1 - Test : referentiels.tsx ChauffeursPage (absentes)
 - [x] « Départ du salarié » (bureau) : confirmation « Confirmer le départ de <nom> ? », puis « Départ enregistré. » ; échec : message du service - Source : app.js:4944-4960 - Test : referentiels.tsx ChauffeursPage (confirm + workerChauffeurDepart)
-- [ ] Section « Documents » de la fiche : admin seul (le bureau ne la voit pas), chargée à l'ouverture ; échéances Carte CQC / Carte conducteur en lecture seule ; l'admin ajoute / modifie / supprime ; fiche sans compte signalée - Source : app.js:4926-4942 / CHANGELOG beta.38.1 - Test :
+- [x] Section « Documents » de la fiche : admin seul (le bureau ne la voit pas), chargée à l'ouverture ; échéances Carte CQC / Carte conducteur en lecture seule ; l'admin ajoute / modifie / supprime ; fiche sans compte signalée - Source : app.js:4926-4942 / CHANGELOG beta.38.1 - Test : bureau-referentiels.spec « Chauffeurs (admin) : ajouter puis supprimer un document » + « section Documents pour l'admin seulement »
 
 ## B11 Articles
 
@@ -144,10 +144,9 @@ Les numéros de ligne renvoient à `front/` au commit e9229c5 (beta.38.2).
 
 ## Non couvert et pourquoi (état au 05/12/2026, fin de l'étape 2b)
 
-- Section « Documents » de la fiche Chauffeur : l'admin la voit (lecture,
-  échéances CQC / carte conducteur), mais l'ajout, la modification et la
-  suppression d'un document pour un chauffeur ne sont pas encore portés
-  (reprise du formulaire de « Mes documents » avec un propriétaire imposé).
+- Section « Documents » de la fiche Chauffeur : faite (lecture, échéances,
+  ajout / modification / suppression par l'admin, en ligne seulement) ; la
+  visionneuse « Montrer » et le scanner n'y sont pas repris.
 - « Mes documents » d'un admin limité à SES documents : règle serveur (RLS
   0038) et filtre `owner_id` côté chauffeur ; pas de test dédié côté web.
 - Ancien écran « Documents des chauffeurs » : n'existe pas dans web/ (une

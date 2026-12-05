@@ -101,3 +101,21 @@ test("clavier : tri au clavier, ouverture d'une fiche par Entrée, fermeture par
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect(open).toBeFocused();
 });
+
+test("Chauffeurs (admin) : ajouter puis supprimer un document du chauffeur", async ({ page }) => {
+  await page.goto("?demo=1&role=admin#/chauffeurs");
+  await page.getByRole("button", { name: /^Ouvrir / }).first().click();
+  const fiche = page.getByRole("dialog").first();
+  await fiche.getByRole("button", { name: "Ajouter un document" }).click();
+  const sheet = page.getByRole("dialog", { name: "Nouveau document" });
+  await sheet.getByLabel("Type").selectOption("caces");
+  await sheet.getByLabel("N° (facultatif)").fill("CAC-42");
+  await sheet.getByLabel("N° (facultatif)").blur();
+  await sheet.getByLabel("Recto (obligatoire)").setInputFiles(new URL("./fixtures/document.png", import.meta.url).pathname);
+  await page.keyboard.press("Escape");
+  const row = page.getByRole("listitem").filter({ hasText: "CACES" });
+  await expect(row).toContainText("N° CAC-42");
+  await row.getByRole("button", { name: /^Supprimer/ }).click();
+  await page.getByRole("alertdialog").getByRole("button", { name: "Supprimer" }).click();
+  await expect(page.getByRole("listitem").filter({ hasText: "CAC-42" })).toHaveCount(0);
+});
