@@ -110,7 +110,7 @@ const SHOTS: Shot[] = [
       await page.getByRole("listitem").filter({ hasText: "KER-03042" }).getByRole("button", { name: /^KER-03042/ }).click();
       await page.getByRole("button", { name: /^Photos de la ligne 1/ }).first().click();
       const chooser = page.waitForEvent("filechooser");
-      await page.getByRole("dialog", { name: "Photo" }).getByRole("button", { name: "Avant", exact: true }).click();
+      await page.getByRole("dialog", { name: "Photo" }).getByRole("button", { name: "Prendre une photo : Avant" }).click();
       await (await chooser).setFiles(new URL("./fixtures/photo.png", import.meta.url).pathname);
       await page.getByRole("button", { name: /^Photo avant/ }).first().click();
       await page.getByRole("dialog", { name: /Avant · 1\/1/ }).waitFor();
@@ -198,6 +198,28 @@ const SHOTS: Shot[] = [
     },
   },
   { name: "reglages-bas", url: "#/reglages", prepare: scrollToEnd },
+  // Compléments 2b : photos (prendre / importer, aide position refusée).
+  {
+    name: "photos-choix",
+    url: "#/mes-lv",
+    prepare: async (page: Page) => {
+      await page.getByRole("listitem").filter({ hasText: "KER-03042" }).getByRole("button", { name: /^KER-03042/ }).click();
+      await page.getByRole("button", { name: /^Photos de la ligne 1/ }).first().click();
+      await page.getByRole("dialog", { name: "Photo" }).waitFor();
+    },
+  },
+  {
+    name: "photos-aide-position",
+    url: "#/mes-lv",
+    prepare: async (page: Page) => {
+      await page.getByRole("listitem").filter({ hasText: "KER-03042" }).getByRole("button", { name: /^KER-03042/ }).click();
+      await page.getByRole("button", { name: /^Photos de la ligne 1/ }).first().click();
+      const chooser = page.waitForEvent("filechooser");
+      await page.getByRole("dialog", { name: "Photo" }).getByRole("button", { name: "Prendre une photo : Avant" }).click();
+      await (await chooser).setFiles(new URL("./fixtures/photo.png", import.meta.url).pathname);
+      await page.getByRole("dialog", { name: "Position non autorisée" }).waitFor();
+    },
+  },
   // Étape 2b : pages annexes et écrans bureau.
   { name: "annexe-conditions", url: "#/conditions" },
   { name: "annexe-confidentialite", url: "#/confidentialite" },

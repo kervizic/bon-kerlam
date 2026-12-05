@@ -9,18 +9,18 @@ describe("photo-watermark", () => {
     expect(formatStamp(new Date(2026, 0, 3, 23, 59))).toBe("03/01/2026 23:59");
   });
 
-  it("formatGps : coordonnées + précision, ou « GPS indisponible »", () => {
+  it("formatGps : coordonnées + précision, sinon rien (plus de « GPS indisponible »)", () => {
     expect(formatGps({ lat: 48.856613, lng: 2.352222, accuracy: 12.4 })).toBe("48.85661, 2.35222 (±12 m)");
     expect(formatGps({ lat: 48.8, lng: 2.3 })).toBe("48.80000, 2.30000");
-    expect(formatGps(null)).toBe("GPS indisponible");
-    expect(formatGps({ lat: NaN, lng: 2 })).toBe("GPS indisponible");
+    expect(formatGps(null)).toBe("");
+    expect(formatGps({ lat: NaN, lng: 2 })).toBe("");
   });
 
   it("watermarkLines : type + numéro, puis date · GPS", () => {
     const d = new Date(2026, 10, 27, 14, 5);
     expect(watermarkLines({ type: "avant", numero: "KER-03003", takenAt: d, gps: { lat: 1, lng: 2, accuracy: 5 } })).toStrictEqual(["Avant · KER-03003", "27/11/2026 14:05 · 1.00000, 2.00000 (±5 m)"]);
     // Brouillon sans numéro, GPS refusé.
-    expect(watermarkLines({ type: "apres", numero: null, takenAt: d, gps: null })).toStrictEqual(["Après", "27/11/2026 14:05 · GPS indisponible"]);
+    expect(watermarkLines({ type: "apres", numero: null, takenAt: d, gps: null })).toStrictEqual(["Après", "27/11/2026 14:05"]);
     expect(typeLabel("apres")).toBe("Après");
     expect(typeLabel("avant")).toBe("Avant");
   });

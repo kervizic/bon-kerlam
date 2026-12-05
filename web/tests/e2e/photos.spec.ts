@@ -12,11 +12,16 @@ async function openLetter(page: Page, numero = "KER-03042") {
 
 async function takePhoto(page: Page, type: "Avant" | "Après") {
   const chooser = page.waitForEvent("filechooser");
-  await page.getByRole("dialog", { name: "Photo" }).getByRole("button", { name: type, exact: true }).click();
+  await page.getByRole("dialog", { name: "Photo" }).getByRole("button", { name: `Prendre une photo : ${type}` }).click();
   await (await chooser).setFiles(PHOTO);
 }
 
 test.describe("photos par ligne (mode démo)", () => {
+  // Position autorisée : pas de fiche d'aide qui recouvre les vignettes.
+  test.beforeEach(async ({ context }) => {
+    await context.grantPermissions(["geolocation"]);
+    await context.setGeolocation({ latitude: 48.8566, longitude: 2.3522 });
+  });
   test("Avant / Après : filigrane, vignette, visionneuse, suppression", async ({ page }) => {
     await openLetter(page);
     const btn = page.getByRole("button", { name: /^Photos de la ligne 1/ }).first();
@@ -42,7 +47,7 @@ test.describe("photos par ligne (mode démo)", () => {
       await expect(page.getByRole("button", { name: /^Photo après/ })).toHaveCount(i + 1);
     }
     await btn.click();
-    await expect(page.getByRole("dialog", { name: "Photo" }).getByRole("button", { name: "Après (4/4)" })).toBeDisabled();
+    await expect(page.getByRole("dialog", { name: "Photo" }).getByRole("button", { name: "Prendre une photo : Après (4/4)" })).toBeDisabled();
   });
 
   test("lettre signée : ajout possible, suppression interdite", async ({ page }) => {
@@ -68,4 +73,41 @@ test.describe("photos par ligne (mode démo)", () => {
       await expectNoAxeViolations(page);
     });
   }
+});
+
+test.describe("filigrane : origine de la photo (règle Manu 05/12/2026)", () => {
+  test("prise avec position autorisée : date/heure + coordonnées du navigateur", async ({ page, context }) => {
+    await context.grantPermissions(["geolocation"]);
+    await context.setGeolocation({ latitude: 48.8234, longitude: 2.3908, accuracy: 12 });
+    await openLetter(page);
+    await page.getByRole("button", { name: /^Photos de la ligne 1/ }).first().click();
+    await takePhoto(page, "Avant");
+    await expect(page.getByRole("button", { name: /^Photo avant · \d{2}\/\d{2}\/\d{4} \d{2}:\d{2} · 48\.82340, 2\.39080 \(±12 m\)/ }).first()).toBeVisible();
+    await expect(page.getByRole("dialog", { name: "Position non autorisée" })).toHaveCount(0);
+  });
+
+  test("prise sans autorisation : heure seule, aucune ligne GPS, fiche d'aide", async ({ page }) => {
+    await openLetter(page);
+    await page.getByRole("button", { name: /^Photos de la ligne 1/ }).first().click();
+    await takePhoto(page, "Avant");
+    const help = page.getByRole("dialog", { name: "Position non autorisée" });
+    await expect(help).toBeVisible();
+    await expect(help).toContainText("iPhone (Safari)");
+    await expectNoAxeViolations(page);
+    await page.keyboard.press("Escape");
+    const thumb = page.getByRole("button", { name: /^Photo avant · \d{2}\/\d{2}\/\d{4} \d{2}:\d{2}/ }).first();
+    await expect(thumb).toBeVisible();
+    await expect(thumb).not.toHaveAccessibleName(/GPS|°|, \d/);
+  });
+
+  test("import : aucune donnée du navigateur (ni heure ni position), aucune demande de position", async ({ page, context }) => {
+    await context.grantPermissions(["geolocation"]);
+    await context.setGeolocation({ latitude: 48.8234, longitude: 2.3908 });
+    await openLetter(page);
+    await page.getByRole("button", { name: /^Photos de la ligne 1/ }).first().click();
+    const chooser = page.waitForEvent("filechooser");
+    await page.getByRole("dialog", { name: "Photo" }).getByRole("button", { name: "Importer une photo : Après" }).click();
+    await (await chooser).setFiles(PHOTO);
+    await expect(page.getByRole("button", { name: /^Photo après/ }).first()).toHaveAccessibleName(/^Photo après( \(en attente d'envoi\))?$/);
+  });
 });

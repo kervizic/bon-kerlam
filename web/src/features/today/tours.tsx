@@ -59,7 +59,7 @@ import { LieuSheet } from "./lieu-sheet";
 import { InfoPopover } from "@/components/app/info-popover";
 import { HELP } from "@/lib/help-texts";
 import { openQuickCreate } from "./quick-create-host";
-import { PhotoButton, PhotoStrip } from "@/features/photos/line-photos";
+import { GeoHelpSheet, PhotoButton, PhotoStrip } from "@/features/photos/line-photos";
 import { linePhotos, useLinePhotos } from "@/features/photos/line-photos-store";
 
 const NEW_ARTICLE = "__nouvel_article__";
@@ -407,6 +407,7 @@ export function Tours({
         />
       ))}
 
+      <GeoHelpSheet />
       <LieuSheet
         open={picker !== null}
         which={picker?.which ?? "chargement"}

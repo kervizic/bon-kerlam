@@ -25,7 +25,8 @@ import {
   type KeyedStore,
   type PhotoQueueItem,
 } from "@/lib/logic/photo-queue";
-import { blobToDataUrl, getGps, watermarkImage, type GpsPosition } from "@/lib/logic/photo-watermark";
+import { blobToDataUrl, getGps, photoMeta, watermarkImage, watermarkLines, type GpsPosition, type PhotoOrigin } from "@/lib/logic/photo-watermark";
+import { readExif } from "@/lib/logic/exif";
 import { isDemoMode } from "@/lib/demo";
 import { notifyError } from "@/lib/notify";
 import { STORAGE } from "@/lib/storage-keys";
@@ -45,9 +46,12 @@ export interface LinePhoto {
   pending: boolean;
   localThumb?: string;
   localFull?: string;
+  /** Lignes inscrites sur la photo (photos locales : texte alternatif). */
+  watermark?: string[];
 }
 
-type QueueItem = PhotoQueueItem & { id: string; blob: Blob; thumb: Blob; createdBy: string | null; queuedAt?: string };
+/** L'origine (prise / import) et le filigrane suivent la photo jusque dans la file hors ligne. */
+type QueueItem = PhotoQueueItem & { id: string; blob: Blob; thumb: Blob; createdBy: string | null; queuedAt?: string; origin?: PhotoOrigin; watermark?: string[] };
 
 function uuid(): string {
   return crypto.randomUUID();
@@ -158,6 +162,7 @@ class LinePhotosStore {
       pending: true,
       localThumb,
       localFull: URL.createObjectURL(it.blob),
+      watermark: it.watermark,
     };
   }
 
@@ -184,15 +189,27 @@ class LinePhotosStore {
     return !!(this.email && p.created_by && p.created_by.toLowerCase() === this.email.toLowerCase());
   }
 
-  /** Prise de photo : filigrane, mise en file, affichage immédiat. */
-  async add(file: File, target: { ligneId: string | number; tourId: string | number; type: PhotoType }, gps: Promise<GpsPosition | null> | null) {
+  /**
+   * Prise ou import d'une photo : filigrane selon l'origine (photoMeta), mise en
+   * file, affichage immédiat. `gps` : position du navigateur, PRISE seulement.
+   */
+  async add(
+    file: File,
+    target: { ligneId: string | number; tourId: string | number; type: PhotoType },
+    { origin, gps }: { origin: PhotoOrigin; gps?: Promise<GpsPosition | null> | null },
+  ) {
     const lv = this.lv;
     if (!file || !lv || lv.id == null || !this.canAdd(target.ligneId, target.type)) return;
-    const pos = await Promise.race([gps ?? Promise.resolve(null), new Promise<null>((r) => setTimeout(() => r(null), 2500))]);
-    const takenAt = new Date();
+    const now = new Date(); // horloge de l'appareil au moment de la prise
+    const exif = readExif(await file.arrayBuffer().catch(() => new ArrayBuffer(0)));
+    const browserPos = origin === "camera" ? await Promise.race([gps ?? Promise.resolve(null), new Promise<null>((r) => setTimeout(() => r(null), 2500))]) : null;
+    const meta = photoMeta(origin, exif, { now, gps: browserPos });
+    const pos = meta.gps;
+    const takenAt = meta.takenAt ?? now; // colonne obligatoire ; non inscrite sur une photo importée sans date
+    const watermark = watermarkLines({ type: target.type, numero: lv.numero ?? null, takenAt: meta.takenAt, gps: pos });
     let out;
     try {
-      out = await watermarkImage(file, { type: target.type, numero: lv.numero ?? null, takenAt, gps: pos });
+      out = await watermarkImage(file, { type: target.type, numero: lv.numero ?? null, takenAt: meta.takenAt, gps: pos });
     } catch {
       notifyError("Image illisible.");
       return;
@@ -210,6 +227,8 @@ class LinePhotosStore {
       blob: out.blob,
       thumb: out.thumb,
       createdBy: this.email,
+      origin,
+      watermark,
     };
     this.photos.set(item.id, await this.localPhoto(item));
     this.emit();

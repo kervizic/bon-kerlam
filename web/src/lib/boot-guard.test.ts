@@ -25,7 +25,6 @@ function setup() {
     value: { keys: async () => [`${STORAGE.cachePrefix}-precache-v2-https://bon.kerlam.fr/react/`, "bon-kerlam-382"], delete: del },
     configurable: true,
   });
-  // eslint-disable-next-line no-new-func -- exécute le script tel qu'il est servi
   new Function(bootGuardScript({ recoverKey: KEY, scope: "/react/", cachePrefix: STORAGE.cachePrefix, delayMs: 8000 }))();
   return { reload, unregisterReact, unregisterBeta, del };
 }

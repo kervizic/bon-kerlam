@@ -31,9 +31,9 @@ export function formatStamp(date: Date | string | number): string {
   return `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
 }
 
-/** Coordonnées lisibles (5 décimales ≈ 1 m) ou « GPS indisponible ». */
+/** Coordonnées lisibles (5 décimales ≈ 1 m) ; sans position : chaîne vide (rien n'est inscrit). */
 export function formatGps(pos: GpsPosition | null | undefined): string {
-  if (!pos || !Number.isFinite(pos.lat) || !Number.isFinite(pos.lng)) return "GPS indisponible";
+  if (!pos || !Number.isFinite(pos.lat) || !Number.isFinite(pos.lng)) return "";
   const acc = Number.isFinite(pos.accuracy) ? ` (±${Math.round(pos.accuracy as number)} m)` : "";
   return `${pos.lat.toFixed(5)}, ${pos.lng.toFixed(5)}${acc}`;
 }
@@ -45,14 +45,38 @@ export function typeLabel(type: string | null | undefined): string {
 export interface WatermarkMeta {
   type: string | null | undefined;
   numero?: string | null;
-  takenAt: Date | string | number;
+  /** Absente = aucune date inscrite (photo importée sans date dans le fichier). */
+  takenAt?: Date | string | number | null;
   gps?: GpsPosition | null;
 }
 
-/** Deux lignes de filigrane : [« Avant · KER-03003 », « 27/11/2026 14:05 · 48.85661, 2.35222 (±12 m) »]. */
-export function watermarkLines({ type, numero, takenAt, gps }: WatermarkMeta): [string, string] {
+/**
+ * Lignes du filigrane : [« Avant · KER-03003 », « 27/11/2026 14:05 · 48.85661, 2.35222 (±12 m) »].
+ * Sans date ni position, la seconde ligne disparaît ; sans position, rien n'est
+ * inscrit pour le GPS (règle Manu 05/12/2026 : plus de « GPS indisponible »).
+ */
+export function watermarkLines({ type, numero, takenAt, gps }: WatermarkMeta): string[] {
   const first = [typeLabel(type), numero || null].filter(Boolean).join(" · ");
-  return [first, `${formatStamp(takenAt)} · ${formatGps(gps)}`];
+  const second = [takenAt != null ? formatStamp(takenAt) : "", formatGps(gps)].filter(Boolean).join(" · ");
+  return second ? [first, second] : [first];
+}
+
+export type PhotoOrigin = "camera" | "import";
+
+/**
+ * Données inscrites sur la photo (règle Manu 05/12/2026, écart voulu avec front/) :
+ * - prise avec l'appareil depuis l'appli : date et GPS de la photo (EXIF), sinon
+ *   ceux du navigateur (heure de la prise, géolocalisation) ; sans GPS : rien ;
+ * - importée (galerie, fichier) : JAMAIS de donnée du navigateur ; seulement la
+ *   date et le lieu contenus dans le fichier, sinon rien.
+ */
+export function photoMeta(
+  origin: PhotoOrigin,
+  exif: { takenAt?: Date; gps?: { lat: number; lng: number } },
+  browser: { now: Date; gps: GpsPosition | null },
+): { takenAt: Date | null; gps: GpsPosition | null } {
+  if (origin === "import") return { takenAt: exif.takenAt ?? null, gps: exif.gps ?? null };
+  return { takenAt: exif.takenAt ?? browser.now, gps: exif.gps ?? browser.gps };
 }
 
 /** Dimensions cibles en conservant le ratio ; jamais d'agrandissement. */
@@ -179,6 +203,26 @@ export async function watermarkImage(file: Blob, meta: WatermarkMeta): Promise<{
   canvas.width = canvas.height = 0; // libère la mémoire (iOS)
   tc.width = tc.height = 0;
   return { blob, thumb, width, height };
+}
+
+/** Position + motif d'échec (« denied » = autorisation refusée). */
+export function getGpsDetailed(timeoutMs = 8000): Promise<{ pos: GpsPosition | null; denied: boolean }> {
+  return new Promise((resolve) => {
+    if (typeof navigator === "undefined" || !navigator.geolocation) return resolve({ pos: null, denied: false });
+    let done = false;
+    const finish = (v: { pos: GpsPosition | null; denied: boolean }) => {
+      if (!done) {
+        done = true;
+        resolve(v);
+      }
+    };
+    setTimeout(() => finish({ pos: null, denied: false }), timeoutMs + 500);
+    navigator.geolocation.getCurrentPosition(
+      (p) => finish({ pos: { lat: p.coords.latitude, lng: p.coords.longitude, accuracy: p.coords.accuracy }, denied: false }),
+      (e) => finish({ pos: null, denied: e.code === 1 }),
+      { enableHighAccuracy: true, timeout: timeoutMs, maximumAge: 60000 },
+    );
+  });
 }
 
 export function getGps(timeoutMs = 8000): Promise<GpsPosition | null> {

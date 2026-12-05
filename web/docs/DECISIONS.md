@@ -39,3 +39,20 @@ composé (`components/app/entity-list.tsx`) : `<table>` sémantique, tri par en-
 (`aria-sort`), recherche, menu d'actions @fluid (DropdownMenu + MenuItem), cartes
 sous 900 px. Tout passe par ce seul composant : il pourra être remplacé par
 DataTable si Manu accepte ses dépendances.
+
+## Filigrane des photos selon leur origine (Manu, 05/12/2026, écart voulu avec front/)
+
+- « Prendre une photo » (appareil, input capture) : date/heure et GPS de la photo
+  (EXIF) s'ils existent, sinon l'horloge de l'appareil au moment de la prise et la
+  géolocalisation du navigateur. La position est demandée sur ce geste seulement,
+  avec l'explication « pour inscrire le lieu sur la photo ».
+- « Importer » (galerie / fichier) : aucune donnée du navigateur (on peut importer
+  plus tard, ailleurs) ; seulement la date (DateTimeOriginal) et le lieu contenus
+  dans le fichier, sinon rien. Aucune demande de position.
+- Sans GPS : rien n'est inscrit (« GPS indisponible » disparaît).
+- Localisation refusée : fiche « Position non autorisée » (iPhone/Safari,
+  Android/Chrome, ordinateur), une fois par session, sans bloquer la photo.
+- Lecteur EXIF maison (`lib/logic/exif.ts`, sans dépendance). L'EXIF reste retiré
+  du fichier envoyé (le canvas ne le recopie pas).
+- La colonne `taken_at` (obligatoire) reçoit, pour un import sans date, l'heure de
+  l'import ; elle n'est PAS inscrite sur la photo.

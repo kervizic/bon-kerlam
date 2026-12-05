@@ -842,7 +842,7 @@ Points d'attention relevés pendant l'extraction (à trancher par Manu) :
 - [x] Photo filigranée côté client : redimensionnée à 1600 px max côté long (jamais agrandie), JPEG qualité 0,8, orientation EXIF appliquée - Source : photo-watermark.js:12 - Test : photo-watermark.ts watermarkImage + photo-watermark.test fitSize
 - [x] Miniature de 320 px max (JPEG 0,7) dérivée de l'image DÉJÀ filigranée (bandeau visible en vignette) - Source : photo-watermark.js:156 - Test : capture photos-ligne (bandeau visible en vignette)
 - [x] Filigrane sur 2 lignes : « <Avant|Après> · <numéro de lettre> » puis « JJ/MM/AAAA HH:MM · <lat>, <lng> (±<précision> m) » en heure locale, 5 décimales - Source : photo-watermark.js:35 - Test : photo-watermark.test + capture photos-visionneuse
-- [x] Sans position GPS, le filigrane affiche « GPS indisponible » ; sans précision connue, pas de « (±… m) » - Source : photo-watermark.js:26 - Test : capture photos-visionneuse
+- [x] ÉCART VOULU (Manu 05/12/2026) : sans position GPS, le filigrane n'affiche RIEN pour le GPS (plus de « GPS indisponible ») ; sans précision connue, pas de « (±… m) » - Source : photo-watermark.js:26 / décision Manu - Test : exif.test « prise sans GPS » + photos.spec « prise sans autorisation »
 - [x] Le filigrane est un bandeau noir semi-opaque (alpha 0,55) en bas de l'image, texte blanc gras, taille 3,2 % du petit côté (14 px minimum) - Source : photo-watermark.js:121 - Test : photo-watermark.ts drawBand
 - [x] Le fichier photo envoyé ne contient AUCUNE métadonnée EXIF / XMP (segments APP1 retirés après encodage) ; GPS et date conservés uniquement en base - Source : photo-watermark.js:48 - Test : photo-watermark.test stripJpegApp1 + toJpegBlob
 - [x] Échec d'encodage canvas : erreur « Encodage JPEG impossible » ; image indécodable : message « Image illisible. » - Source : photo-watermark.js:115 - Test : photo-watermark.ts + line-photos-store (« Image illisible. »)
@@ -850,7 +850,7 @@ Points d'attention relevés pendant l'extraction (à trancher par Manu) :
 - [x] Décodage d'image tolérant : createImageBitmap, sinon balise img via URL objet, sinon data: URL (fonctionne hors ligne) - Source : photo-watermark.js:93 - Test : photo-watermark.ts decode
 - [x] Icône appareil photo sur chaque ligne de marchandise -> choix « Avant » / « Après » -> appareil photo ou galerie - Source : line-photos.js:3 - Test : e2e photos.spec
 - [x] Les photos ne figurent JAMAIS sur le PDF, le mail ni le récapitulatif de signature - Source : line-photos.js:8 - Test : signature-flow.tsx (aucune photo) ; PDF côté worker
-- [x] Le GPS est lancé dès l'ouverture du choix Avant / Après ; à la prise, on n'attend pas plus de 2,5 s (sinon « GPS indisponible » dans le filigrane) - Source : line-photos.js:290 - Test : line-photos.tsx (getGps à l'ouverture) + store (2,5 s)
+- [x] ÉCART VOULU (Manu 05/12/2026) : la position est demandée au geste « Prendre une photo » (jamais pour un import) ; à la prise, on n'attend pas plus de 2,5 s (sinon rien pour le GPS) - Source : line-photos.js:290 / décision Manu - Test : photos.spec « filigrane : origine de la photo »
 - [x] Un type déjà plein désactive son bouton dans le choix et affiche « (4/4) » ; un ajout au-delà de 4 est ignoré - Source : line-photos.js:284 - Test : e2e photos.spec « (4/4) »
 - [x] Le clic sur le champ fichier (appareil photo / galerie) reste dans le geste utilisateur (exigence iOS) - Source : line-photos.js:305 - Test : line-photos.tsx pick() (input.click synchrone)
 - [ ] Premier appui sur l'appareil photo d'une ligne brouillon : la ligne (et son tour) sont d'abord enregistrés, puis le choix Avant / Après s'ouvre ; appuis multiples mutualisés - Source : line-photos.js:166 - Test :
@@ -875,7 +875,7 @@ Points d'attention relevés pendant l'extraction (à trancher par Manu) :
 
 - [x] Icône appareil photo sur chaque ligne : choix « Avant » / « Après » puis appareil photo ou galerie - Source : CHANGELOG beta.35 - Test : e2e photos.spec
 - [x] Maximum 4 photos par type (Avant / Après) et par ligne - Source : CHANGELOG beta.35 - Test : e2e photos.spec
-- [x] Filigrane incrusté sur bandeau semi-opaque : date/heure locale, GPS ou « GPS indisponible », n° de lettre, Avant/Après - Source : CHANGELOG beta.35 - Test : capture photos-visionneuse
+- [x] Filigrane incrusté sur bandeau semi-opaque : Avant/Après, n° de lettre, puis date/heure et GPS selon l'origine (ÉCART VOULU, Manu 05/12/2026 : prise = EXIF sinon navigateur ; import = EXIF seulement ; sans GPS = rien) - Source : CHANGELOG beta.35 / décision Manu - Test : exif.test « filigrane selon l'origine » (4 cas) + photos.spec
 - [x] Image ramenée à 1600 px, JPEG qualité 0,8, EXIF d'origine supprimé (date, GPS, précision conservés en base) - Source : CHANGELOG beta.35 - Test : photo-watermark.ts
 - [x] Vignettes sous la ligne (URL signées courtes, miniature dédiée, chargement paresseux) ; compteur sur l'icône - Source : CHANGELOG beta.35 - Test : line-photos.tsx PhotoStrip (loading lazy)
 - [x] Visionneuse plein écran avec balayage entre photos - Source : CHANGELOG beta.35 - Test : line-photos.tsx
@@ -1486,3 +1486,10 @@ par un test nommé. Les cases restantes se rangent ainsi.
 - Feuille « Activer Face ID » après connexion par code, feuille « Projets du
   bon », inversion ⇅, bouton « Retour chargé » : ces fonctions existent et ont
   des tests e2e partiels, mais pas de test dédié qui cite la règle.
+
+### Photos : règle de filigrane de Manu (05/12/2026, écart voulu avec front/)
+- [x] Deux actions distinctes « Prendre une photo » et « Importer » (Avant / Après chacune) ; l'origine suit la photo jusqu'au filigrane et dans la file hors ligne - Source : décision Manu - Test : photos.spec « filigrane : origine de la photo »
+- [x] Photo prise : date/heure et GPS de l'EXIF, sinon horloge de l'appareil et géolocalisation du navigateur - Source : décision Manu - Test : exif.test + photos.spec « prise avec position autorisée »
+- [x] Photo importée : aucune donnée du navigateur, seulement la date (DateTimeOriginal) et le GPS contenus dans le fichier ; aucune demande de position - Source : décision Manu - Test : exif.test « import » + photos.spec « import »
+- [x] Autorisation : demande du navigateur sur le geste « Prendre une photo » avec l'explication « pour inscrire le lieu sur la photo » ; si refusée, fiche « Position non autorisée » (iPhone/Safari, Android/Chrome, ordinateur), une fois par session, sans bloquer la photo - Source : décision Manu - Test : photos.spec « prise sans autorisation »
+- [x] Lecteur EXIF maison (JPEG APP1, petit / gros-boutiste, refs N/S/E/W, tolérant PNG / sans EXIF / tronqué) ; l'EXIF reste retiré du fichier envoyé - Source : décision Manu - Test : exif.test « lecteur EXIF maison »
