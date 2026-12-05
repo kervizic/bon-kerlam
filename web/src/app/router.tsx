@@ -1,31 +1,84 @@
-import { useState } from "react";
+import {
+  lazy,
+  Suspense,
+  useState,
+  type ComponentType,
+  type LazyExoticComponent,
+} from "react";
 import { HashRouter, Navigate, Route, Routes, useParams } from "react-router";
 import { RoutePage } from "@/features/placeholder/route-page";
-import { SettingsPage } from "@/features/settings/settings-page";
-import { MesLvPage } from "@/features/mes-lv/mes-lv-page";
-import { TodayPage } from "@/features/today/today-page";
-import { DocumentsPage } from "@/features/documents/documents-page";
 import { PdfViewer } from "@/features/pdf/pdf-viewer";
-import { SignatureFlow } from "@/features/signature/signature-flow";
 import { QuickCreateHost } from "@/features/today/quick-create-host";
 import { demoScreenParam } from "@/lib/demo";
-import { defaultRouteForMode, isRouteId, routeForDemoScreen, type RouteId } from "./routes";
+import {
+  defaultRouteForMode,
+  isRouteId,
+  routeForDemoScreen,
+  type RouteId,
+} from "./routes";
 import { canSwitchMode, useProfile, useSession } from "./session";
 import { AppShell } from "./shell/app-shell";
-import { ConfigErrorScreen } from "@/features/auth/config-error-screen";
-import { LoginScreen } from "@/features/auth/login-screen";
-import { PasskeyEnrollOffer } from "@/features/auth/passkey-enroll";
-import { UnauthorizedScreen } from "@/features/auth/unauthorized-screen";
 import { LoadingState } from "@/components/app/page-state";
 import { readStoredMode } from "./view-mode";
 
-/** Écrans reconstruits (les autres routes gardent la page provisoire). */
-const SCREENS: Partial<Record<RouteId, () => React.JSX.Element>> = {
-  reglages: SettingsPage,
-  "mes-lv": MesLvPage,
-  today: TodayPage,
-  "mes-documents": DocumentsPage,
+/** Écran chargé à la demande (un morceau de code par écran). */
+const screen = <K extends string>(
+  load: () => Promise<Record<K, ComponentType>>,
+  name: K,
+): LazyExoticComponent<ComponentType> =>
+  lazy(async () => ({ default: (await load())[name] }));
+
+/** Écrans reconstruits, chargés à la demande (les autres routes gardent la page provisoire). */
+const SCREENS: Partial<Record<RouteId, LazyExoticComponent<ComponentType>>> = {
+  reglages: screen(
+    () => import("@/features/settings/settings-page"),
+    "SettingsPage",
+  ),
+  "mes-lv": screen(() => import("@/features/mes-lv/mes-lv-page"), "MesLvPage"),
+  today: screen(() => import("@/features/today/today-page"), "TodayPage"),
+  "mes-documents": screen(
+    () => import("@/features/documents/documents-page"),
+    "DocumentsPage",
+  ),
 };
+
+// Hôtes globaux et écrans hors session : chargés à la demande eux aussi.
+const SignatureFlow = screen(
+  () => import("@/features/signature/signature-flow"),
+  "SignatureFlow",
+);
+const PasskeyEnrollOffer = screen(
+  () => import("@/features/auth/passkey-enroll"),
+  "PasskeyEnrollOffer",
+);
+const LoginScreen = screen(
+  () => import("@/features/auth/login-screen"),
+  "LoginScreen",
+);
+const UnauthorizedScreen = screen(
+  () => import("@/features/auth/unauthorized-screen"),
+  "UnauthorizedScreen",
+);
+const ConfigErrorScreen = screen(
+  () => import("@/features/auth/config-error-screen"),
+  "ConfigErrorScreen",
+);
+
+function SessionLoading({ label }: { label: string }) {
+  return (
+    <main id="main" className="mx-auto max-w-md px-6 py-24">
+      <LoadingState label={label} rows={2} />
+    </main>
+  );
+}
+
+function ScreenLoading() {
+  return (
+    <div className="px-4 py-6 md:px-8">
+      <LoadingState label="Chargement de l'écran…" rows={3} />
+    </div>
+  );
+}
 
 /** Accueil selon le mode mémorisé (chauffeur par défaut). */
 function HomeRedirect() {
@@ -38,7 +91,13 @@ function RouteById() {
   const { routeId = "" } = useParams();
   if (!isRouteId(routeId)) return <HomeRedirect />;
   const Screen = SCREENS[routeId];
-  return Screen ? <Screen key={routeId} /> : <RoutePage key={routeId} routeId={routeId} />;
+  return Screen ? (
+    <Suspense fallback={<ScreenLoading />}>
+      <Screen key={routeId} />
+    </Suspense>
+  ) : (
+    <RoutePage key={routeId} routeId={routeId} />
+  );
 }
 
 /** `?demo=1&screen=…` (captures, noms d'écrans de front/) : pose le hash de
@@ -47,7 +106,11 @@ function applyDemoScreen(): void {
   const screen = demoScreenParam();
   const route = screen ? routeForDemoScreen(screen) : null;
   if (route && !window.location.hash) {
-    window.history.replaceState(null, "", `${window.location.pathname}${window.location.search}#/${route}`);
+    window.history.replaceState(
+      null,
+      "",
+      `${window.location.pathname}${window.location.search}#/${route}`,
+    );
   }
 }
 
@@ -56,19 +119,27 @@ export function AppRouter() {
   const { status } = useSession();
   useState(applyDemoScreen); // une seule fois, avant le premier rendu du routeur
   if (status === "loading")
+    return <SessionLoading label="Ouverture de la session…" />;
+  if (status !== "ready") {
+    const Screen =
+      status === "config-error"
+        ? ConfigErrorScreen
+        : status === "signed-out"
+          ? LoginScreen
+          : UnauthorizedScreen;
     return (
-      <main id="main" className="mx-auto max-w-md px-6 py-24">
-        <LoadingState label="Ouverture de la session…" rows={2} />
-      </main>
+      <Suspense fallback={<SessionLoading label="Chargement…" />}>
+        <Screen />
+      </Suspense>
     );
-  if (status === "config-error") return <ConfigErrorScreen />;
-  if (status === "signed-out") return <LoginScreen />;
-  if (status === "unauthorized") return <UnauthorizedScreen />;
+  }
   return (
     <HashRouter>
-      <PasskeyEnrollOffer />
+      <Suspense fallback={null}>
+        <PasskeyEnrollOffer />
+        <SignatureFlow />
+      </Suspense>
       <PdfViewer />
-      <SignatureFlow />
       <QuickCreateHost />
       <Routes>
         <Route element={<AppShell />}>

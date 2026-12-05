@@ -5,3 +5,26 @@
 - Essai jscanify + OpenCV.js (@techstark/opencv-js 5.0.0-release.1) : morceau de 15,6 Mo (3,95 Mo gzip), plus de 5 s de chargement à la première ouverture, détection en échec dans l'appli sur l'image de test (initialisation du module Emscripten), et le paquet npm jscanify tire un module natif (`canvas`).
 - Banc d'essai hors appli (11 images, dont 10 photos jscanify) : jscanify 10/11 bons contours, maison 7/11, 40 à 130 ms par image pour les deux.
 - Décision : on garde le scanner maison porté de front/ (détection, 4 coins ajustables, « Pleine image », 3000 px de travail). Rien d'OpenCV ni de jscanify dans les dépendances, le bundle ou le service worker.
+
+## CSP : styles en ligne autorisés au déploiement de /react/ (Manu, 05/12/2026)
+
+motion (composants @fluid) pose des styles en ligne (`style=`). Décision : au
+moment du déploiement de /react/, la CSP autorisera `style-src 'self'
+'unsafe-inline'`, et seulement pour les styles. `script-src` reste verrouillé
+(aucun script en ligne, aucun `unsafe-eval`). Aucun nginx n'est modifié avant le
+déploiement. Voir DEPLOIEMENT.md.
+
+## Tirets simples (Manu, 05/12/2026)
+
+Les libellés repris de front/ qui contenaient un tiret cadratin utilisent un
+tiret simple (guide d'installation, titre du récapitulatif de signature).
+
+## Écrans chargés à la demande (Manu, 05/12/2026)
+
+Chaque écran est un morceau de code chargé à la première visite (`React.lazy`,
+état « Chargement de l'écran… »), comme les écrans hors session (connexion,
+accès non autorisé), la signature, l'offre Face ID et les fiches rapides.
+Code initial : 1 068,8 Ko (338,2 Ko gzip) avant, 825,5 Ko (267,3 Ko gzip)
+après. Le reste est le socle (react-dom, motion requis par les composants
+@fluid, react-router, TanStack Query) : on ne peut pas le découper sans
+modifier les fichiers du registre.
