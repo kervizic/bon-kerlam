@@ -80,7 +80,7 @@ export default defineConfig({
       workbox: {
         // Préfixe de cache centralisé (bonr-kerlam pendant la phase de test).
         cacheId: STORAGE.cachePrefix,
-        globPatterns: ["**/*.{js,css,html,woff2,png,svg,webmanifest}"],
+        globPatterns: ["**/*.{js,mjs,css,html,woff2,png,svg,webmanifest}"],
         navigateFallback: `${BASE}index.html`,
         navigateFallbackAllowlist: [/^\/react\//],
         cleanupOutdatedCaches: true,

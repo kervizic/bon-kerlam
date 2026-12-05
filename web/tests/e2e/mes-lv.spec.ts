@@ -69,7 +69,8 @@ test.describe("Mes lettres (mode démo)", () => {
       await row.getByRole("button", { name: /^PDF/ }).click();
     }
     await expect(page.getByRole("dialog")).toContainText("lettre-de-voiture");
-    await expect(page.getByTitle("Aperçu du PDF")).toBeVisible();
+    // pages rendues par pdf.js (canvas), jamais de nouvel onglet
+    await expect(page.getByRole("img", { name: /^Page 1 sur \d+$/ })).toBeVisible();
   });
 
   test("glisser une ligne vers la gauche révèle Signer / PDF / Corbeille (tactile)", async ({ page, isMobile }) => {
