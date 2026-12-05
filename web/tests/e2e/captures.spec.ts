@@ -44,6 +44,31 @@ const SHOTS: Shot[] = [
   { name: "non-autorise", url: "&screen=non-autorise" },
   { name: "reglages-haut", url: "#/reglages" },
   { name: "mes-lettres-liste", url: "#/mes-lv" },
+  ...(["documents-liste", "documents-fiche", "documents-scanner", "documents-montrer"] as const).map((name) => ({
+    name,
+    url: "#/mes-documents",
+    prepare: async (page: Page) => {
+      const doc = new URL("./fixtures/document.png", import.meta.url).pathname;
+      await page.getByRole("button", { name: "Ajouter un document" }).click();
+      const sheet = page.getByRole("dialog", { name: /Nouveau document/ });
+      const chooser = page.waitForEvent("filechooser");
+      await sheet.getByRole("button", { name: "Recto : photo" }).click();
+      await (await chooser).setFiles(doc);
+      const scanner = page.getByRole("dialog", { name: "Recadrer le document" });
+      await scanner.getByRole("button", { name: "Coin haut gauche" }).waitFor();
+      if (name === "documents-scanner") return;
+      await scanner.getByRole("button", { name: "Valider" }).click();
+      await scanner.waitFor({ state: "hidden" });
+      await page.getByLabel("N° (facultatif)").fill("12AB34567");
+      await page.getByLabel("Expiration (facultatif)").fill("2027-01-10");
+      if (name === "documents-fiche") return;
+      await page.keyboard.press("Escape");
+      if (name === "documents-montrer") {
+        await page.getByRole("button", { name: "Montrer" }).first().click();
+        await page.getByRole("img", { name: /recto/ }).waitFor();
+      }
+    },
+  })),
   {
     name: "photos-ligne",
     url: "#/mes-lv",

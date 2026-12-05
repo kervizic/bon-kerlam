@@ -4,6 +4,7 @@ import { RoutePage } from "@/features/placeholder/route-page";
 import { SettingsPage } from "@/features/settings/settings-page";
 import { MesLvPage } from "@/features/mes-lv/mes-lv-page";
 import { TodayPage } from "@/features/today/today-page";
+import { DocumentsPage } from "@/features/documents/documents-page";
 import { PdfViewer } from "@/features/pdf/pdf-viewer";
 import { SignatureFlow } from "@/features/signature/signature-flow";
 import { demoScreenParam } from "@/lib/demo";
@@ -22,6 +23,7 @@ const SCREENS: Partial<Record<RouteId, () => React.JSX.Element>> = {
   reglages: SettingsPage,
   "mes-lv": MesLvPage,
   today: TodayPage,
+  "mes-documents": DocumentsPage,
 };
 
 /** Accueil selon le mode mémorisé (chauffeur par défaut). */

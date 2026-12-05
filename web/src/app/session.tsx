@@ -17,7 +17,7 @@ import { writeStorage } from "@/lib/safe-storage";
 import { STORAGE } from "@/lib/storage-keys";
 import { cachedProfil, demoForcedRoles, rememberProfil, rolesOf } from "@/features/auth/auth-logic";
 
-export type Profile = Pick<Profil, "email" | "nom" | "roles">;
+export type Profile = Pick<Profil, "email" | "nom" | "roles"> & { id?: Profil["id"] };
 
 /** Fonctions d'authentification de la façade data.ts (injectables en test). */
 export interface AuthApi {
@@ -122,7 +122,7 @@ export function SessionProvider({
         setState({ status: "unauthorized", profile: null, email });
         return;
       }
-      setState({ status: "ready", profile: { email: profil.email, nom: profil.nom, roles: rolesOf(profil) }, email });
+      setState({ status: "ready", profile: { id: profil.id, email: profil.email, nom: profil.nom, roles: rolesOf(profil) }, email });
       if (otpJustNow.current) {
         otpJustNow.current = false;
         setOfferPasskey(true);

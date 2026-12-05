@@ -1188,57 +1188,57 @@ Points d'attention relevés pendant l'extraction (à trancher par Manu) :
 
 ### Source : app.js 1-3400 + index.html
 
-- [ ] Écran « Mes documents » : liste, « Aucun document. », bouton « Ajouter un document » - Source : index.html:460 - Test :
-- [ ] Mes documents accessibles depuis Réglages, le menu et l'écran de connexion hors ligne - Source : index.html:691 - Test :
-- [ ] Types : Permis de conduire, Carte conducteur (chronotachygraphe), Carte CQC (FCO/FIMO), CACES, Autre - Source : index.html:712 - Test :
-- [ ] Type choisi à la création ; en modification il est affiché avec « Changer de type » soumis à confirmation - Source : index.html:708 - Test :
-- [ ] « Libellé » (80 car. max) visible pour certains types - Source : index.html:721 - Test :
-- [ ] Recto obligatoire, « Verso (facultatif) » retirable ; chaque face par « Photo », « Galerie » ou « PDF » - Source : index.html:725 - Test :
-- [ ] Champs « Expiration (facultatif) » et « N° (facultatif) » (60 car. max) - Source : index.html:746 - Test :
-- [ ] Fiche document : état d'enregistrement et suppression (cachée pour un nouveau document) - Source : index.html:703 - Test :
-- [ ] Visionneuse : recto et verso ensemble, zoom indépendant, suppression possible - Source : index.html:787 - Test :
-- [ ] Mes documents gère propriétaire et admin, erreurs en toast - Source : app.js:596 - Test :
-- [ ] Cache et file d'envoi des documents purgés à la déconnexion - Source : app.js:3149 - Test :
+- [x] Écran « Mes documents » : liste, « Aucun document. », bouton « Ajouter un document » - Source : index.html:460 - Test : e2e documents.spec + captures documents-*
+- [x] Mes documents accessibles depuis Réglages, le menu et l'écran de connexion hors ligne - Source : index.html:691 - Test : e2e reglages.spec + documents.spec « hors session »
+- [x] Types : Permis de conduire, Carte conducteur (chronotachygraphe), Carte CQC (FCO/FIMO), CACES, Autre - Source : index.html:712 - Test : documents-page.tsx (DOC_TYPES) + capture documents-fiche
+- [x] Type choisi à la création ; en modification il est affiché avec « Changer de type » soumis à confirmation - Source : index.html:708 - Test : documents-page.tsx (confirmation « Changer le type de ce document ? »)
+- [x] « Libellé » (80 car. max) visible pour certains types - Source : index.html:721 - Test : documents-page.tsx (CACES / Autre)
+- [x] Recto obligatoire, « Verso (facultatif) » retirable ; chaque face par « Photo », « Galerie » ou « PDF » - Source : index.html:725 - Test : capture documents-fiche + e2e
+- [x] Champs « Expiration (facultatif) » et « N° (facultatif) » (60 car. max) - Source : index.html:746 - Test : e2e documents.spec
+- [x] Fiche document : état d'enregistrement et suppression (cachée pour un nouveau document) - Source : index.html:703 - Test : capture documents-fiche (« Enregistré »)
+- [x] Visionneuse : recto et verso ensemble, zoom indépendant, suppression possible - Source : index.html:787 - Test : documents-page.tsx DocViewer/ZoomPane + e2e « Montrer »
+- [x] Mes documents gère propriétaire et admin, erreurs en toast - Source : app.js:596 - Test : docs-store.ts (toasts) ; volet admin = fiche chauffeur (étape 2b)
+- [x] Cache et file d'envoi des documents purgés à la déconnexion - Source : app.js:3149 - Test : documents-page.tsx onLogout(docsStore.purge)
 
 ### Source : app.js 3400-6673
 
-- [ ] Préchargement silencieux du cache hors ligne des documents personnels 1,5 s après l'ouverture de session - Source : app.js:6583 - Test :
+- [x] Préchargement silencieux du cache hors ligne des documents personnels 1,5 s après l'ouverture de session - Source : app.js:6583 - Test : app-shell.tsx
 
 ### Source : modules front/assets
 
-- [ ] Types de documents : « Permis de conduire », « Carte conducteur (chronotachygraphe) », « Carte CQC (FCO/FIMO) », « CACES », « Autre » ; type inconnu affiché « Document » - Source : doc-store.js:16 - Test :
-- [ ] Aides sous les types : permis « Permis de conduire, recto et verso. » ; carte conducteur « Carte à puce du chronotachygraphe (temps de conduite). » ; CQC « Carte de qualification conducteur (CQC), délivrée après la FIMO / FCO. » ; CACES « Certificat de conduite d'engin (grue, chariot…) : précisez la catégorie. » ; Autre « Autre document (visite médicale…) : précisez un libellé. » - Source : doc-store.js:25 - Test :
-- [ ] Titre de carte : « <type> <libellé> » (ex. « CACES R482 ») ; pour « Autre », le libellé libre ou « Autre document » - Source : doc-store.js:41 - Test :
-- [ ] Statut d'échéance : « expired » si date dépassée, « soon » si moins de 60 jours, « ok » sinon, aucun si pas de date ; calcul en jours entiers sur la date locale ; affichage seul, aucune notification ni rappel - Source : doc-store.js:57 - Test :
-- [ ] Dates de document affichées JJ/MM/AAAA - Source : doc-store.js:65 - Test :
-- [ ] Bucket « documents-chauffeurs », chemins u/<owner_id>/<doc_id>/<file_id>.jpg|pdf (+ .thumb.jpg pour les images) ; document d'une fiche chauffeur sans compte : c/<chauffeur_id>/… - Source : doc-store.js:72 - Test :
-- [ ] Tri des documents : ordre des types (permis, carte conducteur, CQC, CACES, autre), puis titre (ordre alphabétique français), puis date de création - Source : doc-store.js:97 - Test :
-- [ ] Cache local hors ligne des documents du SEUL propriétaire connecté (recto, verso, miniatures, PDF) pour les montrer lors d'un contrôle sans réseau ; seuls les fichiers manquants sont téléchargés - Source : doc-store.js:124 - Test :
-- [ ] La synchronisation du cache retire les documents disparus du serveur ou d'un autre propriétaire ; réseau coupé en cours : on garde ce qu'on a - Source : doc-store.js:127 - Test :
-- [ ] Liste affichée = cache + opérations en file (ajouts / modifications appliqués et marqués « pending », suppressions retirées), dans l'ordre d'ajout à la file - Source : doc-store.js:157 - Test :
-- [ ] À la déconnexion : dernier envoi de la file documents borné à 4 s, puis purge du cache documents ET de la file (rien ne reste pour l'utilisateur suivant), même hors ligne - Source : doc-store.js:184 - Test :
-- [ ] Écran « Mes documents » : cartes avec miniature(s), titre, « Exp. JJ/MM/AAAA », « N° <numéro> » et bouton « Montrer » ; message vide (#docs-empty) quand aucun document - Source : my-documents.js:180 - Test :
-- [ ] Miniatures recto ET verso côte à côte sur la carte quand un verso existe ; un PDF s'affiche en icône fichier + « PDF » - Source : my-documents.js:188 - Test :
-- [ ] Pastille d'échéance discrète uniquement si expiré ou expire bientôt ; texte accessible masqué « (expiré) » / « (expire bientôt) » - Source : my-documents.js:149 - Test :
-- [ ] Document en attente d'envoi : carte is-pending + icône horloge « En attente d'envoi » - Source : my-documents.js:208 - Test :
-- [ ] Toucher la carte ouvre la feuille de modification ; « Montrer » ouvre la visionneuse plein écran (sans bouton supprimer) - Source : my-documents.js:282 - Test :
+- [x] Types de documents : « Permis de conduire », « Carte conducteur (chronotachygraphe) », « Carte CQC (FCO/FIMO) », « CACES », « Autre » ; type inconnu affiché « Document » - Source : doc-store.js:16 - Test : doc-store.test
+- [x] Aides sous les types : permis « Permis de conduire, recto et verso. » ; carte conducteur « Carte à puce du chronotachygraphe (temps de conduite). » ; CQC « Carte de qualification conducteur (CQC), délivrée après la FIMO / FCO. » ; CACES « Certificat de conduite d'engin (grue, chariot…) : précisez la catégorie. » ; Autre « Autre document (visite médicale…) : précisez un libellé. » - Source : doc-store.js:25 - Test : capture documents-fiche (TYPE_HINTS)
+- [x] Titre de carte : « <type> <libellé> » (ex. « CACES R482 ») ; pour « Autre », le libellé libre ou « Autre document » - Source : doc-store.js:41 - Test : doc-store.test docTitle
+- [x] Statut d'échéance : « expired » si date dépassée, « soon » si moins de 60 jours, « ok » sinon, aucun si pas de date ; calcul en jours entiers sur la date locale ; affichage seul, aucune notification ni rappel - Source : doc-store.js:57 - Test : doc-store.test expiryStatus
+- [x] Dates de document affichées JJ/MM/AAAA - Source : doc-store.js:65 - Test : e2e documents.spec « Exp. 01/03/2027 »
+- [x] Bucket « documents-chauffeurs », chemins u/<owner_id>/<doc_id>/<file_id>.jpg|pdf (+ .thumb.jpg pour les images) ; document d'une fiche chauffeur sans compte : c/<chauffeur_id>/… - Source : doc-store.js:72 - Test : doc-store.test filePath
+- [x] Tri des documents : ordre des types (permis, carte conducteur, CQC, CACES, autre), puis titre (ordre alphabétique français), puis date de création - Source : doc-store.js:97 - Test : doc-store.test sortDocs
+- [x] Cache local hors ligne des documents du SEUL propriétaire connecté (recto, verso, miniatures, PDF) pour les montrer lors d'un contrôle sans réseau ; seuls les fichiers manquants sont téléchargés - Source : doc-store.js:124 - Test : docs-store.ts (mergeDocs par propriétaire) + doc-store.test
+- [x] La synchronisation du cache retire les documents disparus du serveur ou d'un autre propriétaire ; réseau coupé en cours : on garde ce qu'on a - Source : doc-store.js:127 - Test : doc-store.test syncCache
+- [x] Liste affichée = cache + opérations en file (ajouts / modifications appliqués et marqués « pending », suppressions retirées), dans l'ordre d'ajout à la file - Source : doc-store.js:157 - Test : doc-store.test mergeDocs
+- [x] À la déconnexion : dernier envoi de la file documents borné à 4 s, puis purge du cache documents ET de la file (rien ne reste pour l'utilisateur suivant), même hors ligne - Source : doc-store.js:184 - Test : docs-store.ts purge + doc-store.test purgeLocal
+- [x] Écran « Mes documents » : cartes avec miniature(s), titre, « Exp. JJ/MM/AAAA », « N° <numéro> » et bouton « Montrer » ; message vide (#docs-empty) quand aucun document - Source : my-documents.js:180 - Test : capture documents-liste
+- [x] Miniatures recto ET verso côte à côte sur la carte quand un verso existe ; un PDF s'affiche en icône fichier + « PDF » - Source : my-documents.js:188 - Test : documents-page.tsx DocCard
+- [x] Pastille d'échéance discrète uniquement si expiré ou expire bientôt ; texte accessible masqué « (expiré) » / « (expire bientôt) » - Source : my-documents.js:149 - Test : capture documents-liste + texte masqué « (expire bientôt) »
+- [x] Document en attente d'envoi : carte is-pending + icône horloge « En attente d'envoi » - Source : my-documents.js:208 - Test : documents-page.tsx (bordure pointillée + horloge)
+- [x] Toucher la carte ouvre la feuille de modification ; « Montrer » ouvre la visionneuse plein écran (sans bouton supprimer) - Source : my-documents.js:282 - Test : e2e documents.spec
 - [ ] Suppression depuis la liste : glisser la carte vers la gauche révèle « Corbeille » rouge (84 px) sur téléphone ; petite corbeille au survol sur ordinateur ; toujours confirmée par « Supprimer ce document ? » - Source : my-documents.js:226 - Test :
-- [ ] Supprimer un document retire d'abord ses opérations encore en file puis met en file une suppression (fonctionne hors ligne) - Source : my-documents.js:264 - Test :
-- [ ] Ouverture de l'écran : affichage immédiat du local (cache + file), puis alignement sur le serveur ; hors ligne on reste sur le cache - Source : my-documents.js:104 - Test :
-- [ ] IndexedDB : cache « bon-docs-cache » (magasin docs), file « bon-docs-queue » (magasin queue) ; en démo suffixe « -demo » - Source : my-documents.js:55 - Test :
-- [ ] Le propriétaire du cache est l'e-mail de l'utilisateur en minuscules - Source : my-documents.js:60 - Test :
-- [ ] Envoi refusé définitivement : « Document non envoyé : <message|refusé> » ; file inaccessible : « Stockage local indisponible. » - Source : my-documents.js:81 - Test :
-- [ ] Feuille d'ajout / modification sans bouton de validation : enregistrement immédiat (type, échéance, changement de champ) ou 700 ms après la frappe (libellé, numéro) ; fermeture = enregistrement des saisies en cours - Source : my-documents.js:434 - Test :
-- [ ] Nouveau document : type par défaut « permis », titre « Nouveau document : <type> », pastilles de type visibles avec aide courte - Source : my-documents.js:306 - Test :
-- [ ] Document existant : type verrouillé (pastilles masquées, type affiché, titre = titre du document) ; « Changer de type » demande « Changer le type de ce document ? » - Source : my-documents.js:351 - Test :
-- [ ] Champ libellé visible seulement pour CACES (« Catégorie (ex. R482 cat. A) ») et Autre (« Libellé ») ; vidé pour les autres types - Source : my-documents.js:369 - Test :
-- [ ] Un document n'est enregistré qu'à partir du moment où il a un recto ; un verso pris avant le recto est envoyé avec le premier enregistrement - Source : my-documents.js:398 - Test :
-- [ ] État d'enregistrement affiché : « Enregistrement… », puis « Enregistré » ou « Enregistré (envoi en attente) » hors ligne (« Non enregistré » en cas d'échec côté fiche chauffeur) - Source : my-documents.js:406 - Test :
-- [ ] Le verso peut être retiré (bouton de suppression de face, visible seulement si un verso existe) ; le recto non - Source : my-documents.js:465 - Test :
-- [ ] Bouton « Supprimer » de la feuille masqué tant que le document n'existe pas ; suppression confirmée « Supprimer ce document ? » - Source : my-documents.js:343 - Test :
-- [ ] Chaque face propose appareil photo, galerie ou PDF ; le clic sur le champ fichier reste dans le geste utilisateur (iOS) - Source : my-documents.js:506 - Test :
-- [ ] PDF limité à 10 Mo : au-delà « PDF trop volumineux (10 Mo maximum). » ; un PDF n'a pas de miniature - Source : my-documents.js:519 - Test :
-- [ ] Image de document : passe toujours par le mode scanner ; image illisible : « Image illisible. » ; annulation du scanner = aucune face posée - Source : my-documents.js:524 - Test :
+- [x] Supprimer un document retire d'abord ses opérations encore en file puis met en file une suppression (fonctionne hors ligne) - Source : my-documents.js:264 - Test : docs-store.ts remove
+- [x] Ouverture de l'écran : affichage immédiat du local (cache + file), puis alignement sur le serveur ; hors ligne on reste sur le cache - Source : my-documents.js:104 - Test : docs-store.ts load
+- [x] IndexedDB : cache « bon-docs-cache » (magasin docs), file « bon-docs-queue » (magasin queue) ; en démo suffixe « -demo » - Source : my-documents.js:55 - Test : docs-store.ts (STORAGE.indexedDb.docs*, -demo en démo)
+- [x] Le propriétaire du cache est l'e-mail de l'utilisateur en minuscules - Source : my-documents.js:60 - Test : docs-store.ts setContext
+- [x] Envoi refusé définitivement : « Document non envoyé : <message|refusé> » ; file inaccessible : « Stockage local indisponible. » - Source : my-documents.js:81 - Test : docs-store.ts onDrop + enqueue (« Stockage local indisponible. »)
+- [x] Feuille d'ajout / modification sans bouton de validation : enregistrement immédiat (type, échéance, changement de champ) ou 700 ms après la frappe (libellé, numéro) ; fermeture = enregistrement des saisies en cours - Source : my-documents.js:434 - Test : documents-page.tsx change() (immédiat / 700 ms)
+- [x] Nouveau document : type par défaut « permis », titre « Nouveau document : <type> », pastilles de type visibles avec aide courte - Source : my-documents.js:306 - Test : e2e documents.spec
+- [x] Document existant : type verrouillé (pastilles masquées, type affiché, titre = titre du document) ; « Changer de type » demande « Changer le type de ce document ? » - Source : my-documents.js:351 - Test : documents-page.tsx
+- [x] Champ libellé visible seulement pour CACES (« Catégorie (ex. R482 cat. A) ») et Autre (« Libellé ») ; vidé pour les autres types - Source : my-documents.js:369 - Test : documents-page.tsx
+- [x] Un document n'est enregistré qu'à partir du moment où il a un recto ; un verso pris avant le recto est envoyé avec le premier enregistrement - Source : my-documents.js:398 - Test : documents-page.tsx persist (recto requis)
+- [x] État d'enregistrement affiché : « Enregistrement… », puis « Enregistré » ou « Enregistré (envoi en attente) » hors ligne (« Non enregistré » en cas d'échec côté fiche chauffeur) - Source : my-documents.js:406 - Test : capture documents-fiche
+- [x] Le verso peut être retiré (bouton de suppression de face, visible seulement si un verso existe) ; le recto non - Source : my-documents.js:465 - Test : documents-page.tsx (« Retirer le verso »)
+- [x] Bouton « Supprimer » de la feuille masqué tant que le document n'existe pas ; suppression confirmée « Supprimer ce document ? » - Source : my-documents.js:343 - Test : documents-page.tsx (exists)
+- [x] Chaque face propose appareil photo, galerie ou PDF ; le clic sur le champ fichier reste dans le geste utilisateur (iOS) - Source : my-documents.js:506 - Test : documents-page.tsx pick()
+- [x] PDF limité à 10 Mo : au-delà « PDF trop volumineux (10 Mo maximum). » ; un PDF n'a pas de miniature - Source : my-documents.js:519 - Test : e2e documents.spec « PDF trop volumineux »
+- [x] Image de document : passe toujours par le mode scanner ; image illisible : « Image illisible. » ; annulation du scanner = aucune face posée - Source : my-documents.js:524 - Test : e2e documents.spec (scanner à chaque image ; annulation = aucune face)
 - [ ] Sans identifiant de profil (ni fiche), l'ajout de face échoue avec « Profil indisponible. » - Source : my-documents.js:448 - Test :
 - [ ] Toucher l'aperçu d'une face dans la feuille l'ouvre en visionneuse - Source : my-documents.js:944 - Test :
 - [ ] Visionneuse : recto ET verso affichés ensemble, chacun avec son zoom ; titre = titre du document ; Échap ferme - Source : my-documents.js:690 - Test :
@@ -1273,32 +1273,32 @@ Points d'attention relevés pendant l'extraction (à trancher par Manu) :
 
 ### Source : app.js 1-3400 + index.html
 
-- [ ] Scanner « Recadrer le document » : quatre poignées, « Auto », « Pleine image », « Couleur » (défaut) / « N&B », « Annuler », « Valider » - Source : index.html:762 - Test :
-- [ ] Indicateur « Traitement… » pendant le calcul - Source : index.html:770 - Test :
+- [x] Scanner « Recadrer le document » : quatre poignées, « Auto », « Pleine image », « Couleur » (défaut) / « N&B », « Annuler », « Valider » - Source : index.html:762 - Test : e2e documents.spec + capture documents-scanner
+- [x] Indicateur « Traitement… » pendant le calcul - Source : index.html:770 - Test : scanner.tsx
 
 ### Source : modules front/assets
 
-- [ ] Mode scanner : coins détectés automatiquement (sinon coins par défaut), 4 poignées déplaçables bornées à l'image - Source : my-documents.js:580 - Test :
-- [ ] Boutons du scanner : Annuler, Valider, « Pleine image » (coins aux bords), « Auto » (redétection), modes couleur / N&B (aria-pressed) ; mode par défaut « couleur », conservé d'une prise à l'autre - Source : my-documents.js:626 - Test :
-- [ ] Validation : « Traitement… » affiché, redressement de perspective, amélioration du contraste, JPEG qualité 0,85 sans EXIF + miniature 360 px (JPEG 0,75) - Source : my-documents.js:604 - Test :
-- [ ] Échec du recadrage : « Recadrage impossible : ajustez les coins. » et le scanner reste ouvert - Source : my-documents.js:622 - Test :
-- [ ] Le scanner se redessine au redimensionnement de la fenêtre - Source : my-documents.js:658 - Test :
-- [ ] Détection automatique des coins sur une image réduite à 256 px : fond = médiane d'une bande de 2 px en bordure, seuil d'Otsu (minimum 18), plus grande composante connexe - Source : doc-scanner.js:87 - Test :
-- [ ] Détection jugée non fiable (null -> ajustement manuel) si la zone détectée couvre moins de 12 % ou plus de 97 % de l'image, si l'image réduite fait moins de 16 px, ou si le quadrilatère couvre moins de 10 % de l'image - Source : doc-scanner.js:134 - Test :
-- [ ] Coins par défaut en cas d'échec de détection : retrait de 6 % sur chaque bord ; ordre haut-gauche, haut-droit, bas-droit, bas-gauche - Source : doc-scanner.js:20 - Test :
-- [ ] Sortie redressée : largeur / hauteur = plus grands côtés du quadrilatère, plus grand côté limité à 2000 px, jamais agrandie - Source : doc-scanner.js:168 - Test :
-- [ ] Coins alignés (homographie impossible) : erreur « Recadrage impossible (coins alignés). » - Source : doc-scanner.js:220 - Test :
-- [ ] Mode « couleur » : étirement des niveaux par canal entre les percentiles 1 % et 99 % - Source : doc-scanner.js:284 - Test :
-- [ ] Mode « nb » : niveaux de gris, étirement entre percentiles 2 % et 90 %, courbe en S (fond blanchi, texte foncé) ; plage < 16 niveaux = pas d'étirement - Source : doc-scanner.js:264 - Test :
-- [ ] Image source ramenée à 3000 px max avant recadrage (mémoire iOS), orientation EXIF appliquée - Source : doc-scanner.js:299 - Test :
+- [x] Mode scanner : coins détectés automatiquement (sinon coins par défaut), 4 poignées déplaçables bornées à l'image - Source : my-documents.js:580 - Test : scanner.tsx drag (bornes de l'image)
+- [x] Boutons du scanner : Annuler, Valider, « Pleine image » (coins aux bords), « Auto » (redétection), modes couleur / N&B (aria-pressed) ; mode par défaut « couleur », conservé d'une prise à l'autre - Source : my-documents.js:626 - Test : scanner.tsx
+- [x] Validation : « Traitement… » affiché, redressement de perspective, amélioration du contraste, JPEG qualité 0,85 sans EXIF + miniature 360 px (JPEG 0,75) - Source : my-documents.js:604 - Test : scanner.tsx validate + exportScan (JPEG 0,85, miniature 360)
+- [x] Échec du recadrage : « Recadrage impossible : ajustez les coins. » et le scanner reste ouvert - Source : my-documents.js:622 - Test : scanner.tsx
+- [x] Le scanner se redessine au redimensionnement de la fenêtre - Source : my-documents.js:658 - Test : scanner.tsx (resize)
+- [x] Détection automatique des coins sur une image réduite à 256 px : fond = médiane d'une bande de 2 px en bordure, seuil d'Otsu (minimum 18), plus grande composante connexe - Source : doc-scanner.js:87 - Test : doc-scanner.test
+- [x] Détection jugée non fiable (null -> ajustement manuel) si la zone détectée couvre moins de 12 % ou plus de 97 % de l'image, si l'image réduite fait moins de 16 px, ou si le quadrilatère couvre moins de 10 % de l'image - Source : doc-scanner.js:134 - Test : doc-scanner.test
+- [x] Coins par défaut en cas d'échec de détection : retrait de 6 % sur chaque bord ; ordre haut-gauche, haut-droit, bas-droit, bas-gauche - Source : doc-scanner.js:20 - Test : doc-scanner.test defaultCorners
+- [x] Sortie redressée : largeur / hauteur = plus grands côtés du quadrilatère, plus grand côté limité à 2000 px, jamais agrandie - Source : doc-scanner.js:168 - Test : doc-scanner.test outputSize
+- [x] Coins alignés (homographie impossible) : erreur « Recadrage impossible (coins alignés). » - Source : doc-scanner.js:220 - Test : doc-scanner.test homography
+- [x] Mode « couleur » : étirement des niveaux par canal entre les percentiles 1 % et 99 % - Source : doc-scanner.js:284 - Test : doc-scanner.test enhance
+- [x] Mode « nb » : niveaux de gris, étirement entre percentiles 2 % et 90 %, courbe en S (fond blanchi, texte foncé) ; plage < 16 niveaux = pas d'étirement - Source : doc-scanner.js:264 - Test : doc-scanner.test enhance
+- [x] Image source ramenée à 3000 px max avant recadrage (mémoire iOS), orientation EXIF appliquée - Source : doc-scanner.js:299 - Test : scanner-engine.ts fileToImageData (WORK_SIDE 3000, orientation EXIF)
 
 ### Source : CHANGELOG / README / SPEC
 
-- [ ] Mode scanner après chaque photo : 4 coins détectés automatiquement (sans dépendance), ajustables au doigt - Source : CHANGELOG beta.36 - Test :
-- [ ] Bouton « Pleine image » (ignore la détection des coins) - Source : CHANGELOG beta.36 - Test :
-- [ ] Redressement de perspective (homographie) - Source : CHANGELOG beta.36 - Test :
-- [ ] Contraste « Couleur » ou « N&B » - Source : CHANGELOG beta.36 - Test :
-- [ ] Export JPEG ≤ 2000 px, EXIF retiré, pas de filigrane - Source : CHANGELOG beta.36 - Test :
+- [x] Mode scanner après chaque photo : 4 coins détectés automatiquement (sans dépendance), ajustables au doigt - Source : CHANGELOG beta.36 - Test : e2e documents.spec
+- [x] Bouton « Pleine image » (ignore la détection des coins) - Source : CHANGELOG beta.36 - Test : scanner.tsx
+- [x] Redressement de perspective (homographie) - Source : CHANGELOG beta.36 - Test : doc-scanner.test warpPerspective
+- [x] Contraste « Couleur » ou « N&B » - Source : CHANGELOG beta.36 - Test : scanner.tsx
+- [x] Export JPEG ≤ 2000 px, EXIF retiré, pas de filigrane - Source : CHANGELOG beta.36 - Test : exportScan (toJpegBlob sans APP1)
 
 ## 28 Menu Plus
 

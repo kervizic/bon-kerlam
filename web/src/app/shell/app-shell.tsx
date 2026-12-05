@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useState } from "react";
 import { outbox } from "@/lib/offline/sync";
 import { linePhotos } from "@/features/photos/line-photos-store";
+import { docsStore } from "@/features/documents/docs-store";
+import { useProfile } from "../session";
 import { Outlet } from "react-router";
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
 import { readStorage, writeStorage } from "@/lib/safe-storage";
@@ -26,6 +28,16 @@ export function AppShell() {
   useEffect(() => outbox.start(), []);
   // File des photos (port de front/ linePhotos.init) : envoi des photos en attente.
   useEffect(() => linePhotos.start(), []);
+  // Cache hors ligne des documents personnels, préchargé 1,5 s après l'ouverture de session.
+  const profile = useProfile();
+  useEffect(() => {
+    if (!profile) return;
+    const t = setTimeout(() => {
+      docsStore.setContext(profile.email, profile.id ?? null);
+      void docsStore.load();
+    }, 1500);
+    return () => clearTimeout(t);
+  }, [profile]);
 
   return (
     <ViewModeProvider>

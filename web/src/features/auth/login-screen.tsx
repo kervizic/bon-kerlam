@@ -15,6 +15,7 @@ import { Input } from "@/components/ui/input";
 import { readConfig } from "@/lib/api/config";
 import { isDemoMode } from "@/lib/demo";
 import { useSession, type AuthApi } from "@/app/session";
+import { OfflineDocsButton } from "@/features/documents/offline-docs";
 import { OTP_RESEND_SECONDS, otpErrorMessage, passkeyLoginErrorMessage } from "./auth-logic";
 
 type Step = "choice" | "otp-request" | "otp-verify";
@@ -129,6 +130,7 @@ export function LoginScreen() {
           {step === "choice" && (
             <>
               <h2 className="text-base font-semibold">Connexion</h2>
+              <OfflineDocsButton />
               {passkey && (
                 <BrandButton leadingIcon={KeyRound} className="w-full" onClick={passkeyLogin} loading={busy} disabled={!authApi}>
                   Se connecter avec Face ID
