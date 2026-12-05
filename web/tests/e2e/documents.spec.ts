@@ -29,6 +29,11 @@ test.describe("Mes documents (mode démo)", () => {
     await expect(card).toContainText("Exp. 01/03/2027");
     await card.getByRole("button", { name: "Montrer" }).click();
     await expect(page.getByRole("img", { name: /Permis de conduire - recto/ })).toBeVisible();
+    // Zoom : la zone agrandie devient défilable (déplacement dans l'image zoomée).
+    await page.getByRole("button", { name: "Zoomer le recto", exact: true }).click();
+    await page.getByRole("button", { name: "Zoomer le recto", exact: true }).click();
+    const pane = page.getByTestId("zoom-recto");
+    await expect.poll(() => pane.evaluate((el) => el.scrollWidth > el.clientWidth)).toBe(true);
     await page.keyboard.press("Escape");
     if (isMobile) {
       // téléphone : suppression depuis la fiche du document

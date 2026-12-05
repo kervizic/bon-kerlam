@@ -25,7 +25,36 @@ export interface PdfView {
 }
 
 // Cache PDF local purgé à la déconnexion (front/ logout : pdfCache.purge()).
-onLogout(() => pdfCache.purge());
+onLogout(() => {
+  if (refreshTimer) clearTimeout(refreshTimer);
+  refreshTimer = null;
+  return pdfCache.purge();
+});
+
+/* Régénération du PDF hors ligne (port de front/ schedulePdfCacheRefresh) :
+   2,5 s après la dernière modification de la lettre ouverte, si elle est non
+   signée, du chauffeur connecté et qu'on est en ligne ; silencieux en échec. */
+export const PDF_REFRESH_DELAY_MS = 2500;
+let refreshTimer: ReturnType<typeof setTimeout> | null = null;
+
+export function schedulePdfCacheRefresh(
+  lv: Pick<LettreVoiture, "id" | "statut" | "chauffeur_id"> | null,
+  chauffeurId: number | null,
+  online = navigator.onLine,
+): boolean {
+  if (!lv || lv.id == null || !shouldCachePdf(lv, chauffeurId) || !online) return false;
+  if (refreshTimer) clearTimeout(refreshTimer);
+  refreshTimer = setTimeout(async () => {
+    refreshTimer = null;
+    try {
+      const { workerLvPdf } = await import("@/lib/api/data");
+      await pdfCache.put(lv.id, await workerLvPdf(lv.id), Date.now());
+    } catch {
+      /* au mieux : silencieux */
+    }
+  }, PDF_REFRESH_DELAY_MS);
+  return true;
+}
 
 let current: PdfView | null = null;
 const listeners = new Set<() => void>();

@@ -141,6 +141,7 @@ export function detectCorners(img: RasterImage): Point[] | null {
   // Plus grande composante connexe (4-voisinage) du masque « différent du fond ».
   const label = new Int32Array(w * h).fill(-1);
   let bestId = -1, bestSize = 0;
+  const sizes: number[] = [];
   const stack = new Int32Array(w * h);
   let id = 0;
   for (let p0 = 0; p0 < w * h; p0++) {
@@ -157,16 +158,26 @@ export function detectCorners(img: RasterImage): Point[] | null {
         if (q >= 0 && label[q] === -1 && dist[q] > t) { label[q] = id; stack[sp++] = q; }
       }
     }
+    sizes.push(size);
     if (size > bestSize) { bestSize = size; bestId = id; }
     id++;
   }
-  const ratio = bestSize / (w * h);
-  if (bestId < 0 || ratio < 0.12 || ratio > 0.97) return null;
+  if (bestId < 0) return null;
+  // Écart avec front/ (documenté) : un document à bandes sombres proches du fond
+  // se coupe en plusieurs morceaux ; on réunit les morceaux significatifs (au
+  // moins le quart du plus grand) au lieu de ne garder que le plus grand.
+  const keep = new Uint8Array(sizes.length);
+  let kept = 0;
+  sizes.forEach((sz, i) => {
+    if (sz >= bestSize / 4) { keep[i] = 1; kept += sz; }
+  });
+  const ratio = kept / (w * h);
+  if (ratio < 0.12 || ratio > 0.97) return null;
   // Coins = extrêmes de x+y et x-y sur la composante retenue.
   let tl: Point | null = null, tr: Point | null = null, brc: Point | null = null, bl: Point | null = null;
   let minS = Infinity, maxS = -Infinity, minD = Infinity, maxD = -Infinity;
   for (let p = 0; p < w * h; p++) {
-    if (label[p] !== bestId) continue;
+    if (label[p] < 0 || !keep[label[p]!]) continue;
     const x = p % w, y = (p / w) | 0;
     const sum = x + y, dif = x - y;
     if (sum < minS) { minS = sum; tl = { x, y }; }

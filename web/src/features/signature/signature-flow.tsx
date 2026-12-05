@@ -58,7 +58,7 @@ export function SignatureFlow() {
   const [checked, setChecked] = useState<number[]>([]);
   const [pad, setPad] = useState<{ lvIds: number[]; signerName: string; lvs: LettreVoiture[] } | null>(null);
   const [progress, setProgress] = useState<LettreVoiture | null>(null);
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useState<false | "preparing" | "finalizing">(false);
 
   const openChoice = async (selection: LettreVoiture[]) => {
     const contacts = (await (await loadData()).listContacts().catch(() => [] as Contact[])) as Contact[];
@@ -161,12 +161,13 @@ export function SignatureFlow() {
           busy={busy}
           onClose={() => setPad(null)}
           onValidate={async (png) => {
-            setBusy(true);
+            setBusy("preparing");
             try {
               await (await loadData()).workerSignatureSurPlace(pad.lvIds, png);
+              setBusy("finalizing");
+              await refresh();
               setPad(null);
               notifySuccess("Signature enregistrée.");
-              await refresh();
             } catch {
               notifyError("Signature non enregistrée. Vérifiez le réseau puis réessayez.");
             } finally {
@@ -238,7 +239,7 @@ function SignaturePadSheet({
   lvIds: number[];
   lvs: LettreVoiture[];
   signerName: string;
-  busy: boolean;
+  busy: false | "preparing" | "finalizing";
   onClose: () => void;
   onValidate: (png: string) => Promise<void>;
 }) {
@@ -282,7 +283,7 @@ function SignaturePadSheet({
           </Button>
           <BrandButton
             leadingIcon={PenLine}
-            loading={busy}
+            loading={!!busy}
             onClick={() => {
               const pad = padRef.current;
               const png = pad && !pad.isEmpty() ? exportSignaturePng(pad) : null;
@@ -300,7 +301,7 @@ function SignaturePadSheet({
       </div>
       <p className="text-sm text-muted-foreground">En signant, vous acceptez les lettres de voiture ci-dessus.</p>
       <p aria-live="polite" className="text-sm font-medium empty:hidden">
-        {busy ? "Signature enregistrée, finalisation…" : ""}
+        {busy === "preparing" ? "Préparation du document…" : busy === "finalizing" ? "Signature enregistrée, finalisation…" : ""}
       </p>
       <div className="relative">
         <canvas

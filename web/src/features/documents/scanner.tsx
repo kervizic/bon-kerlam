@@ -178,8 +178,9 @@ export function ScannerDialog({ file, engine = maisonEngine, onDone }: ScannerPr
           )}
           {(!img || busy) && <p className="absolute inset-0 flex items-center justify-center text-sm text-white">{busy ? "Traitement…" : "Analyse de l'image…"}</p>}
         </div>
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex flex-wrap gap-1">
+        {/* Mobile : grille régulière (outils 2 × 2, puis Annuler / Valider) ; ordinateur : une ligne. */}
+        <div className="flex flex-col gap-2 md:flex-row md:items-center md:justify-between">
+          <div className="grid grid-cols-2 gap-2 md:flex md:gap-1" role="group" aria-label="Réglages du recadrage">
             <Button variant="secondary" leadingIcon={ScanLine} disabled={!img} onClick={async () => img && setCorners((await engine.detect(img)) ?? defaultCorners(img.width, img.height))}>
               Auto
             </Button>
@@ -192,7 +193,7 @@ export function ScannerDialog({ file, engine = maisonEngine, onDone }: ScannerPr
               </Button>
             ))}
           </div>
-          <div className="flex gap-2">
+          <div className="grid grid-cols-2 gap-2 md:flex">
             <Button variant="secondary" leadingIcon={X} onClick={() => finish(null)}>
               Annuler
             </Button>

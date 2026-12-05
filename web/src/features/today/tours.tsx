@@ -72,6 +72,8 @@ const NEW_ARTICLE = "__nouvel_article__";
 const repriseIds = new Set<string>(); // lignes reprises non modifiées (remplaçables)
 const repriseHints = new Map<string, string>(); // « <tour>:<sens> » -> indice
 const toursBus = new EventTarget();
+/** Chauffeur de la lettre ouverte (mémoire de la dernière unité). */
+const currentChauffeur: { id: number | null } = { id: null };
 const markReprise = (l: TourLigne): TourLigne =>
   repriseIds.has(String(l.id)) ? ({ ...l, _reprise: true } as TourLigne) : l;
 
@@ -124,6 +126,9 @@ export function Tours({
     which: Which;
   } | null>(null);
   const lvId = lv?.id ?? null;
+  useEffect(() => {
+    currentChauffeur.id = (lv?.chauffeur_id as number | null | undefined) ?? null;
+  }, [lv?.chauffeur_id]);
 
   const load = useCallback(async () => {
     if (lvId == null) return setEntries([]);
@@ -738,6 +743,12 @@ function Lignes({
         return;
       }
       onTouched?.(ligne.id);
+      // Mémoire de la dernière unité par chauffeur et par article (front/ rpcSetDerniereUnite).
+      if (patch.unite && ligne.article_id != null && currentChauffeur.id != null) {
+        void loadData()
+          .then((d) => d.rpcSetDerniereUnite(currentChauffeur.id!, ligne.article_id!, patch.unite!))
+          .catch(() => undefined);
+      }
       await patchRemote(
         "tour_lignes",
         ligne.id,

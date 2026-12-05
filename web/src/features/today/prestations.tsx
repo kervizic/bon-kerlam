@@ -10,7 +10,7 @@
  * - chaque champ d'une prestation enregistrée est sauvegardé à la volée.
  */
 import { Plus, X } from "lucide-react";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { nativeControlClass } from "@/components/app/form-field";
 import { Button } from "@/components/ui/button";
 import { loadData } from "@/lib/api/queries";
@@ -50,11 +50,16 @@ export function Prestations({ lv, camionId, chauffeurId, readOnly, ensureLv, pre
   const [rows, setRows] = useState<LvPrestation[]>([]);
   const [pending, setPending] = useState<Pending | null>(null);
   const lvId = lv?.id ?? null;
+  // Garde contre les réponses périmées : la 1re prestation crée la lettre, ce qui
+  // relance un chargement ; s'il répond APRÈS l'ajout, il ne doit rien écraser.
+  const seq = useRef(0);
 
   const load = useCallback(async () => {
+    const mine = ++seq.current;
     const d = await loadData();
     if (lvId != null) {
-      setRows(await d.getPrestationsLv(lvId).catch(() => []));
+      const list = await d.getPrestationsLv(lvId).catch(() => null);
+      if (list && mine === seq.current) setRows(list);
       return;
     }
     setRows([]);
@@ -93,13 +98,17 @@ export function Prestations({ lv, camionId, chauffeurId, readOnly, ensureLv, pre
   const add = async () => {
     try {
       const id = await ensureLv();
-      const ligne = await (await loadData()).createPrestationLigne({
+      const d = await loadData();
+      seq.current++; // tout chargement en vol est désormais périmé
+      await d.createPrestationLigne({
         lv_id: id,
         unite: "jour",
         materiel_id: defaultMateriel(camionId, camions),
         ordre: rows.length + 1,
       });
-      setRows((r) => [...r, ligne]);
+      const mine = ++seq.current;
+      const list = await d.getPrestationsLv(id);
+      if (mine === seq.current) setRows(list);
     } catch {
       notifyError("Impossible d'ajouter la prestation pour le moment (hors ligne ?). La création nécessite le réseau.");
     }

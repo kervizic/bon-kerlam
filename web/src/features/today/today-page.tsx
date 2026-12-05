@@ -37,6 +37,8 @@ import {
 import type { Creneau, LettreVoiture, Projet } from "@/lib/api/types";
 import { cn } from "@/lib/utils";
 import { useProfile } from "@/app/session";
+import { schedulePdfCacheRefresh } from "@/features/pdf/lv-pdf";
+import { getSyncSnapshot, subscribeSync } from "@/lib/sync-status";
 import { exportLvPdf } from "@/features/pdf/lv-pdf";
 import { startSignature } from "@/features/signature/sign-launcher";
 import { describeSelectionDeletion, signatureManageState } from "@/features/mes-lv/lv-list-logic";
@@ -92,6 +94,22 @@ export function TodayPage() {
   const destClientId = draft.dest_identique === false ? (draft.destinataire_client_id ?? null) : null;
   const destAdresses = useClientAdressesQuery(destClientId);
   const lvProjets = useLvProjetsQuery(lv?.id);
+  // Clé stable des blocs Tours / Prestations : quand le brouillon devient une
+  // lettre (première saisie), on NE remonte PAS les blocs en pleine saisie
+  // (cause du test instable des prestations) ; ouvrir une autre lettre, si.
+  const currentId = lv?.id == null ? null : String(lv.id);
+  const [blocks, setBlocks] = useState<{ id: string | null; key: string }>({ id: currentId, key: currentId ?? "nouvelle" });
+  if (blocks.id !== currentId) setBlocks({ id: currentId, key: blocks.id == null && currentId != null ? blocks.key : (currentId ?? `nouvelle-${blocks.key}`) });
+  // PDF hors ligne de la lettre ouverte régénéré après chaque enregistrement.
+  const chauffeurIdForPdf = (lv?.chauffeur_id as number | null | undefined) ?? null;
+  useEffect(() => {
+    if (!lv) return;
+    schedulePdfCacheRefresh(lv, chauffeurIdForPdf);
+    return subscribeSync(() => {
+      const s = getSyncSnapshot();
+      if (s.pendingSaves === 0) schedulePdfCacheRefresh(lv, chauffeurIdForPdf);
+    });
+  }, [lv, chauffeurIdForPdf]);
 
   const [creneaux, setCreneaux] = useState<Creneau[]>([]);
   const [deleteOpen, setDeleteOpen] = useState(false);
@@ -450,7 +468,7 @@ export function TodayPage() {
       </section>
 
       <Prestations
-        key={`p-${String(lv?.id ?? "nouvelle")}`}
+        key={`p-${blocks.key}`}
         lv={lv}
         camionId={draft.camion_id}
         chauffeurId={(chauffeur.data?.id as number | undefined) ?? null}
@@ -462,7 +480,7 @@ export function TodayPage() {
       />
 
       <Tours
-        key={String(lv?.id ?? "nouvelle")}
+        key={blocks.key}
         lv={lv}
         clientId={(clientId as number | null) ?? null}
         readOnly={readOnly}

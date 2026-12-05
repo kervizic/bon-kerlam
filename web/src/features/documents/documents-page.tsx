@@ -375,24 +375,48 @@ function ZoomPane({ doc, side }: { doc: Doc; side: "recto" | "verso" }) {
   }, [path, blob]);
 
   const zoom = (s: number) => setScale(Math.max(1, Math.min(6, s)));
+  // Pincement à deux doigts (1x à 6x) ; à un doigt, défilement natif de la zone agrandie.
+  const pointers = useRef(new Map<number, { x: number; y: number }>());
+  const pinch = useRef<{ dist: number; scale: number } | null>(null);
+  const gap = () => {
+    const [a, b] = [...pointers.current.values()];
+    return a && b ? Math.hypot(a.x - b.x, a.y - b.y) : 0;
+  };
   return (
     <div className="relative flex min-h-0 flex-1 flex-col overflow-hidden rounded-lg bg-black">
       <div
-        className="min-h-0 flex-1 overflow-auto"
-        onPointerDown={() => {
+        data-testid={`zoom-${side}`}
+        className="min-h-0 flex-1 touch-pan-x touch-pan-y overflow-auto"
+        onPointerDown={(e) => {
+          pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+          if (pointers.current.size === 2) pinch.current = { dist: gap(), scale };
           const now = Date.now();
-          if (now - lastTap.current < 300) zoom(scale > 1 ? 1 : 2.5);
+          if (pointers.current.size === 1 && now - lastTap.current < 300) zoom(scale > 1 ? 1 : 2.5);
           lastTap.current = now;
+        }}
+        onPointerMove={(e) => {
+          if (!pointers.current.has(e.pointerId)) return;
+          pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+          if (pinch.current && pointers.current.size === 2 && pinch.current.dist > 0) zoom((pinch.current.scale * gap()) / pinch.current.dist);
+        }}
+        onPointerUp={(e) => {
+          pointers.current.delete(e.pointerId);
+          if (pointers.current.size < 2) pinch.current = null;
+        }}
+        onPointerCancel={(e) => {
+          pointers.current.delete(e.pointerId);
+          pinch.current = null;
         }}
         onWheel={(e) => e.ctrlKey && zoom(scale * Math.exp(-e.deltaY / 200))}
       >
-        <div style={{ transform: `scale(${scale})`, transformOrigin: "top left" }} className="flex min-h-full items-center justify-center">
+        {/* Zoom par la TAILLE (pas transform) : la zone agrandie reste défilable. */}
+        <div style={{ width: `${scale * 100}%`, height: isPdfPath(path) ? undefined : `${scale * 100}%` }} className="flex min-h-full items-center justify-center">
           {!blob ? (
             <p className="p-4 text-sm text-white">Document indisponible hors ligne.</p>
           ) : isPdfPath(path) ? (
             <div ref={pdfHost} className="flex w-full flex-col gap-2 p-2" />
           ) : (
-            src && <img src={src} alt={`${docTitle(doc)} - ${side}`} draggable={false} className="max-h-full max-w-full object-contain" />
+            src && <img src={src} alt={`${docTitle(doc)} - ${side}`} draggable={false} className="h-full w-full object-contain" />
           )}
         </div>
       </div>

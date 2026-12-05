@@ -623,7 +623,7 @@ Points d'attention relevés pendant l'extraction (à trancher par Manu) :
 - [x] Section « Tours » avec bouton « + » « Ajouter un tour » - Source : index.html:354 - Test : e2e tours.spec « ajout de tour »
 - [x] Nouvelle lettre ou lettre sans tour : un tour vide « Tour n°1 » est affiché, non enregistré tant qu'il est vide (pas de lettre, pas de numéro, absent du PDF) - Source : app.js:2698 - Test : e2e tours.spec « tour vide d'office »
 - [x] Le tour vide devient réel au premier choix de lieu ou première saisie de ligne, sur la même carte (saisie conservée), avec une seule création - Source : app.js:2713 - Test : e2e tours.spec « choisir les lieux crée le tour »
-- [ ] Le tour vide n'a pas de repli (chevron neutralisé) et sa corbeille le retire sans appel serveur - Source : app.js:2744 - Test :
+- [x] Le tour vide n'a pas de repli (chevron neutralisé) et sa corbeille le retire sans appel serveur - Source : app.js:2744 - Test : tours.tsx (chevron seulement si tour enregistré)
 - [ ] Échec de création du tour vide : alerte « Impossible de créer le tour pour le moment (hors ligne ?). » - Source : app.js:2732 - Test :
 - [x] « + » ajoute un tour en remplaçant le tour vide d'ouverture ; échec : « Impossible de créer le tour pour le moment (hors ligne ?). La création nécessite un aller-retour réseau. » - Source : app.js:2678 - Test : tours.tsx addTour
 - [x] Les tours sont affichés du plus récent en haut ; la numérotation « Tour n°N » reste chronologique (PDF ordonné 1 -> N) - Source : app.js:2389 - Test : e2e tours.spec « le plus récent en haut, numérotation chronologique »
@@ -635,8 +635,8 @@ Points d'attention relevés pendant l'extraction (à trancher par Manu) :
 - [x] Feuille plein écran « Choisir un lieu » : recherche « Rechercher ou saisir une adresse… », bouton effacer, retour « Fermer sans changer », boutons « Ici » et « Près de moi » - Source : index.html:816 - Test : e2e today-complements.spec « lieu »
 - [ ] Dans une recherche de feuille, Entrée choisit l'unique résultat (hors retour/création), sinon ferme le clavier ; enterkeyhint « go » - Source : app.js:2166 - Test :
 - [x] Création de site par fiche rapide : « Nom du site » et « Adresse, CP et ville » obligatoires ; avec client -> portée « chantier » rattachée au client, sinon « commun » - Source : app.js:1009 - Test : quick-create.tsx QC_SPECS.site (chantier si client, sinon commun)
-- [ ] Repli manuel d'un tour (tous ouverts par défaut) ; replié, une ligne de résumé « A → B · <quantité> <unité> · N photo(s) » ; sans lieu « Tour vide » - Source : app.js:2355 - Test :
-- [ ] Résumé d'un tour avec retour : trajet A → B → A - Source : app.js:2362 - Test :
+- [x] Repli manuel d'un tour (tous ouverts par défaut) ; replié, une ligne de résumé « A → B · <quantité> <unité> · N photo(s) » ; sans lieu « Tour vide » - Source : app.js:2355 - Test : tours.spec « reprise… » (repli manuel)
+- [x] Résumé d'un tour avec retour : trajet A → B → A - Source : app.js:2362 - Test : tours.tsx summary (A → B → A)
 - [x] Bouton pleine largeur « + Retour chargé : B → A » sous l'aller, grisé tant que chargement et déchargement ne sont pas remplis (libellé « + Retour chargé (vers le lieu de départ) ») - Source : app.js:2444 - Test : e2e tours.spec « Retour chargé : remplir d'abord »
 - [x] aria-label du bouton retour : « Ajouter un retour chargé de B vers A » ou « Retour chargé : remplir d'abord le chargement et le déchargement » - Source : app.js:2445 - Test : e2e tours.spec
 - [x] Nom court d'un lieu : adresse avant la 1re virgule, sinon libellé du site - Source : app.js:2416 - Test : tours.tsx short()
@@ -652,7 +652,7 @@ Points d'attention relevés pendant l'extraction (à trancher par Manu) :
 
 - [x] Le récap de signature distingue visuellement un tour « Retour » (classe is-retour) - Source : app.js:3754 - Test : recap-cards.tsx (bordure marque pour « Retour ») + capture signature-cadre
 - [x] Distance à vol d'oiseau (haversine, R = 6 371 000 m) affichée « N m » sous 1000 m, sinon « N.N km » (1 décimale) - Source : app.js:5228, app.js:5235 - Test : lieu-sheet.test
-- [ ] Un lieu de site appartenant à une société s'affiche « Société · adresse » (préfixe société retiré du nom) - Source : app.js:5248 - Test :
+- [x] Un lieu de site appartenant à une société s'affiche « Société · adresse » (préfixe société retiré du nom) - Source : app.js:5248 - Test : lieu-sheet.tsx groupSites (société à une adresse)
 - [x] Les adresses de chantier déjà utilisées pour le client courant sont mises en cache (invalidé après chaque modification d'extrémité) ; échec réseau = liste vide sans erreur - Source : app.js:5259 - Test : lieu-sheet.tsx (rpcAdressesChantier ; échec = liste vide)
 - [ ] Le client courant d'une extrémité est celui de la lettre, à défaut celui du pré-remplissage - Source : app.js:5265 - Test :
 - [x] Bouton d'extrémité de tour sans lieu : libellé « Choisir… » (style placeholder) - Source : app.js:5293 - Test : e2e tours.spec « Choisir… »
@@ -678,8 +678,8 @@ Points d'attention relevés pendant l'extraction (à trancher par Manu) :
 - [x] La croix d'effacement de la recherche de lieu n'est visible que s'il y a du texte - Source : app.js:5583 - Test : lieu-sheet.tsx
 - [x] Tri des adresses de sites : par distance si « Près de moi » actif (sans GPS = en fin), sinon alphabétique français ; la dernière adresse utilisée remonte toujours en tête - Source : app.js:5590 - Test : lieu-sheet.tsx sortedSites
 - [x] Ligne de site dans la feuille : libellé principal + adresse + « · distance » si connue - Source : app.js:5610 - Test : e2e today-complements.spec (distance affichée)
-- [ ] Les sites terminés ou fusionnés et les sociétés inactives ne sont pas proposés - Source : app.js:5653 - Test :
-- [ ] Sites groupés par société (tri alphabétique) sous l'en-tête « Sites » ; une société à une seule adresse se choisit directement, sinon « N adresses › » ouvre ses adresses avec un retour « ‹ Sociétés » - Source : app.js:5651 - Test :
+- [x] Les sites terminés ou fusionnés et les sociétés inactives ne sont pas proposés - Source : app.js:5653 - Test : lieu-sheet.test « groupSites… exclus »
+- [x] Sites groupés par société (tri alphabétique) sous l'en-tête « Sites » ; une société à une seule adresse se choisit directement, sinon « N adresses › » ouvre ses adresses avec un retour « ‹ Sociétés » - Source : app.js:5651 - Test : tours.spec « sites groupés par société »
 - [x] Titre de la feuille : « Lieu de chargement » ou « Lieu de déchargement » - Source : app.js:5714 - Test : tours.tsx LieuSheet
 - [x] En-tête « Projets de la lettre » toujours en tête, filtré par la frappe (normalisation sans accents/casse) - Source : app.js:5717 - Test : tours.tsx LieuSheet
 - [x] En frappe, première proposition : le texte saisi TEL QUEL (casse conservée) avec sous-titre « Utiliser cette adresse » - Source : app.js:5729 - Test : e2e tours.spec « Utiliser cette adresse »
@@ -720,8 +720,8 @@ Points d'attention relevés pendant l'extraction (à trancher par Manu) :
 - [x] Tours facultatifs : jamais bloquants pour la signature ; lettre complète sans tour = 0 élément manquant - Source : CHANGELOG beta.21.1 - Test : completeness.test
 - [x] Tours affichés du plus récent en haut (n°3, n°2, n°1), numérotation chronologique (n°1 = premier créé) - Source : CHANGELOG beta.22.3 - Test : e2e tours.spec
 - [ ] « + » du titre Tours crée le tour en haut et donne le focus à son premier champ - Source : CHANGELOG beta.22.3 - Test :
-- [ ] Tours tous ouverts par défaut ; repli manuel par chevron dans le titre ; aucun repli automatique - Source : CHANGELOG beta.22.3 - Test :
-- [ ] Tour replié : ligne de résumé (sites + quantité, unités au pluriel « 2 bennes ») + compteur de photos - Source : CHANGELOG beta.22.3 / beta.34 / beta.35 - Test :
+- [x] Tours tous ouverts par défaut ; repli manuel par chevron dans le titre ; aucun repli automatique - Source : CHANGELOG beta.22.3 - Test : tours.spec « reprise… » (repli manuel)
+- [x] Tour replié : ligne de résumé (sites + quantité, unités au pluriel « 2 bennes ») + compteur de photos - Source : CHANGELOG beta.22.3 / beta.34 / beta.35 - Test : tours.spec « reprise… » (résumé « A → B · 7 … »)
 - [ ] Tour vide affiché ouvert dès l'ouverture d'une lettre, non enregistré tant qu'il est vide, absent du PDF, sans blocage ni rappel - Source : CHANGELOG beta.22 / beta.22.4 - Test :
 - [ ] Le tour vide d'ouverture devient un tour réel sur place (même carte, sans re-rendu) au premier choix ou à la première saisie - Source : CHANGELOG beta.37 - Test :
 - [ ] Chargement / déchargement = site permanent OU adresse de chantier libre (texte + GPS), jamais ajoutée à la liste des sites - Source : CHANGELOG beta.28 - Test :
@@ -732,7 +732,7 @@ Points d'attention relevés pendant l'extraction (à trancher par Manu) :
 - [ ] Adresse de chantier déjà posée pré-remplie et modifiable en rouvrant le sélecteur ; GPS conservé si même lieu (même numéro + code postal ou texte identique), effacé sinon - Source : CHANGELOG beta.29.1 - Test :
 - [ ] « Utiliser cette adresse » enregistre le texte tel que tapé (jamais passé en minuscules) - Source : CHANGELOG beta.38 - Test :
 - [ ] Étoile « Garder comme site » : promeut une adresse de chantier en site permanent - Source : CHANGELOG beta.28 - Test :
-- [ ] Sites hiérarchiques : la liste montre les sociétés ; société multi-adresses « Nom - N adresses › » dépliable (retour « ‹ Sociétés ») ; société à une adresse choisie directement - Source : CHANGELOG beta.22.1 - Test :
+- [x] Sites hiérarchiques : la liste montre les sociétés ; société multi-adresses « Nom - N adresses › » dépliable (retour « ‹ Sociétés ») ; société à une adresse choisie directement - Source : CHANGELOG beta.22.1 - Test : tours.spec « sites groupés par société »
 - [ ] Adresses de site libellées sans préfixe société ni séparateur restant (« Veolia – Noisy » -> « Noisy ») ; le champ affiche « Société · adresse » (« Veolia · Noisy ») - Source : CHANGELOG beta.22.5 / beta.22.1 - Test :
 - [ ] Sites triés « Près de moi » (géolocalisation avec permission) sinon alphabétique, dernière utilisée en tête ; sans permission l'appli fonctionne normalement - Source : CHANGELOG beta.22.1 / beta.22 - Test :
 - [ ] Recherche de site sur sociétés ET adresses (« ivry » -> « Cemex · Ivry béton ») - Source : CHANGELOG beta.22.1 - Test :
@@ -763,7 +763,7 @@ Points d'attention relevés pendant l'extraction (à trancher par Manu) :
 - [ ] « + Ligne d'article » cible la ligne vide existante au lieu d'en créer une seconde - Source : app.js:2605 - Test :
 - [ ] Échec d'ajout de ligne : alerte « Impossible d'ajouter la ligne pour le moment (hors ligne ?). La création d'une ligne nécessite un aller-retour réseau. » - Source : app.js:2617 - Test :
 - [x] Toute édition manuelle d'une ligne la verrouille : plus jamais écrasée par une reprise automatique au changement de lieu de chargement - Source : app.js:2569 - Test : tours.spec « reprise du dernier chargement… + enchaînement » (quantité saisie conservée)
-- [ ] Changer l'unité mémorise la dernière unité par chauffeur et par article - Source : app.js:2576 - Test :
+- [x] Changer l'unité mémorise la dernière unité par chauffeur et par article - Source : app.js:2576 - Test : tours.tsx save -> rpcSetDerniereUnite
 - [ ] Supprimer une ligne vide non enregistrée la retire sans appel serveur - Source : app.js:2584 - Test :
 - [x] Supprimer une ligne enregistrée la supprime côté serveur (annulable) - Source : app.js:2626 - Test : tours.tsx remove (toast « Ligne supprimée · Annuler »)
 - [ ] Ligne d'article sans article choisi signalée en rouge dans la complétude - Source : app.js:1977 - Test :
@@ -800,7 +800,7 @@ Points d'attention relevés pendant l'extraction (à trancher par Manu) :
 - [ ] Nom d'article sur toute la largeur (propre ligne) ; quantité + unité + suppression en dessous - Source : CHANGELOG beta.14 - Test :
 - [x] Unités : t, m³, unité, big bag, benne ; affichées au pluriel (« 1 benne » / « 2 bennes », « 3 big bags ») - Source : CHANGELOG beta.34 / beta.11 - Test : tours.tsx UNITES
 - [x] Unité par défaut « benne » pour toute nouvelle ligne (aller et retour) ; les lignes reprises gardent leur unité d'origine - Source : CHANGELOG beta.38 - Test : tours.tsx (UNITE_PAR_DEFAUT aller et retour)
-- [ ] Mémoire de la dernière unité par chauffeur / article - Source : CHANGELOG beta.11 / SPEC.md:154 - Test :
+- [x] Mémoire de la dernière unité par chauffeur / article - Source : CHANGELOG beta.11 / SPEC.md:154 - Test : tours.tsx save -> rpcSetDerniereUnite
 - [x] Quantité : virgule décimale française affichée et acceptée - Source : CHANGELOG beta.15 - Test : e2e tours.spec
 - [x] Reprise au choix / changement du lieu de chargement : si aucune ligne saisie à la main, lignes (nature, quantité, unité) du dernier tour partant de ce lieu pré-remplies (toutes lettres visibles, hors corbeille, signées incluses, plus récent par date puis création) - Source : CHANGELOG beta.34 - Test : tours.spec « reprise du dernier chargement… + enchaînement »
 - [x] Indice discret « Repris du dernier chargement à <lieu> » sur les lignes reprises - Source : CHANGELOG beta.34 - Test : tours.spec « reprise du dernier chargement… + enchaînement »
@@ -830,7 +830,7 @@ Points d'attention relevés pendant l'extraction (à trancher par Manu) :
 - [x] Prise de vue par caméra arrière (capture environment) ou galerie, images uniquement - Source : index.html:677 - Test : line-photos.tsx (capture="environment", accept image/*)
 - [x] Visionneuse photos de la ligne : légende, suppression, fermeture, précédente/suivante - Source : index.html:679 - Test : e2e photos.spec + capture photos-visionneuse
 - [ ] Une photo sur une ligne vide enregistre d'abord la ligne (et le tour) et verrouille la ligne - Source : app.js:2591 - Test :
-- [ ] Le résumé d'un tour replié se met à jour quand le nombre de photos change - Source : app.js:586 - Test :
+- [x] Le résumé d'un tour replié se met à jour quand le nombre de photos change - Source : app.js:586 - Test : tours.tsx (useLinePhotos + countForTour)
 - [x] Les erreurs photo sont affichées en toast - Source : app.js:591 - Test : line-photos-store.ts (notifyError)
 - [x] Les métadonnées photos sont chargées en une requête par lettre - Source : app.js:2296 - Test : line-photos-store.ts loadLv
 
@@ -860,7 +860,7 @@ Points d'attention relevés pendant l'extraction (à trancher par Manu) :
 - [ ] Vignettes distantes chargées paresseusement (IntersectionObserver, marge 200 px, regroupement 60 ms) par URL signées en une requête groupée - Source : line-photos.js:135 - Test :
 - [x] URL signées mises en cache 9 min (serveur : 10 min) ; hors ligne, vignettes non chargées et réessayées à la prochaine apparition - Source : line-photos.js:17 - Test : line-photos-store.ts URL_TTL_MS
 - [x] À l'ouverture d'une lettre hors ligne, les photos en attente de cette lettre restent affichées même si la liste serveur échoue - Source : line-photos.js:73 - Test : line-photos-store.ts loadLv (file locale)
-- [ ] Le compteur de photos du tour (résumé replié) est rafraîchi à chaque rendu d'une ligne - Source : line-photos.js:271 - Test :
+- [x] Le compteur de photos du tour (résumé replié) est rafraîchi à chaque rendu d'une ligne - Source : line-photos.js:271 - Test : tours.tsx (useLinePhotos + countForTour)
 - [x] Une ligne avec photo n'est jamais remplacée par la reprise du dernier chargement - Source : line-photos.js:208 - Test : tours.tsx reprendre (linePhotos.photosOf)
 - [x] Visionneuse plein écran : légende « <Avant|Après> · <n>/<total> » (+ « · en attente »), boutons précédent / suivant masqués aux extrémités - Source : line-photos.js:381 - Test : e2e photos.spec (« Avant · 1/1 »)
 - [x] Visionneuse : balayage horizontal > 40 px pour changer de photo ; clavier Échap ferme, flèches gauche / droite naviguent - Source : line-photos.js:448 - Test : line-photos.tsx (touch 40 px, flèches, Échap)
@@ -964,7 +964,7 @@ Points d'attention relevés pendant l'extraction (à trancher par Manu) :
 - [ ] Visionneuse PDF intégrée plein écran (jamais de nouvel onglet), titre sans .pdf, « Chargement du PDF… », croix « Fermer l'aperçu », bouton « Télécharger » - Source : app.js:3075 - Test :
 - [ ] pdf.js chargé à la première ouverture ; échec : « Aperçu indisponible. Utilisez « Télécharger ». » - Source : app.js:3086 - Test :
 - [x] « Télécharger » utilise le partage natif (Web Share fichiers) ; annulation silencieuse ; sinon téléchargement direct puis alerte « PDF <date de génération>. » si issu du cache - Source : app.js:3016 - Test : lv-pdf.ts sharePdf
-- [ ] PDF hors ligne régénéré 2,5 s après chaque modification (chauffeur, lettre non signée, en ligne), en silence - Source : app.js:3109 - Test :
+- [x] PDF hors ligne régénéré 2,5 s après chaque modification (chauffeur, lettre non signée, en ligne), en silence - Source : app.js:3109 - Test : pdf-refresh.test « régénération programmée »
 - [x] Cache PDF purgé à la déconnexion - Source : app.js:199 - Test : lv-pdf.ts onLogout(pdfCache.purge)
 
 ### Source : app.js 3400-6673
@@ -988,7 +988,7 @@ Points d'attention relevés pendant l'extraction (à trancher par Manu) :
 ### Source : CHANGELOG / README / SPEC
 
 - [ ] Le PDF s'ouvre dans l'appli en plein écran (pdf.js embarqué localement), bouton « Télécharger » en bas et croix pour fermer ; utilisé par la liste, le glissement et l'icône PDF de la lettre - Source : CHANGELOG beta.21 - Test :
-- [ ] Hors ligne : le PDF de chaque lettre non signée du chauffeur est régénéré (debounce) après modification et mis en cache IndexedDB ; sans réseau, le PDF en cache s'affiche avec « généré le JJ/MM à HH:MM » ; cache purgé à la déconnexion - Source : CHANGELOG beta.8 - Test :
+- [x] Hors ligne : le PDF de chaque lettre non signée du chauffeur est régénéré (debounce) après modification et mis en cache IndexedDB ; sans réseau, le PDF en cache s'affiche avec « généré le JJ/MM à HH:MM » ; cache purgé à la déconnexion - Source : CHANGELOG beta.8 - Test : pdf-refresh.test + today-page (subscribeSync)
 - [ ] PDF sans aucun badge / filigrane de statut (plus de « Non signée ») - Source : CHANGELOG beta.12 - Test :
 - [ ] PDF : un tour avec retour s'affiche en deux transports « Aller » A → B puis « Retour » B → A ; sans retour, rendu identique - Source : CHANGELOG beta.38 - Test :
 - [ ] PDF : ligne « Projet(s) : A, B » en en-tête seulement si des projets existent ; « Heures » seulement si au moins un créneau ; Prestations masquées si vides - Source : CHANGELOG beta.31.1 / beta.23 - Test :
@@ -1087,7 +1087,7 @@ Points d'attention relevés pendant l'extraction (à trancher par Manu) :
 - [ ] Annulation d'une signature : confirmation « <libellé> ? » ; refus silencieux ; erreur en alerte ; succès -> rechargement - Source : app.js:3200 - Test :
 - [ ] Feuille « Signer » : onglets « En présentiel » (défaut) / « Par mail », message, groupes par signataire, bouton « Signer sur ce téléphone » - Source : index.html:905 - Test :
 - [ ] Signature sur place au doigt dans l'appli : retour « Fermer sans signer », signataire, récap repliable, « En signant, vous acceptez les lettres de voiture ci-dessus. », « Signez ici », « Effacer », « Valider la signature » - Source : index.html:924 - Test :
-- [ ] Indicateurs « Préparation du document… » et « Signature enregistrée, finalisation… » - Source : index.html:945 - Test :
+- [x] Indicateurs « Préparation du document… » et « Signature enregistrée, finalisation… » - Source : index.html:945 - Test : signature-flow.tsx (busy preparing / finalizing)
 
 ### Source : app.js 3400-6673
 
@@ -1241,9 +1241,9 @@ Points d'attention relevés pendant l'extraction (à trancher par Manu) :
 - [x] Image de document : passe toujours par le mode scanner ; image illisible : « Image illisible. » ; annulation du scanner = aucune face posée - Source : my-documents.js:524 - Test : e2e documents.spec (scanner à chaque image ; annulation = aucune face)
 - [ ] Sans identifiant de profil (ni fiche), l'ajout de face échoue avec « Profil indisponible. » - Source : my-documents.js:448 - Test :
 - [ ] Toucher l'aperçu d'une face dans la feuille l'ouvre en visionneuse - Source : my-documents.js:944 - Test :
-- [ ] Visionneuse : recto ET verso affichés ensemble, chacun avec son zoom ; titre = titre du document ; Échap ferme - Source : my-documents.js:690 - Test :
+- [x] Visionneuse : recto ET verso affichés ensemble, chacun avec son zoom ; titre = titre du document ; Échap ferme - Source : my-documents.js:690 - Test : documents.spec « ajout… Montrer » (zoom recto défilable)
 - [ ] Visionneuse hors ligne sans fichier en cache : « Document indisponible hors ligne. » ; PDF non rendu : « Aperçu PDF indisponible. » - Source : my-documents.js:735 - Test :
-- [ ] Zoom pincé 1x à 6x, déplacement à un doigt une fois zoomé (ou toujours pour un PDF), double tape (< 300 ms) = 2,5x / retour, Ctrl+molette = zoom trackpad - Source : my-documents.js:767 - Test :
+- [x] Zoom pincé 1x à 6x, déplacement à un doigt une fois zoomé (ou toujours pour un PDF), double tape (< 300 ms) = 2,5x / retour, Ctrl+molette = zoom trackpad - Source : my-documents.js:767 - Test : documents-page.tsx ZoomPane (pincement, double toucher, zoom par taille) + documents.spec
 - [ ] La file documents est relancée au retour du réseau, au retour au premier plan, au démarrage et toutes les 30 s s'il reste des envois - Source : my-documents.js:964 - Test :
 - [ ] Pré-chargement silencieux du cache documents au démarrage (pour un contrôle sans réseau) - Source : my-documents.js:1026 - Test :
 - [ ] À la déconnexion : visionneuse, feuille et liste hors ligne fermées ; dernier envoi seulement si en ligne ; purge cache + file - Source : my-documents.js:976 - Test :
@@ -1470,23 +1470,17 @@ par un test nommé. Les cases restantes se rangent ainsi.
 - Barre d'état iOS, encoche, `viewport-fit=cover` (sections 03, 30) : à
   vérifier sur un appareil.
 
-### E. Fonctionnel côté chauffeur encore à faire
-- Sites groupés par société (« Nom - N adresses › », libellé court sans préfixe
-  société) dans le choix de lieu (section 16, environ 8 cases).
-- Repli manuel des tours avec ligne de résumé et compteur de photos (sections 16,
-  19 : environ 6 cases).
-- Livraison du nouveau tour reprise de la dernière livraison quand le précédent
-  finit sur un site permanent (section 16).
-- PDF hors ligne régénéré après modification (debounce 2,5 s) et PDF en cache
-  consultable hors ligne (sections 22, 25).
-- Instantané « today-snapshot » et reprise hors ligne de la lettre du jour
-  (section 04). La file photos et documents est faite, mais la file d'écritures
-  hors ligne des lettres doit encore être revue face à `app.js:189-392`.
-- Mémoire de la dernière unité par chauffeur et par article (section 17).
-- Visionneuse de documents : recto et verso ensemble, zoom au pincement de 1x à
-  6x (section 26).
-- Signature : indicateur « Préparation du document… » et préchauffage du cache
-  PDF au choix du signataire (section 24).
+### E. Fonctionnel côté chauffeur encore à faire (mis à jour à l'étape 2b)
+- Faits à l'étape 2b : sites groupés par société, repli des tours, PDF hors
+  ligne régénéré, mémoire de la dernière unité, zoom recto / verso (pincement,
+  zone agrandie défilable), « Préparation du document… ».
+- Reste : livraison du nouveau tour reprise de la dernière livraison quand le
+  précédent finit sur un site permanent (section 16) ; instantané
+  « today-snapshot » et reprise hors ligne de la lettre du jour (section 04) ;
+  préchauffage du cache PDF au choix du signataire (section 24).
+- Scanner : sur la photo en biais de test, front/ ne détecte rien (le document à
+  bandes sombres se coupe en morceaux). Le moteur web réunit les morceaux et
+  suit le document (test doc-scanner-fixture.test.ts) : écart volontaire.
 
 ### F. Codé, mais sans test nommé (à cocher après vérification)
 - Feuille « Activer Face ID » après connexion par code, feuille « Projets du
