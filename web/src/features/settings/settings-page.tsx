@@ -18,7 +18,7 @@ import { notifyError, notifySuccess } from "@/lib/notify";
 import { THEME_OPTIONS, useTheme } from "@/lib/theme";
 import { useSession, type AuthApi } from "@/app/session";
 import { formatDateFr } from "@/lib/format";
-import { InstallButton } from "./install-button";
+import { InstallSection } from "@/features/install/install-button";
 
 function Section({ title, id, children, description }: { title: string; id: string; children: ReactNode; description?: string }) {
   return (
@@ -174,7 +174,7 @@ export function SettingsPage() {
 
       <PasskeysSection />
 
-      <InstallButton />
+      <InstallSection />
 
       <Section id="reglages-compte" title="Compte">
         <div>

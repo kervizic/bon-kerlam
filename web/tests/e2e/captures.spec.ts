@@ -117,6 +117,17 @@ const SHOTS: Shot[] = [
     },
   },
   {
+    name: "installation",
+    url: "#/reglages",
+    prepare: async (page) => {
+      await page.getByRole("region", { name: "Installer l'application" }).getByRole("button", { name: "Comment installer" }).click();
+      const sheet = page.getByRole("dialog", { name: "Installer l'application" });
+      await sheet.getByRole("button", { name: "Autres appareils" }).click();
+      await sheet.getByRole("button", { name: "iPhone / iPad - Safari (iOS 26)" }).click();
+      await page.waitForTimeout(500);
+    },
+  },
+  {
     name: "signature-choix",
     url: "#/mes-lv",
     prepare: async (page) => {

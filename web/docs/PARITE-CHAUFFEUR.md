@@ -30,8 +30,8 @@ Points d'attention relevés pendant l'extraction (à trancher par Manu) :
 - [x] Lien « Renvoyer le code » désactivé avec compte à rebours « (60s) » avant de redevenir actif - Source : index.html:139 - Test : login-screen.test « renvoi bloqué 60 s »
 - [x] Lien « ← Changer d'adresse » pour revenir à la saisie d'e-mail - Source : index.html:141 - Test : login-screen.tsx (bouton « Changer d'adresse ») + capture connexion-code
 - [x] Zone d'erreur d'authentification en role="alert", cachée par défaut - Source : index.html:144 - Test : login-screen.test « erreur métier »
-- [ ] Bouton « Mes documents (sans réseau) » sur l'écran de connexion, caché par défaut (consultation hors ligne des documents personnels) - Source : index.html:98 - Test :
-- [ ] Pied de l'écran de connexion : bouton « Installer l'appli » + liens « Confidentialité » (/confidentialite/) et « Conditions » (/conditions/) - Source : index.html:147 - Test :
+- [x] Bouton « Mes documents (sans réseau) » sur l'écran de connexion, caché par défaut (consultation hors ligne des documents personnels) - Source : index.html:98 - Test : documents.spec « hors session : documents en cache… »
+- [x] Pied de l'écran de connexion : bouton « Installer l'appli » + liens « Confidentialité » (/confidentialite/) et « Conditions » (/conditions/) - Source : index.html:147 - Test : login-screen.tsx (InstallButton + Confidentialité / Conditions)
 - [x] Les champs d'un formulaire avec bouton submit (formulaires OTP) gardent la soumission native par Entrée (pas de blur forcé) - Source : app.js:2233 - Test : login-screen.tsx (<form onSubmit>)
 - [x] Feuille « Activer Face ID » proposée une fois après une connexion par code : texte explicatif, bouton « Activer », boutons « Plus tard » (croix et lien) - Source : index.html:870 - Test : passkey-enroll.tsx (Dialog Plus tard / Activer)
 - [x] Profil mémorisé localement sous la clé localStorage `bon_profil_cache` (id, email, nom, role, roles, actif) pour démarrer hors ligne - Source : app.js:3123 - Test : auth-logic.test « profil hors ligne » (clé STORAGE.local.profilCache)
@@ -61,14 +61,14 @@ Points d'attention relevés pendant l'extraction (à trancher par Manu) :
 - [x] Vérification du code : code vide ignoré ; bouton désactivé pendant la vérification et réactivé seulement en cas d'erreur ; la suite est pilotée par le changement de session - Source : app.js:6431 - Test : login-screen.test « code par mail en 2 étapes »
 - [x] « Renvoyer le code » sans effet tant que désactivé ou sans e-mail mémorisé ; succès = relance du compte à rebours 60 s - Source : app.js:6451 - Test : login-screen.tsx (disabled tant que compte à rebours)
 - [x] Un simple rafraîchissement de jeton (même utilisateur) ne relance pas l'initialisation de l'appli - Source : app.js:6493 - Test : session.tsx (lastUserId)
-- [ ] Sans session : écran de connexion ; les documents personnels en cache restent consultables hors ligne - Source : app.js:6496 - Test : (connexion OK ; documents hors ligne : à faire au bloc Mes documents)
+- [x] Sans session : écran de connexion ; les documents personnels en cache restent consultables hors ligne - Source : app.js:6496 - Test : documents.spec « hors session : documents en cache… »
 - [x] Rôles : tableau roles du profil s'il est non vide, sinon [role] - Source : app.js:6514 - Test : auth-logic.test « rôles »
 - [x] Configuration Supabase absente hors démo : écran de connexion avec « Configuration Supabase manquante ou invalide (assets/config.js). » - Source : app.js:6645 - Test : app-shell.test « hors démo sans /assets/config.js » (écran « Application indisponible »)
 - [x] Échec de lecture de la session au démarrage = traité comme non connecté - Source : app.js:6655 - Test : session.tsx (catch -> non connecté)
 
 ### Source : modules front/assets
 
-- [ ] Écran de connexion, session expirée ET hors ligne : bouton d'accès aux documents déjà en cache sur l'appareil (lecture seule), visible seulement s'il y a au moins un document en cache - Source : my-documents.js:985 - Test :
+- [x] Écran de connexion, session expirée ET hors ligne : bouton d'accès aux documents déjà en cache sur l'appareil (lecture seule), visible seulement s'il y a au moins un document en cache - Source : my-documents.js:985 - Test : documents.spec « hors session : documents en cache… »
 - [ ] La visibilité du bouton documents hors ligne est réévaluée à chaque passage en ligne / hors ligne ; liste en lecture seule avec « Montrer », fermable - Source : my-documents.js:1016 - Test :
 - [x] Session Supabase persistée sur l'appareil, jeton rafraîchi automatiquement, session détectée dans l'URL au retour OAuth ; schéma PostgREST « api » - Source : supabase-client.js:27 - Test : src/lib/api/supabase-client.ts (options identiques, storageKey STORAGE)
 - [x] Client Supabase non chargé (vendor absent, CSP) : pas d'écran blanc, message clair « Client Supabase non initialisé (config.js manquant ou invalide). » à l'appel - Source : supabase-client.js:16 - Test : app-shell.test « hors démo sans /assets/config.js »
@@ -84,16 +84,16 @@ Points d'attention relevés pendant l'extraction (à trancher par Manu) :
 ### Source : CHANGELOG / README / SPEC
 
 - [ ] L'écran de connexion propose deux méthodes : « Continuer avec Google » et « Recevoir un code par mail » (code à usage unique à 6 chiffres, sans mot de passe) - Source : CHANGELOG beta.2 / SPEC.md:287 - Test :
-- [ ] Parcours code : saisie de l'adresse e-mail puis des 6 chiffres ; le renvoi du code n'est possible qu'après 60 s - Source : SPEC.md:294 / CHANGELOG beta.2 - Test :
+- [x] Parcours code : saisie de l'adresse e-mail puis des 6 chiffres ; le renvoi du code n'est possible qu'après 60 s - Source : SPEC.md:294 / CHANGELOG beta.2 - Test : auth.spec « code par mail en 2 étapes… »
 - [ ] Le formulaire de connexion par code garde un comportement natif de soumission (Entrée soumet, pas d'interception clavier « Terminé ») - Source : CHANGELOG beta.22.6 - Test :
 - [ ] Bouton « Se connecter avec Face ID » (passkey WebAuthn) affiché seulement si le navigateur gère WebAuthn ; le code par e-mail reste disponible en secours - Source : CHANGELOG beta.27 - Test :
 - [ ] Après une connexion par code réussie, si aucune passkey n'est enregistrée et que WebAuthn est disponible : feuille « Activer Face ID » (boutons « Activer » / « Plus tard ») - Source : CHANGELOG beta.27 - Test :
-- [ ] « Plus tard » sur la feuille « Activer Face ID » ne la repropose pas avant 7 jours (mémorisé sur l'appareil) - Source : CHANGELOG beta.27 - Test :
+- [x] « Plus tard » sur la feuille « Activer Face ID » ne la repropose pas avant 7 jours (mémorisé sur l'appareil) - Source : CHANGELOG beta.27 - Test : auth-logic.test « Face ID « Plus tard » : non reproposé 7 jours »
 - [ ] Une passkey ne peut être enregistrée que par un utilisateur déjà authentifié ; elle n'ouvre jamais un compte hors liste blanche - Source : CHANGELOG beta.27 - Test :
 - [ ] Session persistante (refresh token tournant) : pas de reconnexion quotidienne - Source : CHANGELOG beta.2 / SPEC.md:295 - Test :
-- [ ] Démarrage sans réseau avec session connue : le dernier profil connu est utilisé (l'appli s'ouvre) - Source : CHANGELOG beta.36 - Test :
-- [ ] Démarrage sans réseau avec session expirée : l'écran de connexion propose « Mes documents (sans réseau) » (lecture seule, documents déjà en cache) - Source : CHANGELOG beta.36 - Test :
-- [ ] Pied de l'écran de connexion : bouton « Comment installer » (ou « Installer l'appli » si invite native) + liens Confidentialité + Conditions ; pas de doublon « Installer l'appli » - Source : CHANGELOG beta.7 / beta.5 - Test :
+- [x] Démarrage sans réseau avec session connue : le dernier profil connu est utilisé (l'appli s'ouvre) - Source : CHANGELOG beta.36 - Test : auth-logic.test « profil hors ligne… »
+- [x] Démarrage sans réseau avec session expirée : l'écran de connexion propose « Mes documents (sans réseau) » (lecture seule, documents déjà en cache) - Source : CHANGELOG beta.36 - Test : documents.spec « hors session : documents en cache… »
+- [x] Pied de l'écran de connexion : bouton « Comment installer » (ou « Installer l'appli » si invite native) + liens Confidentialité + Conditions ; pas de doublon « Installer l'appli » - Source : CHANGELOG beta.7 / beta.5 - Test : login-screen.tsx (libellé adaptatif, un seul bouton)
 - [ ] Logo KERLAM de l'écran de connexion en Sarpanch 900 (KER #808080, LAM #FD8008) - Source : CHANGELOG beta.14 - Test :
 - [ ] Écran de connexion aux couleurs KERLAM, mode sombre automatique - Source : CHANGELOG beta.2 - Test :
 - [ ] Trois états de démarrage : pas de session -> connexion ; session mais profil (api.profil) vide -> « Accès non autorisé » ; sinon coquille applicative - Source : front/README.md:37 - Test :
@@ -740,8 +740,8 @@ Points d'attention relevés pendant l'extraction (à trancher par Manu) :
 - [ ] Commandes du sélecteur : ‹ ferme feuille + clavier sans rien changer ; croix ⓧ (visible si texte) efface la recherche ; défiler ou OK ferme seulement le clavier ; choisir un élément ferme tout - Source : CHANGELOG beta.29.1 - Test :
 - [ ] Feuilles plein écran (lieu, Projets du bon) : safe-area haute réservée (fond opaque), safe-area basse réservée sous la liste - Source : CHANGELOG beta.30.1 - Test :
 - [ ] Bouton d'inversion ⇅ chargement/livraison sur chaque tour, enregistré automatiquement ; le retour suit l'inversion - Source : CHANGELOG beta.28 / beta.38 - Test :
-- [ ] Ajout du tour n°N (N ≥ 2) : lieu de chargement = lieu de déchargement du tour N-1 (site ou adresse + GPS) s'il est renseigné, modifiable ; tour n°1 vierge - Source : CHANGELOG beta.37 / SPEC.md:490 - Test :
-- [ ] Enchaînement : le tour suivant est chargé en A si le tour précédent a un retour, sinon en B - Source : CHANGELOG beta.38 - Test :
+- [x] Ajout du tour n°N (N ≥ 2) : lieu de chargement = lieu de déchargement du tour N-1 (site ou adresse + GPS) s'il est renseigné, modifiable ; tour n°1 vierge - Source : CHANGELOG beta.37 / SPEC.md:490 - Test : tours.spec « reprise du dernier chargement… + enchaînement »
+- [x] Enchaînement : le tour suivant est chargé en A si le tour précédent a un retour, sinon en B - Source : CHANGELOG beta.38 - Test : tour-prefill chargementDepuisPrecedent (tests unitaires) + tours.tsx addTour
 - [ ] Si le déchargement précédent était un site permanent (aller simple), la livraison du nouveau tour reprend la dernière adresse de chantier du bon (côté serveur), sans message - Source : CHANGELOG beta.28 / beta.38 - Test :
 - [ ] Bouton pleine largeur sous les lignes de l'aller : « + Retour chargé : <déchargement> → <chargement> », grisé tant que les lieux ne sont pas remplis, infobulle ⓘ - Source : CHANGELOG beta.38.2 - Test :
 - [ ] Avec retour : deux blocs titrés « Aller : A → B » et « Retour : B → A » ; trajet du retour en lecture seule, jamais ressaisi, suit l'aller - Source : CHANGELOG beta.38.2 / beta.38 - Test :
@@ -762,7 +762,7 @@ Points d'attention relevés pendant l'extraction (à trancher par Manu) :
 - [ ] La ligne vide est créée en base à la première valeur utile (article ou quantité) ou à la première photo, une seule création - Source : app.js:2529 - Test :
 - [ ] « + Ligne d'article » cible la ligne vide existante au lieu d'en créer une seconde - Source : app.js:2605 - Test :
 - [ ] Échec d'ajout de ligne : alerte « Impossible d'ajouter la ligne pour le moment (hors ligne ?). La création d'une ligne nécessite un aller-retour réseau. » - Source : app.js:2617 - Test :
-- [ ] Toute édition manuelle d'une ligne la verrouille : plus jamais écrasée par une reprise automatique au changement de lieu de chargement - Source : app.js:2569 - Test :
+- [x] Toute édition manuelle d'une ligne la verrouille : plus jamais écrasée par une reprise automatique au changement de lieu de chargement - Source : app.js:2569 - Test : tours.spec « reprise du dernier chargement… + enchaînement » (quantité saisie conservée)
 - [ ] Changer l'unité mémorise la dernière unité par chauffeur et par article - Source : app.js:2576 - Test :
 - [ ] Supprimer une ligne vide non enregistrée la retire sans appel serveur - Source : app.js:2584 - Test :
 - [x] Supprimer une ligne enregistrée la supprime côté serveur (annulable) - Source : app.js:2626 - Test : tours.tsx remove (toast « Ligne supprimée · Annuler »)
@@ -771,25 +771,25 @@ Points d'attention relevés pendant l'extraction (à trancher par Manu) :
 ### Source : app.js 3400-6673
 
 - [x] Au choix/changement du lieu de CHARGEMENT, les lignes sont reprises du DERNIER tour parti du même lieu (sens aller) - Source : app.js:5315 - Test : tours.tsx applyLieu
-- [ ] Pour un tour avec retour, changer le lieu de déchargement déclenche la reprise des lignes du sens retour (le retour recharge au lieu de déchargement de l'aller) - Source : app.js:5317 - Test :
-- [ ] La reprise de lignes n'a lieu que si les lignes du sens sont vides ou des reprises automatiques non modifiées ; jamais si une ligne brouillon est saisie ou si une ligne porte une photo - Source : app.js:5338 - Test :
+- [x] Pour un tour avec retour, changer le lieu de déchargement déclenche la reprise des lignes du sens retour (le retour recharge au lieu de déchargement de l'aller) - Source : app.js:5317 - Test : tours.tsx applyLieu -> reprendre(retour)
+- [x] La reprise de lignes n'a lieu que si les lignes du sens sont vides ou des reprises automatiques non modifiées ; jamais si une ligne brouillon est saisie ou si une ligne porte une photo - Source : app.js:5338 - Test : tours.tsx reprendre (peutReprendre + repriseIds)
 - [x] La reprise ne touche jamais les lignes de l'autre sens (aller/retour) - Source : app.js:5362 - Test : tours.tsx (lignesDuSens « aller » seulement)
 - [x] Reprise : en cas d'échec réseau ou lieu sans historique, rien ne se passe (pas d'erreur) - Source : app.js:5349 - Test : tours.tsx (catch -> [])
-- [ ] Reprise : on revérifie après la requête que l'utilisateur n'a ni saisi ni changé de lieu entre-temps, sinon abandon - Source : app.js:5354 - Test :
+- [x] Reprise : on revérifie après la requête que l'utilisateur n'a ni saisi ni changé de lieu entre-temps, sinon abandon - Source : app.js:5354 - Test : tours.tsx reprendre (cleChargement avant / après)
 - [x] Les lignes reprises gardent leur unité d'origine (pas de « benne » forcée) et sont marquées reprise auto, remplaçables tant que non modifiées - Source : app.js:5368 - Test : tour-prefill.test lignesReprises
-- [ ] Après reprise, indice discret « Repris du dernier chargement à <lieu> » (ou « Repris du dernier chargement ») sous les lignes du sens, et jauge de poids recalculée - Source : app.js:5398 - Test :
-- [ ] Si toutes les créations de lignes reprises échouent, une ligne vide d'office est réaffichée - Source : app.js:5383 - Test :
+- [x] Après reprise, indice discret « Repris du dernier chargement à <lieu> » (ou « Repris du dernier chargement ») sous les lignes du sens, et jauge de poids recalculée - Source : app.js:5398 - Test : tours.spec « reprise du dernier chargement… + enchaînement »
+- [x] Si toutes les créations de lignes reprises échouent, une ligne vide d'office est réaffichée - Source : app.js:5383 - Test : tours.tsx reprendre (ligne vide d'office)
 
 ### Source : modules front/assets
 
-- [ ] Au choix (ou changement) du lieu de chargement d'un tour, les lignes sont pré-remplies avec celles du DERNIER tour partant du même lieu - Source : tour-prefill.js:5 - Test :
-- [ ] La reprise automatique n'écrase JAMAIS une ligne saisie à la main : elle n'a lieu que si chaque ligne est vide ou issue d'une reprise précédente (_reprise) non modifiée (_userTouched faux) ; une liste vide est reprenable - Source : tour-prefill.js:24 - Test :
+- [x] Au choix (ou changement) du lieu de chargement d'un tour, les lignes sont pré-remplies avec celles du DERNIER tour partant du même lieu - Source : tour-prefill.js:5 - Test : tours.spec « reprise du dernier chargement… + enchaînement »
+- [x] La reprise automatique n'écrase JAMAIS une ligne saisie à la main : elle n'a lieu que si chaque ligne est vide ou issue d'une reprise précédente (_reprise) non modifiée (_userTouched faux) ; une liste vide est reprenable - Source : tour-prefill.js:24 - Test : tours.spec « reprise du dernier chargement… + enchaînement »
 - [x] Une ligne est vide si ni article ni quantité ne sont renseignés (quantité blanche = vide) - Source : tour-prefill.js:13 - Test : tour-prefill.test
 - [x] Les lignes reprises vides côté source sont écartées ; unité reprise par défaut « t » si absente - Source : tour-prefill.js:32 - Test : tour-prefill.test
 - [x] Libellés d'unité avec pluriel si quantité > 1 (virgule décimale acceptée) : t « t », m3 « m³ », unite « unité/unités », big_bag « big bag/big bags », benne « benne/bennes », jour « jour/jours », heure « heure/heures » ; code inconnu affiché tel quel - Source : tour-prefill.js:49 - Test : tour-prefill.test uniteLabel
 - [x] Un tour sans ligne affiche d'office une ligne d'article brouillon (unité par défaut « benne », sens « aller ») non enregistrée tant qu'elle est vide, absente du PDF et du récapitulatif, jamais bloquante - Source : tour-prefill.js:66 - Test : e2e tours.spec
 - [ ] Une ligne brouillon ne s'enregistre que si elle porte une nature ou une quantité ; l'unité seule ne suffit pas - Source : tour-prefill.js:94 - Test :
-- [ ] Si le lieu de chargement change pendant la requête de reprise (clé site|adresse normalisée), le résultat de la reprise est ignoré - Source : tour-prefill.js:131 - Test :
+- [x] Si le lieu de chargement change pendant la requête de reprise (clé site|adresse normalisée), le résultat de la reprise est ignoré - Source : tour-prefill.js:131 - Test : tours.tsx reprendre (cleChargement)
 
 ### Source : CHANGELOG / README / SPEC
 
@@ -802,12 +802,12 @@ Points d'attention relevés pendant l'extraction (à trancher par Manu) :
 - [x] Unité par défaut « benne » pour toute nouvelle ligne (aller et retour) ; les lignes reprises gardent leur unité d'origine - Source : CHANGELOG beta.38 - Test : tours.tsx (UNITE_PAR_DEFAUT aller et retour)
 - [ ] Mémoire de la dernière unité par chauffeur / article - Source : CHANGELOG beta.11 / SPEC.md:154 - Test :
 - [x] Quantité : virgule décimale française affichée et acceptée - Source : CHANGELOG beta.15 - Test : e2e tours.spec
-- [ ] Reprise au choix / changement du lieu de chargement : si aucune ligne saisie à la main, lignes (nature, quantité, unité) du dernier tour partant de ce lieu pré-remplies (toutes lettres visibles, hors corbeille, signées incluses, plus récent par date puis création) - Source : CHANGELOG beta.34 - Test :
-- [ ] Indice discret « Repris du dernier chargement à <lieu> » sur les lignes reprises - Source : CHANGELOG beta.34 - Test :
-- [ ] Lignes reprises modifiables et supprimables ; lignes saisies à la main jamais écrasées (y compris chargement changé à la main ou lieu changé pendant la requête) - Source : CHANGELOG beta.34 / beta.37 - Test :
-- [ ] Une ligne portant une photo n'est jamais remplacée par la reprise - Source : CHANGELOG beta.37 - Test :
-- [ ] Reprise au retour : lignes du retour pré-remplies depuis le dernier chargement au lieu B (aller ou retour d'un autre tour), seulement si vides - Source : CHANGELOG beta.38 - Test :
-- [ ] Le pré-remplissage du chargement du tour N déclenche la reprise : la ligne vide d'office est remplacée par les lignes reprises - Source : CHANGELOG beta.37 - Test :
+- [x] Reprise au choix / changement du lieu de chargement : si aucune ligne saisie à la main, lignes (nature, quantité, unité) du dernier tour partant de ce lieu pré-remplies (toutes lettres visibles, hors corbeille, signées incluses, plus récent par date puis création) - Source : CHANGELOG beta.34 - Test : tours.spec « reprise du dernier chargement… + enchaînement »
+- [x] Indice discret « Repris du dernier chargement à <lieu> » sur les lignes reprises - Source : CHANGELOG beta.34 - Test : tours.spec « reprise du dernier chargement… + enchaînement »
+- [x] Lignes reprises modifiables et supprimables ; lignes saisies à la main jamais écrasées (y compris chargement changé à la main ou lieu changé pendant la requête) - Source : CHANGELOG beta.34 / beta.37 - Test : tours.spec « reprise du dernier chargement… + enchaînement »
+- [x] Une ligne portant une photo n'est jamais remplacée par la reprise - Source : CHANGELOG beta.37 - Test : tours.tsx reprendre (linePhotos.photosOf)
+- [x] Reprise au retour : lignes du retour pré-remplies depuis le dernier chargement au lieu B (aller ou retour d'un autre tour), seulement si vides - Source : CHANGELOG beta.38 - Test : tours.tsx addRetour -> reprendre(retour)
+- [x] Le pré-remplissage du chargement du tour N déclenche la reprise : la ligne vide d'office est remplacée par les lignes reprises - Source : CHANGELOG beta.37 - Test : tours.tsx addTour (chargementDepuisPrecedent + reprendre)
 - [x] Article : commentaire interne visible dans l'appli, jamais imprimé ; création libre par le chauffeur (fiche rapide : nom) - Source : SPEC.md:143 / CHANGELOG beta.17 - Test : quick-create.tsx article
 
 ## 18 Aujourd'hui - poids / PTAC
@@ -861,7 +861,7 @@ Points d'attention relevés pendant l'extraction (à trancher par Manu) :
 - [x] URL signées mises en cache 9 min (serveur : 10 min) ; hors ligne, vignettes non chargées et réessayées à la prochaine apparition - Source : line-photos.js:17 - Test : line-photos-store.ts URL_TTL_MS
 - [x] À l'ouverture d'une lettre hors ligne, les photos en attente de cette lettre restent affichées même si la liste serveur échoue - Source : line-photos.js:73 - Test : line-photos-store.ts loadLv (file locale)
 - [ ] Le compteur de photos du tour (résumé replié) est rafraîchi à chaque rendu d'une ligne - Source : line-photos.js:271 - Test :
-- [ ] Une ligne avec photo n'est jamais remplacée par la reprise du dernier chargement - Source : line-photos.js:208 - Test :
+- [x] Une ligne avec photo n'est jamais remplacée par la reprise du dernier chargement - Source : line-photos.js:208 - Test : tours.tsx reprendre (linePhotos.photosOf)
 - [x] Visionneuse plein écran : légende « <Avant|Après> · <n>/<total> » (+ « · en attente »), boutons précédent / suivant masqués aux extrémités - Source : line-photos.js:381 - Test : e2e photos.spec (« Avant · 1/1 »)
 - [x] Visionneuse : balayage horizontal > 40 px pour changer de photo ; clavier Échap ferme, flèches gauche / droite naviguent - Source : line-photos.js:448 - Test : line-photos.tsx (touch 40 px, flèches, Échap)
 - [x] Suppression d'une photo possible seulement si la lettre n'est pas signée ET (photo en attente OU auteur = utilisateur, e-mail insensible à la casse) - Source : line-photos.js:346 - Test : line-photos-store.test + e2e photos.spec « signée »
@@ -1182,7 +1182,7 @@ Points d'attention relevés pendant l'extraction (à trancher par Manu) :
 - [x] Lettre signée : pas de corbeille (liste, glissement, survol) - Source : CHANGELOG beta.21 - Test : swipe-actions.test + lv-row.tsx
 - [ ] Photos ajoutables après signature (la lettre n'est pas modifiée), mais suppression de photo refusée sur lettre signée - Source : CHANGELOG beta.35 - Test :
 - [ ] Undo impossible au-delà d'une signature - Source : SPEC.md:269 - Test :
-- [ ] Lettres signées incluses en lecture comme source de reprise du dernier chargement - Source : CHANGELOG beta.34 - Test :
+- [x] Lettres signées incluses en lecture comme source de reprise du dernier chargement - Source : CHANGELOG beta.34 - Test : data.ts rpcDernierChargementLignes (seules les lettres supprimées exclues)
 
 ## 26 Mes documents
 
@@ -1321,38 +1321,38 @@ Points d'attention relevés pendant l'extraction (à trancher par Manu) :
 
 ### Source : app.js 1-3400 + index.html
 
-- [ ] Bloc « Installer l'application » dans Réglages : texte et bouton « Installer l'appli » - Source : index.html:433 - Test :
-- [ ] Feuille « Installer l'application » adaptée à l'appareil - Source : index.html:1056 - Test :
+- [x] Bloc « Installer l'application » dans Réglages : texte et bouton « Installer l'appli » - Source : index.html:433 - Test : install.spec « Réglages : fiche d'aide adaptée… »
+- [x] Feuille « Installer l'application » adaptée à l'appareil - Source : index.html:1056 - Test : install.spec « Réglages : fiche d'aide adaptée… »
 - [ ] Manifest, icônes favicon et apple-touch-icon déclarés - Source : index.html:16 - Test :
 
 ### Source : modules front/assets
 
-- [ ] Zones d'installation (.js-install-zone) masquées si l'app tourne déjà installée (display-mode standalone ou navigator.standalone) ou après l'événement appinstalled - Source : install.js:168 - Test :
-- [ ] Invite native disponible (beforeinstallprompt, Android / ordinateur Chrome / Edge) : bouton « Installer l'appli » qui déclenche l'invite du navigateur ; invite consommée une seule fois puis libellés recalculés - Source : install.js:124 - Test :
-- [ ] Sans invite native : le bouton ouvre une fiche d'aide « Installer l'application » (ou « Ouvrir dans Safari » pour un navigateur intégré iOS) avec les étapes numérotées exactes du cas détecté - Source : install.js:76 - Test :
-- [ ] La fiche d'aide contient un dépliant « Autres appareils » listant 11 cas ; toucher un appareil affiche ses étapes sous la liste - Source : install.js:62 - Test :
-- [ ] Navigateur intégré iOS : bouton « Copier le lien » qui copie « https://bon.kerlam.fr/ » et affiche « Lien copié » (si presse-papiers refusé, le bouton affiche l'URL) - Source : install.js:96 - Test :
-- [ ] La fiche d'aide se ferme par sa croix ou un toucher sur le fond - Source : install.js:176 - Test :
-- [ ] Détection d'OS : iPad iOS 13+ reconnu (UA Macintosh + plus d'1 point tactile) comme ipados ; ordre iOS, Android, macOS, Windows, Linux, autre - Source : install-detect.js:57 - Test :
-- [ ] Navigateurs intégrés iOS reconnus et nommés : « Google (Gmail) », Facebook, Instagram, LINE, WhatsApp, Snapchat, LinkedIn, Outlook, Pinterest ; sinon « une autre application » - Source : install-detect.js:72 - Test :
-- [ ] Vrai Safari iOS = « Version/ » ET « Safari/ » présents ; Safari iOS version >= 26 utilise le guide iOS 26 (menu « ••• » puis « Partager ») - Source : install-detect.js:97 - Test :
-- [ ] Correspondance des cas : Opera iOS = parcours Chrome iOS ; Chrome / Edge / autre Android avec invite = « android-native » ; Safari Mac >= 17 = « mac-safari » sinon « safari-old » ; Chrome / Edge ordinateur avec invite = « desktop-native » ; Opera ordinateur = Chrome ; Firefox ordinateur = non pris en charge ; inconnu = « unsupported » - Source : install-detect.js:122 - Test :
-- [ ] Libellé du bouton : « Comment installer » par défaut ; « Ouvrir dans Safari » (navigateur intégré iOS) ; « Installer l'appli » (invite native) ; « Autres options » (Firefox ordinateur, Safari Mac ancien) - Source : install-detect.js:150 - Test :
-- [ ] Guide iOS 26 : « Toucher « ••• » », « Choisir « Partager » », « « Sur l'écran d'accueil » », « Laisser « Ouvrir comme app web » activé, puis « Ajouter » » + note sur le bouton Partager visible - Source : install-detect.js:151 - Test :
-- [ ] Guide Safari iOS 16.4 à 18 : Partager, « Sur l'écran d'accueil », « Ajouter » - Source : install-detect.js:163 - Test :
-- [ ] Chrome / Edge / Opera iOS : étapes Partager + recommandation « Pour un résultat optimal, Safari reste recommandé sur iPhone/iPad. » ; Firefox iOS : « Ouvrir bon.kerlam.fr dans Safari » - Source : install-detect.js:173 - Test :
-- [ ] Navigateur intégré iOS : intro « Vous êtes dans le navigateur de <app>. L'ajout à l'écran d'accueil n'y est pas disponible. » + note « Vous pouvez aussi copier le lien et le coller dans Safari. » - Source : install-detect.js:371 - Test :
-- [ ] Guides Android : Chrome (menu « ⋮ », « Ajouter à l'écran d'accueil »), Edge (« Ajouter au téléphone »), Samsung Internet (« Ajouter la page à » puis « Écran d'accueil »), Firefox, Opera, autre navigateur (recommande Chrome et Edge) - Source : install-detect.js:226 - Test :
-- [ ] Mac Safari 14+ : « Menu « Fichier » → « Ajouter au Dock… » » ; Safari ancien : « Mettre à jour macOS (Sonoma 14 ou plus) » ou utiliser Chrome / Edge - Source : install-detect.js:282 - Test :
-- [ ] Ordinateur Chrome : icône d'installation dans la barre d'adresse, sinon menu « ⋮ » → « Caster, enregistrer et partager » → « Installer la page en tant qu'application… » ; Edge : « … » → « Applications » - Source : install-detect.js:301 - Test :
-- [ ] Firefox ordinateur : « Firefox pour ordinateur n'installe pas les applications web. » + « Utilisez Chrome ou Edge pour installer » ou favoris (Ctrl+D) - Source : install-detect.js:319 - Test :
-- [ ] Pictogrammes SVG inline (CSP : aucun style ni gestionnaire inline) ; textes échappés HTML - Source : install-detect.js:4 - Test :
+- [x] Zones d'installation (.js-install-zone) masquées si l'app tourne déjà installée (display-mode standalone ou navigator.standalone) ou après l'événement appinstalled - Source : install.js:168 - Test : install.spec « déjà installée (standalone) » + install-state.ts (appinstalled)
+- [x] Invite native disponible (beforeinstallprompt, Android / ordinateur Chrome / Edge) : bouton « Installer l'appli » qui déclenche l'invite du navigateur ; invite consommée une seule fois puis libellés recalculés - Source : install.js:124 - Test : install-state.ts promptInstall (invite consommée une fois, useSyncExternalStore)
+- [x] Sans invite native : le bouton ouvre une fiche d'aide « Installer l'application » (ou « Ouvrir dans Safari » pour un navigateur intégré iOS) avec les étapes numérotées exactes du cas détecté - Source : install.js:76 - Test : install.spec (Comment installer / Ouvrir dans Safari)
+- [x] La fiche d'aide contient un dépliant « Autres appareils » listant 11 cas ; toucher un appareil affiche ses étapes sous la liste - Source : install.js:62 - Test : install.spec (11 cas, détail sous la liste)
+- [x] Navigateur intégré iOS : bouton « Copier le lien » qui copie « https://bon.kerlam.fr/ » et affiche « Lien copié » (si presse-papiers refusé, le bouton affiche l'URL) - Source : install.js:96 - Test : install.spec « navigateur intégré iOS »
+- [x] La fiche d'aide se ferme par sa croix ou un toucher sur le fond - Source : install.js:176 - Test : Sheet (Dialog / Drawer : croix, fond, Échap)
+- [x] Détection d'OS : iPad iOS 13+ reconnu (UA Macintosh + plus d'1 point tactile) comme ipados ; ordre iOS, Android, macOS, Windows, Linux, autre - Source : install-detect.js:57 - Test : install-detect.test.ts
+- [x] Navigateurs intégrés iOS reconnus et nommés : « Google (Gmail) », Facebook, Instagram, LINE, WhatsApp, Snapchat, LinkedIn, Outlook, Pinterest ; sinon « une autre application » - Source : install-detect.js:72 - Test : install-detect.test.ts + install.spec
+- [x] Vrai Safari iOS = « Version/ » ET « Safari/ » présents ; Safari iOS version >= 26 utilise le guide iOS 26 (menu « ••• » puis « Partager ») - Source : install-detect.js:97 - Test : install-detect.test.ts
+- [x] Correspondance des cas : Opera iOS = parcours Chrome iOS ; Chrome / Edge / autre Android avec invite = « android-native » ; Safari Mac >= 17 = « mac-safari » sinon « safari-old » ; Chrome / Edge ordinateur avec invite = « desktop-native » ; Opera ordinateur = Chrome ; Firefox ordinateur = non pris en charge ; inconnu = « unsupported » - Source : install-detect.js:122 - Test : install-detect.test.ts
+- [x] Libellé du bouton : « Comment installer » par défaut ; « Ouvrir dans Safari » (navigateur intégré iOS) ; « Installer l'appli » (invite native) ; « Autres options » (Firefox ordinateur, Safari Mac ancien) - Source : install-detect.js:150 - Test : install-detect.test.ts + install.spec
+- [x] Guide iOS 26 : « Toucher « ••• » », « Choisir « Partager » », « « Sur l'écran d'accueil » », « Laisser « Ouvrir comme app web » activé, puis « Ajouter » » + note sur le bouton Partager visible - Source : install-detect.js:151 - Test : install-detect.test.ts + install.spec (iOS 26)
+- [x] Guide Safari iOS 16.4 à 18 : Partager, « Sur l'écran d'accueil », « Ajouter » - Source : install-detect.js:163 - Test : install-detect.ts CASES (copie de front/)
+- [x] Chrome / Edge / Opera iOS : étapes Partager + recommandation « Pour un résultat optimal, Safari reste recommandé sur iPhone/iPad. » ; Firefox iOS : « Ouvrir bon.kerlam.fr dans Safari » - Source : install-detect.js:173 - Test : install-detect.ts CASES (copie de front/)
+- [x] Navigateur intégré iOS : intro « Vous êtes dans le navigateur de <app>. L'ajout à l'écran d'accueil n'y est pas disponible. » + note « Vous pouvez aussi copier le lien et le coller dans Safari. » - Source : install-detect.js:371 - Test : install.spec « navigateur intégré iOS »
+- [x] Guides Android : Chrome (menu « ⋮ », « Ajouter à l'écran d'accueil »), Edge (« Ajouter au téléphone »), Samsung Internet (« Ajouter la page à » puis « Écran d'accueil »), Firefox, Opera, autre navigateur (recommande Chrome et Edge) - Source : install-detect.js:226 - Test : install-detect.ts CASES + capture installation (Android - Chrome)
+- [x] Mac Safari 14+ : « Menu « Fichier » → « Ajouter au Dock… » » ; Safari ancien : « Mettre à jour macOS (Sonoma 14 ou plus) » ou utiliser Chrome / Edge - Source : install-detect.js:282 - Test : install-detect.ts CASES (copie de front/)
+- [x] Ordinateur Chrome : icône d'installation dans la barre d'adresse, sinon menu « ⋮ » → « Caster, enregistrer et partager » → « Installer la page en tant qu'application… » ; Edge : « … » → « Applications » - Source : install-detect.js:301 - Test : install-detect.ts CASES + capture installation bureau
+- [x] Firefox ordinateur : « Firefox pour ordinateur n'installe pas les applications web. » + « Utilisez Chrome ou Edge pour installer » ou favoris (Ctrl+D) - Source : install-detect.js:319 - Test : install-detect.ts CASES (copie de front/)
+- [x] Pictogrammes SVG inline (CSP : aucun style ni gestionnaire inline) ; textes échappés HTML - Source : install-detect.js:4 - Test : install-help.tsx (icônes lucide React, aucun innerHTML ni style inline)
 
 ### Source : CHANGELOG / README / SPEC
 
-- [ ] Bouton adaptatif : « Installer l'appli » si invite native (beforeinstallprompt) disponible, sinon « Comment installer » ; masqué si déjà installée (display-mode: standalone / navigator.standalone) - Source : CHANGELOG beta.5 / beta.4 - Test :
+- [x] Bouton adaptatif : « Installer l'appli » si invite native (beforeinstallprompt) disponible, sinon « Comment installer » ; masqué si déjà installée (display-mode: standalone / navigator.standalone) - Source : CHANGELOG beta.5 / beta.4 - Test : install-button.tsx + install.spec
 - [ ] Détection OS + navigateur + version : n'affiche que les étapes de l'appareil courant, dépliant « autres appareils » - Source : CHANGELOG beta.5 - Test :
-- [ ] Cas iOS 26 Safari (« ••• » -> Partager), iOS 16.4–18 Safari, iOS Chrome/Edge/Firefox, navigateur intégré iOS (« Ouvrir dans Safari » + copier le lien), Android (invite native sinon étapes), Mac Safari 17+ (Fichier -> Ajouter au Dock), Chrome/Edge ordinateur, navigateurs anciens (pas d'installation -> Chrome/Edge ou mise à jour) - Source : CHANGELOG beta.5 - Test :
+- [x] Cas iOS 26 Safari (« ••• » -> Partager), iOS 16.4–18 Safari, iOS Chrome/Edge/Firefox, navigateur intégré iOS (« Ouvrir dans Safari » + copier le lien), Android (invite native sinon étapes), Mac Safari 17+ (Fichier -> Ajouter au Dock), Chrome/Edge ordinateur, navigateurs anciens (pas d'installation -> Chrome/Edge ou mise à jour) - Source : CHANGELOG beta.5 - Test : install-detect.test.ts + install.spec
 - [ ] Pictos SVG inline proches de l'interface réelle, libellés FR exacts - Source : CHANGELOG beta.5 - Test :
 - [ ] Page autonome /installer/ (appareil courant en tête + tous les appareils), liée en pied de page ; pages /confidentialite/ et /conditions/ - Source : CHANGELOG beta.5 / beta.4 - Test :
 - [ ] Manifest : name « Lettre de Voiture KERLAM », short_name « LV KERLAM » (seule exception autorisée à « LV »), apple-mobile-web-app-title et application-name alignés, theme_color orange - Source : CHANGELOG beta.5 / beta.8 / beta.4 - Test :
@@ -1416,3 +1416,79 @@ Points d'attention relevés pendant l'extraction (à trancher par Manu) :
 - [ ] CSP stricte : aucun style= ni onclick= inline ; img-src autorise blob: et https://api.kerlam.fr - Source : CHANGELOG beta.4 / beta.35 - Test :
 - [x] Aucun CDN au runtime : supabase-js et pdf.js embarqués localement - Source : front/README.md:3 / CHANGELOG beta.21 - Test : supabase-js npm (bundle) ; pdf.js non utilisé
 - [ ] Coordonnées GPS jamais imprimées sur le PDF (seule l'adresse textuelle) - Source : SPEC.md:134 - Test :
+
+## Non couvert et pourquoi (état au 05/12/2026, fin de l'étape 2a)
+
+Bilan : 715 cases cochées sur 1046, 331 non cochées. Une case non cochée ne veut
+pas dire « absente » : environ un tiers sont des doublons (même règle vue dans
+`app.js` et dans le CHANGELOG) ou des règles déjà codées mais pas encore couvertes
+par un test nommé. Les cases restantes se rangent ainsi.
+
+### A. Décision prise par Manu, écart volontaire avec front/
+- Pile « Annuler » de l'en-tête et Ctrl/Cmd+Z (sections 03, 21, 23, 25 : environ
+  20 cases). Remplacées par le toast « Supprimé · Annuler » après chaque
+  suppression (tour, ligne, prestation, brouillon). Pas d'annulation champ par
+  champ.
+- Libellés avec tiret cadratin de front/ (titres de guide d'installation, titre
+  du récapitulatif « numéro - date ») : tiret simple, selon la règle de rédaction
+  de Manu.
+- Récap de signature : les cartes repliables de beta.33.1 sont remplacées par
+  des cartes toutes dépliées, comme le fait `app.js:3712` aujourd'hui.
+
+### B. Hors du périmètre de l'étape 2a (serveur, worker, bureau, admin)
+- Contenu du PDF officiel produit par le worker (section 22 : adresse KERLAM,
+  quantités, Aller / Retour, signataire, pas de filigrane) et numérotation
+  KER-##### (section 08) : c'est le serveur qui les fait, le front React ne fait
+  qu'afficher.
+- Ménage des signatures, mail après signature, 3 tentatives (section 24),
+  purge de la corbeille après 30 jours (section 21), droits RLS sur les
+  documents et plafond de 40 documents (section 26), session Supabase et
+  rattachement par e-mail (section 01) : côté Supabase ou worker.
+- Écrans bureau ou admin : réglages bureau, tableau de bord bureau, fiche
+  chauffeur admin (sections 03, 06, 26). Ils sont prévus à l'étape 2b.
+- Page statique `/installer/` et pages `/confidentialite/`, `/conditions/` :
+  elles restent servies par front/. Le front React les met en lien.
+
+### C. Mécanismes de front/ remplacés par l'outillage React (pas d'équivalent ligne à ligne)
+- Mise à jour de l'appli (section 05 : `?v=NN`, `app-rev`, empreinte du HTML,
+  anti-boucle `bon_update_*`, garde-fou anti page blanche) : remplacée par
+  vite-plugin-pwa (précache versionné) et `app-update-prompt`. Il faut décider
+  quelles protections reprendre à la bascule (voir DECISIONS à venir).
+- Classes `body.mode-*`, `has-*`, `data-route`, select natif caché sous le
+  combobox, `badge-<code>` (sections 03, 23, 30) : détails d'implémentation du
+  DOM vanilla, sans objet en React.
+- CSP stricte « aucun style= » (section 30) : motion pose des styles en ligne.
+  Il faudra l'arbitrer avant la bascule (`style-src` avec nonce ou
+  `'unsafe-inline'` limité aux styles).
+
+### D. Spécifique iOS / clavier virtuel, non vérifiable en headless
+- Barre d'onglets masquée à l'ouverture du clavier, `visualViewport`, défilement
+  au-dessus du clavier, fermeture du clavier par toucher ou défilement, feuilles
+  plein écran calées sur le clavier (sections 03, 16, 23 : environ 20 cases).
+  En partie codé (Entrée ferme le clavier, champs en 16 px, `enterKeyHint`), mais
+  il faut le valider sur un iPhone réel.
+- Barre d'état iOS, encoche, `viewport-fit=cover` (sections 03, 30) : à
+  vérifier sur un appareil.
+
+### E. Fonctionnel côté chauffeur encore à faire
+- Sites groupés par société (« Nom - N adresses › », libellé court sans préfixe
+  société) dans le choix de lieu (section 16, environ 8 cases).
+- Repli manuel des tours avec ligne de résumé et compteur de photos (sections 16,
+  19 : environ 6 cases).
+- Livraison du nouveau tour reprise de la dernière livraison quand le précédent
+  finit sur un site permanent (section 16).
+- PDF hors ligne régénéré après modification (debounce 2,5 s) et PDF en cache
+  consultable hors ligne (sections 22, 25).
+- Instantané « today-snapshot » et reprise hors ligne de la lettre du jour
+  (section 04). La file photos et documents est faite, mais la file d'écritures
+  hors ligne des lettres doit encore être revue face à `app.js:189-392`.
+- Mémoire de la dernière unité par chauffeur et par article (section 17).
+- Visionneuse de documents : recto et verso ensemble, zoom au pincement de 1x à
+  6x (section 26).
+- Signature : indicateur « Préparation du document… » et préchauffage du cache
+  PDF au choix du signataire (section 24).
+
+### F. Codé, mais sans test nommé (à cocher après vérification)
+- Feuille « Activer Face ID » après connexion par code, feuille « Projets du
+  bon », inversion ⇅, bouton « Retour chargé » : ces fonctions existent et ont
+  des tests e2e partiels, mais pas de test dédié qui cite la règle.

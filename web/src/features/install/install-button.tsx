@@ -1,73 +1,49 @@
 /**
- * Installation de l'appli (port simplifié de front/assets/install.js) : invite
- * native (beforeinstallprompt) quand elle existe, sinon lien vers le guide
- * /installer/ ; masqué si l'appli tourne déjà installée (standalone).
+ * Bouton d'installation adaptatif (port de front/ install.js) : « Installer
+ * l'appli » si l'invite native existe (et la déclenche), sinon « Comment
+ * installer », « Ouvrir dans Safari » ou « Autres options » selon le cas, qui
+ * ouvre la fiche d'aide. Rien si l'appli tourne déjà installée.
  */
 import { Download } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Button } from "@/components/ui/button";
+import { InstallHelpSheet } from "./install-help";
+import { promptInstall, useInstall } from "./install-state";
 
-interface BeforeInstallPromptEvent extends Event {
-  prompt(): Promise<void>;
-}
-
-let deferred: BeforeInstallPromptEvent | null = null;
-if (typeof window !== "undefined") {
-  window.addEventListener("beforeinstallprompt", (e) => {
-    e.preventDefault();
-    deferred = e as BeforeInstallPromptEvent;
-  });
-}
-
-export function isStandalone(): boolean {
+export function InstallButton({ variant = "secondary", className }: { variant?: "secondary" | "ghost"; className?: string }) {
+  const { installed, guide } = useInstall();
+  const [open, setOpen] = useState(false);
+  if (installed) return null;
   return (
-    (typeof window.matchMedia === "function" && window.matchMedia("(display-mode: standalone)").matches) ||
-    (window.navigator as Navigator & { standalone?: boolean }).standalone === true
+    <>
+      <Button
+        variant={variant}
+        leadingIcon={Download}
+        className={className}
+        onClick={async () => {
+          if (!(await promptInstall())) setOpen(true);
+        }}
+      >
+        {guide.buttonLabel}
+      </Button>
+      <InstallHelpSheet guide={guide} open={open} onClose={() => setOpen(false)} />
+    </>
   );
 }
 
-export function InstallButton() {
-  const [installed, setInstalled] = useState(isStandalone);
-  const [native, setNative] = useState(deferred !== null);
-
-  useEffect(() => {
-    const onPrompt = () => setNative(true);
-    const onInstalled = () => setInstalled(true);
-    window.addEventListener("beforeinstallprompt", onPrompt);
-    window.addEventListener("appinstalled", onInstalled);
-    return () => {
-      window.removeEventListener("beforeinstallprompt", onPrompt);
-      window.removeEventListener("appinstalled", onInstalled);
-    };
-  }, []);
-
+/** Bloc « Installer l'application » de Réglages. */
+export function InstallSection() {
+  const { installed } = useInstall();
   if (installed) return null;
   return (
     <section aria-labelledby="reglages-installer" className="flex flex-col gap-3 rounded-xl border bg-card p-4 md:p-5">
       <div>
         <h2 id="reglages-installer" className="text-base font-semibold">
-          Installer l'appli
+          Installer l'application
         </h2>
-        <p className="mt-0.5 text-sm text-muted-foreground">Une icône sur l'écran d'accueil, plein écran, utilisable sans réseau.</p>
+        <p className="mt-0.5 text-sm text-muted-foreground">Ajoutez bon.kerlam.fr à votre écran d'accueil pour un accès rapide, en plein écran.</p>
       </div>
-      {native && deferred ? (
-        <Button
-          variant="secondary"
-          leadingIcon={Download}
-          className="self-start"
-          onClick={() => {
-            void deferred?.prompt();
-            deferred = null;
-            setNative(false);
-          }}
-        >
-          Installer l'appli
-        </Button>
-      ) : (
-        <Button variant="secondary" leadingIcon={Download} className="self-start" asChild>
-          <a href="/installer/">Comment installer</a>
-        </Button>
-      )}
+      <InstallButton className="self-start" />
     </section>
   );
 }

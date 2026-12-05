@@ -5,6 +5,7 @@
  * en avant (bouton marque) : Face ID si disponible, sinon le code par mail
  * (point M6 de l'audit). Mêmes mécanismes serveur que front/.
  */
+import { InstallButton } from "@/features/install/install-button";
 import { ArrowLeft, KeyRound, Mail } from "lucide-react";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { BrandButton } from "@/components/app/brand-button";
@@ -224,6 +225,7 @@ export function LoginScreen() {
         </div>
       </div>
 
+      <InstallButton variant="ghost" />
       <nav aria-label="Liens utiles" className="flex gap-6 text-sm">
         <a className="text-muted-foreground underline-offset-4 hover:text-foreground hover:underline" href="/confidentialite/">
           Confidentialité

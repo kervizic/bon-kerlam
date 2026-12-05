@@ -1,4 +1,4 @@
-/* install-detect.ts — détection OS + navigateur + version et contenu des guides
+/* install-detect.ts - détection OS + navigateur + version et contenu des guides
  * d'installation PWA. Module PUR (aucun accès au DOM) : importable dans le
  * navigateur ET sous Node (tests). Les libellés reprennent EXACTEMENT ceux des
  * interfaces en français. Pictos SVG renvoyés comme chaînes inline (CSP-safe).
@@ -205,7 +205,7 @@ const S = (icon: IconKey, title: string, detail: string): GuideStep => ({ icon, 
  * dépendent du contexte (nom de l'app in-app). */
 const CASES: Readonly<Record<string, CaseContent>> = {
   "ios-safari-26": {
-    device: "iPhone / iPad — Safari (iOS 26)",
+    device: "iPhone / iPad - Safari (iOS 26)",
     buttonLabel: "Comment installer",
     intro: "Sur iOS 26, le bouton Partager n'est plus visible directement dans la barre compacte.",
     steps: [
@@ -217,17 +217,17 @@ const CASES: Readonly<Record<string, CaseContent>> = {
     note: "Si le bouton Partager apparaît directement dans votre barre, utilisez-le (voir « autres appareils »).",
   },
   "ios-safari": {
-    device: "iPhone / iPad — Safari (iOS 16.4 à 18)",
+    device: "iPhone / iPad - Safari (iOS 16.4 à 18)",
     buttonLabel: "Comment installer",
     intro: "Dans Safari :",
     steps: [
-      S("share", "Toucher le bouton Partager", "Le carré avec une flèche vers le haut — en bas sur iPhone, en haut à droite sur iPad."),
+      S("share", "Toucher le bouton Partager", "Le carré avec une flèche vers le haut - en bas sur iPhone, en haut à droite sur iPad."),
       S("plus_square", "« Sur l'écran d'accueil »", "Faites défiler la liste si besoin."),
       S("check", "Toucher « Ajouter »", "L'icône KERLAM apparaît sur l'écran d'accueil."),
     ],
   },
   "ios-chrome": {
-    device: "iPhone / iPad — Chrome, Edge ou Opera",
+    device: "iPhone / iPad - Chrome, Edge ou Opera",
     buttonLabel: "Comment installer",
     intro: "Dans Chrome (ou Edge / Opera) sur iOS :",
     steps: [
@@ -238,7 +238,7 @@ const CASES: Readonly<Record<string, CaseContent>> = {
     recommend: "Pour un résultat optimal, Safari reste recommandé sur iPhone/iPad.",
   },
   "ios-edge": {
-    device: "iPhone / iPad — Edge",
+    device: "iPhone / iPad - Edge",
     buttonLabel: "Comment installer",
     intro: "Dans Edge sur iOS :",
     steps: [
@@ -249,7 +249,7 @@ const CASES: Readonly<Record<string, CaseContent>> = {
     recommend: "Safari reste recommandé sur iPhone/iPad.",
   },
   "ios-firefox": {
-    device: "iPhone / iPad — Firefox",
+    device: "iPhone / iPad - Firefox",
     buttonLabel: "Comment installer",
     intro: "Firefox sur iOS n'installe pas de vraie application.",
     steps: [
@@ -258,7 +258,7 @@ const CASES: Readonly<Record<string, CaseContent>> = {
     recommend: "Sur iPhone/iPad, l'installation se fait depuis Safari.",
   },
   "ios-inapp": {
-    device: "iPhone / iPad — navigateur intégré",
+    device: "iPhone / iPad - navigateur intégré",
     buttonLabel: "Ouvrir dans Safari",
     intro: null, // rempli dynamiquement (nom de l'app)
     steps: [
@@ -270,7 +270,7 @@ const CASES: Readonly<Record<string, CaseContent>> = {
     inApp: true,
   },
   "android-native": {
-    device: "Android — Chrome / Edge",
+    device: "Android - Chrome / Edge",
     buttonLabel: "Installer l'appli",
     intro: "Votre navigateur peut installer l'application en un geste :",
     steps: [
@@ -280,7 +280,7 @@ const CASES: Readonly<Record<string, CaseContent>> = {
     native: true,
   },
   "android-chrome": {
-    device: "Android — Chrome",
+    device: "Android - Chrome",
     buttonLabel: "Comment installer",
     intro: "Dans Chrome :",
     steps: [
@@ -289,7 +289,7 @@ const CASES: Readonly<Record<string, CaseContent>> = {
     ],
   },
   "android-edge": {
-    device: "Android — Edge",
+    device: "Android - Edge",
     buttonLabel: "Comment installer",
     intro: "Dans Edge :",
     steps: [
@@ -298,7 +298,7 @@ const CASES: Readonly<Record<string, CaseContent>> = {
     ],
   },
   "android-samsung": {
-    device: "Android — Samsung Internet",
+    device: "Android - Samsung Internet",
     buttonLabel: "Comment installer",
     intro: "Dans Samsung Internet :",
     steps: [
@@ -308,7 +308,7 @@ const CASES: Readonly<Record<string, CaseContent>> = {
     ],
   },
   "android-firefox": {
-    device: "Android — Firefox",
+    device: "Android - Firefox",
     buttonLabel: "Comment installer",
     intro: "Dans Firefox :",
     steps: [
@@ -317,7 +317,7 @@ const CASES: Readonly<Record<string, CaseContent>> = {
     ],
   },
   "android-opera": {
-    device: "Android — Opera",
+    device: "Android - Opera",
     buttonLabel: "Comment installer",
     intro: "Dans Opera :",
     steps: [
@@ -326,7 +326,7 @@ const CASES: Readonly<Record<string, CaseContent>> = {
     ],
   },
   "android-other": {
-    device: "Android — autre navigateur",
+    device: "Android - autre navigateur",
     buttonLabel: "Comment installer",
     intro: "Dans le menu de votre navigateur :",
     steps: [
@@ -336,7 +336,7 @@ const CASES: Readonly<Record<string, CaseContent>> = {
     recommend: "Chrome et Edge offrent l'installation la plus simple sur Android.",
   },
   "mac-safari": {
-    device: "Mac — Safari (macOS Sonoma 14+)",
+    device: "Mac - Safari (macOS Sonoma 14+)",
     buttonLabel: "Comment installer",
     intro: "Dans Safari sur Mac :",
     steps: [
@@ -345,7 +345,7 @@ const CASES: Readonly<Record<string, CaseContent>> = {
     ],
   },
   "desktop-native": {
-    device: "Ordinateur — Chrome / Edge",
+    device: "Ordinateur - Chrome / Edge",
     buttonLabel: "Installer l'appli",
     intro: "Votre navigateur peut installer l'application :",
     steps: [
@@ -355,7 +355,7 @@ const CASES: Readonly<Record<string, CaseContent>> = {
     native: true,
   },
   "desktop-chrome": {
-    device: "Ordinateur — Chrome",
+    device: "Ordinateur - Chrome",
     buttonLabel: "Comment installer",
     intro: "Dans Chrome :",
     steps: [
@@ -364,7 +364,7 @@ const CASES: Readonly<Record<string, CaseContent>> = {
     ],
   },
   "desktop-edge": {
-    device: "Ordinateur — Edge",
+    device: "Ordinateur - Edge",
     buttonLabel: "Comment installer",
     intro: "Dans Edge :",
     steps: [
@@ -373,7 +373,7 @@ const CASES: Readonly<Record<string, CaseContent>> = {
     ],
   },
   "firefox-desktop": {
-    device: "Ordinateur — Firefox",
+    device: "Ordinateur - Firefox",
     buttonLabel: "Autres options",
     intro: "Firefox pour ordinateur n'installe pas les applications web.",
     steps: [
@@ -383,7 +383,7 @@ const CASES: Readonly<Record<string, CaseContent>> = {
     unsupported: true,
   },
   "safari-old": {
-    device: "Mac — Safari (ancienne version)",
+    device: "Mac - Safari (ancienne version)",
     buttonLabel: "Autres options",
     intro: "Cette version de Safari ne permet pas d'ajouter l'app au Dock.",
     steps: [

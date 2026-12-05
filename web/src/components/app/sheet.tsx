@@ -22,12 +22,12 @@ export function Sheet({ open, onOpenChange, title, description, children, footer
   if (desktop) {
     return (
       <Dialog open={open} onOpenChange={onOpenChange}>
-        <DialogContent size={size}>
+        <DialogContent size={size} className="flex max-h-[calc(100dvh-4rem)] flex-col">
           <DialogHeader>
             <DialogTitle>{title}</DialogTitle>
             <DialogDescription className={description ? undefined : "sr-only"}>{description ?? title}</DialogDescription>
           </DialogHeader>
-          {children}
+          {children && <div className="-mx-6 flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-6 py-0.5">{children}</div>}
           {footer && <DialogFooter>{footer}</DialogFooter>}
         </DialogContent>
       </Dialog>
