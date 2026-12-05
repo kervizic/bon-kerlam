@@ -1,0 +1,143 @@
+# Parité fonctionnelle - côté bureau et admin
+
+Liste de contrôle de la migration React (`web/`) contre la source de vérité `front/`
+(`app.js` 1513-1570, 3900-5226, 5786-5877, `index.html`), `CHANGELOG.md` et `README.md`.
+Même méthode que `PARITE-CHAUFFEUR.md` : une ligne = une règle vérifiable ; on coche
+`- [x]` seulement quand un test automatisé la couvre, avec « Test : ».
+Total : 84 items.
+Les numéros de ligne renvoient à `front/` au commit e9229c5 (beta.38.2).
+
+## B01 Accès, vue Bureau et navigation
+
+- [ ] Sélecteur Chauffeur / Bureau visible seulement pour un compte qui a les deux rôles ; un compte bureau seul est en vue Bureau, un chauffeur seul en vue Chauffeur - Source : app.js:613-651 - Test :
+- [ ] Accueil de la vue Bureau = Tableau de bord ; une route bureau ouverte bascule la vue en Bureau et la mémorise - Source : app.js:651 - Test :
+- [ ] Menu bureau : Tableau de bord, Lettres de voiture, Planning, Projets, Clients, Sites, Camions, Chauffeurs, Articles, Prestations, Utilisateurs, puis Mes documents et Réglages - Source : app.js:570 - Test :
+- [ ] Un compte sans rôle bureau ne voit aucun écran bureau (route bureau = retour à l'accueil chauffeur) - Source : app.js:613 - Test :
+- [ ] Barre du bas mobile en vue Bureau : Tableau de bord, Lettres, Planning, puis « Plus » - Source : index.html - Test :
+
+## B02 Tableau de bord
+
+- [ ] Titre « Bonjour <nom ou e-mail>. » - Source : app.js:1517 - Test :
+- [ ] Cartes chauffeur (accès Aujourd'hui / Mes lettres) visibles seulement si le compte a le rôle chauffeur - Source : app.js:1519 - Test :
+- [ ] Bloc bureau visible seulement avec le rôle bureau - Source : app.js:1520 - Test :
+- [ ] Trois tuiles : « Lettres de voiture aujourd'hui » (lettres du jour), « Camions actifs », « Chauffeurs actifs » - Source : app.js:1534 - Test :
+- [ ] Alertes d'échéance : contrôle technique et chronotachygraphe des camions actifs, FCO / code 95 et carte conducteur des chauffeurs présents (sans date de sortie) - Source : app.js:1541-1557 - Test :
+- [ ] Seuil d'alerte = réglage `alerte_jours` (60 par défaut) ; échéances triées de la plus urgente à la plus lointaine - Source : app.js:716 / 1563 - Test :
+- [ ] Ligne d'alerte : sujet (« Camion <immat> » ou nom du chauffeur), libellé, date JJ/MM/AAAA et « (N j) » ; expirée en rouge, proche en orange, lisible en clair et en sombre - Source : app.js:1564 - Test :
+- [ ] Aucune alerte : « Aucune échéance proche. » - Source : app.js:1559 - Test :
+
+## B03 Lettres de voiture (toutes)
+
+- [ ] Liste de TOUTES les lettres visibles par le bureau (pas seulement les siennes), date JJ/MM/AAAA, statut en clair - Source : app.js:3937 / CHANGELOG beta.6 - Test :
+- [ ] Recherche (numéro, client, chauffeur…) ; liste vide : « Aucune lettre de voiture. » ; chargement : « Chargement… » - Source : app.js:3940-3955 - Test :
+- [ ] Mêmes lignes que « Mes lettres » : ouvrir la lettre, PDF dans la visionneuse intégrée, sélection multiple, « Signer » (sur place / par mail), suppression d'un brouillon (corbeille) ou annulation d'une lettre numérotée avec motif (Doublon / Erreur / Autre + précision) - Source : app.js buildLvRow / CHANGELOG beta.6 - Test :
+- [ ] Corbeille : brouillons supprimés, restaurables ; lettres numérotées jamais effacées (numéro conservé) - Source : CHANGELOG beta.6 - Test :
+- [ ] Lettre signée immuable : ni modification, ni suppression, ni annulation ; seul le PDF est proposé - Source : CHANGELOG beta.6 - Test :
+- [ ] Signature déjà en cours : « Renvoyer le lien » / « Annuler et recommencer » - Source : CHANGELOG beta.33 - Test :
+
+## B04 Planning
+
+- [ ] Liste des lettres préparées (`listPlanningLv`) ; vide : « Aucune lettre de voiture préparée. » - Source : app.js:3961-3976 - Test :
+- [ ] Carte : titre = numéro, sinon « Lettre de voiture préparée - <date> » ; sous-titre = client du projet, sinon « Client non défini » - Source : app.js:3986-3992 - Test :
+- [ ] Champs enregistrés à la volée : Date, Camion, Chauffeur, Projet - Source : app.js:3995-4012 - Test :
+- [ ] Case « Envoyer » par lettre, compteur « N sélectionnée(s) », bouton d'envoi groupé désactivé à 0 - Source : app.js:3980-3984 / 4022 - Test :
+
+## B05 Projets
+
+- [ ] Liste filtrable par nom, référence contrat ou client (alias compris) ; filtre « À compléter » ; vide : « Aucun projet. » - Source : app.js:4035-4060 - Test :
+- [ ] Carte : titre = nom, sinon référence contrat, sinon « Projet #id » ; sous-titre = client ; pastille « À compléter » ; badge de statut - Source : app.js:4084-4090 - Test :
+- [ ] « Nouveau projet » : exige au moins un client (« Créez d'abord un client. »), crée « Nouveau projet » actif sur le premier client, fiche ouverte en tête - Source : app.js:4066-4080 - Test :
+- [ ] Champs à la volée : Nom du projet, Adresse, Client, Référence contrat, Référence ordre de mission, Ligne de régie, Tarif (décimal), Contact par défaut (contacts du client), Date de début, Date de fin, Statut (Actif / Terminé / Suspendu) - Source : app.js:4095-4146 - Test :
+
+## B06 Clients (société → adresses, contacts)
+
+- [ ] Liste filtrable (raison sociale, alias) ; filtre « À compléter » ; vide : « Aucun client. » - Source : app.js:4347-4370 - Test :
+- [ ] Carte : titre = nom d'affichage (nom de groupe pour une société à plusieurs adresses, ex. « Veolia »), sous-titre SIREN, pastilles « À compléter » et « Inactif » - Source : app.js:4385-4390 / CHANGELOG beta.22.1 - Test :
+- [ ] « Nouveau client » : crée « Nouveau client » actif, fiche ouverte en tête - Source : app.js:4374 - Test :
+- [ ] Champs à la volée : Raison sociale, Adresse, SIREN, case « Client actif » - Source : app.js:4393-4420 - Test :
+- [ ] Contacts signataires dans la fiche : « Signe les lettres de voiture. », liste (vide : « Aucun contact. »), « + Contact signataire » (crée « Nouveau contact ») - Source : app.js:4422-4468 - Test :
+- [ ] Contact : Nom, Téléphone, E-mail (obligatoire), Fonction, case « Habilité à signer », pastille « Signataire », « Supprimer ce contact » avec confirmation « Supprimer le contact <nom> ? » - Source : app.js:4471-4536 - Test :
+- [ ] Adresses d'une société (client_adresses) : libellé + adresse, adresse principale - Source : CHANGELOG beta.22 - Test :
+
+## B07 Fusion des doublons (Clients et Sites)
+
+- [ ] Bouton « Fusionner » à côté de « Nouveau » ; feuille « Fusionner des clients » / « Fusionner des sites » avec recherche - Source : app.js:4320-4330 / 4199 - Test :
+- [ ] Cocher 2 fiches ou plus, choisir la fiche « Garder » (radio actif seulement sur une fiche cochée) ; bouton « Fusionner N fiches dans la gardée », désactivé sinon - Source : app.js:4226-4290 - Test :
+- [ ] Fiches déjà fusionnées absentes de la liste - Source : app.js:4210 - Test :
+- [ ] Après fusion : toast « Fusion effectuée (N fiches). » avec « Annuler » (8 s) qui défait la fusion puis « Fusion annulée. » - Source : app.js:4292-4305 - Test :
+- [ ] Échec : « Fusion impossible : <message> » - Source : app.js:4307 - Test :
+- [ ] Bandeau « Doublons possibles (N) » (même SIREN, nom proche, GPS proche), 8 paires max « A · B » avec « Fusionner » qui ouvre la feuille présélectionnée ; jamais de fusion automatique - Source : app.js:4309-4325 / CHANGELOG beta.22 - Test :
+
+## B08 Sites
+
+- [ ] Liste filtrable ; vide : « Aucun site. » ; « Nouveau site » crée « Nouveau site » commun actif - Source : app.js:4539-4570 - Test :
+- [ ] Carte : nom, adresse, badge de portée (commun / chantier), « Terminé », « À compléter » - Source : app.js:4577-4582 - Test :
+- [ ] Champs : Nom, Portée (Commun / Chantier), Client (chantier uniquement), Adresse, Latitude, Longitude, « Ma position », Statut (Actif / Terminé) - Source : app.js:4585-4660 - Test :
+- [ ] « Ma position » : « Géolocalisation non disponible sur cet appareil. » ; refus : « Impossible d'obtenir la position (autorisation refusée ?). » - Source : app.js:4700-4723 - Test :
+- [ ] Sites groupés par société (société → adresses) ; « Près de moi » trie par distance - Source : CHANGELOG beta.22.1 - Test :
+- [ ] Fusion des doublons et bandeau (cf. B07) - Source : app.js:4199 - Test :
+
+## B09 Camions
+
+- [ ] Liste filtrable ; vide : « Aucun camion. » - Source : app.js:4728-4745 - Test :
+- [ ] « Nouveau camion » demande l'immatriculation (mise en MAJUSCULES) - Source : app.js:4749 - Test :
+- [ ] Carte : immatriculation, type, pastille d'échéance du contrôle technique (« Expiré (date) » / « Dans N j (date) » / date), « Inactif » - Source : app.js:4763-4768 / 707 - Test :
+- [ ] Champs : Immatriculation (majuscules), Type, PTAC (kg), Poids à vide (kg), Volume benne (m³), Échéance contrôle technique, Échéance chronotachygraphe, Matériel, case « Camion en service » - Source : app.js:4771-4820 - Test :
+
+## B10 Chauffeurs
+
+- [ ] Liste filtrable ; vide : « Aucun chauffeur. » ; « Nouveau chauffeur » demande le nom - Source : app.js:4827-4855 - Test :
+- [ ] Carte : nom, e-mail, « Parti le <date> » si date de sortie - Source : app.js:4862-4868 - Test :
+- [ ] Champs : Nom, Téléphone, E-mail (connexion Google), Camion attribué, Application de navigation (Google Maps / Waze / Plans (Apple)), Thème (Auto / Clair / Sombre), case « Chauffeur en service » - Source : app.js:4871-4922 - Test :
+- [ ] Échéances FCO / carte conducteur retirées de la fiche (doublon des documents) - Source : CHANGELOG beta.38.1 - Test :
+- [ ] « Départ du salarié » (bureau) : confirmation « Confirmer le départ de <nom> ? », puis « Départ enregistré. » ; échec : message du service - Source : app.js:4944-4960 - Test :
+- [ ] Section « Documents » de la fiche : admin seul (le bureau ne la voit pas), chargée à l'ouverture ; échéances Carte CQC / Carte conducteur en lecture seule ; l'admin ajoute / modifie / supprime ; fiche sans compte signalée - Source : app.js:4926-4942 / CHANGELOG beta.38.1 - Test :
+
+## B11 Articles
+
+- [ ] Liste filtrable ; vide : « Aucun article. » ; « Nouvel article » demande le nom (unités [t], actif) - Source : app.js:4966-4999 - Test :
+- [ ] Carte : nom, début du commentaire interne, « Inactif » - Source : app.js:5001-5006 - Test :
+- [ ] Champs : Nom (imprimé sur la lettre de voiture), Commentaire interne (jamais imprimé), Densité (t/m³), Poids unitaire (t/unité) - Source : app.js:5010-5030 - Test :
+- [ ] « Unités disponibles » : tonne, m³, unité, benne (cases) ; case « Article actif » - Source : app.js:5036-5080 - Test :
+- [ ] « Fusionner avec… » : « Aucun autre article à fusionner. » ; fonction serveur absente = message explicatif (désactiver et reporter à la main) - Source : app.js:5091-5117 - Test :
+
+## B12 Prestations (catalogue)
+
+- [ ] Liste filtrable ; vide : « Aucune prestation. » ; « Nouvelle prestation » demande le libellé (unité « jour », active) - Source : app.js:5787-5820 - Test :
+- [ ] Carte : libellé, « Unité par défaut : <unité> », « Inactive » - Source : app.js:5822-5826 - Test :
+- [ ] Champs : Libellé (imprimé sur la lettre de voiture), Unité par défaut (jour / heure / unité), Commentaire interne (jamais imprimé), case « Prestation active » - Source : app.js:5829-5870 - Test :
+
+## B13 Utilisateurs (liste blanche)
+
+- [ ] Liste ; vide : « Aucun utilisateur. » ; « Nouvel utilisateur » demande l'e-mail (rôle chauffeur, actif) - Source : app.js:5120-5150 - Test :
+- [ ] Carte : e-mail, nom, badges des rôles - Source : app.js:5154-5160 - Test :
+- [ ] Champs : E-mail, Nom ; « Rôles » : Chauffeur, Bureau (cases) ; rôle principal recalculé (bureau > chauffeur > désactivé) ; case « Compte actif » - Source : app.js:5174-5222 - Test :
+- [ ] Rôle Admin : attribué ou retiré UNIQUEMENT par un admin (le bureau ne peut pas se l'octroyer ; garde-fou serveur) - Source : CHANGELOG beta.36 (migration 0034) - Test :
+- [ ] Seuls les e-mails de la liste blanche peuvent se connecter ; une passkey n'ouvre jamais un compte hors liste - Source : CHANGELOG beta.8 - Test :
+
+## B14 Documents des chauffeurs (admin)
+
+- [ ] Visibles uniquement par leur propriétaire et l'admin ; le bureau seul ne les voit pas - Source : CHANGELOG beta.36 / beta.38.1 - Test :
+- [ ] « Mes documents » d'un admin ne montre que SES documents - Source : CHANGELOG beta.38.2 - Test :
+- [ ] Ancien écran « Documents des chauffeurs » remplacé par la section Documents de la fiche Chauffeur (ancienne adresse redirigée) - Source : CHANGELOG beta.38.1 - Test :
+
+## B15 Réglages côté bureau
+
+- [ ] Section « Réglages bureau » visible seulement avec le rôle bureau - Source : app.js:3911-3914 - Test :
+- [ ] Case « Envoi en signature automatique (déconseillé - reste manuel par défaut) » (`signature_envoi_auto`), enregistrée au changement ; échec : « Échec : <message> » - Source : index.html:411 / app.js:3919-3930 - Test :
+- [ ] « Copie des mails de signature électronique (e-mail) » (`documenso_cc_contact`, champ e-mail) : « Signature électronique » remplace « Documenso » (décision Manu) - Source : index.html:414 - Test :
+- [ ] « Alerte échéance (jours avant) » (`alerte_jours`, entier ≥ 1, 60 par défaut) - Source : index.html:418 / app.js:716 - Test :
+
+## B16 Pages annexes
+
+- [ ] /conditions/ : mêmes textes que front/ - Source : front/conditions/ - Test :
+- [ ] /confidentialite/ : mêmes textes que front/ - Source : front/confidentialite/ - Test :
+
+## B17 Règles transverses bureau
+
+- [ ] Tableau sur ordinateur (colonnes, tri, recherche), cartes sur mobile (sous 900 px) - Source : décision Manu - Test :
+- [ ] États vide / chargement / erreur sur chaque liste - Source : app.js « Chargement… » / entity-empty - Test :
+- [ ] Fiche d'édition : boîte de dialogue de largeur raisonnable sur ordinateur, tiroir sur mobile ; enregistrement à la volée comme front/ (pas de bouton « Enregistrer ») - Source : app.js wireAutosaveField - Test :
+- [ ] Création échouée : « Création impossible : <message> » ; modification échouée : « Échec : <message> » - Source : app.js - Test :
+- [ ] Pastille « À compléter » (champs manquants listés) et filtre « À compléter » sur Projets, Clients, Sites - Source : app.js:775 - Test :
+- [ ] Contrastes AA clair et sombre, navigation clavier complète (tableaux compris) - Source : décision Manu - Test :
