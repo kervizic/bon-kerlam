@@ -231,6 +231,7 @@ const SHOTS: Shot[] = [
     url: "#/reglages",
     prepare: async (page: Page) => page.getByRole("region", { name: "Réglages bureau" }).scrollIntoViewIfNeeded(),
   },
+  { name: "bureau-sites-termines", url: "#/sites", prepare: async (page: Page) => { await page.getByRole("tab", { name: "Terminés" }).click(); await page.getByRole("button", { name: /^Ouvrir / }).first().waitFor(); } },
   // Liste puis fiche ouverte.
   ...(["clients", "sites", "projets", "camions", "chauffeurs", "articles", "prestations", "utilisateurs"] as const).flatMap((route) => [
     { name: `bureau-${route}`, url: `#/${route}`, prepare: async (page: Page) => void (await page.getByRole("button", { name: /^Ouvrir / }).first().waitFor()) },

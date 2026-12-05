@@ -519,6 +519,11 @@ export async function deleteLigne(ligneId: IdLike): Promise<void> {
 }
 
 /* ------------------------------------------------------------------ Référentiels */
+/** Sites terminés (écart voulu avec front/ : le bureau peut les revoir et les rouvrir). */
+export async function listSitesTermines(): Promise<Site[]> {
+  if (DEMO) return db().sites.filter((s) => s.statut === "termine" && s.merged_into_id == null);
+  return live.listSitesTermines();
+}
 export async function listSites(): Promise<Site[]> {
   if (DEMO) return db().sites.filter((s) => s.statut === "actif");
   return live.listSites();

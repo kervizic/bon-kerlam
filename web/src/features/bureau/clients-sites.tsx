@@ -4,7 +4,8 @@
  * sites (portée, client de chantier, GPS, « Ma position », « Près de moi »).
  */
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { LocateFixed, Navigation2, Plus, Trash2 } from "lucide-react";
+import { LocateFixed, Navigation2, Plus, RotateCcw, Trash2 } from "lucide-react";
+import { Tabs, TabsItem } from "@/components/ui/tabs";
 import { useState } from "react";
 import { AutoField } from "@/components/app/auto-field";
 import { confirm } from "@/components/app/confirm";
@@ -13,7 +14,7 @@ import { loadData, useClientsQuery, useSiteSocietesQuery } from "@/lib/api/queri
 import type { Client, ClientAdresse, Contact, Site } from "@/lib/api/types";
 import { entityMissingFields } from "@/lib/logic/completeness";
 import { getGps } from "@/lib/logic/photo-watermark";
-import { notifyError } from "@/lib/notify";
+import { notifyError, notifySuccess } from "@/lib/notify";
 import { clientDisplayName } from "@/features/today/today-logic";
 import { formatDistance, haversine } from "@/features/today/lieu-sheet";
 import { EntityScreen, toId, type EntitySpec } from "./entity-screen";
@@ -189,6 +190,9 @@ export function SitesPage() {
   const clients = useClientsQuery();
   const societes = useSiteSocietesQuery();
   const [near, setNear] = useState<{ lat: number; lon: number } | null>(null);
+  // Écart voulu avec front/ (Manu 05/12/2026) : onglet « Terminés » pour revoir et rouvrir un site.
+  const [termines, setTermines] = useState(false);
+  const keyTermines = ["bureau", "sites-termines"];
   const [locating, setLocating] = useState(false);
   const societe = (s: Site) => societes.data?.find((x) => String(x.id) === String(s.societe_id))?.nom ?? "";
   const dist = (s: Site) => (near && s.lat != null && s.lon != null ? haversine(near, { lat: s.lat, lon: s.lon }) : null);
@@ -212,9 +216,9 @@ export function SitesPage() {
 
   const spec: EntitySpec<Site> = {
     title: "Sites",
-    queryKey: key,
-    related: [["sites"]],
-    list: async () => (await data()).listSites(),
+    queryKey: termines ? keyTermines : key,
+    related: [["sites"], key, keyTermines],
+    list: async () => (termines ? (await data()).listSitesTermines() : (await data()).listSites()),
     update: async (id, p) => (await data()).updateSite(id, p),
     create: { label: "Nouveau site", make: async () => (await data()).createSite({ nom: "Nouveau site", portee: "commun", statut: "actif" } as Partial<Site>) },
     columns: [
@@ -247,11 +251,36 @@ export function SitesPage() {
         <Button variant="secondary" leadingIcon={Navigation2} aria-pressed={!!near} loading={locating} onClick={() => void toggleNear()}>
           Près de moi
         </Button>
-        {fusion.button}
+        {!termines && fusion.button}
       </>
     ),
-    beforeList: fusion.banner,
-    emptyTitle: "Aucun site.",
+    beforeList: (
+      <>
+        <Tabs aria-label="Statut des sites" selectedIndex={termines ? 1 : 0} onSelect={(i) => setTermines(i === 1)}>
+          <TabsItem index={0} label="Actifs" />
+          <TabsItem index={1} label="Terminés" />
+        </Tabs>
+        {!termines && fusion.banner}
+      </>
+    ),
+    actions: termines
+      ? [
+          {
+            label: "Rouvrir le site",
+            icon: RotateCcw,
+            onSelect: async (site) => {
+              try {
+                await (await data()).updateSite(site.id, { statut: "actif" });
+                await Promise.all([key, keyTermines, ["sites"]].map((k) => qc.invalidateQueries({ queryKey: k })));
+                notifySuccess(`Site rouvert : ${site.nom}`);
+              } catch (e) {
+                notifyError(`Échec : ${e instanceof Error ? e.message : String(e)}`);
+              }
+            },
+          },
+        ]
+      : undefined,
+    emptyTitle: termines ? "Aucun site terminé." : "Aucun site.",
   };
   // « Près de moi » : du plus proche au plus loin.
   if (near) spec.order = (list) => [...list].sort((a, b) => (dist(a) ?? Infinity) - (dist(b) ?? Infinity));

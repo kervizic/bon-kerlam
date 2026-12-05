@@ -290,6 +290,13 @@ export async function deleteLigne(ligneId: IdLike): Promise<void> {
 
 // ------------------------------------------------------------------ Référentiels --
 
+/** Sites terminés (bureau : revoir et rouvrir ; api.sites expose tous les statuts, RLS select = membres). */
+export async function listSitesTermines(): Promise<Site[]> {
+  const { data, error } = await requireClient().from("sites").select("*").eq("statut", "termine").is("merged_into_id", null).order("nom");
+  if (error) throw error;
+  return data || [];
+}
+
 export async function listSites(): Promise<Site[]> {
   const { data, error } = await requireClient().from("sites").select("*").eq("statut", "actif").order("nom");
   if (error) throw error;

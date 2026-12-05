@@ -74,3 +74,11 @@ menu de colonne @fluid, sélection, menu de ligne), cartes en dessous. Libellés
 internes du registre en anglais (« Sort ascending », « Actions »), comme le reste
 du registre. Le morceau du tableau (377 Ko, 111 Ko gzip) n'est chargé que par les
 écrans bureau.
+
+## Sites terminés visibles côté bureau (Manu, 05/12/2026, écart voulu avec front/)
+
+Onglets « Actifs / Terminés » sur l'écran Sites ; « Rouvrir le site » repasse le
+statut à actif. Aucun changement serveur : `api.sites` (0022) expose tous les
+statuts, la lecture est ouverte aux membres (`sites_select`, 0004) et la
+modification au bureau (`sites_update`, 0018). Seul le client filtrait
+`statut = actif` ; nouvelle lecture `listSitesTermines` (hors sites fusionnés).

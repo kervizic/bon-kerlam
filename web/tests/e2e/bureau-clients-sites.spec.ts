@@ -49,3 +49,19 @@ test.describe("bureau : clients et sites (mode démo)", () => {
     await expectNoAxeViolations(page);
   });
 });
+
+test("Sites : onglet « Terminés », réouverture d'un site (écart voulu avec front/)", async ({ page }) => {
+  await page.goto("?demo=1#/sites");
+  await expect(page.getByRole("heading", { level: 1, name: "Sites" })).toBeVisible();
+  await expect(page.getByRole("button", { name: /^Ouvrir Centrale à béton Démo Gournay/ })).toHaveCount(0);
+  await page.getByRole("tab", { name: "Terminés" }).click();
+  const open = page.getByRole("button", { name: /^Ouvrir Centrale à béton Démo Gournay/ });
+  await expect(open).toBeVisible();
+  const row = page.getByRole("row").filter({ has: open }).or(page.getByRole("listitem").filter({ has: open }));
+  await row.getByRole("button", { name: /^Actions/ }).click();
+  await page.getByRole("menuitem", { name: "Rouvrir le site" }).click();
+  await expect(page.getByText("Site rouvert : Centrale à béton Démo Gournay")).toBeVisible();
+  await expect(page.getByText("Aucun site terminé.")).toBeVisible();
+  await page.getByRole("tab", { name: "Actifs" }).click();
+  await expect(page.getByRole("button", { name: /^Ouvrir Centrale à béton Démo Gournay/ })).toBeVisible();
+});

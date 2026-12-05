@@ -77,6 +77,8 @@ Les numéros de ligne renvoient à `front/` au commit e9229c5 (beta.38.2).
 - [x] Sites groupés par société (société → adresses) ; « Près de moi » trie par distance - Source : CHANGELOG beta.22.1 - Test : bureau-clients-sites.spec « Près de moi » (colonne Société, tri distance)
 - [x] Fusion des doublons et bandeau (cf. B07) - Source : app.js:4199 - Test : fusion.tsx (kind sites)
 
+- [x] ÉCART VOULU (Manu 05/12/2026) : onglets « Actifs / Terminés » ; un site terminé se revoit et se rouvre (« Rouvrir le site ») ; front/ ne listait que les sites actifs - Source : décision Manu - Test : bureau-clients-sites.spec « Sites : onglet Terminés, réouverture »
+
 ## B09 Camions
 
 - [x] Liste filtrable ; vide : « Aucun camion. » - Source : app.js:4728-4745 - Test : bureau-referentiels.spec « Camions : liste… »
