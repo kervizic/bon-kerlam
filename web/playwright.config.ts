@@ -14,7 +14,10 @@ export default defineConfig({
   reporter: process.env.CI ? [["list"], ["html", { open: "never" }]] : "list",
   use: {
     baseURL: `http://localhost:${PORT}/react/`,
+    // Locale et fuseau d'un iPhone français : heures en 24 h dans les champs natifs.
     locale: "fr-FR",
+    timezoneId: "Europe/Paris",
+    launchOptions: { args: ["--lang=fr-FR"] },
     trace: "retain-on-failure",
   },
   projects: [

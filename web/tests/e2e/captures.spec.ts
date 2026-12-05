@@ -45,6 +45,34 @@ const SHOTS: Shot[] = [
   { name: "reglages-haut", url: "#/reglages" },
   { name: "mes-lettres-liste", url: "#/mes-lv" },
   {
+    name: "photos-ligne",
+    url: "#/mes-lv",
+    prepare: async (page) => {
+      await page.getByRole("listitem").filter({ hasText: "KER-03042" }).getByRole("button", { name: /^KER-03042/ }).click();
+      const photoPath = new URL("./fixtures/photo.png", import.meta.url).pathname;
+      for (const type of ["Avant", "Après"]) {
+        await page.getByRole("button", { name: /^Photos de la ligne 1/ }).first().click();
+        const chooser = page.waitForEvent("filechooser");
+        await page.getByRole("dialog", { name: "Photo" }).getByRole("button", { name: type, exact: true }).click();
+        await (await chooser).setFiles(photoPath);
+      }
+      await page.getByRole("button", { name: /^Photo après/ }).first().evaluate((el) => el.scrollIntoView({ block: "center" }));
+    },
+  },
+  {
+    name: "photos-visionneuse",
+    url: "#/mes-lv",
+    prepare: async (page) => {
+      await page.getByRole("listitem").filter({ hasText: "KER-03042" }).getByRole("button", { name: /^KER-03042/ }).click();
+      await page.getByRole("button", { name: /^Photos de la ligne 1/ }).first().click();
+      const chooser = page.waitForEvent("filechooser");
+      await page.getByRole("dialog", { name: "Photo" }).getByRole("button", { name: "Avant", exact: true }).click();
+      await (await chooser).setFiles(new URL("./fixtures/photo.png", import.meta.url).pathname);
+      await page.getByRole("button", { name: /^Photo avant/ }).first().click();
+      await page.getByRole("dialog", { name: /Avant · 1\/1/ }).waitFor();
+    },
+  },
+  {
     name: "signature-choix",
     url: "#/mes-lv",
     prepare: async (page) => {

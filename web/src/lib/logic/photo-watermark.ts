@@ -3,7 +3,8 @@
  * (logique identique) : texte du filigrane, format date/heure locale,
  * dimensions cibles, retrait des segments APP1 (EXIF/XMP) d'un JPEG.
  *
- * NON PORTÉ (partie navigateur, comportement non encore arbitré par Manu) :
+ * Partie navigateur portée à l'étape 2a (photos par ligne, décision Manu 05/12) :
+ * voir le bas du fichier. Anciennement NON PORTÉ :
  *  - `watermarkImage(file, meta)` : décodage (createImageBitmap / <img>, orientation
  *    EXIF), dessin canvas redimensionné (~1600 px), bandeau semi-opaque, export
  *    JPEG 0,8 + miniature (fonctions internes decode, loadImg, drawBand, toBlob) ;
@@ -85,4 +86,116 @@ export function stripJpegApp1(bytes: Uint8Array | ArrayBuffer): Uint8Array {
   let o = 0;
   for (const p of parts) { out.set(p, o); o += p.length; }
   return out;
+}
+
+
+/* ------------------------------------------------------------ Navigateur -- */
+/* Port de front/assets/photo-watermark.js (decode, toBlob, drawBand,
+ * watermarkImage, getGps, blobToDataUrl) : logique identique. */
+
+export function blobToDataUrl(blob: Blob): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const fr = new FileReader();
+    fr.onload = () => resolve(String(fr.result));
+    fr.onerror = () => reject(fr.error);
+    fr.readAsDataURL(blob);
+  });
+}
+
+async function loadImg(src: string): Promise<HTMLImageElement> {
+  const img = new Image();
+  img.decoding = "async";
+  img.src = src;
+  await img.decode();
+  return img;
+}
+
+type Decoded = ImageBitmap | HTMLImageElement;
+
+async function decode(file: Blob): Promise<Decoded> {
+  if (typeof createImageBitmap === "function") {
+    try {
+      return await createImageBitmap(file, { imageOrientation: "from-image" });
+    } catch {
+      /* repli <img> (anciens WebKit) */
+    }
+  }
+  const url = URL.createObjectURL(file);
+  try {
+    return await loadImg(url);
+  } catch {
+    return loadImg(await blobToDataUrl(file));
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
+
+/** JPEG sans segment EXIF (APP1) : la position GPS ne fuit pas dans le fichier. */
+export async function toJpegBlob(canvas: HTMLCanvasElement, quality = JPEG_QUALITY): Promise<Blob> {
+  const raw = await new Promise<Blob>((resolve, reject) => {
+    canvas.toBlob((b) => (b ? resolve(b) : reject(new Error("Encodage JPEG impossible"))), "image/jpeg", quality);
+  });
+  return new Blob([stripJpegApp1(new Uint8Array(await raw.arrayBuffer())) as BlobPart], { type: "image/jpeg" });
+}
+
+function drawBand(ctx: CanvasRenderingContext2D, width: number, height: number, lines: readonly string[]): void {
+  const fs = Math.max(14, Math.round(Math.min(width, height) * 0.032));
+  const lh = Math.round(fs * 1.3);
+  const padY = Math.round(fs * 0.6);
+  const padX = Math.round(fs * 0.8);
+  const bandH = lh * lines.length + padY * 2;
+  ctx.fillStyle = "rgba(0, 0, 0, 0.55)"; // lisible sur fond clair ET sombre
+  ctx.fillRect(0, height - bandH, width, bandH);
+  ctx.font = `600 ${fs}px -apple-system, "Segoe UI", Roboto, Arial, sans-serif`;
+  ctx.textBaseline = "top";
+  ctx.fillStyle = "#ffffff";
+  ctx.shadowColor = "rgba(0, 0, 0, 0.6)";
+  ctx.shadowBlur = Math.round(fs / 6);
+  lines.forEach((line, i) => ctx.fillText(line, padX, height - bandH + padY + i * lh, width - padX * 2));
+  ctx.shadowBlur = 0;
+}
+
+/** Photo redimensionnée (1600 px), filigranée (type, n°, date/heure, GPS), JPEG sans EXIF + miniature. */
+export async function watermarkImage(file: Blob, meta: WatermarkMeta): Promise<{ blob: Blob; thumb: Blob; width: number; height: number }> {
+  const src = await decode(file);
+  const sw = (src as ImageBitmap).width || (src as HTMLImageElement).naturalWidth;
+  const sh = (src as ImageBitmap).height || (src as HTMLImageElement).naturalHeight;
+  const { width, height } = fitSize(sw, sh, MAX_SIDE);
+  const canvas = document.createElement("canvas");
+  canvas.width = width;
+  canvas.height = height;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) throw new Error("Canvas indisponible");
+  ctx.drawImage(src, 0, 0, width, height);
+  if ("close" in src && typeof src.close === "function") src.close();
+  drawBand(ctx, width, height, watermarkLines(meta));
+  const blob = await toJpegBlob(canvas);
+  const t = fitSize(width, height, THUMB_SIDE);
+  const tc = document.createElement("canvas");
+  tc.width = t.width;
+  tc.height = t.height;
+  tc.getContext("2d")?.drawImage(canvas, 0, 0, t.width, t.height);
+  const thumb = await toJpegBlob(tc, 0.7);
+  canvas.width = canvas.height = 0; // libère la mémoire (iOS)
+  tc.width = tc.height = 0;
+  return { blob, thumb, width, height };
+}
+
+export function getGps(timeoutMs = 8000): Promise<GpsPosition | null> {
+  return new Promise((resolve) => {
+    if (typeof navigator === "undefined" || !navigator.geolocation) return resolve(null);
+    let done = false;
+    const finish = (v: GpsPosition | null) => {
+      if (!done) {
+        done = true;
+        resolve(v);
+      }
+    };
+    setTimeout(() => finish(null), timeoutMs + 500);
+    navigator.geolocation.getCurrentPosition(
+      (p) => finish({ lat: p.coords.latitude, lng: p.coords.longitude, accuracy: p.coords.accuracy }),
+      () => finish(null),
+      { enableHighAccuracy: true, timeout: timeoutMs, maximumAge: 60000 },
+    );
+  });
 }

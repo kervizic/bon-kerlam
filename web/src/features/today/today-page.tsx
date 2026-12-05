@@ -53,6 +53,7 @@ import {
 } from "./today-logic";
 import { Prestations } from "./prestations";
 import { Tours } from "./tours";
+import { linePhotos } from "@/features/photos/line-photos-store";
 import { useLvEditor, type OpenRequest } from "./use-lv-editor";
 
 const idStr = (v: unknown) => (v == null ? "" : String(v));
@@ -100,6 +101,16 @@ export function TodayPage() {
     setCreneauxKey(openedKey);
     setCreneaux(creneauxForDisplay(draft.heures));
   }
+
+  // Photos par ligne : contexte (lettre, auteur) et chargement à l'ouverture.
+  useEffect(() => {
+    linePhotos.setContext(lv, profile?.email ?? null);
+  }, [lv, profile?.email]);
+  const lvKey = lv?.id ?? null;
+  useEffect(() => {
+    void linePhotos.loadLv(lvKey == null ? null : ({ id: lvKey } as LettreVoiture));
+    // la lettre complète (statut, numéro) est reprise par setContext
+  }, [lvKey]);
 
   // Société à 0 ou 1 adresse : l'adresse est enregistrée d'office.
   useEffect(() => {

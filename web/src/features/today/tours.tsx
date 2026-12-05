@@ -29,6 +29,8 @@ import { notifyDeleted, notifyError } from "@/lib/notify";
 import { patchRemote } from "@/lib/offline/sync";
 import { trackSave } from "@/lib/sync-status";
 import { normalizeText, projetLabel } from "./today-logic";
+import { PhotoButton, PhotoStrip } from "@/features/photos/line-photos";
+import { linePhotos } from "@/features/photos/line-photos-store";
 
 export const UNITES: ReadonlyArray<{ value: string; label: string }> = [
   { value: "t", label: "t" },
@@ -355,7 +357,8 @@ function TourCard({ numero, tour, lignes, readOnly, articles, sites, siteLabel, 
           <Button
             variant="tertiary"
             leadingIcon={Undo2}
-            className="w-full"
+            // Noms de lieux longs : le libellé revient à la ligne au lieu de déborder.
+            className="h-auto min-h-9 w-full py-2 whitespace-normal text-left"
             disabled={!both}
             title={both ? undefined : "Remplir d'abord le chargement et le déchargement"}
             onClick={() => void addRetour()}
@@ -410,6 +413,7 @@ function Lignes({
   const remove = async (ligne: TourLigne) => {
     const d = await loadData();
     await d.deleteLigne(ligne.id);
+    await linePhotos.removeLine(ligne.id); // les photos partent avec la ligne
     onChanged();
     notifyDeleted("Ligne supprimée", async () => {
       await d.createLigne({ tour_id: ligne.tour_id, sens: ligne.sens, article_id: ligne.article_id, quantite: ligne.quantite, unite: ligne.unite });
@@ -421,7 +425,7 @@ function Lignes({
     <div className="flex flex-col gap-2">
       <ul className="flex flex-col gap-2" aria-label={sens === "retour" ? "Marchandises du retour" : "Marchandises"}>
         {rows.map((l, i) => (
-          <LigneRow key={l?.id ?? `draft-${i}`} ligne={l} index={i} readOnly={readOnly} articles={articles} onSave={(p) => void save(l, p)} onDelete={l && rows.length > 1 ? () => void remove(l) : undefined} />
+          <LigneRow key={l?.id ?? `draft-${i}`} ensureLine={async () => (save(null, {}), null)} ligne={l} index={i} readOnly={readOnly} articles={articles} onSave={(p) => void save(l, p)} onDelete={l && rows.length > 1 ? () => void remove(l) : undefined} />
         ))}
       </ul>
       {!readOnly && tourId != null && (
@@ -440,7 +444,9 @@ function LigneRow({
   articles,
   onSave,
   onDelete,
+  ensureLine,
 }: {
+  ensureLine?: () => Promise<{ ligneId: string | number; tourId: string | number } | null>;
   ligne: TourLigne | null;
   index: number;
   readOnly: boolean;
@@ -452,7 +458,8 @@ function LigneRow({
   const options = useMemo(() => articles.filter((a) => a.actif !== false), [articles]);
   const n = index + 1;
   return (
-    <li className="grid grid-cols-[minmax(0,1fr)_5.5rem_5.5rem_auto] items-center gap-2 max-[420px]:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] max-[420px]:[&>select:first-child]:col-span-3">
+    <li className="flex flex-col gap-2">
+      <div className="grid grid-cols-[minmax(0,1fr)_5.5rem_5.5rem_auto_auto] items-center gap-2 max-[420px]:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto_auto] max-[420px]:[&>select:first-child]:col-span-4">
       <select aria-label={`Article de la ligne ${n}`} className={nativeControlClass} disabled={readOnly} defaultValue={ligne?.article_id != null ? String(ligne.article_id) : ""} onChange={(e) => onSave({ article_id: e.target.value ? Number(e.target.value) : null })}>
         <option value="">Article…</option>
         {options.map((a) => (
@@ -485,6 +492,13 @@ function LigneRow({
       ) : (
         <span className="w-9" />
       )}
+      <PhotoButton
+        label={`Photos de la ligne ${n}`}
+        target={ligne ? { ligneId: ligne.id, tourId: ligne.tour_id } : null}
+        ensure={ensureLine}
+      />
+      </div>
+      <PhotoStrip ligneId={ligne?.id ?? null} />
     </li>
   );
 }

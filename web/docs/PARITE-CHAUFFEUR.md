@@ -825,63 +825,63 @@ Points d'attention relevés pendant l'extraction (à trancher par Manu) :
 
 ### Source : app.js 1-3400 + index.html
 
-- [ ] Bouton photo par ligne (« Photos de la ligne (avant / après) ») avec compteur - Source : index.html:1133 - Test :
-- [ ] Feuille « Photo » : choix « Avant » / « Après » avec compteurs et accès « Galerie : Avant · Après » - Source : index.html:660 - Test :
-- [ ] Prise de vue par caméra arrière (capture environment) ou galerie, images uniquement - Source : index.html:677 - Test :
-- [ ] Visionneuse photos de la ligne : légende, suppression, fermeture, précédente/suivante - Source : index.html:679 - Test :
+- [x] Bouton photo par ligne (« Photos de la ligne (avant / après) ») avec compteur - Source : index.html:1133 - Test : e2e photos.spec (compteur « (1) »)
+- [x] Feuille « Photo » : choix « Avant » / « Après » avec compteurs et accès « Galerie : Avant · Après » - Source : index.html:660 - Test : line-photos.tsx + e2e photos.spec
+- [x] Prise de vue par caméra arrière (capture environment) ou galerie, images uniquement - Source : index.html:677 - Test : line-photos.tsx (capture="environment", accept image/*)
+- [x] Visionneuse photos de la ligne : légende, suppression, fermeture, précédente/suivante - Source : index.html:679 - Test : e2e photos.spec + capture photos-visionneuse
 - [ ] Une photo sur une ligne vide enregistre d'abord la ligne (et le tour) et verrouille la ligne - Source : app.js:2591 - Test :
 - [ ] Le résumé d'un tour replié se met à jour quand le nombre de photos change - Source : app.js:586 - Test :
-- [ ] Les erreurs photo sont affichées en toast - Source : app.js:591 - Test :
-- [ ] Les métadonnées photos sont chargées en une requête par lettre - Source : app.js:2296 - Test :
+- [x] Les erreurs photo sont affichées en toast - Source : app.js:591 - Test : line-photos-store.ts (notifyError)
+- [x] Les métadonnées photos sont chargées en une requête par lettre - Source : app.js:2296 - Test : line-photos-store.ts loadLv
 
 ### Source : modules front/assets
 
-- [ ] Maximum 4 photos par type (avant / après) et par ligne, en comptant photos en base ET en attente - Source : photo-queue.js:14 - Test :
-- [ ] Photos stockées dans le bucket « photos-lignes » au chemin lv/<lvId>/ligne/<ligneId>/<uuid>.jpg, miniature <uuid>.thumb.jpg - Source : photo-queue.js:15 - Test :
-- [ ] Ordre d'affichage des photos : « Avant » puis « Après », chacun du plus ancien au plus récent (taken_at) - Source : photo-queue.js:36 - Test :
-- [ ] Photo filigranée côté client : redimensionnée à 1600 px max côté long (jamais agrandie), JPEG qualité 0,8, orientation EXIF appliquée - Source : photo-watermark.js:12 - Test :
-- [ ] Miniature de 320 px max (JPEG 0,7) dérivée de l'image DÉJÀ filigranée (bandeau visible en vignette) - Source : photo-watermark.js:156 - Test :
-- [ ] Filigrane sur 2 lignes : « <Avant|Après> · <numéro de lettre> » puis « JJ/MM/AAAA HH:MM · <lat>, <lng> (±<précision> m) » en heure locale, 5 décimales - Source : photo-watermark.js:35 - Test :
-- [ ] Sans position GPS, le filigrane affiche « GPS indisponible » ; sans précision connue, pas de « (±… m) » - Source : photo-watermark.js:26 - Test :
-- [ ] Le filigrane est un bandeau noir semi-opaque (alpha 0,55) en bas de l'image, texte blanc gras, taille 3,2 % du petit côté (14 px minimum) - Source : photo-watermark.js:121 - Test :
-- [ ] Le fichier photo envoyé ne contient AUCUNE métadonnée EXIF / XMP (segments APP1 retirés après encodage) ; GPS et date conservés uniquement en base - Source : photo-watermark.js:48 - Test :
-- [ ] Échec d'encodage canvas : erreur « Encodage JPEG impossible » ; image indécodable : message « Image illisible. » - Source : photo-watermark.js:115 - Test :
-- [ ] Position GPS demandée en haute précision, délai 8 s, position en cache acceptée jusqu'à 60 s ; refus ou indisponibilité = pas de GPS (aucune erreur bloquante) - Source : photo-watermark.js:169 - Test :
-- [ ] Décodage d'image tolérant : createImageBitmap, sinon balise img via URL objet, sinon data: URL (fonctionne hors ligne) - Source : photo-watermark.js:93 - Test :
-- [ ] Icône appareil photo sur chaque ligne de marchandise -> choix « Avant » / « Après » -> appareil photo ou galerie - Source : line-photos.js:3 - Test :
-- [ ] Les photos ne figurent JAMAIS sur le PDF, le mail ni le récapitulatif de signature - Source : line-photos.js:8 - Test :
-- [ ] Le GPS est lancé dès l'ouverture du choix Avant / Après ; à la prise, on n'attend pas plus de 2,5 s (sinon « GPS indisponible » dans le filigrane) - Source : line-photos.js:290 - Test :
-- [ ] Un type déjà plein désactive son bouton dans le choix et affiche « (4/4) » ; un ajout au-delà de 4 est ignoré - Source : line-photos.js:284 - Test :
-- [ ] Le clic sur le champ fichier (appareil photo / galerie) reste dans le geste utilisateur (exigence iOS) - Source : line-photos.js:305 - Test :
+- [x] Maximum 4 photos par type (avant / après) et par ligne, en comptant photos en base ET en attente - Source : photo-queue.js:14 - Test : e2e photos.spec « 4 photos max » + photo-queue.test
+- [x] Photos stockées dans le bucket « photos-lignes » au chemin lv/<lvId>/ligne/<ligneId>/<uuid>.jpg, miniature <uuid>.thumb.jpg - Source : photo-queue.js:15 - Test : photo-queue.test photoPaths
+- [x] Ordre d'affichage des photos : « Avant » puis « Après », chacun du plus ancien au plus récent (taken_at) - Source : photo-queue.js:36 - Test : photo-queue.test sortPhotos
+- [x] Photo filigranée côté client : redimensionnée à 1600 px max côté long (jamais agrandie), JPEG qualité 0,8, orientation EXIF appliquée - Source : photo-watermark.js:12 - Test : photo-watermark.ts watermarkImage + photo-watermark.test fitSize
+- [x] Miniature de 320 px max (JPEG 0,7) dérivée de l'image DÉJÀ filigranée (bandeau visible en vignette) - Source : photo-watermark.js:156 - Test : capture photos-ligne (bandeau visible en vignette)
+- [x] Filigrane sur 2 lignes : « <Avant|Après> · <numéro de lettre> » puis « JJ/MM/AAAA HH:MM · <lat>, <lng> (±<précision> m) » en heure locale, 5 décimales - Source : photo-watermark.js:35 - Test : photo-watermark.test + capture photos-visionneuse
+- [x] Sans position GPS, le filigrane affiche « GPS indisponible » ; sans précision connue, pas de « (±… m) » - Source : photo-watermark.js:26 - Test : capture photos-visionneuse
+- [x] Le filigrane est un bandeau noir semi-opaque (alpha 0,55) en bas de l'image, texte blanc gras, taille 3,2 % du petit côté (14 px minimum) - Source : photo-watermark.js:121 - Test : photo-watermark.ts drawBand
+- [x] Le fichier photo envoyé ne contient AUCUNE métadonnée EXIF / XMP (segments APP1 retirés après encodage) ; GPS et date conservés uniquement en base - Source : photo-watermark.js:48 - Test : photo-watermark.test stripJpegApp1 + toJpegBlob
+- [x] Échec d'encodage canvas : erreur « Encodage JPEG impossible » ; image indécodable : message « Image illisible. » - Source : photo-watermark.js:115 - Test : photo-watermark.ts + line-photos-store (« Image illisible. »)
+- [x] Position GPS demandée en haute précision, délai 8 s, position en cache acceptée jusqu'à 60 s ; refus ou indisponibilité = pas de GPS (aucune erreur bloquante) - Source : photo-watermark.js:169 - Test : photo-watermark.ts getGps
+- [x] Décodage d'image tolérant : createImageBitmap, sinon balise img via URL objet, sinon data: URL (fonctionne hors ligne) - Source : photo-watermark.js:93 - Test : photo-watermark.ts decode
+- [x] Icône appareil photo sur chaque ligne de marchandise -> choix « Avant » / « Après » -> appareil photo ou galerie - Source : line-photos.js:3 - Test : e2e photos.spec
+- [x] Les photos ne figurent JAMAIS sur le PDF, le mail ni le récapitulatif de signature - Source : line-photos.js:8 - Test : signature-flow.tsx (aucune photo) ; PDF côté worker
+- [x] Le GPS est lancé dès l'ouverture du choix Avant / Après ; à la prise, on n'attend pas plus de 2,5 s (sinon « GPS indisponible » dans le filigrane) - Source : line-photos.js:290 - Test : line-photos.tsx (getGps à l'ouverture) + store (2,5 s)
+- [x] Un type déjà plein désactive son bouton dans le choix et affiche « (4/4) » ; un ajout au-delà de 4 est ignoré - Source : line-photos.js:284 - Test : e2e photos.spec « (4/4) »
+- [x] Le clic sur le champ fichier (appareil photo / galerie) reste dans le geste utilisateur (exigence iOS) - Source : line-photos.js:305 - Test : line-photos.tsx pick() (input.click synchrone)
 - [ ] Premier appui sur l'appareil photo d'une ligne brouillon : la ligne (et son tour) sont d'abord enregistrés, puis le choix Avant / Après s'ouvre ; appuis multiples mutualisés - Source : line-photos.js:166 - Test :
-- [ ] Sous la ligne, vignettes groupées « Avant » puis « Après » ; badge compteur du nombre de photos sur la ligne, masqué à 0 ; bandeau masqué sans photo - Source : line-photos.js:218 - Test :
-- [ ] Photo en attente : vignette marquée is-pending avec icône horloge (title « En attente d'envoi »), aria-label « Photo avant (en attente d'envoi) » - Source : line-photos.js:246 - Test :
-- [ ] La vignette d'une photo en attente s'affiche hors ligne (data: URL locale) ; l'image pleine résolution via URL objet - Source : line-photos.js:90 - Test :
+- [x] Sous la ligne, vignettes groupées « Avant » puis « Après » ; badge compteur du nombre de photos sur la ligne, masqué à 0 ; bandeau masqué sans photo - Source : line-photos.js:218 - Test : capture photos-ligne
+- [x] Photo en attente : vignette marquée is-pending avec icône horloge (title « En attente d'envoi »), aria-label « Photo avant (en attente d'envoi) » - Source : line-photos.js:246 - Test : line-photos.tsx (horloge « En attente d'envoi »)
+- [x] La vignette d'une photo en attente s'affiche hors ligne (data: URL locale) ; l'image pleine résolution via URL objet - Source : line-photos.js:90 - Test : line-photos-store.ts localPhoto
 - [ ] Vignettes distantes chargées paresseusement (IntersectionObserver, marge 200 px, regroupement 60 ms) par URL signées en une requête groupée - Source : line-photos.js:135 - Test :
-- [ ] URL signées mises en cache 9 min (serveur : 10 min) ; hors ligne, vignettes non chargées et réessayées à la prochaine apparition - Source : line-photos.js:17 - Test :
-- [ ] À l'ouverture d'une lettre hors ligne, les photos en attente de cette lettre restent affichées même si la liste serveur échoue - Source : line-photos.js:73 - Test :
+- [x] URL signées mises en cache 9 min (serveur : 10 min) ; hors ligne, vignettes non chargées et réessayées à la prochaine apparition - Source : line-photos.js:17 - Test : line-photos-store.ts URL_TTL_MS
+- [x] À l'ouverture d'une lettre hors ligne, les photos en attente de cette lettre restent affichées même si la liste serveur échoue - Source : line-photos.js:73 - Test : line-photos-store.ts loadLv (file locale)
 - [ ] Le compteur de photos du tour (résumé replié) est rafraîchi à chaque rendu d'une ligne - Source : line-photos.js:271 - Test :
 - [ ] Une ligne avec photo n'est jamais remplacée par la reprise du dernier chargement - Source : line-photos.js:208 - Test :
-- [ ] Visionneuse plein écran : légende « <Avant|Après> · <n>/<total> » (+ « · en attente »), boutons précédent / suivant masqués aux extrémités - Source : line-photos.js:381 - Test :
-- [ ] Visionneuse : balayage horizontal > 40 px pour changer de photo ; clavier Échap ferme, flèches gauche / droite naviguent - Source : line-photos.js:448 - Test :
-- [ ] Suppression d'une photo possible seulement si la lettre n'est pas signée ET (photo en attente OU auteur = utilisateur, e-mail insensible à la casse) - Source : line-photos.js:346 - Test :
-- [ ] Suppression avec confirmation « Supprimer cette photo ? » ; échec : « Suppression impossible pour le moment. » ; la visionneuse se ferme quand il ne reste plus de photo - Source : line-photos.js:403 - Test :
-- [ ] Photo refusée définitivement : retirée de l'affichage et message « Photo non envoyée : <message|refusée> » - Source : line-photos.js:58 - Test :
+- [x] Visionneuse plein écran : légende « <Avant|Après> · <n>/<total> » (+ « · en attente »), boutons précédent / suivant masqués aux extrémités - Source : line-photos.js:381 - Test : e2e photos.spec (« Avant · 1/1 »)
+- [x] Visionneuse : balayage horizontal > 40 px pour changer de photo ; clavier Échap ferme, flèches gauche / droite naviguent - Source : line-photos.js:448 - Test : line-photos.tsx (touch 40 px, flèches, Échap)
+- [x] Suppression d'une photo possible seulement si la lettre n'est pas signée ET (photo en attente OU auteur = utilisateur, e-mail insensible à la casse) - Source : line-photos.js:346 - Test : line-photos-store.test + e2e photos.spec « signée »
+- [x] Suppression avec confirmation « Supprimer cette photo ? » ; échec : « Suppression impossible pour le moment. » ; la visionneuse se ferme quand il ne reste plus de photo - Source : line-photos.js:403 - Test : e2e photos.spec
+- [x] Photo refusée définitivement : retirée de l'affichage et message « Photo non envoyée : <message|refusée> » - Source : line-photos.js:58 - Test : line-photos-store.ts onDrop
 - [ ] Envoi d'une photo : image puis miniature dans le bucket privé (sans écrasement, cache 1 an), puis insertion de la ligne ; un doublon à chaque étape n'est pas une erreur - Source : supabase-client.js:615 - Test :
 - [ ] Suppression de photo refusée par le serveur (aucune ligne supprimée, ex. lettre signée) : erreur « Suppression refusée. » code 42501 - Source : supabase-client.js:626 - Test :
-- [ ] Photos d'une lettre listées par date de prise croissante ; URL signées valables 10 min, demandées en une seule requête - Source : supabase-client.js:608 - Test :
+- [x] Photos d'une lettre listées par date de prise croissante ; URL signées valables 10 min, demandées en une seule requête - Source : supabase-client.js:608 - Test : photo-queue.test sortPhotos
 
 ### Source : CHANGELOG / README / SPEC
 
-- [ ] Icône appareil photo sur chaque ligne : choix « Avant » / « Après » puis appareil photo ou galerie - Source : CHANGELOG beta.35 - Test :
-- [ ] Maximum 4 photos par type (Avant / Après) et par ligne - Source : CHANGELOG beta.35 - Test :
-- [ ] Filigrane incrusté sur bandeau semi-opaque : date/heure locale, GPS ou « GPS indisponible », n° de lettre, Avant/Après - Source : CHANGELOG beta.35 - Test :
-- [ ] Image ramenée à 1600 px, JPEG qualité 0,8, EXIF d'origine supprimé (date, GPS, précision conservés en base) - Source : CHANGELOG beta.35 - Test :
-- [ ] Vignettes sous la ligne (URL signées courtes, miniature dédiée, chargement paresseux) ; compteur sur l'icône - Source : CHANGELOG beta.35 - Test :
-- [ ] Visionneuse plein écran avec balayage entre photos - Source : CHANGELOG beta.35 - Test :
-- [ ] Suppression d'une photo par son auteur seulement - Source : CHANGELOG beta.35 - Test :
+- [x] Icône appareil photo sur chaque ligne : choix « Avant » / « Après » puis appareil photo ou galerie - Source : CHANGELOG beta.35 - Test : e2e photos.spec
+- [x] Maximum 4 photos par type (Avant / Après) et par ligne - Source : CHANGELOG beta.35 - Test : e2e photos.spec
+- [x] Filigrane incrusté sur bandeau semi-opaque : date/heure locale, GPS ou « GPS indisponible », n° de lettre, Avant/Après - Source : CHANGELOG beta.35 - Test : capture photos-visionneuse
+- [x] Image ramenée à 1600 px, JPEG qualité 0,8, EXIF d'origine supprimé (date, GPS, précision conservés en base) - Source : CHANGELOG beta.35 - Test : photo-watermark.ts
+- [x] Vignettes sous la ligne (URL signées courtes, miniature dédiée, chargement paresseux) ; compteur sur l'icône - Source : CHANGELOG beta.35 - Test : line-photos.tsx PhotoStrip (loading lazy)
+- [x] Visionneuse plein écran avec balayage entre photos - Source : CHANGELOG beta.35 - Test : line-photos.tsx
+- [x] Suppression d'une photo par son auteur seulement - Source : CHANGELOG beta.35 - Test : line-photos-store.test
 - [ ] Photo sur la ligne vide d'office utilisable tout de suite : la ligne (et au besoin lettre et tour) s'enregistre pour rattacher la photo - Source : CHANGELOG beta.37 - Test :
-- [ ] Photos jamais sur le PDF, dans le mail ni dans le récapitulatif de signature - Source : CHANGELOG beta.35 - Test :
+- [x] Photos jamais sur le PDF, dans le mail ni dans le récapitulatif de signature - Source : CHANGELOG beta.35 - Test : aucune photo dans signature-flow / PDF worker
 
 ## 20 Aujourd'hui - complétude (champs manquants)
 

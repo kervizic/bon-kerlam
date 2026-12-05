@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { outbox } from "@/lib/offline/sync";
+import { linePhotos } from "@/features/photos/line-photos-store";
 import { Outlet } from "react-router";
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
 import { readStorage, writeStorage } from "@/lib/safe-storage";
@@ -23,6 +24,8 @@ export function AppShell() {
 
   // File d'écritures hors ligne : rejeu au retour du réseau et toutes les 30 s.
   useEffect(() => outbox.start(), []);
+  // File des photos (port de front/ linePhotos.init) : envoi des photos en attente.
+  useEffect(() => linePhotos.start(), []);
 
   return (
     <ViewModeProvider>

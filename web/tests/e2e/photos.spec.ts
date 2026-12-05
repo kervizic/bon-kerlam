@@ -1,0 +1,71 @@
+import { expect, test, type Page } from "@playwright/test";
+import { fileURLToPath } from "node:url";
+import { expectNoAxeViolations } from "./helpers/axe";
+
+const PHOTO = fileURLToPath(new URL("./fixtures/photo.png", import.meta.url));
+
+async function openLetter(page: Page, numero = "KER-03042") {
+  await page.goto("?demo=1#/mes-lv");
+  await page.getByRole("listitem").filter({ hasText: numero }).getByRole("button", { name: new RegExp(`^${numero}`) }).click();
+  await expect(page.getByText(numero)).toBeVisible();
+}
+
+async function takePhoto(page: Page, type: "Avant" | "Après") {
+  const chooser = page.waitForEvent("filechooser");
+  await page.getByRole("dialog", { name: "Photo" }).getByRole("button", { name: type, exact: true }).click();
+  await (await chooser).setFiles(PHOTO);
+}
+
+test.describe("photos par ligne (mode démo)", () => {
+  test("Avant / Après : filigrane, vignette, visionneuse, suppression", async ({ page }) => {
+    await openLetter(page);
+    const btn = page.getByRole("button", { name: /^Photos de la ligne 1/ }).first();
+    await btn.click();
+    await takePhoto(page, "Avant");
+    const thumb = page.getByRole("button", { name: /^Photo avant/ }).first();
+    await expect(thumb).toBeVisible();
+    await expect(btn).toHaveAccessibleName(/\(1\)$/);
+    await thumb.click();
+    const viewer = page.getByRole("dialog", { name: /Avant · 1\/1/ });
+    await expect(viewer.getByRole("img", { name: "Photo avant" })).toBeVisible();
+    await viewer.getByRole("button", { name: "Supprimer" }).click();
+    await page.getByRole("alertdialog").getByRole("button", { name: "Supprimer" }).click();
+    await expect(page.getByRole("button", { name: /^Photo avant/ })).toHaveCount(0);
+  });
+
+  test("4 photos max par type : le type plein est désactivé (4/4)", async ({ page }) => {
+    await openLetter(page);
+    const btn = page.getByRole("button", { name: /^Photos de la ligne 1/ }).first();
+    for (let i = 0; i < 4; i++) {
+      await btn.click();
+      await takePhoto(page, "Après");
+      await expect(page.getByRole("button", { name: /^Photo après/ })).toHaveCount(i + 1);
+    }
+    await btn.click();
+    await expect(page.getByRole("dialog", { name: "Photo" }).getByRole("button", { name: "Après (4/4)" })).toBeDisabled();
+  });
+
+  test("lettre signée : ajout possible, suppression interdite", async ({ page }) => {
+    await page.goto("?demo=1#/mes-lv");
+    await page.getByRole("tab", { name: "Signées" }).click();
+    await page.getByRole("list", { name: "Lettres signées" }).getByRole("listitem").first().getByRole("button").first().click();
+    await expect(page.getByText("Lettre signée : elle n'est plus modifiable.")).toBeVisible();
+    const btn = page.getByRole("button", { name: /^Photos de la ligne 1/ }).first();
+    await btn.click();
+    await takePhoto(page, "Après");
+    await page.getByRole("button", { name: /^Photo après/ }).first().click();
+    await expect(page.getByRole("dialog", { name: /Après · 1\/1/ })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Supprimer" })).toHaveCount(0);
+  });
+
+  for (const theme of ["clair", "sombre"] as const) {
+    test(`axe photos (${theme})`, async ({ page }) => {
+      await page.emulateMedia({ colorScheme: theme === "sombre" ? "dark" : "light" });
+      await openLetter(page);
+      await page.getByRole("button", { name: /^Photos de la ligne 1/ }).first().click();
+      await expect(page.getByRole("dialog", { name: "Photo" })).toBeVisible();
+      await page.waitForTimeout(400);
+      await expectNoAxeViolations(page);
+    });
+  }
+});
