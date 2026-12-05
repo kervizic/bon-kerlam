@@ -50,6 +50,26 @@ test.describe("Aujourd'hui : tours aller / retour et lignes (mode démo)", () =>
     await expect(cards.first()).toHaveAccessibleName("Tour n°2");
   });
 
+  test("reprise du dernier chargement au même lieu + enchaînement du tour suivant", async ({ page }) => {
+    await newLetter(page);
+    const tour = page.getByRole("article", { name: "Tour n°1" });
+    await tour.getByRole("button", { name: /Lieu de chargement/ }).click();
+    await page.getByRole("dialog").getByRole("button", { name: /Site Nord Valoris/ }).first().click();
+    await expect(tour.getByText(/^Repris du dernier chargement à /)).toBeVisible();
+    await expect(tour.getByLabel("Article de la ligne 1")).not.toHaveValue("");
+    // Édition manuelle : la ligne est verrouillée, une nouvelle reprise ne l'écrase pas.
+    await tour.getByLabel("Quantité de la ligne 1").fill("7");
+    await tour.getByLabel("Quantité de la ligne 1").blur();
+    await tour.getByRole("button", { name: /Lieu de déchargement/ }).click();
+    await page.getByLabel("Rechercher ou saisir une adresse").fill("12 rue du Port, 93460 Gournay-sur-Marne");
+    await page.getByRole("button", { name: /Utiliser cette adresse/ }).click();
+    await expect(tour.getByRole("button", { name: /Lieu de déchargement : 12 rue du Port/ })).toBeVisible();
+    await page.getByRole("button", { name: "Ajouter un tour" }).click();
+    const t2 = page.getByRole("article", { name: "Tour n°2" });
+    await expect(t2.getByRole("button", { name: /Lieu de chargement : 12 rue du Port/ })).toBeVisible();
+    await expect(tour.getByLabel("Quantité de la ligne 1")).toHaveValue("7");
+  });
+
   for (const theme of ["clair", "sombre"] as const) {
     test(`axe tours (${theme})`, async ({ page }) => {
       await page.goto(`?demo=1&theme=${theme}#/mes-lv`);

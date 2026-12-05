@@ -22,7 +22,7 @@ import { Button } from "@/components/ui/button";
 import { loadData } from "@/lib/api/queries";
 import type { Article, LettreVoiture, Projet, Site, Tour, TourLigne } from "@/lib/api/types";
 import { endpointLabel, swapPatch, type Which } from "@/lib/logic/tour-address";
-import { lieuDeChargement, lignesDuSens, lignesReprises, peutReprendre, UNITE_PAR_DEFAUT, type Sens } from "@/lib/logic/tour-prefill";
+import { chargementDepuisPrecedent, cleChargement, lieuDeChargement, lignesDuSens, lignesReprises, peutReprendre, tourPrecedent, UNITE_PAR_DEFAUT, type Sens } from "@/lib/logic/tour-prefill";
 import { siteNavUrl } from "@/lib/nav-app";
 import { notifyDeleted, notifyError } from "@/lib/notify";
 import { patchRemote } from "@/lib/offline/sync";
@@ -35,6 +35,16 @@ import { PhotoButton, PhotoStrip } from "@/features/photos/line-photos";
 import { linePhotos } from "@/features/photos/line-photos-store";
 
 const NEW_ARTICLE = "__nouvel_article__";
+
+/*
+ * État de reprise au niveau du module : la première saisie crée la lettre, ce qui
+ * remonte <Tours> ; une reprise lancée juste avant doit survivre et faire
+ * recharger l'instance affichée.
+ */
+const repriseIds = new Set<string>(); // lignes reprises non modifiées (remplaçables)
+const repriseHints = new Map<string, string>(); // « <tour>:<sens> » -> indice
+const toursBus = new EventTarget();
+const markReprise = (l: TourLigne): TourLigne => (repriseIds.has(String(l.id)) ? ({ ...l, _reprise: true } as TourLigne) : l);
 
 export const UNITES: ReadonlyArray<{ value: string; label: string }> = [
   { value: "t", label: "t" },
@@ -78,7 +88,12 @@ export function Tours({ lv, clientId, readOnly, ensureLv, articles, sites, proje
     if (lvId == null) return setEntries([]);
     const d = await loadData();
     const tours = await d.getTours(lvId);
-    const withLignes = await Promise.all(tours.map(async (tour) => ({ tour, lignes: await d.getLignes(tour.id).catch(() => [] as TourLigne[]) })));
+    const withLignes = await Promise.all(
+      tours.map(async (tour) => ({
+        tour,
+        lignes: (await d.getLignes(tour.id).catch(() => [] as TourLigne[])).map(markReprise),
+      })),
+    );
     setEntries(withLignes);
   }, [lvId]);
 
@@ -86,6 +101,12 @@ export function Tours({ lv, clientId, readOnly, ensureLv, articles, sites, proje
     // Chargement des tours de la lettre ouverte.
     // eslint-disable-next-line react-hooks/set-state-in-effect
     void load();
+  }, [load]);
+
+  useEffect(() => {
+    const reload = () => void load();
+    toursBus.addEventListener("changed", reload);
+    return () => toursBus.removeEventListener("changed", reload);
   }, [load]);
 
   const siteLabel = useCallback((id: string | number) => sites.find((s) => String(s.id) === String(id))?.nom ?? null, [sites]);
@@ -107,7 +128,10 @@ export function Tours({ lv, clientId, readOnly, ensureLv, articles, sites, proje
 
   const addTour = async () => {
     try {
-      await createTour();
+      // Enchaînement : chargement = livraison du tour précédent (A s'il avait un retour).
+      const patch = chargementDepuisPrecedent(tourPrecedent(entries));
+      const created = await createTour((patch ?? {}) as Partial<Tour>);
+      if (patch) void reprendre(created.id, "aller");
     } catch {
       notifyError("Impossible de créer le tour pour le moment (hors ligne ?). La création nécessite le réseau.");
     }
@@ -135,24 +159,70 @@ export function Tours({ lv, clientId, readOnly, ensureLv, articles, sites, proje
       } else {
         await updateTour(target, patch);
       }
-      if (which !== "chargement" || typeof index !== "number") return;
-      const d = await loadData();
-      const current = (await d.getTours(lvId ?? (await ensureLv()))).at(index) ?? null;
+      if (typeof index !== "number") return;
+      const current = entries[index]?.tour ?? (await (await loadData()).getTours(lvId ?? (await ensureLv()))).at(index);
       if (!current) return;
-      const lignes = await d.getLignes(current.id);
-      if (!peutReprendre(lignesDuSens(lignes, "aller"))) return;
-      const lieu = lieuDeChargement(current, "aller");
-      const rows = await d.rpcDernierChargementLignes(lieu.siteId, lieu.adresse, current.id).catch(() => []);
-      const reprises = lignesReprises(rows);
-      if (!reprises.length) return;
-      // Les lignes vides du sens sont remplacées par les lignes reprises.
-      for (const l of lignesDuSens(lignes, "aller")) await d.deleteLigne(l.id);
-      for (const r of reprises) await d.createLigne({ tour_id: current.id, sens: "aller", ...r } as Partial<TourLigne>);
-      await load();
+      if (which === "chargement") await reprendre(current.id, "aller");
+      // Le camion recharge en B pour revenir : la reprise du retour suit B.
+      else if (current.avec_retour) await reprendre(current.id, "retour");
+      return;
     } catch {
       notifyError("Enregistrement impossible. Vérifiez le réseau puis réessayez.");
     }
   };
+
+  /**
+   * Reprise des lignes du dernier chargement au même lieu (port de front/
+   * maybeReprendreChargement) : seulement si les lignes du sens sont vides ou
+   * des reprises non modifiées, sans photo ; revérifiée après la requête (lieu
+   * changé ou saisie entre-temps = abandon) ; si tout échoue, ligne vide d'office.
+   */
+  const reprendre = async (tourId: Tour["id"], sens: Sens) => {
+    const d = await loadData();
+    const snapshot = async () => {
+      const tour = (await d.getTours(lvId ?? (await ensureLv()))).find((t) => String(t.id) === String(tourId)) ?? null;
+      const lignes = tour ? lignesDuSens((await d.getLignes(tour.id)).map(markReprise), sens) : [];
+      return { tour, lignes };
+    };
+    const remplacable = (x: { tour: Tour | null; lignes: TourLigne[] }) =>
+      !!x.tour && (sens === "aller" || !!x.tour.avec_retour) && peutReprendre(x.lignes) && !x.lignes.some((l) => linePhotos.photosOf(l.id).length > 0);
+    const before = await snapshot();
+    if (!remplacable(before)) return;
+    const lieu = lieuDeChargement(before.tour, sens);
+    if (lieu.siteId == null && !lieu.adresse) return;
+    const cle = cleChargement(before.tour, sens);
+    const rows = await d.rpcDernierChargementLignes(lieu.siteId, lieu.adresse, tourId).catch(() => []);
+    const reprises = lignesReprises(rows);
+    if (!reprises.length) return;
+    const after = await snapshot();
+    if (!remplacable(after) || cleChargement(after.tour, sens) !== cle) return;
+    for (const l of after.lignes) {
+      await d.deleteLigne(l.id).catch(() => undefined);
+      repriseIds.delete(String(l.id));
+    }
+    let n = 0;
+    for (const r of reprises) {
+      try {
+        // Les lignes reprises gardent leur unité d'origine.
+        const ligne = await d.createLigne({ tour_id: tourId, sens, ...r } as Partial<TourLigne>);
+        repriseIds.add(String(ligne.id));
+        n += 1;
+      } catch {
+        // une ligne en échec ne bloque pas les autres
+      }
+    }
+    if (n) {
+      const which = lieu.which === "dechargement" ? "dechargement" : "chargement";
+      const nom = endpointLabel(after.tour, which, siteLabel, "").split(",")[0]?.trim() ?? "";
+      repriseHints.set(`${tourId}:${sens}`, nom ? `Repris du dernier chargement à ${nom}` : "Repris du dernier chargement");
+    } else {
+      await d.createLigne({ tour_id: tourId, sens, unite: UNITE_PAR_DEFAUT }).catch(() => undefined);
+    }
+    toursBus.dispatchEvent(new Event("changed"));
+  };
+
+  /** Toute édition manuelle verrouille la ligne (plus jamais remplacée par une reprise). */
+  const touch = (id: TourLigne["id"]) => repriseIds.delete(String(id));
 
   const deleteTour = async (index: number) => {
     const e = entries[index];
@@ -223,6 +293,9 @@ export function Tours({ lv, clientId, readOnly, ensureLv, articles, sites, proje
           onUpdate={(patch) => void updateTour(i, patch)}
           onDelete={() => void deleteTour(i)}
           onLignesChanged={() => void load()}
+          onRetourAdded={() => void reprendre(e.tour.id, "retour")}
+          hints={{ aller: repriseHints.get(`${e.tour.id}:aller`), retour: repriseHints.get(`${e.tour.id}:retour`) }}
+          onTouched={touch}
         />
       ))}
 
@@ -258,9 +331,12 @@ interface TourCardProps {
   onDelete: () => void;
   onLignesChanged: () => void;
   onFirstLine?: () => Promise<void>;
+  onRetourAdded?: () => void;
+  hints?: { aller?: string; retour?: string };
+  onTouched?: (id: TourLigne["id"]) => void;
 }
 
-function TourCard({ numero, tour, lignes, readOnly, articles, sites, siteLabel, onPick, onSwap, onUpdate, onDelete, onLignesChanged, onFirstLine }: TourCardProps) {
+function TourCard({ numero, tour, lignes, readOnly, articles, sites, siteLabel, onPick, onSwap, onUpdate, onDelete, onLignesChanged, onFirstLine, onRetourAdded, hints, onTouched }: TourCardProps) {
   const label = (which: Which) => endpointLabel(tour, which, siteLabel, "Choisir…");
   const filled = (which: Which) => !!tour && (tour[`site_${which}_id`] != null || !!tour[`${which}_adresse`]);
   const both = filled("chargement") && filled("dechargement");
@@ -289,6 +365,7 @@ function TourCard({ numero, tour, lignes, readOnly, articles, sites, siteLabel, 
     onUpdate({ avec_retour: true });
     await d.createLigne({ tour_id: tour.id, sens: "retour", unite: UNITE_PAR_DEFAUT });
     onLignesChanged();
+    onRetourAdded?.();
   };
 
   return (
@@ -343,7 +420,7 @@ function TourCard({ numero, tour, lignes, readOnly, articles, sites, siteLabel, 
         )}
       </div>
 
-      <Lignes tourId={tour?.id ?? null} sens="aller" lignes={tour ? lignesDuSens(lignes, "aller") : []} readOnly={readOnly} articles={articles} onChanged={onLignesChanged} onFirstLine={onFirstLine} />
+      <Lignes tourId={tour?.id ?? null} sens="aller" lignes={tour ? lignesDuSens(lignes, "aller") : []} readOnly={readOnly} articles={articles} onChanged={onLignesChanged} onFirstLine={onFirstLine} hint={hints?.aller} onTouched={onTouched} />
 
       {tour?.avec_retour ? (
         <div className="flex flex-col gap-3 border-t pt-3">
@@ -357,7 +434,7 @@ function TourCard({ numero, tour, lignes, readOnly, articles, sites, siteLabel, 
               </Button>
             )}
           </div>
-          <Lignes tourId={tour.id} sens="retour" lignes={lignesDuSens(lignes, "retour")} readOnly={readOnly} articles={articles} onChanged={onLignesChanged} />
+          <Lignes tourId={tour.id} sens="retour" lignes={lignesDuSens(lignes, "retour")} readOnly={readOnly} articles={articles} onChanged={onLignesChanged} hint={hints?.retour} onTouched={onTouched} />
         </div>
       ) : (
         !readOnly &&
@@ -387,7 +464,11 @@ function Lignes({
   articles,
   onChanged,
   onFirstLine,
+  hint,
+  onTouched,
 }: {
+  hint?: string;
+  onTouched?: (id: TourLigne["id"]) => void;
   tourId: Tour["id"] | null;
   sens: Sens;
   lignes: TourLigne[];
@@ -405,6 +486,7 @@ function Lignes({
         if (onFirstLine) await onFirstLine();
         return;
       }
+      onTouched?.(ligne.id);
       await patchRemote("tour_lignes", ligne.id, patch as Record<string, unknown>);
     } catch {
       notifyError("Ligne non enregistrée pour le moment (hors ligne ?).");
@@ -436,6 +518,7 @@ function Lignes({
           <LigneRow key={l?.id ?? `draft-${i}`} ensureLine={async () => (save(null, {}), null)} ligne={l} index={i} readOnly={readOnly} articles={articles} onSave={(p) => void save(l, p)} onDelete={l && rows.length > 1 ? () => void remove(l) : undefined} />
         ))}
       </ul>
+      {hint && lignes.some((l) => (l as TourLigne & { _reprise?: boolean })._reprise) && <p className="text-xs text-muted-foreground">{hint}</p>}
       {!readOnly && tourId != null && (
         <Button variant="ghost" leadingIcon={Plus} className="self-start" onClick={() => void add()}>
           Ajouter une ligne
