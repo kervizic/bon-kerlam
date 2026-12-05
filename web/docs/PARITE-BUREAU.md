@@ -118,7 +118,7 @@ Les numéros de ligne renvoient à `front/` au commit e9229c5 (beta.38.2).
 ## B14 Documents des chauffeurs (admin)
 
 - [x] Visibles uniquement par leur propriétaire et l'admin ; le bureau seul ne les voit pas - Source : CHANGELOG beta.36 / beta.38.1 - Test : bureau-referentiels.spec « Chauffeurs : section Documents pour l'admin seulement »
-- [ ] « Mes documents » d'un admin ne montre que SES documents - Source : CHANGELOG beta.38.2 - Test :
+- [x] « Mes documents » d'un admin ne montre que SES documents - Source : CHANGELOG beta.38.2 - Test : data.test « Mes documents d'un admin : seulement SES documents » + docs-store (owner = soi)
 - [ ] Ancien écran « Documents des chauffeurs » remplacé par la section Documents de la fiche Chauffeur (ancienne adresse redirigée) - Source : CHANGELOG beta.38.1 - Test :
 
 ## B15 Réglages côté bureau
@@ -147,8 +147,6 @@ Les numéros de ligne renvoient à `front/` au commit e9229c5 (beta.38.2).
 - Section « Documents » de la fiche Chauffeur : faite (lecture, échéances,
   ajout / modification / suppression par l'admin, en ligne seulement) ; la
   visionneuse « Montrer » et le scanner n'y sont pas repris.
-- « Mes documents » d'un admin limité à SES documents : règle serveur (RLS
-  0038) et filtre `owner_id` côté chauffeur ; pas de test dédié côté web.
 - Ancien écran « Documents des chauffeurs » : n'existe pas dans web/ (une
   adresse inconnue revient à l'accueil) ; pas de redirection vers Chauffeurs.
 - Tableau : composition locale au lieu de DataTable @fluid (DECISIONS.md),

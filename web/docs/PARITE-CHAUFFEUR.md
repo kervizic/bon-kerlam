@@ -1249,7 +1249,7 @@ Points d'attention relevés pendant l'extraction (à trancher par Manu) :
 - [ ] À la déconnexion : visionneuse, feuille et liste hors ligne fermées ; dernier envoi seulement si en ligne ; purge cache + file - Source : my-documents.js:976 - Test :
 - [ ] Fiche Chauffeur (admin) : section « Documents » avec « Chargement… », erreur « Documents indisponibles (réseau). », vide « Aucun document. », bouton « + Ajouter un document » ; envoi direct sérialisé, échec « Document non enregistré : <message|réseau> » - Source : my-documents.js:843 - Test :
 - [ ] Fiche Chauffeur (admin) : échéances en lecture seule « Carte CQC : Exp. … » et « Carte conducteur : Exp. … » tirées de la date la plus lointaine des documents de ce type - Source : my-documents.js:884 - Test :
-- [ ] « Mes documents » filtre TOUJOURS sur son propre owner_id (un admin ne mélange pas ses documents avec ceux des chauffeurs) ; fiche chauffeur : owner_id OU chauffeur_id - Source : supabase-client.js:647 - Test :
+- [x] « Mes documents » filtre TOUJOURS sur son propre owner_id (un admin ne mélange pas ses documents avec ceux des chauffeurs) ; fiche chauffeur : owner_id OU chauffeur_id - Source : supabase-client.js:647 - Test : data.test « Mes documents d'un admin : seulement SES documents »
 - [ ] Envoi idempotent d'une opération documents : fichiers téléversés sans écrasement (doublon ignoré), puis mise à jour de la ligne, sinon insertion ; suppression = suppression de la ligne ; URL signées valables 2 min - Source : supabase-client.js:661 - Test :
 
 ### Source : CHANGELOG / README / SPEC

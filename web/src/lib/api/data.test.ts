@@ -24,6 +24,16 @@ describe("data.ts en mode démo (?demo=1)", () => {
     data = await loadData("/react/?demo=1&screen=planning&theme=sombre");
   });
 
+  it("« Mes documents » d'un admin : seulement SES documents (beta.38.2)", async () => {
+    vi.spyOn(navigator, "onLine", "get").mockReturnValue(true);
+    fetchSpy.mockResolvedValue(new Response("{}", { status: 200 }));
+    const { DEMO_PROFILE } = await import("./demo-data");
+    await data.sendDocumentOp({ kind: "upsert", docId: "autre-1", row: { id: "autre-1", owner_id: 999, type: "permis", recto_path: "u/999/autre-1/r.jpg" } });
+    const mine = await data.listDocumentsChauffeur(DEMO_PROFILE.id);
+    expect(mine.some((d) => d.id === "autre-1")).toBe(false);
+    expect(mine.every((d) => String(d.owner_id) === String(DEMO_PROFILE.id))).toBe(true);
+  });
+
   it("détecte le mode démo et ré-exporte les paramètres d'URL", () => {
     expect(data.isDemoMode()).toBe(true);
     expect(data.demoScreenParam()).toBe("planning");
