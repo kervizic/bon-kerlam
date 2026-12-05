@@ -56,3 +56,21 @@ DataTable si Manu accepte ses dépendances.
   du fichier envoyé (le canvas ne le recopie pas).
 - La colonne `taken_at` (obligatoire) reçoit, pour un import sans date, l'heure de
   l'import ; elle n'est PAS inscrite sur la photo.
+
+## Tableaux bureau sur DataTable @fluid (Manu, 05/12/2026 au soir : « passe sur fluid »)
+
+Remplace la décision précédente (composition locale). `components/ui/data-table.tsx`
+installé par le CLI shadcn sans retouche, avec ses dépendances du registre
+(calendar, command-menu, context-menu, date-picker, select, switch, table).
+Dépendances npm ajoutées : `@tanstack/react-table`, `@daypicker/react`,
+`@radix-ui/react-select`, `@radix-ui/react-switch` (`clsx` et `tailwind-merge`
+inutiles : `cn` couvre). Vérification `shadcn add @fluid/data-table --diff` :
+41 fichiers du registre identiques ; seul `index.css` (notre thème) diffère.
+Le CLI avait modifié `index.css` (variante `dark` par classe `.dark`, surfaces
+`.dark`, couleur de sélection, `:root { scrollbar-width: none }`) : refusé, notre
+thème reste ; les styles utiles au tableau sont dans `styles/fluid-datatable.css`.
+La liste partagée garde son API : tableau DataTable à partir de 900 px (tri et
+menu de colonne @fluid, sélection, menu de ligne), cartes en dessous. Libellés
+internes du registre en anglais (« Sort ascending », « Actions »), comme le reste
+du registre. Le morceau du tableau (377 Ko, 111 Ko gzip) n'est chargé que par les
+écrans bureau.

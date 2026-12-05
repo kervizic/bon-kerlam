@@ -5,12 +5,11 @@
  * installés (Button, DropdownMenu, MenuItem, Badge) sur un <table> sémantique ;
  * remplaçable par DataTable @fluid si Manu accepte ses dépendances (DECISIONS.md).
  */
-import { ArrowDown, ArrowUp, ArrowUpDown, EllipsisVertical, Search, type LucideIcon } from "lucide-react";
-import { useMemo, useState, type ReactNode } from "react";
+import { EllipsisVertical, Search, type LucideIcon } from "lucide-react";
+import { lazy, Suspense, useMemo, useState, type ReactNode } from "react";
 import { EmptyState, ErrorState, LoadingState } from "@/components/app/page-state";
 import { nativeControlClass } from "@/components/app/form-field";
 import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
 import { DropdownContent, DropdownMenu, DropdownTrigger } from "@/components/ui/dropdown";
 import { MenuItem } from "@/components/ui/menu-item";
 import { normalizeText } from "@/features/today/today-logic";
@@ -19,6 +18,9 @@ import { cn } from "@/lib/utils";
 
 /** Point de rupture du tableau (datatable) : cartes en dessous. */
 export const TABLE_QUERY = "(min-width: 900px)";
+
+// DataTable @fluid (gros module) chargé seulement quand le tableau s'affiche.
+const EntityDataTable = lazy(async () => ({ default: (await import("./entity-data-table")).EntityDataTable })) as unknown as typeof import("./entity-data-table").EntityDataTable;
 
 export type Tone = "neutral" | "ok" | "soon" | "expired" | "brand";
 
@@ -132,15 +134,14 @@ export function EntityList<T>(props: EntityListProps<T>) {
   const { label, rows, loading, error, onRetry, rowKey, columns, searchText, searchPlaceholder, cardTitle, cardSubtitle, pills, onOpen, openLabel, actions = [], emptyTitle, emptyDescription, toolbar, filter, select } = props;
   const wide = useMediaQuery(TABLE_QUERY);
   const [q, setQ] = useState("");
-  const [sort, setSort] = useState<SortState>(null);
 
   const visible = useMemo(() => {
     const nq = normalizeText(q);
     let list = rows ?? [];
     if (filter) list = list.filter(filter);
     if (nq && searchText) list = list.filter((r) => normalizeText(searchText(r)).includes(nq));
-    return sortRows(list, columns, sort);
-  }, [rows, q, filter, searchText, columns, sort]);
+    return list; // tri : en-têtes du DataTable (ordinateur)
+  }, [rows, q, filter, searchText]);
 
   const name = (r: T) => openLabel?.(r) ?? (textOf(cardTitle(r)) || "la fiche");
 
@@ -162,70 +163,18 @@ export function EntityList<T>(props: EntityListProps<T>) {
   else if (!visible.length) body = <EmptyState title={q ? "Aucun résultat" : emptyTitle} description={q ? "Aucune fiche ne correspond à la recherche." : emptyDescription} />;
   else if (wide)
     body = (
-      <div className="overflow-x-auto rounded-xl border bg-card">
-        <table className="w-full border-collapse text-sm" aria-label={label}>
-          <thead>
-            <tr className="border-b text-left text-muted-foreground">
-              {select && (
-                <th scope="col" className="w-10 px-3 py-2">
-                  <span className="sr-only">Sélection</span>
-                </th>
-              )}
-              {columns.map((c) => {
-                const active = sort?.id === c.id ? sort.dir : null;
-                return (
-                  <th key={c.id} scope="col" aria-sort={active === "asc" ? "ascending" : active === "desc" ? "descending" : undefined} className={cn("px-3 py-2 font-medium", c.className)}>
-                    {c.sort ? (
-                      <button
-                        type="button"
-                        className="-mx-1 inline-flex items-center gap-1 rounded px-1 outline-none hover:text-foreground focus-visible:ring-1 focus-visible:ring-ring"
-                        onClick={() => setSort((s) => (s?.id !== c.id ? { id: c.id, dir: "asc" } : s.dir === "asc" ? { id: c.id, dir: "desc" } : null))}
-                      >
-                        {c.header}
-                        {active === "asc" ? <ArrowUp className="size-3.5" aria-hidden="true" /> : active === "desc" ? <ArrowDown className="size-3.5" aria-hidden="true" /> : <ArrowUpDown className="size-3.5 opacity-50" aria-hidden="true" />}
-                      </button>
-                    ) : (
-                      c.header
-                    )}
-                  </th>
-                );
-              })}
-              {actions.length > 0 && (
-                <th scope="col" className="w-12 px-3 py-2">
-                  <span className="sr-only">Actions</span>
-                </th>
-              )}
-            </tr>
-          </thead>
-          <tbody>
-            {visible.map((r) => (
-              <tr key={rowKey(r)} className={cn("border-b last:border-b-0 hover:bg-muted/50", select?.is(r) && "bg-muted/60")}>
-                {select && (
-                  <td className="px-3 py-2 align-middle">
-                    {select.can(r) && <Checkbox checked={select.is(r)} onCheckedChange={(c) => select.onChange(r, c === true)} aria-label={`Sélectionner ${name(r)}`} />}
-                  </td>
-                )}
-                {columns.map((c, i) => (
-                  <td key={c.id} className={cn("px-3 py-2 align-middle", c.className)}>
-                    {i === 0 && onOpen ? (
-                      <button type="button" className="rounded text-left font-medium outline-none hover:underline focus-visible:ring-1 focus-visible:ring-ring" onClick={() => onOpen(r)} aria-label={`Ouvrir ${name(r)}`}>
-                        {c.cell(r)}
-                      </button>
-                    ) : (
-                      c.cell(r)
-                    )}
-                  </td>
-                ))}
-                {actions.length > 0 && (
-                  <td className="px-2 py-1 text-right">
-                    <RowMenu row={r} actions={actions} name={name(r)} />
-                  </td>
-                )}
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+      <Suspense fallback={<LoadingState label="Chargement…" rows={4} />}>
+      <EntityDataTable<T>
+        label={label}
+        rows={visible}
+        rowKey={rowKey}
+        columns={columns}
+        onOpen={onOpen}
+        name={name}
+        actions={actions}
+        select={select}
+      />
+      </Suspense>
     );
   else
     body = (
@@ -265,3 +214,4 @@ export function EntityList<T>(props: EntityListProps<T>) {
     </div>
   );
 }
+

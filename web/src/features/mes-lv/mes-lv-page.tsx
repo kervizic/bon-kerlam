@@ -5,7 +5,7 @@
  */
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { FileDown, PenLine, Plus, RotateCcw, Trash2 } from "lucide-react";
-import { useMemo, useState } from "react";
+import { lazy, Suspense, useMemo, useState } from "react";
 import { useNavigate } from "react-router";
 import { BrandButton } from "@/components/app/brand-button";
 import { EmptyState, ErrorState, LoadingState, PageHeader } from "@/components/app/page-state";
@@ -25,7 +25,9 @@ import { exportLvPdf } from "@/features/pdf/lv-pdf";
 import { startSignature } from "@/features/signature/sign-launcher";
 import { deletionDoneText, describeSelectionDeletion, isSignable, lvClientName, lvRowTitle, plur, rowsForFilter, signatureManageState, type MesLvFilter } from "./lv-list-logic";
 import { LvRow } from "./lv-row";
-import { EntityList, PillBadge, TABLE_QUERY, type Tone } from "@/components/app/entity-list";
+import { TABLE_QUERY, TONE_CLASS_LITE, type Tone } from "./lv-tone";
+// Tableau (DataTable @fluid) chargé seulement en vue Bureau sur ordinateur : le chauffeur ne le télécharge pas.
+const EntityList = lazy(async () => ({ default: (await import("@/components/app/entity-list")).EntityList })) as unknown as typeof import("@/components/app/entity-list").EntityList;
 import { lvBadge } from "@/lib/logic/status-labels";
 
 /** Statut -> teinte de pastille (mêmes familles que les cartes). */
@@ -230,6 +232,7 @@ export function MesLvPage({ bureau = false }: { bureau?: boolean } = {}) {
       ) : bureau && wide ? (
         // Vue Bureau sur ordinateur : tableau (décision Manu), mêmes actions que les cartes.
         <div className={hasSelection ? "pb-24 md:pb-0" : undefined}>
+          <Suspense fallback={<LoadingState />}>
           <EntityList<LettreVoiture>
             label={filter === "signees" ? "Lettres signées" : "Lettres à signer"}
             rows={rows}
@@ -240,7 +243,7 @@ export function MesLvPage({ bureau = false }: { bureau?: boolean } = {}) {
               { id: "client", header: "Client", cell: (lv) => lvClientName(lv, refs), sort: (lv) => lvClientName(lv, refs) },
               { id: "chauffeur", header: "Chauffeur", cell: chauffeurNom, sort: chauffeurNom },
               { id: "camion", header: "Camion", cell: camionImmat, sort: camionImmat, className: "whitespace-nowrap" },
-              { id: "statut", header: "Statut", cell: (lv) => <PillBadge pill={{ label: lvBadge(lv).label, tone: STATUT_TONE[lvBadge(lv).cls ?? ""] ?? "neutral" }} />, sort: (lv) => lvBadge(lv).label, className: "whitespace-nowrap" },
+              { id: "statut", header: "Statut", cell: (lv) => <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium whitespace-nowrap ${TONE_CLASS_LITE[STATUT_TONE[lvBadge(lv).cls ?? ""] ?? "neutral"]}`}>{lvBadge(lv).label}</span>, sort: (lv) => lvBadge(lv).label, className: "whitespace-nowrap" },
             ]}
             cardTitle={(lv) => lvRowTitle(lv, refs)}
             onOpen={(lv) => navigate("/today", { state: { lvId: lv.id } })}
@@ -253,6 +256,7 @@ export function MesLvPage({ bureau = false }: { bureau?: boolean } = {}) {
             ]}
             emptyTitle="Aucune lettre de voiture."
           />
+          </Suspense>
         </div>
       ) : (
         <ul className={hasSelection ? "flex flex-col gap-2 pb-24 md:pb-0" : "flex flex-col gap-2"} aria-label={filter === "signees" ? "Lettres signées" : "Lettres à signer"}>

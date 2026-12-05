@@ -25,9 +25,8 @@ const data = loadData;
 const opt = <T extends { id: string | number }>(rows: T[] | undefined, label: (r: T) => string) => (rows ?? []).map((r) => ({ value: String(r.id), label: label(r) }));
 const errorText = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
-export function useReglages() {
-  return useQuery({ queryKey: ["reglages"], queryFn: async () => (await data()).listReglages() });
-}
+export { useReglages } from "./use-reglages";
+import { useReglages } from "./use-reglages";
 
 /* ------------------------------------------------------------------ Projets */
 const PROJET_STATUTS: Record<string, string> = { actif: "Actif", termine: "Terminé", suspendu: "Suspendu" };

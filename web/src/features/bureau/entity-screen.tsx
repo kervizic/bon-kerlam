@@ -80,7 +80,11 @@ export function EntityScreen<T extends { id: string | number }>({ spec }: { spec
   // Fermeture de la fiche : le focus revient sur l'élément qui l'a ouverte (clavier).
   const opener = useRef<HTMLElement | null>(null);
   const setOpenId = (id: T["id"] | null) => {
-    if (id != null) opener.current = document.activeElement as HTMLElement | null;
+    // Première ouverture seulement (la ligne et son bouton peuvent ouvrir tous deux).
+    if (id != null) {
+      const el = document.activeElement as HTMLElement | null;
+      if (el && !el.closest("[role=dialog]")) opener.current = el;
+    }
     else {
       const el = opener.current;
       setTimeout(() => el?.isConnected && el.focus(), 60);

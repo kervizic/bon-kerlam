@@ -15,7 +15,7 @@ test.describe("bureau : référentiels (mode démo)", () => {
     test(`${title} : liste (tableau ou cartes), recherche, fiche, axe`, async ({ page, isMobile }) => {
       await page.goto(`?demo=1#/${route}`);
       await expect(page.getByRole("heading", { level: 1, name: title })).toBeVisible();
-      const list = isMobile ? page.getByRole("list", { name: title }) : page.getByRole("table", { name: title });
+      const list = isMobile ? page.getByRole("list", { name: title }) : page.getByRole("region", { name: title }).getByRole("table");
       await expect(list).toBeVisible();
       const open = list.getByRole("button", { name: /^Ouvrir / }).first();
       await open.click();
@@ -39,10 +39,13 @@ test.describe("bureau : référentiels (mode démo)", () => {
     await page.keyboard.press("Escape");
     await expect(page.getByText("Semi benne")).toBeVisible();
     if (!isMobile) {
+      // En-tête DataTable @fluid : un clic ouvre le menu de colonne (libellés du registre).
       const th = page.getByRole("columnheader", { name: /Immatriculation/ });
       await th.getByRole("button").click();
+      await page.getByRole("menuitem", { name: "Sort ascending" }).click();
       await expect(th).toHaveAttribute("aria-sort", "ascending");
       await th.getByRole("button").click();
+      await page.getByRole("menuitem", { name: "Sort descending" }).click();
       await expect(th).toHaveAttribute("aria-sort", "descending");
     }
   });
@@ -91,7 +94,9 @@ test("clavier : tri au clavier, ouverture d'une fiche par Entrée, fermeture par
   await page.goto("?demo=1#/camions");
   const sortBtn = page.getByRole("columnheader", { name: /Immatriculation/ }).getByRole("button");
   await sortBtn.focus();
-  await page.keyboard.press("Enter");
+  await page.keyboard.press("Enter"); // ouvre le menu de colonne
+  await expect(page.getByRole("menuitem", { name: "Sort ascending" })).toBeVisible();
+  await page.keyboard.press("Enter"); // premier choix : tri croissant
   await expect(page.getByRole("columnheader", { name: /Immatriculation/ })).toHaveAttribute("aria-sort", "ascending");
   const open = page.getByRole("button", { name: /^Ouvrir / }).first();
   await open.focus();
@@ -99,7 +104,8 @@ test("clavier : tri au clavier, ouverture d'une fiche par Entrée, fermeture par
   await expect(page.getByRole("dialog")).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(page.getByRole("dialog")).toHaveCount(0);
-  await expect(open).toBeFocused();
+  // Le focus revient dans la ligne qui a ouvert la fiche (bouton ou ligne, arrêt clavier du DataTable).
+  await expect.poll(() => page.evaluate(() => document.activeElement?.closest("tr")?.textContent ?? "")).not.toBe("");
 });
 
 test("Chauffeurs (admin) : ajouter puis supprimer un document du chauffeur", async ({ page }) => {

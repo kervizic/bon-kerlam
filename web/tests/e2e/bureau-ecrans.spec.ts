@@ -32,18 +32,19 @@ test.describe("bureau : tableau de bord, lettres, planning, réglages (mode dém
       await expectNoAxeViolations(page);
       return;
     }
-    const table = page.getByRole("table", { name: "Lettres à signer" });
+    const table = page.getByRole("region", { name: "Lettres à signer" }).getByRole("table");
     for (const h of ["N°", "Date", "Client", "Chauffeur", "Camion", "Statut"]) await expect(table.getByRole("columnheader", { name: new RegExp(`^${h}`) })).toBeVisible();
     const row = table.getByRole("row").filter({ hasText: "KER-03042" });
     await expect(row).toContainText("Travaux Publics Chantereine");
     await expect(row).toContainText("À signer");
     await table.getByRole("columnheader", { name: /^Date/ }).getByRole("button").click();
+    await page.getByRole("menuitem", { name: "Sort ascending" }).click();
     await expect(table.getByRole("columnheader", { name: /^Date/ })).toHaveAttribute("aria-sort", "ascending");
     await row.getByRole("checkbox").click();
     const sel = page.getByRole("region", { name: "Sélection" });
     await expect(sel).toContainText("1 lettre sélectionnée");
     await expect(sel.getByRole("button", { name: "Signer" })).toBeVisible();
-    await row.getByRole("button", { name: /^Actions/ }).click();
+    await row.getByRole("button", { name: "Actions", exact: true }).click();
     await expect(page.getByRole("menuitem", { name: "Exporter en PDF" })).toBeVisible();
     await page.keyboard.press("Escape");
     await page.getByRole("searchbox", { name: "Rechercher une lettre" }).fill("KER-03042");

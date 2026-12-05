@@ -18,7 +18,7 @@ import { notifyError, notifySuccess } from "@/lib/notify";
 import { patchRemote } from "@/lib/offline/sync";
 import { cn } from "@/lib/utils";
 import { alerteJours, dashboardAlertes } from "./bureau-logic";
-import { useReglages } from "./referentiels";
+import { useReglages } from "./use-reglages";
 
 const data = loadData;
 const todayIso = () => {
