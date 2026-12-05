@@ -94,3 +94,28 @@ ligne.
 La colonne `taken_at` (obligatoire) reçoit l'heure de l'import ; elle n'est
 PAS inscrite sur la photo. À confirmer, sinon rendre la colonne facultative
 côté serveur.
+
+## Textes anglais du DataTable @fluid : inventaire et traitement (Manu, 05/12/2026)
+
+Registre non modifié ; tout passe par notre adaptateur `components/app/entity-data-table.tsx`.
+
+| Texte visible (data-table.tsx) | Rôle | Traitement |
+|---|---|---|
+| « Sort ascending / Sort descending / Clear sort » (l. 3766-3769) | menu de colonne | en-tête à nous : tri direct au clic, flèche d'état, infobulle « Trier par ordre croissant / décroissant » ; aria-sort posé par le tableau |
+| « Freeze up to here / Unfreeze columns » (l. 3779) | figer des colonnes | fonction retirée (aucune colonne figée, menu de colonne supprimé) |
+| « Move left / right », « Filter » (l. 3771-3776) | déplacer / filtrer une colonne | jamais activés (pas de réordonnancement ni de filtres) |
+| « Select all N / Unselect all N », « Select / Unselect » (l. 4498, 4524) | infobulles des cases | cases à nous (Checkbox du registre), sans infobulle, « Tout sélectionner » / « Sélectionner la ligne » |
+| « Row actions » (l. 8168) | nom du bouton ⋯ | remplacé par notre libellé « Actions » |
+| « No results », « Clear filters » (l. 3286-3294) | état vide | jamais affiché : notre liste montre son propre état vide en français |
+| « Search… », « Columns », pagination « rows / of / Rows per page / Previous / Next page », barre de sélection | outils non utilisés | non affichés (nous n'utilisons ni DataTableSearch, ni Columns, ni pagination, ni SelectionBar) |
+
+Aucun texte anglais ne reste visible dans nos tableaux. Restent en anglais, seulement
+pour lecteurs d'écran ou non utilisés : les `aria-label` internes des parties non
+montées (pagination, filtres).
+
+## Photo importée sans date : aucune date affichée (05/12/2026)
+
+L'appli n'affiche la date d'une photo nulle part (visionneuse, vignettes, bureau) ;
+seul le filigrane la porte, et il n'inscrit rien pour un import sans date. Le
+champ `taken_at` (heure d'import) n'est donc jamais présenté comme heure de prise
+de vue. Rien à changer côté base.
