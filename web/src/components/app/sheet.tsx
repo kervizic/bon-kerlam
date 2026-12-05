@@ -40,7 +40,7 @@ export function Sheet({ open, onOpenChange, title, description, children, footer
           <DrawerTitle>{title}</DrawerTitle>
           <DrawerDescription className={description ? undefined : "sr-only"}>{description ?? title}</DrawerDescription>
         </DrawerHeader>
-        {children && <div className="flex flex-col gap-4 px-4">{children}</div>}
+        {children && <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-4">{children}</div>}
         {footer && <DrawerFooter className="pb-[max(1rem,env(safe-area-inset-bottom))]">{footer}</DrawerFooter>}
       </DrawerContent>
     </Drawer>

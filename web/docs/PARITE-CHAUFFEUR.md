@@ -650,7 +650,7 @@ Points d'attention relevés pendant l'extraction (à trancher par Manu) :
 
 ### Source : app.js 3400-6673
 
-- [ ] Le récap de signature distingue visuellement un tour « Retour » (classe is-retour) - Source : app.js:3754 - Test :
+- [x] Le récap de signature distingue visuellement un tour « Retour » (classe is-retour) - Source : app.js:3754 - Test : recap-cards.tsx (bordure marque pour « Retour ») + capture signature-cadre
 - [x] Distance à vol d'oiseau (haversine, R = 6 371 000 m) affichée « N m » sous 1000 m, sinon « N.N km » (1 décimale) - Source : app.js:5228, app.js:5235 - Test : lieu-sheet.test
 - [ ] Un lieu de site appartenant à une société s'affiche « Société · adresse » (préfixe société retiré du nom) - Source : app.js:5248 - Test :
 - [x] Les adresses de chantier déjà utilisées pour le client courant sont mises en cache (invalidé après chaque modification d'extrémité) ; échec réseau = liste vide sans erreur - Source : app.js:5259 - Test : lieu-sheet.tsx (rpcAdressesChantier ; échec = liste vide)
@@ -1114,13 +1114,13 @@ Points d'attention relevés pendant l'extraction (à trancher par Manu) :
 - [ ] Les tracés sont mémorisés et redessinés après redimensionnement du cadre - Source : app.js:3585 - Test :
 - [x] Le premier trait masque le texte indicatif du cadre (placeholder) ; « Effacer » vide les tracés et réaffiche le placeholder - Source : app.js:3627, app.js:3683 - Test : signature-flow.tsx (« Signez ici »)
 - [ ] Export de la signature : PNG NOIR sur fond transparent, recadré sur le dessin avec marge 28, largeur 1200, ratio 2:1 exact centré, épaisseur max(4, 2.6 × échelle), indépendant du thème - Source : app.js:3668 - Test :
-- [ ] Le cadre de signature affiche un récapitulatif de chaque lettre, TOUT DÉPLIÉ et non repliable, une lettre sous l'autre - Source : app.js:3712 - Test :
-- [ ] Récapitulatif : « Chargement du récapitulatif… » pendant le chargement, « Récapitulatif indisponible. » en cas d'échec global ; un échec individuel affiche une carte vide - Source : app.js:3715 - Test :
-- [ ] Carte de récap : titre « <numéro ou #id> - <date> », lignes Client, Destinataire, Projet/Projets (pluriel si virgule), Heures, Prestation (libellé - matériel · quantité unité) - Source : app.js:3735 - Test :
-- [ ] Carte de récap : chaque tour affiche « chargement → déchargement » (nom · adresse, « - » si vide), le sens « Aller »/« Retour » discret, puis les marchandises « nom · quantité unité » - Source : app.js:3749 - Test :
-- [ ] Carte de récap sans détail : « Aucun détail. » ; chaque carte a un bouton « Voir le PDF » - Source : app.js:3761 - Test :
+- [x] Le cadre de signature affiche un récapitulatif de chaque lettre, TOUT DÉPLIÉ et non repliable, une lettre sous l'autre - Source : app.js:3712 - Test : signature.spec « récapitulatif détaillé par lettre avant signature »
+- [x] Récapitulatif : « Chargement du récapitulatif… » pendant le chargement, « Récapitulatif indisponible. » en cas d'échec global ; un échec individuel affiche une carte vide - Source : app.js:3715 - Test : recap-cards.tsx RecapCards (états loading / error / carte vide)
+- [x] Carte de récap : titre « <numéro ou #id> - <date> », lignes Client, Destinataire, Projet/Projets (pluriel si virgule), Heures, Prestation (libellé - matériel · quantité unité) - Source : app.js:3735 - Test : signature.spec « récapitulatif détaillé par lettre avant signature »
+- [x] Carte de récap : chaque tour affiche « chargement → déchargement » (nom · adresse, « - » si vide), le sens « Aller »/« Retour » discret, puis les marchandises « nom · quantité unité » - Source : app.js:3749 - Test : recap-cards.tsx RecapCard + capture signature-cadre
+- [x] Carte de récap sans détail : « Aucun détail. » ; chaque carte a un bouton « Voir le PDF » - Source : app.js:3761 - Test : signature.spec « récapitulatif détaillé… » (Voir le PDF)
 - [x] Valider sans avoir signé affiche « Merci de signer dans le cadre avant de valider. » - Source : app.js:3792 - Test : e2e signature.spec
-- [ ] Pendant l'enregistrement de la signature un indicateur « préparation » est affiché ; en cas d'échec alerte « Signature non enregistrée : <message> » et le cadre reste ouvert - Source : app.js:3796 - Test :
+- [x] Pendant l'enregistrement de la signature un indicateur « préparation » est affiché ; en cas d'échec alerte « Signature non enregistrée : <message> » et le cadre reste ouvert - Source : app.js:3796 - Test : signature-flow.tsx (Valider en chargement, « Signature enregistrée, finalisation… », cadre conservé si échec)
 - [x] Signature réussie : lettres retirées de la sélection, cadre fermé, toast « Signature enregistrée. », rechargement de Mes lettres - Source : app.js:3805 - Test : e2e signature.spec
 - [x] Bouton « Signer » sur l'écran lettre (signerCurrentLv) en plus du bouton de la liste - Source : app.js:5966 - Test : today-page.tsx
 - [ ] Feuille « signature déjà en cours » : fermeture par bouton fermer, bouton annuler ou clic sur le fond - Source : app.js:5968 - Test :
@@ -1154,9 +1154,9 @@ Points d'attention relevés pendant l'extraction (à trancher par Manu) :
 - [ ] La feuille n'envoie QUE les lettres du signataire choisi - Source : CHANGELOG beta.25 - Test :
 - [ ] Choisir un signataire préchauffe seulement le cache PDF ; aucun document de signature créé par anticipation ; spinner seulement si attente > 300 ms - Source : CHANGELOG beta.25 - Test :
 - [ ] Sur place : feuille plein écran dans l'appli (pas d'iframe Documenso) : récap, nom du signataire, grand cadre de signature au doigt haute résolution avec « Effacer » - Source : CHANGELOG beta.33 - Test :
-- [ ] Récap vérifiable AVANT le cadre : pour chaque lettre numéro, date, client, destinataire, projets, heures, prestations, chaque tour (chargement → livraison + marchandises, Aller / Retour) - Source : CHANGELOG beta.33.1 / beta.38 - Test :
-- [ ] Plusieurs lettres dans le récap : cartes repliables, la première ouverte ; bouton « Voir le PDF » par lettre - Source : CHANGELOG beta.33.1 - Test :
-- [ ] Mention sous le récap : « En signant, vous acceptez les lettres de voiture ci-dessus. » ; fort contraste lisible en plein soleil, clair et sombre - Source : CHANGELOG beta.33.1 - Test :
+- [x] Récap vérifiable AVANT le cadre : pour chaque lettre numéro, date, client, destinataire, projets, heures, prestations, chaque tour (chargement → livraison + marchandises, Aller / Retour) - Source : CHANGELOG beta.33.1 / beta.38 - Test : signature.spec « récapitulatif détaillé par lettre avant signature »
+- [x] Plusieurs lettres dans le récap : cartes repliables, la première ouverte ; bouton « Voir le PDF » par lettre - Source : CHANGELOG beta.33.1 - Test : remplacé par app.js:3712 (tout déplié, non repliable) ; bouton « Voir le PDF » par carte
+- [x] Mention sous le récap : « En signant, vous acceptez les lettres de voiture ci-dessus. » ; fort contraste lisible en plein soleil, clair et sombre - Source : CHANGELOG beta.33.1 - Test : signature.spec « récapitulatif détaillé… » + axe clair / sombre
 - [ ] Rien n'est créé côté signature avant « Valider la signature » - Source : CHANGELOG beta.33 / beta.33.1 - Test :
 - [ ] À la validation : PNG envoyé, « Signature enregistrée », fermeture de la feuille, la lettre affiche « Signée - enregistrement… » - Source : CHANGELOG beta.33 - Test :
 - [ ] Échec définitif (après 3 tentatives) : la lettre revient « à signer » avec le bandeau « Signature non enregistrée - à refaire » - Source : CHANGELOG beta.33 - Test :

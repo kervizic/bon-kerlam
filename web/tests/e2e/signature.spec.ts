@@ -30,6 +30,20 @@ test.describe("signature (mode démo)", () => {
     await expect(page.getByText("Signature enregistrée.")).toBeVisible();
   });
 
+  test("récapitulatif détaillé par lettre avant signature", async ({ page }) => {
+    const sheet = await openSigner(page);
+    await sheet.getByRole("radio").first().check();
+    await sheet.getByRole("button", { name: "Signer sur ce téléphone" }).click();
+    const pad = page.getByRole("dialog", { name: "Signature du client" });
+    const card = pad.getByRole("article", { name: "Récapitulatif KER-03042" });
+    await expect(card.getByRole("heading", { name: "KER-03042 - 11/11/2026" })).toBeVisible();
+    for (const t of ["Client", "Destinataire", "Projet", "Heures", "Prestation", "Jour de régie avec chauffeur"]) await expect(card).toContainText(t);
+    await expect(card.getByRole("button", { name: "Voir le PDF" })).toBeVisible();
+    await expect(pad).toContainText("En signant, vous acceptez les lettres de voiture ci-dessus.");
+    await expect(pad.getByRole("img", { name: /Cadre de signature/ })).toBeInViewport();
+    await expectNoAxeViolations(page);
+  });
+
   test("par mail : un envoi par signataire", async ({ page }) => {
     const sheet = await openSigner(page);
     await sheet.getByRole("tab", { name: "Par mail" }).click();

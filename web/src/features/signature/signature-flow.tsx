@@ -22,12 +22,12 @@ import { Tabs, TabsItem } from "@/components/ui/tabs";
 import { loadData, queryKeys } from "@/lib/api/queries";
 import type { Contact, LettreVoiture } from "@/lib/api/types";
 import { markBusy } from "@/lib/app-update";
-import { formatDateFr } from "@/lib/format";
 import { groupBySignataire, signatureBatches, type SignataireGroup } from "@/lib/logic/signature-group";
 import { exportLayout, strokesBBox } from "@/lib/logic/signature-pad";
 import { notifyError, notifySuccess } from "@/lib/notify";
 import { plur, signatureManageState } from "@/features/mes-lv/lv-list-logic";
 import { setSignHandler } from "./sign-launcher";
+import { RecapCards } from "./recap-cards";
 
 type Mode = "sur_place" | "par_mail";
 
@@ -295,14 +295,13 @@ function SignaturePadSheet({
         </>
       }
     >
-      <ul className="flex max-h-32 flex-col gap-1 overflow-y-auto text-sm" aria-label="Lettres à signer">
-        {lvs.map((lv) => (
-          <li key={lv.id} className="flex justify-between gap-3 rounded-lg bg-muted px-3 py-2">
-            <span className="font-medium">{lv.numero ?? "Brouillon"}</span>
-            <span className="text-muted-foreground">{formatDateFr(lv.date_etablissement)}</span>
-          </li>
-        ))}
-      </ul>
+      <div className="max-h-[22dvh] shrink-0 overflow-y-auto md:max-h-[32dvh]">
+        <RecapCards lvs={lvs} />
+      </div>
+      <p className="text-sm text-muted-foreground">En signant, vous acceptez les lettres de voiture ci-dessus.</p>
+      <p aria-live="polite" className="text-sm font-medium empty:hidden">
+        {busy ? "Signature enregistrée, finalisation…" : ""}
+      </p>
       <div className="relative">
         <canvas
           ref={attach}
