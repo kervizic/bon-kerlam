@@ -11,6 +11,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router";
 import { BrandButton } from "@/components/app/brand-button";
 import { FormField, nativeControlClass } from "@/components/app/form-field";
+import { InfoPopover } from "@/components/app/info-popover";
 import { ErrorState, LoadingState } from "@/components/app/page-state";
 import { Sheet } from "@/components/app/sheet";
 import { SyncBadge } from "@/components/app/sync-badge";
@@ -53,6 +54,8 @@ import {
 } from "./today-logic";
 import { Prestations } from "./prestations";
 import { Tours } from "./tours";
+import { recentsKey } from "./recents";
+import { HELP } from "@/lib/help-texts";
 import { openQuickCreate } from "./quick-create-host";
 import { linePhotos } from "@/features/photos/line-photos-store";
 import { useLvEditor, type OpenRequest } from "./use-lv-editor";
@@ -77,6 +80,7 @@ export function TodayPage() {
   const prestationsRef = usePrestationsQuery();
   const materiels = useMaterielsQuery();
 
+  const driverKey = (chauffeur.data?.id as number | undefined) ?? null;
   const editor = useLvEditor({
     chauffeurId: (chauffeur.data?.id as number | undefined) ?? null,
     ownerEmail: profile?.email ?? null,
@@ -238,7 +242,7 @@ export function TodayPage() {
       )}
 
       <section aria-label="En-tête de la lettre" className="flex flex-col gap-4 rounded-xl border bg-card p-4 md:p-5">
-        <FormField id="f-date" label="Date" missing={miss("date")} required info="Jour du transport. Modifiable tant que la lettre n'est pas signée.">
+        <FormField id="f-date" label="Date" missing={miss("date")} required info={HELP.date}>
           {(p) => (
             <input
               {...p}
@@ -251,13 +255,14 @@ export function TodayPage() {
           )}
         </FormField>
 
-        <FormField id="f-camion" label="Camion">
-          {(p) => <EntityCombobox id={p.id} options={camionOptions} value={idStr(draft.camion_id)} disabled={readOnly} onChange={(v) => void saveField({ camion_id: toId(v) })} />}
+        <FormField id="f-camion" label="Camion" info={HELP.camion}>
+          {(p) => <EntityCombobox recents={recentsKey("camion", driverKey)} id={p.id} options={camionOptions} value={idStr(draft.camion_id)} disabled={readOnly} onChange={(v) => void saveField({ camion_id: toId(v) })} />}
         </FormField>
 
-        <FormField id="f-client" label="Client" missing={miss("client")} required info="Le client pour qui le transport est fait.">
+        <FormField id="f-client" label="Client" missing={miss("client")} required info={HELP.client}>
           {(p) => (
             <EntityCombobox
+              recents={recentsKey("client", driverKey)}
               id={p.id}
               invalid={p["aria-invalid"]}
               options={clientOptions}
@@ -275,7 +280,7 @@ export function TodayPage() {
         </FormField>
 
         {(adresses.data?.length ?? 0) > 1 && (
-          <FormField id="f-client-adresse" label="Adresse" info="Établissement du client pour cette lettre.">
+          <FormField id="f-client-adresse" label="Adresse" info={HELP.adresse_etablissement}>
             {(p) => (
               <select
                 {...p}
@@ -294,7 +299,7 @@ export function TodayPage() {
           </FormField>
         )}
 
-        <FormField label="Projets" info="Facultatif. Plusieurs projets possibles par lettre.">
+        <FormField label="Projets" info={HELP.projet}>
           {(p) => (
             <div id={p.id} className="flex flex-wrap items-center gap-2">
               {linked.length ? (
@@ -319,9 +324,10 @@ export function TodayPage() {
           )}
         </FormField>
 
-        <FormField id="f-contact" label="Contact" missing={miss("contact")} required info="Signe les lettres de voiture.">
+        <FormField id="f-contact" label="Contact" missing={miss("contact")} required info={HELP.contact}>
           {(p) => (
             <EntityCombobox
+              recents={recentsKey("contact", driverKey)}
               id={p.id}
               invalid={p["aria-invalid"]}
               options={contactOptions}
@@ -340,7 +346,7 @@ export function TodayPage() {
           )}
         </FormField>
 
-        <FormField id="f-dest-mode" label="Destinataire" missing={miss("destinataire")} info="Imprimé sur la lettre (nom et adresse).">
+        <FormField id="f-dest-mode" label="Destinataire" missing={miss("destinataire")} info={HELP.destinataire}>
           {(p) => (
             <div className="flex flex-col gap-2">
               <select
@@ -399,6 +405,7 @@ export function TodayPage() {
           <h2 id="heures-title" className="flex items-center gap-2 text-base font-semibold">
             <Clock className="size-4 text-muted-foreground" aria-hidden="true" />
             Heures
+            <InfoPopover label="Heures">{HELP.heures}</InfoPopover>
           </h2>
           {!readOnly && (
             <Button variant="ghost" size="icon" aria-label="Ajouter un créneau" onClick={() => setCreneaux((r) => [...r, { debut: "", fin: "" }])}>

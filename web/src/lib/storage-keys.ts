@@ -24,6 +24,8 @@ export const PRODUCTION_NAMES = {
     navApp: "bon_nav_app",
     profilCache: "bon_profil_cache",
     passkeySnooze: "bon_passkey_snooze",
+    /** Préfixe des « récents » des listes (front/ : bon_recents_<entité>_<chauffeur>). */
+    recentsPrefix: "bon_recents",
     /** Nouveau (pas d'équivalent dans front/) : menu latéral replié ou non. */
     sidebarOpen: "bon_sidebar_open",
   },

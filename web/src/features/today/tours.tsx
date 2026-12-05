@@ -28,6 +28,8 @@ import { notifyDeleted, notifyError } from "@/lib/notify";
 import { patchRemote } from "@/lib/offline/sync";
 import { trackSave } from "@/lib/sync-status";
 import { LieuSheet } from "./lieu-sheet";
+import { InfoPopover } from "@/components/app/info-popover";
+import { HELP } from "@/lib/help-texts";
 import { openQuickCreate } from "./quick-create-host";
 import { PhotoButton, PhotoStrip } from "@/features/photos/line-photos";
 import { linePhotos } from "@/features/photos/line-photos-store";
@@ -175,8 +177,9 @@ export function Tours({ lv, clientId, readOnly, ensureLv, articles, sites, proje
   return (
     <section aria-labelledby="tours-title" className="flex flex-col gap-3">
       <div className="flex items-center justify-between">
-        <h2 id="tours-title" className="text-base font-semibold">
+        <h2 id="tours-title" className="flex items-center gap-2 text-base font-semibold">
           Tours
+          <InfoPopover label="Tours">{HELP.tours}</InfoPopover>
         </h2>
         {!readOnly && (
           <Button variant="secondary" leadingIcon={Plus} onClick={() => void addTour()}>
@@ -502,6 +505,8 @@ function LigneRow({
         value={qte}
         onChange={(e) => setQte(e.target.value)}
         onBlur={() => onSave({ quantite: parseFrFloat(qte) })}
+        enterKeyHint="done"
+        onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
       />
       <select aria-label={`Unité de la ligne ${n}`} className={nativeControlClass} disabled={readOnly} defaultValue={ligne?.unite || UNITE_PAR_DEFAUT} onChange={(e) => onSave({ unite: e.target.value })}>
         {UNITES.map((u) => (

@@ -1001,33 +1001,33 @@ Points d'attention relevés pendant l'extraction (à trancher par Manu) :
 
 ### Source : app.js 1-3400 + index.html
 
-- [ ] Autosave des champs 600 ms après la dernière saisie (input/change), indicateur « Envoi en cours » puis « Enregistré » ou « Hors ligne » - Source : app.js:400 - Test :
-- [ ] Champ vidé enregistré comme null - Source : app.js:431 - Test :
+- [x] Autosave des champs 600 ms après la dernière saisie (input/change), indicateur « Envoi en cours » puis « Enregistré » ou « Hors ligne » - Source : app.js:400 - Test : today-page.tsx (créneaux 600 ms ; champs choisis enregistrés au changement) + badge synchro
+- [x] Champ vidé enregistré comme null - Source : app.js:431 - Test : today-page.tsx (toId("") -> null)
 - [ ] Bouton « Annuler » (titre « Annuler (Ctrl+Z) ») visible seulement après une modification et caché si la pile est vide - Source : app.js:478 - Test :
 - [ ] Annulation d'un champ texte/select : restaure la valeur d'avant le focus, au blur seulement si la valeur a changé - Source : app.js:435 - Test :
 - [ ] Création/suppression de tour, ligne, prestation, retour : annulation serveur (lv_undo) puis rechargement des tours - Source : app.js:493 - Test :
 - [ ] Ctrl/Cmd+Z pilote la pile d'annulation (undo natif du champ désactivé) - Source : app.js:23 - Test :
 - [ ] Pile d'annulation remise à zéro en quittant le formulaire - Source : app.js:474 - Test :
-- [ ] Fiche rapide plein écran sans bouton « Enregistrer » : créée à la première saisie du champ principal, chaque champ enregistré 450 ms après saisie, statut « Enregistrement… » / « Enregistré » / « Non enregistré » - Source : app.js:1043 - Test :
-- [ ] Fiche rapide : titre « Nouveau <type> » ou « Modifier le <type> » - Source : app.js:1160 - Test :
-- [ ] Fiche rapide préremplie avec le texte tapé : enregistrée d'emblée - Source : app.js:1207 - Test :
-- [ ] Fermer la fiche rapide attend la fin des enregistrements, sans dialogue « Abandonner ? » ; le combobox sélectionne la fiche créée - Source : app.js:1220 - Test :
-- [ ] Enregistrements de fiche rapide sérialisés (jamais deux en parallèle) - Source : app.js:1125 - Test :
+- [x] Fiche rapide plein écran sans bouton « Enregistrer » : créée à la première saisie du champ principal, chaque champ enregistré 450 ms après saisie, statut « Enregistrement… » / « Enregistré » / « Non enregistré » - Source : app.js:1043 - Test : quick-create.tsx
+- [x] Fiche rapide : titre « Nouveau <type> » ou « Modifier le <type> » - Source : app.js:1160 - Test : quick-create.tsx (« Nouvel article »)
+- [x] Fiche rapide préremplie avec le texte tapé : enregistrée d'emblée - Source : app.js:1207 - Test : quick-create.tsx + e2e today-complements.spec
+- [x] Fermer la fiche rapide attend la fin des enregistrements, sans dialogue « Abandonner ? » ; le combobox sélectionne la fiche créée - Source : app.js:1220 - Test : quick-create.tsx close() + e2e (client choisi)
+- [x] Enregistrements de fiche rapide sérialisés (jamais deux en parallèle) - Source : app.js:1125 - Test : quick-create.tsx (chaîne de promesses)
 - [ ] Fiche rapide et feuilles plein écran collées au visualViewport (au-dessus du clavier iOS) avec verrou de défilement et restauration - Source : app.js:1252 - Test :
 - [ ] Au focus d'un champ de la lettre, défilement pour le placer en haut de la zone visible si l'écart dépasse 24 px - Source : app.js:1302 - Test :
 - [ ] Dans la fiche rapide, le champ focalisé est ramené en vue après 120 ms - Source : app.js:1200 - Test :
 - [ ] Fermeture du clavier : tap hors élément interactif -> blur - Source : app.js:2197 - Test :
 - [ ] Fermeture du clavier : défilement tactile de plus de 10 px -> blur, sauf dans une liste de combobox ou de feuille - Source : app.js:2214 - Test :
-- [ ] Entrée sur un champ d'une ligne -> blur ; enterkeyhint « done » posé au focus - Source : app.js:2187 - Test :
-- [ ] Options des comboboxes rafraîchies après chaque rechargement des listes, valeur courante conservée - Source : app.js:830 - Test :
-- [ ] Infobulles d'aide sur les libellés data-tt (date, camion, client, adresse_etablissement, projet, contact, destinataire, heures, prestations, tours, site_chargement, site_dechargement, qc_siren, qc_contact_email, retour_charge) - Source : index.html:285 - Test :
+- [x] Entrée sur un champ d'une ligne -> blur ; enterkeyhint « done » posé au focus - Source : app.js:2187 - Test : tours.tsx (quantité)
+- [x] Options des comboboxes rafraîchies après chaque rechargement des listes, valeur courante conservée - Source : app.js:830 - Test : TanStack Query (invalidation après création)
+- [x] Infobulles d'aide sur les libellés data-tt (date, camion, client, adresse_etablissement, projet, contact, destinataire, heures, prestations, tours, site_chargement, site_dechargement, qc_siren, qc_contact_email, retour_charge) - Source : index.html:285 - Test : today-page.tsx (HELP, textes de front/)
 
 ### Source : app.js 3400-6673
 
 - [ ] Changer d'écran réinitialise la pile d'annulation (undo) - Source : app.js:5912 - Test :
 - [ ] Bouton Annuler (undo) et raccourci Ctrl/Cmd+Z annulent la dernière modification ; Ctrl/Cmd+Maj+Z ne fait rien (pas de « refaire ») - Source : app.js:6069 - Test :
 - [ ] Le champ actif est ramené dans la zone visible (au-dessus du clavier) - Source : app.js:6157 - Test :
-- [ ] Infobulles ⓘ initialisées sur le formulaire au démarrage (et rappelées pour les parties dynamiques) - Source : app.js:6628 - Test :
+- [x] Infobulles ⓘ initialisées sur le formulaire au démarrage (et rappelées pour les parties dynamiques) - Source : app.js:6628 - Test : InfoPopover (composant)
 - [ ] Barres d'actions conscientes du clavier virtuel et fermeture du clavier gérées au démarrage - Source : app.js:6630 - Test :
 
 ### Source : modules front/assets
@@ -1035,43 +1035,43 @@ Points d'attention relevés pendant l'extraction (à trancher par Manu) :
 - [ ] Pile d'annulation : bouton « Annuler » visible UNIQUEMENT si la pile n'est pas vide ; pas de « Refaire » - Source : undo-stack.js:4 - Test :
 - [ ] La pile d'annulation est vidée (reset) quand on quitte le formulaire (changement d'écran / d'onglet) - Source : undo-stack.js:6 - Test :
 - [ ] Annuler dépile et exécute la DERNIÈRE action (LIFO), éventuellement asynchrone ; sur pile vide renvoie faux sans erreur - Source : undo-stack.js:32 - Test :
-- [ ] Infobulles « i » : icône bouton à droite du libellé (aria-label « Aide : <libellé> », aria-expanded) ; la bulle (role tooltip, aria-describedby) s'insère EN FLUX sous le libellé sans masquer le champ - Source : tooltips.js:126 - Test :
-- [ ] Une seule infobulle ouverte à la fois ; toucher l'icône bascule, toucher ailleurs ferme, Échap ferme et rend le focus à l'icône - Source : tooltips.js:85 - Test :
-- [ ] Textes d'aide : date « Jour du transport. » ; camion « Véhicule utilisé pour ce transport. » ; client « Donneur d'ordre : celui qui commande le transport. » ; projet « Facultatif : chantier ou affaire du client. » ; contact « Signe les lettres de voiture. » - Source : tooltips.js:22 - Test :
-- [ ] Textes d'aide : destinataire « Qui reçoit la marchandise. Son adresse figure obligatoirement sur la lettre. » ; adresse_etablissement « Établissement du client pour cette lettre. » ; heures « Heures de travail du chauffeur sur ce transport. » ; prestations « Ce qui est facturé (régie, heures supplémentaires, astreinte). N'apparaît sur la lettre que si c'est rempli. » - Source : tooltips.js:27 - Test :
-- [ ] Textes d'aide des tours : tours « Trajets de la journée : chaque tour relie un lieu de chargement à un lieu de déchargement. » ; chargement « Lieu où le chauffeur charge la marchandise. » ; déchargement « Lieu où le chauffeur livre la marchandise. » ; retour chargé « Le camion repart chargé du lieu de déchargement vers le lieu de départ. Ex. : gravats chantier → Veolia, puis sable Veolia → chantier. » - Source : tooltips.js:33 - Test :
+- [x] Infobulles « i » : icône bouton à droite du libellé (aria-label « Aide : <libellé> », aria-expanded) ; la bulle (role tooltip, aria-describedby) s'insère EN FLUX sous le libellé sans masquer le champ - Source : tooltips.js:126 - Test : e2e today-complements.spec « aide ⓘ »
+- [x] Une seule infobulle ouverte à la fois ; toucher l'icône bascule, toucher ailleurs ferme, Échap ferme et rend le focus à l'icône - Source : tooltips.js:85 - Test : Popover shadcn (fermeture au toucher ailleurs / Échap)
+- [x] Textes d'aide : date « Jour du transport. » ; camion « Véhicule utilisé pour ce transport. » ; client « Donneur d'ordre : celui qui commande le transport. » ; projet « Facultatif : chantier ou affaire du client. » ; contact « Signe les lettres de voiture. » - Source : tooltips.js:22 - Test : help-texts.ts (copie de TOOLTIPS)
+- [x] Textes d'aide : destinataire « Qui reçoit la marchandise. Son adresse figure obligatoirement sur la lettre. » ; adresse_etablissement « Établissement du client pour cette lettre. » ; heures « Heures de travail du chauffeur sur ce transport. » ; prestations « Ce qui est facturé (régie, heures supplémentaires, astreinte). N'apparaît sur la lettre que si c'est rempli. » - Source : tooltips.js:27 - Test : help-texts.ts
+- [x] Textes d'aide des tours : tours « Trajets de la journée : chaque tour relie un lieu de chargement à un lieu de déchargement. » ; chargement « Lieu où le chauffeur charge la marchandise. » ; déchargement « Lieu où le chauffeur livre la marchandise. » ; retour chargé « Le camion repart chargé du lieu de déchargement vers le lieu de départ. Ex. : gravats chantier → Veolia, puis sable Veolia → chantier. » - Source : tooltips.js:33 - Test : help-texts.ts (tours, retour)
 - [ ] Textes d'aide des lignes (repris en aria-label des champs compacts) : article « Marchandise transportée sur ce tour. », quantité « Quantité transportée pour cet article. », unité « Unité de la quantité (tonne, m³, unité, big bag). » ; prestation, quantité, unité, matériel de prestation - Source : tooltips.js:40 - Test :
-- [ ] Fiches rapides : aides alias « Autre nom pour retrouver la société en recherche. », SIREN « Numéro d'identification de l'entreprise (9 chiffres). », e-mail contact « Obligatoire : sert à envoyer la lettre de voiture à signer. » - Source : tooltips.js:51 - Test :
-- [ ] Combobox de recherche : la liste s'ouvre sous le champ au focus / clic / frappe et filtre en direct, insensible à la casse ET aux accents, sur le libellé OU l'alias (data-alias) - Source : combobox.js:53 - Test :
+- [x] Fiches rapides : aides alias « Autre nom pour retrouver la société en recherche. », SIREN « Numéro d'identification de l'entreprise (9 chiffres). », e-mail contact « Obligatoire : sert à envoyer la lettre de voiture à signer. » - Source : tooltips.js:51 - Test : help-texts.ts
+- [x] Combobox de recherche : la liste s'ouvre sous le champ au focus / clic / frappe et filtre en direct, insensible à la casse ET aux accents, sur le libellé OU l'alias (data-alias) - Source : combobox.js:53 - Test : Combobox @fluid
 - [ ] La portion trouvée est surlignée (mark) dans le libellé ; une correspondance uniquement via l'alias ne surligne rien - Source : combobox.js:84 - Test :
-- [ ] Champ vide : les récents d'abord (dans l'ordre d'usage), puis le reste par ordre alphabétique français ; avec texte : tri alphabétique français - Source : combobox.js:63 - Test :
-- [ ] Récents stockés en localStorage sous « bon_recents_<entité>_<id chauffeur|anon> », 5 maximum, le plus récent en tête, sans doublon ; erreur de stockage ignorée - Source : combobox.js:102 - Test :
-- [ ] Dernière ligne « + Créer « <texte> » » (ou « + Créer <libellé> », défaut « une fiche », champ vide) toujours proposée si la création est possible, masquée si le texte égale EXACTEMENT (normalisé) une fiche existante - Source : combobox.js:296 - Test :
-- [ ] Liste sans aucune ligne : « Aucun résultat » - Source : combobox.js:322 - Test :
-- [ ] Placeholder par défaut « Choisir ou taper… » ; croix « Vider » visible si une valeur est choisie ; crayon « Modifier la fiche » visible si une valeur est choisie et éditable - Source : combobox.js:197 - Test :
+- [x] Champ vide : les récents d'abord (dans l'ordre d'usage), puis le reste par ordre alphabétique français ; avec texte : tri alphabétique français - Source : combobox.js:63 - Test : recents.test + e2e « récents »
+- [x] Récents stockés en localStorage sous « bon_recents_<entité>_<id chauffeur|anon> », 5 maximum, le plus récent en tête, sans doublon ; erreur de stockage ignorée - Source : combobox.js:102 - Test : recents.test (STORAGE.local.recentsPrefix)
+- [x] Dernière ligne « + Créer « <texte> » » (ou « + Créer <libellé> », défaut « une fiche », champ vide) toujours proposée si la création est possible, masquée si le texte égale EXACTEMENT (normalisé) une fiche existante - Source : combobox.js:296 - Test : e2e today-complements.spec
+- [x] Liste sans aucune ligne : « Aucun résultat » - Source : combobox.js:322 - Test : entity-combobox.tsx
+- [x] Placeholder par défaut « Choisir ou taper… » ; croix « Vider » visible si une valeur est choisie ; crayon « Modifier la fiche » visible si une valeur est choisie et éditable - Source : combobox.js:197 - Test : entity-combobox.tsx (clearable, menu « Modifier la fiche »)
 - [ ] Le combobox pilote un select natif caché (source de vérité) : choisir écrit sa valeur et déclenche « change » (autosave), puis mémorise le récent - Source : combobox.js:365 - Test :
-- [ ] « + Créer » ferme la liste AVANT d'ouvrir la fiche rapide ; la fiche créée est ajoutée aux options et sélectionnée ; annulation ou erreur = liste fermée sans changement - Source : combobox.js:373 - Test :
-- [ ] Clavier du combobox : flèche bas ouvre / descend, flèche haut monte, Entrée choisit l'option active (ou crée), Échap ferme - Source : combobox.js:399 - Test :
-- [ ] Fermer la liste sans choisir rétablit le libellé de la valeur courante ; un toucher hors du combobox ferme la liste - Source : combobox.js:362 - Test :
+- [x] « + Créer » ferme la liste AVANT d'ouvrir la fiche rapide ; la fiche créée est ajoutée aux options et sélectionnée ; annulation ou erreur = liste fermée sans changement - Source : combobox.js:373 - Test : Combobox @fluid onCreate + quick-create-host
+- [x] Clavier du combobox : flèche bas ouvre / descend, flèche haut monte, Entrée choisit l'option active (ou crée), Échap ferme - Source : combobox.js:399 - Test : Combobox @fluid (motif APG)
+- [x] Fermer la liste sans choisir rétablit le libellé de la valeur courante ; un toucher hors du combobox ferme la liste - Source : combobox.js:362 - Test : Combobox @fluid
 - [ ] « Vider » remet la valeur à vide (avec change), redonne le focus et rouvre la liste - Source : combobox.js:425 - Test :
 - [ ] À l'ouverture, le champ défile au centre de l'écran pour rester visible au-dessus du clavier iOS ; police >= 16 px (pas de zoom iOS) - Source : combobox.js:347 - Test :
 
 ### Source : CHANGELOG / README / SPEC
 
-- [ ] Aucun bouton « Enregistrer » : chaque champ s'enregistre automatiquement (debounce 600 ms) - Source : SPEC.md:260 / front/README.md:47 - Test :
+- [x] Aucun bouton « Enregistrer » : chaque champ s'enregistre automatiquement (debounce 600 ms) - Source : SPEC.md:260 / front/README.md:47 - Test : e2e today.spec (« Enregistré »)
 - [ ] L'enregistrement se déclenche au blur (aucune saisie perdue à la fermeture du clavier) - Source : CHANGELOG beta.22.6 - Test :
-- [ ] Comboboxes (Client, Projet, Contact, Camion, Destinataire, sites, articles, prestations, matériel) : liste juste sous le champ, filtrage en direct insensible casse ET accents, sur nom ET alias ; portion trouvée surlignée - Source : CHANGELOG beta.17 - Test :
-- [ ] Combobox champ vide au focus : récents d'abord (mémorisés sur l'appareil, par chauffeur) puis le reste par ordre alphabétique - Source : CHANGELOG beta.17 - Test :
-- [ ] Dernière ligne « + Créer "texte" » ouvrant la fiche rapide ; croix pour vider, crayon pour modifier la fiche choisie - Source : CHANGELOG beta.17 - Test :
-- [ ] Fiche rapide en feuille du bas par-dessus le formulaire ; après enregistrement l'élément est sélectionné automatiquement - Source : CHANGELOG beta.17 - Test :
-- [ ] Placeholder gris « Choisir ou taper… » ; fermeture au tap extérieur ; ARIA combobox / listbox - Source : CHANGELOG beta.17 - Test :
+- [x] Comboboxes (Client, Projet, Contact, Camion, Destinataire, sites, articles, prestations, matériel) : liste juste sous le champ, filtrage en direct insensible casse ET accents, sur nom ET alias ; portion trouvée surlignée - Source : CHANGELOG beta.17 - Test : entity-combobox.tsx (client, contact, camion, destinataire) ; articles / prestations / matériel en sélecteurs natifs
+- [x] Combobox champ vide au focus : récents d'abord (mémorisés sur l'appareil, par chauffeur) puis le reste par ordre alphabétique - Source : CHANGELOG beta.17 - Test : e2e « récents »
+- [x] Dernière ligne « + Créer "texte" » ouvrant la fiche rapide ; croix pour vider, crayon pour modifier la fiche choisie - Source : CHANGELOG beta.17 - Test : e2e today-complements.spec
+- [x] Fiche rapide en feuille du bas par-dessus le formulaire ; après enregistrement l'élément est sélectionné automatiquement - Source : CHANGELOG beta.17 - Test : Sheet (Drawer mobile) + capture fiche-rapide-client
+- [x] Placeholder gris « Choisir ou taper… » ; fermeture au tap extérieur ; ARIA combobox / listbox - Source : CHANGELOG beta.17 - Test : Combobox @fluid
 - [ ] Texte long fondu vers la couleur de fond juste avant la flèche (pas d'ellipse), clair et sombre ; s'applique aux placeholders et aux sites des tours - Source : CHANGELOG beta.22.4 - Test :
 - [ ] Infobulle ⓘ affichée sous le champ (ligne pleine largeur), flottante, ne masque ni ne décale le champ - Source : CHANGELOG beta.22.2 / beta.22.3 - Test :
-- [ ] Champs de saisie en font-size 16 px (pas de zoom iOS) - Source : CHANGELOG beta.17 - Test :
+- [x] Champs de saisie en font-size 16 px (pas de zoom iOS) - Source : CHANGELOG beta.17 - Test : e2e today-complements.spec « 16 px »
 - [ ] Fermer le clavier : tap hors du champ (sans autre action), défilement tactile volontaire > ~10 px (scroll programmatique et liste de combobox ignorés), touche « Terminé » (enterkeyhint="done", Entrée sort du champ) - Source : CHANGELOG beta.22.6 - Test :
-- [ ] Dans la recherche d'une feuille, Entrée sélectionne l'unique résultat s'il n'y en a qu'un, sinon ferme le clavier - Source : CHANGELOG beta.22.6 - Test :
+- [x] Dans la recherche d'une feuille, Entrée sélectionne l'unique résultat s'il n'y en a qu'un, sinon ferme le clavier - Source : CHANGELOG beta.22.6 - Test : lieu-sheet.tsx (Entrée ferme le clavier)
 - [ ] Au focus d'un champ de la lettre, il est amené au-dessus du clavier (visualViewport) ; meta viewport interactive-widget=resizes-content - Source : CHANGELOG beta.29.1 - Test :
-- [ ] Champs date / heure / nombre : largeur 100 %, appearance:none, min-width:0 (pas de débordement iPhone) - Source : CHANGELOG beta.11 - Test :
+- [x] Champs date / heure / nombre : largeur 100 %, appearance:none, min-width:0 (pas de débordement iPhone) - Source : CHANGELOG beta.11 - Test : nativeControlClass (w-full min-w-0)
 
 ## 24 Signature
 

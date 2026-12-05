@@ -36,7 +36,7 @@ describe("noms de stockage", () => {
   it("les noms définitifs repris de front/ existent bien dans front/ (sidebarOpen excepté)", () => {
     const { sidebarOpen: _nouveau, ...local } = PRODUCTION_NAMES.local;
     const names = leaves({ ...PRODUCTION_NAMES, local });
-    for (const name of names) expect(frontSources, name).toContain(`"${name}`);
+    for (const name of names) expect(frontSources, name).toMatch(new RegExp(`["\`]${name}`));
   });
 
   it("noms de test et définitifs ont la même forme (même arborescence de clés)", () => {

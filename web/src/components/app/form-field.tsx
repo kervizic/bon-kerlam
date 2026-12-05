@@ -44,6 +44,8 @@ export const nativeControlClass = cn(
   "transition-[border-color,background-color] duration-80 hover:bg-hover outline-none",
   "focus:border-foreground/40 focus-visible:ring-1 focus-visible:ring-[color:var(--focus-ring)]",
   "aria-invalid:border-destructive/50 disabled:opacity-50",
+  // 16 px au toucher : iOS Safari ne zoome pas sur le champ (règle @fluid / front/).
+  "pointer-coarse:text-[16px]",
 );
 
 export function FormField({

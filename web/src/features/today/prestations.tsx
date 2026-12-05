@@ -18,6 +18,8 @@ import type { Camion, LettreVoiture, LvPrestation, Materiel, Prestation } from "
 import { notifyDeleted, notifyError } from "@/lib/notify";
 import { patchRemote } from "@/lib/offline/sync";
 import { frQty, parseFrFloat } from "./tours";
+import { InfoPopover } from "@/components/app/info-popover";
+import { HELP } from "@/lib/help-texts";
 
 export const UNITES_PRESTATION = [
   { value: "jour", label: "jour" },
@@ -126,8 +128,9 @@ export function Prestations({ lv, camionId, chauffeurId, readOnly, ensureLv, pre
   return (
     <section aria-labelledby="prestations-title" className="flex flex-col gap-3 rounded-xl border bg-card p-4 md:p-5">
       <div className="flex items-center justify-between">
-        <h2 id="prestations-title" className="text-base font-semibold">
+        <h2 id="prestations-title" className="flex items-center gap-2 text-base font-semibold">
           Prestations
+          <InfoPopover label="Prestations">{HELP.prestations}</InfoPopover>
         </h2>
         {!readOnly && (
           <Button variant="ghost" size="icon" aria-label="Ajouter une prestation" onClick={() => void add()}>

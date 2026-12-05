@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { DropdownContent, DropdownMenu, DropdownTrigger } from "@/components/ui/dropdown";
 import { MenuItem } from "@/components/ui/menu-item";
 import { normalizeText } from "./today-logic";
+import { getRecents, orderWithRecents, pushRecent } from "./recents";
 
 export interface EntityOption {
   value: string;
@@ -27,6 +28,8 @@ interface EntityComboboxProps {
   invalid?: boolean;
   emptyText?: string;
   onCreate?: (query: string) => void;
+  /** Clé des récents (recentsKey) : choix mémorisés, proposés en tête. */
+  recents?: string;
   /** « Modifier la fiche » (menu d'actions, à la place du crayon de front/). */
   onEdit?: () => void;
   createLabel?: (query: string) => string;
@@ -44,13 +47,19 @@ export function EntityCombobox({
   onCreate,
   createLabel,
   onEdit,
+  recents,
 }: EntityComboboxProps) {
+  const ordered = recents ? orderWithRecents(options, getRecents(recents)) : options;
   const searchOf = new Map(options.map((o) => [o.value, normalizeText(o.search ?? o.label)]));
   const box = (
     <Combobox
-      items={options}
+      items={ordered}
       value={value}
-      onValueChange={(v) => onChange(typeof v === "string" ? v : "")}
+      onValueChange={(v) => {
+        const value = typeof v === "string" ? v : "";
+        if (recents && value) pushRecent(recents, value);
+        onChange(value);
+      }}
       disabled={disabled}
       filter={(item, q) => {
         const key = typeof item === "string" ? item : item.value;

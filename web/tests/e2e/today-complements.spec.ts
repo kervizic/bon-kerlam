@@ -72,3 +72,23 @@ test.describe("Aujourd'hui : fiches rapides et choix de lieu (mode démo)", () =
     });
   }
 });
+
+test.describe("saisie (mode démo)", () => {
+  test("champs natifs en 16 px au toucher (pas de zoom iOS) ; aide ⓘ au toucher", async ({ page, isMobile }) => {
+    test.skip(!isMobile, "écran tactile");
+    await newLetter(page);
+    expect(await page.locator("#f-date").evaluate((e) => getComputedStyle(e).fontSize)).toBe("16px");
+    await page.getByRole("button", { name: "Aide : Date" }).click();
+    await expect(page.getByText("Jour du transport.")).toBeVisible();
+  });
+
+  test("récents : le dernier client choisi remonte en tête de liste", async ({ page }) => {
+    await newLetter(page);
+    await page.locator("#f-client").click();
+    const options = page.getByRole("listbox").getByRole("option");
+    const last = await options.last().innerText();
+    await options.last().click();
+    await page.locator("#f-client").click();
+    await expect(page.getByRole("listbox").getByRole("option").first()).toHaveText(last);
+  });
+});
