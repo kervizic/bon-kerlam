@@ -19,6 +19,7 @@ import { THEME_OPTIONS, useTheme } from "@/lib/theme";
 import { useSession, type AuthApi } from "@/app/session";
 import { formatDateFr } from "@/lib/format";
 import { InstallSection } from "@/features/install/install-button";
+import { ReglagesBureau } from "./reglages-bureau";
 
 function Section({ title, id, children, description }: { title: string; id: string; children: ReactNode; description?: string }) {
   return (
@@ -173,6 +174,8 @@ export function SettingsPage() {
       </Section>
 
       <PasskeysSection />
+
+      <ReglagesBureau />
 
       <InstallSection />
 

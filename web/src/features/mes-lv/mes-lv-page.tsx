@@ -25,6 +25,8 @@ import { exportLvPdf } from "@/features/pdf/lv-pdf";
 import { startSignature } from "@/features/signature/sign-launcher";
 import { deletionDoneText, describeSelectionDeletion, isSignable, lvRowTitle, plur, rowsForFilter, type MesLvFilter } from "./lv-list-logic";
 import { LvRow } from "./lv-row";
+import { normalizeText } from "@/features/today/today-logic";
+import { nativeControlClass } from "@/components/app/form-field";
 
 const FILTERS: Array<{ id: MesLvFilter; label: string }> = [
   { id: "a-signer", label: "À signer" },
@@ -38,7 +40,8 @@ const MOTIFS = [
   { value: "autre", label: "Autre" },
 ];
 
-export function MesLvPage() {
+/** `bureau` : écran « Lettres de voiture » de la vue Bureau (toutes les lettres, recherche). */
+export function MesLvPage({ bureau = false }: { bureau?: boolean } = {}) {
   const navigate = useNavigate();
   const qc = useQueryClient();
   const profile = useProfile();
@@ -60,7 +63,10 @@ export function MesLvPage() {
     () => filterLettresForView(lettres.data ?? [], { mode, email: profile?.email ?? null }),
     [lettres.data, mode, profile?.email],
   );
-  const rows = filter === "corbeille" ? [] : rowsForFilter(visible, filter);
+  const [q, setQ] = useState("");
+  const refsForSearch = { clients: clients.data ?? [] };
+  const nq = normalizeText(q);
+  const rows = (filter === "corbeille" ? [] : rowsForFilter(visible, filter)).filter((lv) => !nq || normalizeText(`${lvRowTitle(lv, refsForSearch)} ${lv.numero ?? ""}`).includes(nq));
   const trash = useMemo(
     () => filterLettresForView(corbeille.data ?? [], { mode, email: profile?.email ?? null }),
     [corbeille.data, mode, profile?.email],
@@ -150,7 +156,7 @@ export function MesLvPage() {
   return (
     <div className="mx-auto flex max-w-3xl flex-col gap-4">
       <PageHeader
-        title="Mes lettres de voiture"
+        title={bureau ? "Lettres de voiture" : "Mes lettres de voiture"}
         titleId="page-title"
         actions={
           <BrandButton leadingIcon={Plus} onClick={() => navigate("/today", { state: { nouvelle: true } })}>
@@ -165,6 +171,9 @@ export function MesLvPage() {
             <TabsItem key={f.id} index={i} label={f.label} />
           ))}
         </Tabs>
+        {bureau && filter !== "corbeille" && (
+          <input type="search" aria-label="Rechercher une lettre" placeholder="Numéro, client…" className={`${nativeControlClass} max-w-xs`} value={q} onChange={(e) => setQ(e.target.value)} />
+        )}
         {filter === "a-signer" && signables.length > 0 && (
           <label className="flex items-center gap-2 text-sm">
             <Checkbox

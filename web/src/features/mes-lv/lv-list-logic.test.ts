@@ -5,12 +5,12 @@ import { deletionDoneText, describeSelectionDeletion, isSignable, lvRowTitle, pl
 const lv = (o: Record<string, unknown>) => ({ id: 1, numero: null, statut: "en_cours", date_etablissement: "2026-12-03", ...o }) as never;
 
 describe("Mes lettres : règles de front/", () => {
-  it("titre : numéro, sinon « Brouillon du JJ/MM — client »", () => {
+  it("titre : numéro, sinon « Brouillon du JJ/MM - client »", () => {
     expect(lvRowTitle(lv({ numero: "KER-00042" }))).toBe("KER-00042");
-    expect(lvRowTitle(lv({ expediteur: "Syneos" }))).toBe("Brouillon du 03/12 — Syneos");
+    expect(lvRowTitle(lv({ expediteur: "Syneos" }))).toBe("Brouillon du 03/12 - Syneos");
     expect(lvRowTitle(lv({ date_etablissement: null }))).toBe("Brouillon");
     const refs = { projets: [{ id: 9, client_id: 4 }], clients: [{ id: 4, raison_sociale: "Veolia" }] };
-    expect(lvRowTitle(lv({ projet_id: 9, expediteur: "x" }), refs)).toBe("Brouillon du 03/12 — Veolia");
+    expect(lvRowTitle(lv({ projet_id: 9, expediteur: "x" }), refs)).toBe("Brouillon du 03/12 - Veolia");
   });
   it("signable / signature en cours", () => {
     expect(isSignable(lv({ statut: "signee" }))).toBe(false);

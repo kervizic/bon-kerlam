@@ -1,0 +1,214 @@
+/**
+ * Tableau de bord (port de front/ loadDashboard, app.js 1513-1570) et
+ * Planning (loadPlanning, app.js 3961-4032).
+ */
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { ClipboardList, Send, Truck } from "lucide-react";
+import { useState } from "react";
+import { Link } from "react-router";
+import { useProfile } from "@/app/session";
+import { AutoField } from "@/components/app/auto-field";
+import { EmptyState, ErrorState, LoadingState, PageHeader } from "@/components/app/page-state";
+import { BrandButton } from "@/components/app/brand-button";
+import { Checkbox } from "@/components/ui/checkbox";
+import { loadData, useCamionsQuery, useClientsQuery, useProjetsQuery } from "@/lib/api/queries";
+import type { LettreVoiture } from "@/lib/api/types";
+import { formatDateFr } from "@/lib/format";
+import { notifyError, notifySuccess } from "@/lib/notify";
+import { patchRemote } from "@/lib/offline/sync";
+import { cn } from "@/lib/utils";
+import { alerteJours, dashboardAlertes } from "./bureau-logic";
+import { useReglages } from "./referentiels";
+
+const data = loadData;
+const todayIso = () => {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+};
+const plur = (n: number, one: string, many: string) => `${n} ${n > 1 ? many : one}`;
+
+/* --------------------------------------------------------- Tableau de bord */
+export function DashboardPage() {
+  const profile = useProfile();
+  const roles = profile?.roles ?? [];
+  const bureau = roles.includes("bureau");
+  const [today] = useState(todayIso);
+  const lvToday = useQuery({ queryKey: ["bureau", "lv-jour", today], queryFn: async () => (await data()).listLettresVoiture({ date: today }), enabled: bureau });
+  const camions = useCamionsQuery();
+  const chauffeurs = useQuery({ queryKey: ["bureau", "chauffeurs"], queryFn: async () => (await data()).listChauffeurs(), enabled: bureau });
+  const reglages = useReglages();
+  const alertes = dashboardAlertes(camions.data ?? [], chauffeurs.data ?? [], alerteJours(reglages.data));
+  const nom = profile?.nom || profile?.email || "";
+
+  const tiles = [
+    { n: lvToday.data?.length, label: "Lettres de voiture aujourd'hui" },
+    { n: camions.data?.length, label: "Camions actifs" },
+    { n: chauffeurs.data?.filter((c) => c.actif).length, label: "Chauffeurs actifs" },
+  ];
+
+  return (
+    <div className="mx-auto flex max-w-5xl flex-col gap-6">
+      <PageHeader title="Tableau de bord" titleId="page-title" description={nom ? `Bonjour ${nom}.` : undefined} />
+      {roles.includes("chauffeur") && (
+        <div className="grid gap-3 md:grid-cols-2">
+          {[
+            { to: "/today", icon: Truck, title: "Lettre de voiture du jour", text: "Ouvrir la lettre de voiture d'aujourd'hui" },
+            { to: "/mes-lv", icon: ClipboardList, title: "Mes lettres de voiture", text: "Historique de mes lettres de voiture" },
+          ].map((c) => (
+            <Link key={c.to} to={c.to} className="flex items-start gap-3 rounded-xl border bg-card p-4 outline-none hover:bg-muted/50 focus-visible:ring-1 focus-visible:ring-ring">
+              <c.icon className="mt-0.5 size-5 shrink-0" aria-hidden="true" />
+              <span className="flex flex-col gap-0.5">
+                <strong className="font-semibold">{c.title}</strong>
+                <span className="text-sm text-muted-foreground">{c.text}</span>
+              </span>
+            </Link>
+          ))}
+        </div>
+      )}
+      {bureau && (
+        <>
+          <section aria-labelledby="dash-synthese" className="flex flex-col gap-3">
+            <h2 id="dash-synthese" className="text-base font-semibold">
+              Synthèse
+            </h2>
+            <div className="grid gap-3 sm:grid-cols-3">
+              {tiles.map((t) => (
+                <div key={t.label} className="flex flex-col gap-1 rounded-xl border bg-card p-4">
+                  <strong className="text-3xl font-semibold tabular-nums">{t.n ?? "…"}</strong>
+                  <span className="text-sm text-muted-foreground">{t.label}</span>
+                </div>
+              ))}
+            </div>
+          </section>
+          <section aria-labelledby="dash-alertes" className="flex flex-col gap-3">
+            <h2 id="dash-alertes" className="text-base font-semibold">
+              Alertes échéances
+            </h2>
+            {camions.isPending || chauffeurs.isPending ? (
+              <p className="text-sm text-muted-foreground">Chargement…</p>
+            ) : alertes.length === 0 ? (
+              <p className="text-sm text-muted-foreground">Aucune échéance proche.</p>
+            ) : (
+              <ul className="flex flex-col gap-2" aria-label="Alertes échéances">
+                {alertes.map((r) => {
+                  const expired = r.j < 0;
+                  return (
+                    <li
+                      key={`${r.sujet}-${r.detail}`}
+                      className={cn("flex flex-wrap items-center justify-between gap-2 rounded-xl border-l-4 px-4 py-3", expired ? "border-l-status-expired bg-status-expired-bg" : "border-l-status-soon bg-status-soon-bg")}
+                    >
+                      <span className="flex flex-col">
+                        <span className="font-medium">{r.sujet}</span>
+                        <span className="text-sm">{r.detail}</span>
+                      </span>
+                      <span className={cn("text-sm font-medium tabular-nums", expired ? "text-status-expired" : "text-status-soon")}>
+                        {expired ? "Expiré : " : ""}
+                        {formatDateFr(r.date)} ({r.j} j)
+                      </span>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </section>
+        </>
+      )}
+    </div>
+  );
+}
+
+/* ------------------------------------------------------------------ Planning */
+export function PlanningPage() {
+  const qc = useQueryClient();
+  const key = ["bureau", "planning"];
+  const rows = useQuery({ queryKey: key, queryFn: async () => (await data()).listPlanningLv(), structuralSharing: false });
+  const camions = useCamionsQuery();
+  const chauffeurs = useQuery({ queryKey: ["bureau", "chauffeurs"], queryFn: async () => (await data()).listChauffeurs() });
+  const projets = useProjetsQuery();
+  const clients = useClientsQuery();
+  const [selection, setSelection] = useState<Set<string>>(new Set());
+  const [busy, setBusy] = useState(false);
+
+  const clientOf = (lv: LettreVoiture) => {
+    const p = projets.data?.find((x) => String(x.id) === String(lv.projet_id));
+    return p ? clients.data?.find((c) => String(c.id) === String(p.client_id))?.raison_sociale : null;
+  };
+  const save = (lv: LettreVoiture, field: keyof LettreVoiture, value: unknown) =>
+    patchRemote("lettres_voiture", lv.id, { [field]: value }).then(() => qc.setQueryData<LettreVoiture[]>(key, (r) => r?.map((x) => (x.id === lv.id ? { ...x, [field]: value } : x))));
+  const toId = (v: unknown) => (v == null || v === "" ? null : Number(v));
+  const opts = <T extends { id: string | number }>(list: T[] | undefined, label: (r: T) => string) => (list ?? []).map((r) => ({ value: String(r.id), label: label(r) }));
+
+  const envoyer = async () => {
+    const ids = [...selection];
+    if (!ids.length) return;
+    setBusy(true);
+    try {
+      const res = await (await data()).workerEnvoiGroupe(ids);
+      const n = Array.isArray(res.lv) ? res.lv.length : ids.length;
+      notifySuccess(`Envoi déclenché manuellement pour ${plur(n, "lettre de voiture", "lettres de voiture")}.`);
+      setSelection(new Set());
+      await qc.invalidateQueries({ queryKey: key });
+    } catch (e) {
+      notifyError(`Le service n'a pas répondu : ${e instanceof Error ? e.message : String(e)}`);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className="mx-auto flex max-w-5xl flex-col gap-4">
+      <PageHeader title="Planning" titleId="page-title" description="Lettres de voiture préparées par le bureau, pas encore de tour." />
+      <div className="sticky top-14 z-10 flex flex-wrap items-center justify-between gap-2 rounded-xl border bg-card px-4 py-2 md:top-2">
+        <span className="text-sm text-muted-foreground" aria-live="polite">
+          {selection.size} sélectionnée(s)
+        </span>
+        <BrandButton leadingIcon={Send} disabled={selection.size === 0} loading={busy} onClick={() => void envoyer()}>
+          Envoi groupé en signature
+        </BrandButton>
+      </div>
+      {rows.isPending ? (
+        <LoadingState label="Chargement…" rows={3} />
+      ) : rows.isError ? (
+        <ErrorState title="Impossible de charger le planning" onRetry={() => void rows.refetch()} />
+      ) : !rows.data?.length ? (
+        <EmptyState title="Aucune lettre de voiture préparée." />
+      ) : (
+        <ul className="flex flex-col gap-3" aria-label="Lettres préparées">
+          {rows.data.map((lv) => {
+            const title = lv.numero || `Lettre de voiture préparée - ${formatDateFr(lv.date_etablissement)}`;
+            const id = String(lv.id);
+            return (
+              <li key={id} className="flex flex-col gap-3 rounded-xl border bg-card p-4">
+                <div className="flex flex-wrap items-start justify-between gap-2">
+                  <div className="flex flex-col">
+                    <h2 className="font-semibold">{title}</h2>
+                    <span className="text-sm text-muted-foreground">{clientOf(lv) || "Client non défini"}</span>
+                  </div>
+                  <label className="flex min-h-11 items-center gap-2 text-sm">
+                    <Checkbox
+                      checked={selection.has(id)}
+                      aria-label={`Envoyer ${title}`}
+                      onCheckedChange={(on) => {
+                        const next = new Set(selection);
+                        if (on) next.add(id);
+                        else next.delete(id);
+                        setSelection(next);
+                      }}
+                    />
+                    Envoyer
+                  </label>
+                </div>
+                <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                  <AutoField label="Date" type="date" value={lv.date_etablissement} onSave={(v) => save(lv, "date_etablissement", v)} />
+                  <AutoField label="Camion" type="select" value={lv.camion_id != null ? String(lv.camion_id) : null} options={opts(camions.data, (c) => c.immatriculation)} onSave={(v) => save(lv, "camion_id", toId(v))} />
+                  <AutoField label="Chauffeur" type="select" value={lv.chauffeur_id != null ? String(lv.chauffeur_id) : null} options={opts(chauffeurs.data, (c) => c.nom)} onSave={(v) => save(lv, "chauffeur_id", toId(v))} />
+                  <AutoField label="Projet" type="select" value={lv.projet_id != null ? String(lv.projet_id) : null} options={opts(projets.data, (p) => p.nom || p.ref_contrat || `Projet #${p.id}`)} onSave={(v) => save(lv, "projet_id", toId(v))} />
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </div>
+  );
+}

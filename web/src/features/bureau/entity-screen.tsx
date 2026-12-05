@@ -15,6 +15,7 @@ import { PageHeader } from "@/components/app/page-state";
 import { Sheet } from "@/components/app/sheet";
 import { Checkbox } from "@/components/ui/checkbox";
 import { notifyError } from "@/lib/notify";
+import { demoPageStateParam } from "@/lib/demo";
 
 export interface FieldDef<T> {
   key: keyof T & string;
@@ -80,6 +81,8 @@ export function EntityScreen<T extends { id: string | number }>({ spec }: { spec
   const [asking, setAsking] = useState(false);
   const [askValue, setAskValue] = useState("");
   const [creating, setCreating] = useState(false);
+  // Démo : `&etat=chargement|vide|erreur` force l'état de la liste (captures, tests).
+  const [forced] = useState(demoPageStateParam);
   const row = query.data?.find((r) => String(r.id) === String(openId)) ?? null;
 
   const refresh = () => {
@@ -137,9 +140,9 @@ export function EntityScreen<T extends { id: string | number }>({ spec }: { spec
       {spec.beforeList}
       <EntityList<T>
         label={spec.title}
-        rows={query.data && spec.order ? spec.order(query.data) : query.data}
-        loading={query.isPending}
-        error={query.isError}
+        rows={forced === "vide" ? [] : query.data && spec.order ? spec.order(query.data) : query.data}
+        loading={forced === "chargement" || (!forced && query.isPending)}
+        error={forced === "erreur" || (!forced && query.isError)}
         onRetry={() => void query.refetch()}
         rowKey={(r) => r.id}
         columns={columns}

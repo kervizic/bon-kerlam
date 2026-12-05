@@ -181,7 +181,7 @@ export const UTILISATEURS: Utilisateur[] = [
 /* ------------------------------------------------------------------- Réglages */
 export const REGLAGES: Reglage[] = [
   { cle: "signature_envoi_auto", valeur: "false", libelle: "Envoi en signature : manuel (bouton) uniquement — jamais automatique" },
-  { cle: "documenso_cc_contact", valeur: "contact@kerlam-demo.fr", libelle: "Copie des mails finaux Documenso à cette adresse" },
+  { cle: "documenso_cc_contact", valeur: "contact@kerlam-demo.fr", libelle: "Copie des mails finaux de signature électronique à cette adresse" },
   { cle: "alerte_jours", valeur: "60", libelle: "Nombre de jours avant échéance déclenchant une alerte" },
   { cle: "carte_conducteur_retard_jours", valeur: "28", libelle: "Retard max de téléchargement de la carte conducteur" },
 ];

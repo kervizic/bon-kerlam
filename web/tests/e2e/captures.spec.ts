@@ -198,7 +198,16 @@ const SHOTS: Shot[] = [
     },
   },
   { name: "reglages-bas", url: "#/reglages", prepare: scrollToEnd },
-  // Étape 2b : écrans bureau (liste puis fiche ouverte).
+  // Étape 2b : écrans bureau.
+  { name: "bureau-dashboard", url: "#/dashboard", prepare: async (page: Page) => void (await page.getByText("Camions actifs").waitFor()) },
+  { name: "bureau-lv", url: "#/lv", prepare: async (page: Page) => void (await page.getByRole("list", { name: "Lettres à signer" }).waitFor()) },
+  { name: "bureau-planning", url: "#/planning" },
+  {
+    name: "bureau-reglages",
+    url: "#/reglages",
+    prepare: async (page: Page) => page.getByRole("region", { name: "Réglages bureau" }).scrollIntoViewIfNeeded(),
+  },
+  // Liste puis fiche ouverte.
   ...(["clients", "sites", "projets", "camions", "chauffeurs", "articles", "prestations", "utilisateurs"] as const).flatMap((route) => [
     { name: `bureau-${route}`, url: `#/${route}`, prepare: async (page: Page) => void (await page.getByRole("button", { name: /^Ouvrir / }).first().waitFor()) },
     {

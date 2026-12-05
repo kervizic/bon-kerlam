@@ -37,7 +37,7 @@ export function lvRowTitle(lv: LvLike, refs: Refs = {}): string {
   const jjmm = d && d !== "—" ? d.slice(0, 5) : "";
   const client = lvClientName(lv, refs);
   const base = jjmm ? `Brouillon du ${jjmm}` : "Brouillon";
-  return client ? `${base} — ${client}` : base;
+  return client ? `${base} - ${client}` : base;
 }
 
 /** Signable : ni signée, ni en enregistrement, ni en attente du client par mail. */

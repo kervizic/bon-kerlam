@@ -59,14 +59,14 @@ describe("coquille (mode démo)", () => {
   });
 
   it("états standard forcés en démo : chargement, vide, erreur", async () => {
-    const { unmount } = boot("/react/?demo=1&etat=chargement#/planning");
+    const { unmount } = boot("/react/?demo=1&etat=chargement#/camions");
     expect((await screen.findByRole("status")).getAttribute("aria-busy")).toBe("true");
     unmount();
-    const r2 = boot("/react/?demo=1&etat=erreur#/planning");
+    const r2 = boot("/react/?demo=1&etat=erreur#/camions");
     expect(await screen.findByRole("alert")).toBeTruthy();
     expect(screen.getByRole("button", { name: "Réessayer" })).toBeTruthy();
     r2.unmount();
-    boot("/react/?demo=1&etat=vide#/planning");
-    expect(await screen.findByRole("heading", { name: "Rien pour le moment" })).toBeTruthy();
+    boot("/react/?demo=1&etat=vide#/camions");
+    expect(await screen.findByRole("heading", { name: "Aucun camion." })).toBeTruthy();
   });
 });

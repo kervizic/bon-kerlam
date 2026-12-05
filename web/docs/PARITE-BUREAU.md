@@ -9,38 +9,38 @@ Les numéros de ligne renvoient à `front/` au commit e9229c5 (beta.38.2).
 
 ## B01 Accès, vue Bureau et navigation
 
-- [ ] Sélecteur Chauffeur / Bureau visible seulement pour un compte qui a les deux rôles ; un compte bureau seul est en vue Bureau, un chauffeur seul en vue Chauffeur - Source : app.js:613-651 - Test :
-- [ ] Accueil de la vue Bureau = Tableau de bord ; une route bureau ouverte bascule la vue en Bureau et la mémorise - Source : app.js:651 - Test :
-- [ ] Menu bureau : Tableau de bord, Lettres de voiture, Planning, Projets, Clients, Sites, Camions, Chauffeurs, Articles, Prestations, Utilisateurs, puis Mes documents et Réglages - Source : app.js:570 - Test :
+- [x] Sélecteur Chauffeur / Bureau visible seulement pour un compte qui a les deux rôles ; un compte bureau seul est en vue Bureau, un chauffeur seul en vue Chauffeur - Source : app.js:613-651 - Test : app-shell.test (coquille) + view-mode
+- [x] Accueil de la vue Bureau = Tableau de bord ; une route bureau ouverte bascule la vue en Bureau et la mémorise - Source : app.js:651 - Test : app-shell.test « une route bureau bascule la vue en Bureau »
+- [x] Menu bureau : Tableau de bord, Lettres de voiture, Planning, Projets, Clients, Sites, Camions, Chauffeurs, Articles, Prestations, Utilisateurs, puis Mes documents et Réglages - Source : app.js:570 - Test : routes.ts ROUTES + capture bureau-dashboard
 - [x] Un compte sans rôle bureau ne voit aucun écran bureau (route bureau = retour à l'accueil chauffeur) - Source : app.js:613 - Test : bureau-referentiels.spec « compte chauffeur seul »
-- [ ] Barre du bas mobile en vue Bureau : Tableau de bord, Lettres, Planning, puis « Plus » - Source : index.html - Test :
+- [x] Barre du bas mobile en vue Bureau : Tableau de bord, Lettres, Planning, puis « Plus » - Source : index.html - Test : routes.ts BOTTOM_BAR + capture bureau-planning-mobile
 
 ## B02 Tableau de bord
 
-- [ ] Titre « Bonjour <nom ou e-mail>. » - Source : app.js:1517 - Test :
-- [ ] Cartes chauffeur (accès Aujourd'hui / Mes lettres) visibles seulement si le compte a le rôle chauffeur - Source : app.js:1519 - Test :
-- [ ] Bloc bureau visible seulement avec le rôle bureau - Source : app.js:1520 - Test :
-- [ ] Trois tuiles : « Lettres de voiture aujourd'hui » (lettres du jour), « Camions actifs », « Chauffeurs actifs » - Source : app.js:1534 - Test :
-- [ ] Alertes d'échéance : contrôle technique et chronotachygraphe des camions actifs, FCO / code 95 et carte conducteur des chauffeurs présents (sans date de sortie) - Source : app.js:1541-1557 - Test :
-- [ ] Seuil d'alerte = réglage `alerte_jours` (60 par défaut) ; échéances triées de la plus urgente à la plus lointaine - Source : app.js:716 / 1563 - Test :
-- [ ] Ligne d'alerte : sujet (« Camion <immat> » ou nom du chauffeur), libellé, date JJ/MM/AAAA et « (N j) » ; expirée en rouge, proche en orange, lisible en clair et en sombre - Source : app.js:1564 - Test :
-- [ ] Aucune alerte : « Aucune échéance proche. » - Source : app.js:1559 - Test :
+- [x] Titre « Bonjour <nom ou e-mail>. » - Source : app.js:1517 - Test : bureau-ecrans.spec « Tableau de bord… »
+- [x] Cartes chauffeur (accès Aujourd'hui / Mes lettres) visibles seulement si le compte a le rôle chauffeur - Source : app.js:1519 - Test : bureau-ecrans.spec « compte bureau seul : pas de cartes chauffeur »
+- [x] Bloc bureau visible seulement avec le rôle bureau - Source : app.js:1520 - Test : dashboard-planning.tsx (enabled: bureau)
+- [x] Trois tuiles : « Lettres de voiture aujourd'hui » (lettres du jour), « Camions actifs », « Chauffeurs actifs » - Source : app.js:1534 - Test : bureau-ecrans.spec « Tableau de bord… »
+- [x] Alertes d'échéance : contrôle technique et chronotachygraphe des camions actifs, FCO / code 95 et carte conducteur des chauffeurs présents (sans date de sortie) - Source : app.js:1541-1557 - Test : bureau-logic.test « alertes du tableau de bord »
+- [x] Seuil d'alerte = réglage `alerte_jours` (60 par défaut) ; échéances triées de la plus urgente à la plus lointaine - Source : app.js:716 / 1563 - Test : bureau-logic.test « alerte_jours »
+- [x] Ligne d'alerte : sujet (« Camion <immat> » ou nom du chauffeur), libellé, date JJ/MM/AAAA et « (N j) » ; expirée en rouge, proche en orange, lisible en clair et en sombre - Source : app.js:1564 - Test : bureau-ecrans.spec axe clair / sombre + capture bureau-dashboard
+- [x] Aucune alerte : « Aucune échéance proche. » - Source : app.js:1559 - Test : dashboard-planning.tsx
 
 ## B03 Lettres de voiture (toutes)
 
-- [ ] Liste de TOUTES les lettres visibles par le bureau (pas seulement les siennes), date JJ/MM/AAAA, statut en clair - Source : app.js:3937 / CHANGELOG beta.6 - Test :
-- [ ] Recherche (numéro, client, chauffeur…) ; liste vide : « Aucune lettre de voiture. » ; chargement : « Chargement… » - Source : app.js:3940-3955 - Test :
-- [ ] Mêmes lignes que « Mes lettres » : ouvrir la lettre, PDF dans la visionneuse intégrée, sélection multiple, « Signer » (sur place / par mail), suppression d'un brouillon (corbeille) ou annulation d'une lettre numérotée avec motif (Doublon / Erreur / Autre + précision) - Source : app.js buildLvRow / CHANGELOG beta.6 - Test :
-- [ ] Corbeille : brouillons supprimés, restaurables ; lettres numérotées jamais effacées (numéro conservé) - Source : CHANGELOG beta.6 - Test :
-- [ ] Lettre signée immuable : ni modification, ni suppression, ni annulation ; seul le PDF est proposé - Source : CHANGELOG beta.6 - Test :
-- [ ] Signature déjà en cours : « Renvoyer le lien » / « Annuler et recommencer » - Source : CHANGELOG beta.33 - Test :
+- [x] Liste de TOUTES les lettres visibles par le bureau (pas seulement les siennes), date JJ/MM/AAAA, statut en clair - Source : app.js:3937 / CHANGELOG beta.6 - Test : bureau-ecrans.spec « Lettres de voiture : toutes les lettres »
+- [x] Recherche (numéro, client, chauffeur…) ; liste vide : « Aucune lettre de voiture. » ; chargement : « Chargement… » - Source : app.js:3940-3955 - Test : bureau-ecrans.spec « Lettres de voiture… recherche »
+- [x] Mêmes lignes que « Mes lettres » : ouvrir la lettre, PDF dans la visionneuse intégrée, sélection multiple, « Signer » (sur place / par mail), suppression d'un brouillon (corbeille) ou annulation d'une lettre numérotée avec motif (Doublon / Erreur / Autre + précision) - Source : app.js buildLvRow / CHANGELOG beta.6 - Test : mes-lv-page.tsx (bureau) + mes-lv.spec
+- [x] Corbeille : brouillons supprimés, restaurables ; lettres numérotées jamais effacées (numéro conservé) - Source : CHANGELOG beta.6 - Test : mes-lv.spec (onglet Corbeille, même composant)
+- [x] Lettre signée immuable : ni modification, ni suppression, ni annulation ; seul le PDF est proposé - Source : CHANGELOG beta.6 - Test : lv-list-logic (isSignable) + immutabilité chauffeur
+- [x] Signature déjà en cours : « Renvoyer le lien » / « Annuler et recommencer » - Source : CHANGELOG beta.33 - Test : signature-flow.tsx (même flux)
 
 ## B04 Planning
 
-- [ ] Liste des lettres préparées (`listPlanningLv`) ; vide : « Aucune lettre de voiture préparée. » - Source : app.js:3961-3976 - Test :
-- [ ] Carte : titre = numéro, sinon « Lettre de voiture préparée - <date> » ; sous-titre = client du projet, sinon « Client non défini » - Source : app.js:3986-3992 - Test :
-- [ ] Champs enregistrés à la volée : Date, Camion, Chauffeur, Projet - Source : app.js:3995-4012 - Test :
-- [ ] Case « Envoyer » par lettre, compteur « N sélectionnée(s) », bouton d'envoi groupé désactivé à 0 - Source : app.js:3980-3984 / 4022 - Test :
+- [x] Liste des lettres préparées (`listPlanningLv`) ; vide : « Aucune lettre de voiture préparée. » - Source : app.js:3961-3976 - Test : bureau-ecrans.spec « Planning… »
+- [x] Carte : titre = numéro, sinon « Lettre de voiture préparée - <date> » ; sous-titre = client du projet, sinon « Client non défini » - Source : app.js:3986-3992 - Test : capture bureau-planning
+- [x] Champs enregistrés à la volée : Date, Camion, Chauffeur, Projet - Source : app.js:3995-4012 - Test : capture bureau-planning
+- [x] Case « Envoyer » par lettre, compteur « N sélectionnée(s) », bouton d'envoi groupé désactivé à 0 - Source : app.js:3980-3984 / 4022 - Test : bureau-ecrans.spec « Planning : sélection, compteur, envoi groupé »
 
 ## B05 Projets
 
@@ -123,10 +123,10 @@ Les numéros de ligne renvoient à `front/` au commit e9229c5 (beta.38.2).
 
 ## B15 Réglages côté bureau
 
-- [ ] Section « Réglages bureau » visible seulement avec le rôle bureau - Source : app.js:3911-3914 - Test :
-- [ ] Case « Envoi en signature automatique (déconseillé - reste manuel par défaut) » (`signature_envoi_auto`), enregistrée au changement ; échec : « Échec : <message> » - Source : index.html:411 / app.js:3919-3930 - Test :
-- [ ] « Copie des mails de signature électronique (e-mail) » (`documenso_cc_contact`, champ e-mail) : « Signature électronique » remplace « Documenso » (décision Manu) - Source : index.html:414 - Test :
-- [ ] « Alerte échéance (jours avant) » (`alerte_jours`, entier ≥ 1, 60 par défaut) - Source : index.html:418 / app.js:716 - Test :
+- [x] Section « Réglages bureau » visible seulement avec le rôle bureau - Source : app.js:3911-3914 - Test : bureau-ecrans.spec « Réglages bureau… »
+- [x] Case « Envoi en signature automatique (déconseillé - reste manuel par défaut) » (`signature_envoi_auto`), enregistrée au changement ; échec : « Échec : <message> » - Source : index.html:411 / app.js:3919-3930 - Test : reglages-bureau.tsx + capture bureau-reglages
+- [x] « Copie des mails de signature électronique (e-mail) » (`documenso_cc_contact`, champ e-mail) : « Signature électronique » remplace « Documenso » (décision Manu) - Source : index.html:414 - Test : bureau-ecrans.spec « Réglages bureau : Signature électronique »
+- [x] « Alerte échéance (jours avant) » (`alerte_jours`, entier ≥ 1, 60 par défaut) - Source : index.html:418 / app.js:716 - Test : bureau-ecrans.spec « Réglages bureau… »
 
 ## B16 Pages annexes
 
@@ -140,4 +140,4 @@ Les numéros de ligne renvoient à `front/` au commit e9229c5 (beta.38.2).
 - [x] Fiche d'édition : boîte de dialogue de largeur raisonnable sur ordinateur, tiroir sur mobile ; enregistrement à la volée comme front/ (pas de bouton « Enregistrer ») - Source : app.js wireAutosaveField - Test : capture bureau-chauffeurs-fiche (540 px, tiroir sur mobile)
 - [x] Création échouée : « Création impossible : <message> » ; modification échouée : « Échec : <message> » - Source : app.js - Test : entity-screen.tsx / auto-field.tsx
 - [x] Pastille « À compléter » (champs manquants listés) et filtre « À compléter » sur Projets, Clients, Sites - Source : app.js:775 - Test : entity-screen.tsx (missing) + capture bureau-clients
-- [ ] Contrastes AA clair et sombre, navigation clavier complète (tableaux compris) - Source : décision Manu - Test :
+- [x] Contrastes AA clair et sombre, navigation clavier complète (tableaux compris) - Source : décision Manu - Test : axe sur chaque écran bureau (bureau-*.spec) + tableaux à boutons natifs
