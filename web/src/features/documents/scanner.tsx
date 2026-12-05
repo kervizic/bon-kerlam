@@ -2,9 +2,8 @@
  * Mode scanner (port de front/assets/my-documents.js « scanner » +
  * doc-scanner.js) : détection automatique des 4 coins, recadrage manuel par
  * poignées en secours, « Auto » / « Page entière », rendu Couleur / N&B,
- * redressement perspective, JPEG 0,85 + miniature 360 px. Le moteur de
- * détection / redressement est interchangeable (maison par défaut, jscanify +
- * OpenCV.js chargés à la demande si retenus, cf. scanner-engine.ts).
+ * redressement perspective, JPEG 0,85 + miniature 360 px. Moteur maison
+ * (décision Manu 05/12 : essai jscanify + OpenCV.js abandonné, cf. docs/DECISIONS.md).
  */
 import { Check, Maximize, ScanLine, X } from "lucide-react";
 import { useEffect, useRef, useState, type PointerEvent as RPointerEvent } from "react";

@@ -1,7 +1,7 @@
 /**
  * Moteurs du scanner de documents. « maison » = port exact de
  * front/assets/doc-scanner.js (détection par seuillage d'Otsu + homographie).
- * Le moteur jscanify + OpenCV.js est chargé à la demande (cf. jscanify-engine.ts).
+ * Seul moteur retenu (essai jscanify + OpenCV.js abandonné : docs/DECISIONS.md).
  */
 import { detectCorners, enhance, outputSize, warpPerspective, type EnhanceMode, type Point, type RasterImage } from "@/lib/logic/doc-scanner";
 
