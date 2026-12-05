@@ -1,6 +1,7 @@
 import {
   lazy,
   Suspense,
+  useSyncExternalStore,
   useState,
   type ComponentType,
   type LazyExoticComponent,
@@ -76,6 +77,22 @@ const ConfigErrorScreen = screen(
   "ConfigErrorScreen",
 );
 
+const ConditionsPage = screen(() => import("@/features/legal/legal-pages"), "ConditionsPage");
+const ConfidentialitePage = screen(() => import("@/features/legal/legal-pages"), "ConfidentialitePage");
+
+/** Page annexe demandée par le hash (#/conditions, #/confidentialite), lisible sans connexion. */
+function useLegalPage(): "conditions" | "confidentialite" | null {
+  const hash = useSyncExternalStore(
+    (cb) => {
+      window.addEventListener("hashchange", cb);
+      return () => window.removeEventListener("hashchange", cb);
+    },
+    () => window.location.hash,
+  );
+  const id = hash.replace(/^#\/?/, "").replace(/\/$/, "");
+  return id === "conditions" || id === "confidentialite" ? id : null;
+}
+
 function SessionLoading({ label }: { label: string }) {
   return (
     <main id="main" className="mx-auto max-w-md px-6 py-24">
@@ -133,6 +150,15 @@ function applyDemoScreen(): void {
 export function AppRouter() {
   const { status } = useSession();
   useState(applyDemoScreen); // une seule fois, avant le premier rendu du routeur
+  const legal = useLegalPage();
+  if (legal) {
+    const Page = legal === "conditions" ? ConditionsPage : ConfidentialitePage;
+    return (
+      <Suspense fallback={<SessionLoading label="Chargement…" />}>
+        <Page />
+      </Suspense>
+    );
+  }
   if (status === "loading")
     return <SessionLoading label="Ouverture de la session…" />;
   if (status !== "ready") {

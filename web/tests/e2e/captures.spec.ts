@@ -198,7 +198,9 @@ const SHOTS: Shot[] = [
     },
   },
   { name: "reglages-bas", url: "#/reglages", prepare: scrollToEnd },
-  // Étape 2b : écrans bureau.
+  // Étape 2b : pages annexes et écrans bureau.
+  { name: "annexe-conditions", url: "#/conditions" },
+  { name: "annexe-confidentialite", url: "#/confidentialite" },
   { name: "bureau-dashboard", url: "#/dashboard", prepare: async (page: Page) => void (await page.getByText("Camions actifs").waitFor()) },
   { name: "bureau-lv", url: "#/lv", prepare: async (page: Page) => void (await page.getByRole("list", { name: "Lettres à signer" }).waitFor()) },
   { name: "bureau-planning", url: "#/planning" },

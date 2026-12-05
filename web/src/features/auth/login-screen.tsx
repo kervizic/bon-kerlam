@@ -227,10 +227,10 @@ export function LoginScreen() {
 
       <InstallButton variant="ghost" />
       <nav aria-label="Liens utiles" className="flex gap-6 text-sm">
-        <a className="text-muted-foreground underline-offset-4 hover:text-foreground hover:underline" href="/confidentialite/">
+        <a className="text-muted-foreground underline-offset-4 hover:text-foreground hover:underline" href="#/confidentialite">
           Confidentialité
         </a>
-        <a className="text-muted-foreground underline-offset-4 hover:text-foreground hover:underline" href="/conditions/">
+        <a className="text-muted-foreground underline-offset-4 hover:text-foreground hover:underline" href="#/conditions">
           Conditions
         </a>
       </nav>

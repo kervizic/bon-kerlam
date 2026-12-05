@@ -130,8 +130,8 @@ Les numéros de ligne renvoient à `front/` au commit e9229c5 (beta.38.2).
 
 ## B16 Pages annexes
 
-- [ ] /conditions/ : mêmes textes que front/ - Source : front/conditions/ - Test :
-- [ ] /confidentialite/ : mêmes textes que front/ - Source : front/confidentialite/ - Test :
+- [x] /conditions/ : mêmes textes que front/ - Source : front/conditions/ - Test : pages-annexes.spec « Conditions d'utilisation… »
+- [x] /confidentialite/ : mêmes textes que front/ - Source : front/confidentialite/ - Test : pages-annexes.spec « … lien vers la confidentialité »
 
 ## B17 Règles transverses bureau
 

@@ -192,8 +192,8 @@ export function SettingsPage() {
       <nav aria-label="Liens utiles" className="flex flex-wrap gap-x-6 gap-y-2 px-1 pb-4 text-sm">
         {[
           ["Guide d'installation", "/installer/"],
-          ["Confidentialité", "/confidentialite/"],
-          ["Conditions", "/conditions/"],
+          ["Confidentialité", "#/confidentialite"],
+          ["Conditions", "#/conditions"],
           ["Licences", "/LICENSES-THIRD-PARTY.txt"],
         ].map(([label, href]) => (
           <a key={href} href={href} className="text-muted-foreground underline underline-offset-4 hover:text-foreground">
