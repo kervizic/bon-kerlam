@@ -36,10 +36,7 @@ test.describe("bureau : tableau de bord, lettres, planning, réglages (mode dém
     await expect(page.getByRole("heading", { level: 1, name: "Planning" })).toBeVisible();
     const send = page.getByRole("button", { name: "Envoi groupé en signature" });
     const items = page.getByRole("list", { name: "Lettres préparées" }).getByRole("listitem");
-    if ((await items.count()) === 0) {
-      await expect(page.getByText("Aucune lettre de voiture préparée.")).toBeVisible();
-      return;
-    }
+    await expect(items.first()).toBeVisible(); // la démo contient une lettre préparée
     await expect(send).toBeDisabled();
     await items.first().getByRole("checkbox").click();
     await expect(page.getByText("1 sélectionnée(s)")).toBeVisible();
