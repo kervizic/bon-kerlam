@@ -71,3 +71,14 @@ l'ancien dossier.
   `ln -sfn /opt/bon-kerlam/react-releases/20261206-165530 /opt/bon-kerlam/react`
 - Pour éviter les `._*` la prochaine fois : `COPYFILE_DISABLE=1 tar -cf - .`
   côté Mac.
+
+## Nouvelle version /react/ - recherche iOS et clavier (06/12/2026, 20 h 37)
+
+- Commit e7398eb. Dossier `/opt/bon-kerlam/react-releases/20261206-203736/`
+  (55 fichiers, 0 fichier `._*` grâce à `COPYFILE_DISABLE=1 tar --no-xattrs`,
+  empreintes identiques au build local). Lien `/opt/bon-kerlam/react` basculé.
+  Dossiers précédents conservés. nginx et services non touchés.
+- Vérifié : `/react/assets/index-2Q4QnzcN.js` = 200, bêta racine = 200 et
+  beta.38.2.
+- Retour arrière :
+  `ln -sfn /opt/bon-kerlam/react-releases/20261206-185502 /opt/bon-kerlam/react`
