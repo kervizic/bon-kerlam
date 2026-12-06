@@ -29,7 +29,8 @@ test.describe("Aujourd'hui : tours aller / retour et lignes (mode démo)", () =>
 
     await tour.getByRole("button", { name: /^Retour chargé : 12 rue du Port → / }).click();
     await expect(tour.getByRole("list", { name: "Marchandises du retour" })).toBeVisible();
-    await expect(tour.getByText(/^Aller : /)).toBeVisible();
+    await expect(tour.getByRole("heading", { name: "Aller" })).toBeVisible();
+    await expect(tour.getByRole("heading", { name: "Retour" })).toBeVisible();
 
     await tour.getByRole("button", { name: "Inverser chargement et livraison" }).click();
     await expect(tour.getByRole("button", { name: /Lieu de chargement : 12 rue du Port/ })).toBeVisible();

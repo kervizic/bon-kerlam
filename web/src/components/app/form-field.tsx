@@ -10,6 +10,7 @@
  */
 import { useId, type ReactNode } from "react";
 import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
+import { fontWeights } from "@/lib/font-weight";
 import { cn } from "@/lib/utils";
 import { InfoPopover } from "./info-popover";
 
@@ -40,7 +41,7 @@ export const DEFAULT_MISSING_TEXT = "À compléter";
 
 /** Habillage d'un contrôle natif (date, heure, select) aligné sur l'Input @fluid. */
 export const nativeControlClass = cn(
-  "h-9 w-full min-w-0 rounded-lg border border-border bg-transparent px-3 text-[length:var(--fs-body,13px)] text-foreground",
+  "h-9 w-full min-w-0 rounded-lg border border-field-border bg-transparent px-3 text-[length:var(--fs-body,13px)] text-foreground",
   "transition-[border-color,background-color] duration-80 hover:bg-hover outline-none",
   "focus:border-foreground/40 focus-visible:ring-1 focus-visible:ring-[color:var(--focus-ring)]",
   "aria-invalid:border-destructive/50 disabled:opacity-50",
@@ -64,7 +65,10 @@ export function FormField({
   return (
     <Field data-invalid={missing || undefined} className={className}>
       <div className="flex items-center gap-1.5">
-        <FieldLabel htmlFor={controlId}>{label}</FieldLabel>
+        {/* Libellé fort (graisse 550, couleur du texte) : repérable d'un coup d'œil en plein soleil. */}
+        <FieldLabel htmlFor={controlId} className="text-foreground" style={{ fontVariationSettings: fontWeights.semibold }}>
+          {label}
+        </FieldLabel>
         {info && <InfoPopover label={label}>{info}</InfoPopover>}
       </div>
       {children({

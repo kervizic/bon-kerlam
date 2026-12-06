@@ -58,6 +58,9 @@
   --muted-foreground: #595959;
   --border: #dddad4;
   --input: #c9c6bf;
+  /* Bord des champs saisissables (WCAG 1.4.11 : >= 3:1). #858279 : 3,84:1 sur blanc,
+     3,49:1 sur le fond, 3,22:1 sur --muted. --border (1,40:1) reste pour les cartes. */
+  --field-border: #858279;
 
   /* Marque */
   --brand: #fd8008;
@@ -115,6 +118,7 @@
     --muted-foreground: #b8b6b2;
     --border: #3a3a38;
     --input: #51514e;
+    --field-border: #807e79; /* 3,74:1 sur carte, 3,35:1 sur popover, 3,21:1 sur muted */
 
     --brand-text: #ff9a3d;
     --brand-outline: #fd8008; /* sombre : orange charte tel quel, 5,96:1 sur #262625 */
@@ -156,6 +160,7 @@
   --color-muted-foreground: var(--muted-foreground);
   --color-border: var(--border);
   --color-input: var(--input);
+  --color-field-border: var(--field-border);
   --color-ring: var(--ring);
   --color-primary: var(--primary);
   --color-primary-foreground: var(--primary-foreground);

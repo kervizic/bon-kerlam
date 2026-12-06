@@ -161,3 +161,35 @@ bas utilise déjà la même animation du registre.
   `demo-data.prod.ts` (module vide). Vérification : aucune donnée de démo dans
   `dist/` (e-mail démo, noms, « KER-03042 » introuvables), alors que
   `dist-demo/` les contient.
+
+## Passe de lisibilité (Manu, 06/12/2026, captures iPhone en sombre)
+
+### Bloc 1 - Lettre du jour : le tour se lit d'un coup d'œil
+
+- Hiérarchie : « Tour n°X » (titre 18 px) > sections « Aller » et « Retour »
+  (titres h4 16 px gras, icône orange) > libellés « Chargement » /
+  « Déchargement » (15 px, graisse 600, couleur du texte, plus de gris) >
+  lieux (16 px) > lignes d'articles.
+- Itinéraire à rail : rond plein = chargement, épingle = déchargement, reliés
+  par un trait pointillé (liste ordonnée « Itinéraire de l'aller / du retour »).
+- Le retour est un panneau teinté (`bg-muted`) qui contient SES lieux
+  (Chargement = l'ancien déchargement, Déchargement = l'ancien chargement, en
+  lecture) et SES lignes : il ne se confond plus avec l'aller.
+- Icônes : « Inverser » a désormais un libellé visible, posé sur la ligne
+  « Aller » (une flèche double isolée était ambiguë) ; l'itinéraire garde
+  l'icône de navigation (convention des apps de cartes) collée au champ, avec
+  un nom accessible explicite (« Itinéraire vers le lieu de chargement ») et
+  une infobulle ; le retour se supprime par une corbeille (plus une croix, qui
+  se lisait « fermer »).
+- « Repris du dernier chargement à … » s'affiche sous LA ligne reprise, avec
+  une icône d'historique, au lieu d'une note flottante sous la liste.
+- En-tête de la lettre : les libellés de tous les champs (`FormField`) passent
+  en couleur du texte, graisse 550 (au lieu du gris 400). Rien retiré.
+- Contrastes mesurés (WCAG) : libellés `--foreground` 14,16:1 clair / 13,30:1
+  sombre ; texte secondaire `--muted-foreground` 7,00:1 sur blanc, 7,48:1 sur
+  carte sombre ; icônes `--brand-text` 6,26:1 / 7,17:1.
+- Bordures des champs : `--border` ne tenait que 1,40:1 (clair) et 1,33:1
+  (sombre). Nouveau jeton `--field-border` pour les champs saisissables :
+  #858279 en clair (3,84:1 sur blanc, 3,49:1 sur le fond, 3,22:1 sur muted),
+  #807e79 en sombre (3,74:1 sur carte, 3,35:1 sur popover, 3,21:1 sur muted,
+  4,25:1 sur le fond). `--border` reste pour les cartes et séparateurs.

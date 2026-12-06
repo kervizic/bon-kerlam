@@ -1,0 +1,28 @@
+import { test } from "@playwright/test";
+
+/** Captures du tour et de la fiche de lieu : LISIBILITE_DIR=/chemin npx playwright test captures-lisibilite --project=mobile */
+const DIR = process.env.LISIBILITE_DIR;
+test.describe("captures lisibilité", () => {
+  test.skip(!DIR, "LISIBILITE_DIR non défini");
+  for (const theme of ["clair", "sombre"] as const)
+    test(`tour et lieu ${theme}`, async ({ page, isMobile }) => {
+      const suffix = `${isMobile ? "mobile" : "bureau"}-${theme}`;
+      await page.goto(`?demo=1&theme=${theme}#/mes-lv`);
+      await page.getByRole("button", { name: "Nouvelle lettre de voiture" }).click();
+      const tour = page.getByRole("article", { name: "Tour n°1" });
+      await tour.getByRole("button", { name: /Lieu de chargement/ }).click();
+      await page.getByRole("dialog").getByRole("listitem").first().getByRole("button").click();
+      await tour.getByRole("button", { name: /Lieu de déchargement/ }).click();
+      await page.getByLabel("Rechercher ou saisir une adresse").fill("12 rue du Port, 93460 Gournay-sur-Marne");
+      await page.getByRole("button", { name: /Utiliser cette adresse/ }).click();
+      await tour.getByRole("button", { name: /^Retour chargé : / }).click();
+      await page.waitForTimeout(450);
+      // Bandeau collant hors champ : sinon il recouvre le haut de la carte capturée.
+      await tour.screenshot({ path: `${DIR}/tour-${suffix}.png`, style: "header{position:static!important}" });
+      await page.screenshot({ path: `${DIR}/entete-${suffix}.png` });
+      await tour.getByRole("button", { name: /Lieu de déchargement/ }).click();
+      await page.getByRole("dialog").waitFor();
+      await page.waitForTimeout(450);
+      await page.screenshot({ path: `${DIR}/lieu-${suffix}.png` });
+    });
+});

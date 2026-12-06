@@ -16,7 +16,11 @@
 import { useQueryClient } from "@tanstack/react-query";
 import {
   ArrowDownUp,
+  ArrowRight,
   ChevronDown,
+  ChevronRight,
+  CircleDot,
+  History,
   MapPin,
   Navigation,
   Plus,
@@ -24,7 +28,7 @@ import {
   Undo2,
   X,
 } from "lucide-react";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { confirm } from "@/components/app/confirm";
 import { nativeControlClass } from "@/components/app/form-field";
 import { Button } from "@/components/ui/button";
@@ -543,14 +547,14 @@ function TourCard({
       className="flex scroll-mt-20 flex-col gap-4 rounded-xl border bg-card p-4 md:p-5"
     >
       <div className="flex items-center justify-between">
-        <h3 className="font-semibold">
+        <h3 className="text-lg font-semibold">
           {tour ? (
             <button
               type="button"
               aria-expanded={!collapsed}
               aria-label={`Tour n°${numero} : replier ou déplier`}
               onClick={() => setCollapsed((c) => !c)}
-              className="-ml-1 flex items-center gap-1 rounded-md px-1 outline-none focus-visible:ring-1 focus-visible:ring-ring"
+              className="-ml-1 flex min-h-12 items-center gap-1 rounded-md px-1 outline-none focus-visible:ring-1 focus-visible:ring-ring"
             >
               <ChevronDown
                 aria-hidden="true"
@@ -570,7 +574,8 @@ function TourCard({
             variant="ghost"
             size="icon"
             aria-label={`Supprimer le tour n°${numero}`}
-            className="text-destructive"
+            title={`Supprimer le tour n°${numero}`}
+            className="size-12 text-destructive"
             onClick={onDelete}
           >
             <Trash2 />
@@ -582,98 +587,104 @@ function TourCard({
         <p className="text-sm text-muted-foreground">{summary}</p>
       ) : (
         <>
-          {tour?.avec_retour && (
-            <p className="text-sm font-medium text-muted-foreground">
-              Aller : {short("chargement")} → {short("dechargement")}
-            </p>
-          )}
-
-          <div className="grid grid-cols-[1fr_auto] items-end gap-2">
-            <div className="flex flex-col gap-3">
+          <div className="flex flex-col gap-3">
+            <div className="flex min-h-12 items-center justify-between gap-2">
+              <h4 className="flex items-center gap-2 text-base font-semibold">
+                <ArrowRight className="size-5 text-brand-text" aria-hidden="true" />
+                Aller
+              </h4>
+              {!readOnly && tour && (
+                <Button
+                  variant="ghost"
+                  leadingIcon={ArrowDownUp}
+                  aria-label="Inverser chargement et livraison"
+                  onClick={onSwap}
+                >
+                  Inverser
+                </Button>
+              )}
+            </div>
+            <ol className="flex flex-col gap-3" aria-label="Itinéraire de l'aller">
               {(["chargement", "dechargement"] as const).map((which) => {
                 const url = navUrl(which);
+                const nom = which === "chargement" ? "Chargement" : "Déchargement";
                 return (
-                  <div key={which} className="flex flex-col gap-1.5">
-                    <span className="text-sm text-muted-foreground">
-                      {which === "chargement" ? "Chargement" : "Déchargement"}
-                    </span>
+                  <Etape key={which} which={which} last={which === "dechargement"}>
                     <div className="flex items-center gap-1">
                       <button
                         type="button"
                         disabled={readOnly}
                         onClick={() => onPick(which)}
-                        aria-label={`${which === "chargement" ? "Lieu de chargement" : "Lieu de déchargement"} : ${label(which)}`}
-                        className={`${nativeControlClass} flex h-auto min-h-9 items-center gap-2 py-1.5 text-left ${filled(which) ? "" : "text-muted-foreground"}`}
+                        aria-label={`Lieu de ${which === "chargement" ? "chargement" : "déchargement"} : ${label(which)}`}
+                        className={`${nativeControlClass} flex h-auto min-h-12 items-center gap-2 py-2 text-left text-base ${filled(which) ? "" : "text-muted-foreground"}`}
                       >
-                        <MapPin
-                          className="size-4 shrink-0"
-                          aria-hidden="true"
-                        />
                         <span className="min-w-0 flex-1 break-words">
                           {label(which)}
                         </span>
+                        {!readOnly && (
+                          <ChevronRight className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+                        )}
                       </button>
-                      {url ? (
-                        <Button variant="ghost" size="icon" asChild>
+                      {url && (
+                        <Button variant="ghost" size="icon" asChild className="size-12">
                           <a
                             href={url}
                             target="_blank"
                             rel="noreferrer"
-                            aria-label="Ouvrir dans l'app de navigation"
+                            aria-label={`Itinéraire vers le lieu de ${nom.toLowerCase()} (ouvre l'app de navigation)`}
+                            title="Itinéraire (app de navigation)"
                           >
                             <Navigation />
                           </a>
                         </Button>
-                      ) : (
-                        <span className="w-9 shrink-0" aria-hidden="true" />
                       )}
                     </div>
-                  </div>
+                  </Etape>
                 );
               })}
-            </div>
-            {!readOnly && tour && (
-              <Button
-                variant="ghost"
-                size="icon"
-                aria-label="Inverser chargement et livraison"
-                onClick={onSwap}
-                className="mb-6"
-              >
-                <ArrowDownUp />
-              </Button>
-            )}
+            </ol>
+            <Lignes
+              tourId={tour?.id ?? null}
+              sens="aller"
+              lignes={tour ? lignesDuSens(lignes, "aller") : []}
+              readOnly={readOnly}
+              articles={articles}
+              onChanged={onLignesChanged}
+              onFirstLine={onFirstLine}
+              hint={hints?.aller}
+              onTouched={onTouched}
+            />
           </div>
 
-          <Lignes
-            tourId={tour?.id ?? null}
-            sens="aller"
-            lignes={tour ? lignesDuSens(lignes, "aller") : []}
-            readOnly={readOnly}
-            articles={articles}
-            onChanged={onLignesChanged}
-            onFirstLine={onFirstLine}
-            hint={hints?.aller}
-            onTouched={onTouched}
-          />
-
           {tour?.avec_retour ? (
-            <div className="flex flex-col gap-3 border-t pt-3">
-              <div className="flex items-center justify-between">
-                <p className="text-sm font-medium text-muted-foreground">
-                  Retour : {short("dechargement")} → {short("chargement")}
-                </p>
+            // Retour : panneau teinté, distinct de l'aller d'un coup d'œil.
+            <div className="flex flex-col gap-3 rounded-lg bg-muted p-3 md:p-4">
+              <div className="flex min-h-12 items-center justify-between gap-2">
+                <h4 className="flex items-center gap-2 text-base font-semibold">
+                  <Undo2 className="size-5 text-brand-text" aria-hidden="true" />
+                  Retour
+                </h4>
                 {!readOnly && (
                   <Button
                     variant="ghost"
                     size="icon"
+                    className="size-12 text-destructive"
                     aria-label="Supprimer le retour"
+                    title="Supprimer le retour"
                     onClick={() => void removeRetour()}
                   >
-                    <X />
+                    <Trash2 />
                   </Button>
                 )}
               </div>
+              <ol className="flex flex-col gap-3" aria-label="Itinéraire du retour">
+                <Etape which="chargement">
+                  <p className="text-base break-words">{short("dechargement")}</p>
+                </Etape>
+                <Etape which="dechargement" last>
+                  <p className="text-base break-words">{short("chargement")}</p>
+                </Etape>
+              </ol>
               <Lignes
                 tourId={tour.id}
                 sens="retour"
@@ -692,7 +703,7 @@ function TourCard({
                 variant="tertiary"
                 leadingIcon={Undo2}
                 // Noms de lieux longs : le libellé revient à la ligne au lieu de déborder.
-                className="h-auto min-h-9 w-full py-2 whitespace-normal text-left"
+                className="h-auto min-h-12 w-full py-2 whitespace-normal text-left"
                 disabled={!both}
                 title={
                   both
@@ -710,6 +721,40 @@ function TourCard({
         </>
       )}
     </article>
+  );
+}
+
+/**
+ * Étape d'itinéraire : repère (rond plein = chargement, épingle = déchargement)
+ * relié par un trait, libellé « Chargement » / « Déchargement » en gras et en
+ * couleur du texte (l'information principale d'un tour), puis le contenu.
+ */
+function Etape({
+  which,
+  last,
+  children,
+}: {
+  which: Which;
+  last?: boolean;
+  children: ReactNode;
+}) {
+  const Icon = which === "chargement" ? CircleDot : MapPin;
+  return (
+    <li className="relative grid grid-cols-[1.5rem_minmax(0,1fr)] gap-x-2">
+      <Icon className="mt-0.5 size-5 text-brand-text" aria-hidden="true" />
+      {!last && (
+        <span
+          aria-hidden="true"
+          className="absolute top-7 -bottom-3 left-3 w-0 -translate-x-1/2 border-l-2 border-dotted border-field-border"
+        />
+      )}
+      <div className="flex min-w-0 flex-col gap-1">
+        <span className="text-[15px] leading-6 font-semibold text-foreground">
+          {which === "chargement" ? "Chargement" : "Déchargement"}
+        </span>
+        {children}
+      </div>
+    </li>
   );
 }
 
@@ -803,13 +848,14 @@ function Lignes({
             articles={articles}
             onSave={(p) => void save(l, p)}
             onDelete={l && rows.length > 1 ? () => void remove(l) : undefined}
+            hint={
+              l && (l as TourLigne & { _reprise?: boolean })._reprise
+                ? hint
+                : undefined
+            }
           />
         ))}
       </ul>
-      {hint &&
-        lignes.some(
-          (l) => (l as TourLigne & { _reprise?: boolean })._reprise,
-        ) && <p className="text-xs text-muted-foreground">{hint}</p>}
       {!readOnly && tourId != null && (
         <Button
           variant="ghost"
@@ -832,7 +878,10 @@ function LigneRow({
   onSave,
   onDelete,
   ensureLine,
+  hint,
 }: {
+  /** « Repris du dernier chargement à … » : affiché sous la ligne concernée. */
+  hint?: string;
   ensureLine?: () => Promise<{
     ligneId: string | number;
     tourId: string | number;
@@ -928,6 +977,12 @@ function LigneRow({
           ensure={ensureLine}
         />
       </div>
+      {hint && (
+        <p className="flex items-center gap-1.5 text-sm text-muted-foreground">
+          <History className="size-4 shrink-0" aria-hidden="true" />
+          {hint}
+        </p>
+      )}
       <PhotoStrip ligneId={ligne?.id ?? null} />
     </li>
   );
