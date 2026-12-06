@@ -34,7 +34,7 @@ describe("écran de connexion", () => {
   it("sans Face ID : code par mail mis en avant (bouton marque), Google en dessous", async () => {
     boot(fakeApi());
     const mail = await screen.findByRole("button", { name: "Recevoir un code par mail" });
-    expect(mail.className).toContain("btn-brand");
+    expect(mail.className).toContain("btn-principal");
     expect(screen.queryByRole("button", { name: "Se connecter avec Face ID" })).toBeNull();
     expect(screen.getByRole("button", { name: "Continuer avec Google" })).toBeTruthy();
   });
@@ -42,9 +42,9 @@ describe("écran de connexion", () => {
   it("avec Face ID : Face ID en premier et seul mis en avant", async () => {
     boot(fakeApi({ webauthnSupported: () => true }));
     const faceId = await screen.findByRole("button", { name: "Se connecter avec Face ID" });
-    expect(faceId.className).toContain("btn-brand");
+    expect(faceId.className).toContain("btn-principal");
     const mail = screen.getByRole("button", { name: "Recevoir un code par mail" });
-    expect(mail.className).not.toContain("btn-brand");
+    expect(mail.className).not.toContain("btn-principal");
     expect(faceId.compareDocumentPosition(mail) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 

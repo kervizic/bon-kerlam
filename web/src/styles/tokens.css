@@ -64,6 +64,10 @@
   --brand-strong: #e87405; /* survol / pressé, toujours avec texte anthracite */
   --brand-foreground: #2b2b2b; /* texte SUR l'orange : anthracite, jamais blanc */
   --brand-text: #9a4a00; /* orange « actif » utilisé comme TEXTE */
+  /* Boutons principaux en contour (Manu 06/12/2026) : bord ET texte. #A25001 = l'orange
+     de la teinte charte le plus clair qui tient 4,5:1 sur le fond du bouton (blanc 5,70:1),
+     au survol (10 % de teinte, 4,96:1) et à l'appui (14 %, ≥ 4,5:1). */
+  --brand-outline: #a25001;
   --brand-subtle: #ffe8d3; /* fond teinté orange (sélection, actif) */
 
   /* Rôles shadcn */
@@ -113,6 +117,7 @@
     --input: #51514e;
 
     --brand-text: #ff9a3d;
+    --brand-outline: #fd8008; /* sombre : orange charte tel quel, 5,96:1 sur #262625 */
     --brand-subtle: #4d3620;
 
     --secondary: #31312f;

@@ -119,3 +119,17 @@ L'appli n'affiche la date d'une photo nulle part (visionneuse, vignettes, bureau
 seul le filigrane la porte, et il n'inscrit rien pour un import sans date. Le
 champ `taken_at` (heure d'import) n'est donc jamais présenté comme heure de prise
 de vue. Rien à changer côté base.
+
+## Boutons : contour orange, plus d'orange plein (Manu, 06/12/2026)
+
+Remplace « bouton principal orange plein ». Tout bouton principal (BrandButton :
+Signer, Valider, Créer, connexion, création en tête de liste…) est en contour :
+bord 2 px, texte et icône de la même couleur `--brand-outline`, fond de la
+surface, léger fond orangé au survol (10 %) et à l'appui (14 %).
+- Clair : `#A25001`, l'orange de la teinte charte le plus clair qui tient 4,5:1
+  sur le fond réel du bouton (`--card` = #FFFFFF, 5,70:1), au survol (4,96:1)
+  et à l'appui (≥ 4,5:1). #B95E06 (4,50:1 sur blanc) tombe sous 4,5:1 dès le
+  survol orangé.
+- Sombre : `#FD8008` tel quel, 5,96:1 sur `--card` = #262625.
+- Désactivé : gris lisible (pas d'opacité). Secondaires : variante grise du
+  registre, sans orange. Bouton de création : pleine largeur sous 900 px.

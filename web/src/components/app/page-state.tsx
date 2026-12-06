@@ -109,7 +109,8 @@ export function PageHeader({
         </h1>
         {description && <p className="mt-1 text-sm text-muted-foreground">{description}</p>}
       </div>
-      {actions && <div className="flex items-center gap-2">{actions}</div>}
+      {/* Bouton de création : pleine largeur du contenu sous 900 px. */}
+      {actions && <div className="flex items-center gap-2 max-[899px]:[&:has(.btn-create)]:w-full">{actions}</div>}
     </div>
   );
 }

@@ -34,7 +34,7 @@ export function useCollapsibleSearch({ value, onChange, label, placeholder = "Re
   };
 
   const field = (
-    <div className={cn("relative min-w-0", wide && "flex-1 basis-56", className)}>
+    <div className={cn("relative min-w-0", wide ? cn("flex-1 basis-56", className) : "w-full")}>
       <Search aria-hidden="true" className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
       <input
         ref={input}

@@ -13,12 +13,14 @@ afterEach(() => {
   dismissConfirm();
 });
 
-describe("BrandButton (variante marque par composition)", () => {
-  it("garde le Button @fluid et ajoute la classe marque + texte anthracite", () => {
+describe("BrandButton (contour, règle Manu 06/12/2026)", () => {
+  it("garde le Button @fluid, style contour : bord et texte --brand-outline, jamais de fond orange plein", () => {
     render(<BrandButton>Nouvelle lettre</BrandButton>);
     const b = screen.getByRole("button", { name: "Nouvelle lettre" });
-    expect(b.className).toContain("btn-brand");
-    expect(b.className).toContain("text-brand-foreground");
+    expect(b.className).toContain("btn-principal");
+    expect(b.className).toContain("border-[color:var(--brand-outline)]");
+    expect(b.className).toContain("text-[color:var(--brand-outline)]");
+    expect(b.className).not.toContain("btn-brand");
     expect(b.className).not.toContain("text-background");
     expect(b.className).not.toMatch(/text-white/);
   });
