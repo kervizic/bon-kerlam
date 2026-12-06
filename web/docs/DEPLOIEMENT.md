@@ -22,22 +22,32 @@ Fait :
 - Vhost candidat (ajout d'un seul bloc `location ^~ /react/`, rien d'autre) :
   `/opt/bon-kerlam/react-releases/nginx-bon.kerlam.fr.candidat-20261206-165530`.
 
-En attente de validation (niveau 4 : modification et rechargement de la production) :
-1. nginx
-   ```
-   cp /etc/nginx/sites-available/bon.kerlam.fr /etc/nginx/sites-available/bon.kerlam.fr.bak-react-20261206
-   cp /opt/bon-kerlam/react-releases/nginx-bon.kerlam.fr.candidat-20261206-165530 /etc/nginx/sites-available/bon.kerlam.fr
-   nginx -t && systemctl reload nginx || { cp /etc/nginx/sites-available/bon.kerlam.fr.bak-react-20261206 /etc/nginx/sites-available/bon.kerlam.fr; nginx -t; }
-   ```
-   Retour arrière : `cp /etc/nginx/sites-available/bon.kerlam.fr.bak-react-20261206 /etc/nginx/sites-available/bon.kerlam.fr && nginx -t && systemctl reload nginx`
-2. Auth (GoTrue) : `https://bon.kerlam.fr/react/` n'est pas dans
-   `ADDITIONAL_REDIRECT_URLS` (deploy/.env, lu par `GOTRUE_URI_ALLOW_LIST`).
-   ```
-   cd /opt/bon-kerlam/deploy && cp .env .env.bak-react-20261206
-   # ajouter ",https://bon.kerlam.fr/react/,https://bon.kerlam.fr/react/**" en fin de valeur ADDITIONAL_REDIRECT_URLS
-   docker compose up -d --no-deps auth   # recrée le SEUL service auth (bon-auth)
-   ```
-   Retour arrière : `cp .env.bak-react-20261206 .env && docker compose up -d --no-deps auth`
-3. Retrait complet de /react/ : retour arrière nginx (1), puis
-   `rm /opt/bon-kerlam/react && rm -r /opt/bon-kerlam/react-releases/` (suppression
-   récursive : à valider le moment venu).
+APPLIQUÉ le 06/12/2026 vers 17 h 25 (validation de Manu) :
+1. nginx : vhost candidat posé (vhost en place inchangé depuis la préparation :
+   47 lignes ajoutées, aucune retirée), `nginx -t` OK, `systemctl reload nginx`.
+   Sauvegarde : `/etc/nginx/sites-available/bon.kerlam.fr.bak-react-20261206-172414`.
+   Retour arrière :
+   `cp /etc/nginx/sites-available/bon.kerlam.fr.bak-react-20261206-172414 /etc/nginx/sites-available/bon.kerlam.fr && nginx -t && systemctl reload nginx`
+2. Auth : `https://bon.kerlam.fr/react/` et `https://bon.kerlam.fr/react/**`
+   ajoutées en fin de `ADDITIONAL_REDIRECT_URLS` (1 entrée -> 3, autres lignes du
+   .env identiques), puis `docker compose up -d --no-deps auth` : seul `bon-auth`
+   recréé, sain (`/auth/v1/health` et `/auth/v1/settings` = 200, GoTrue v2.190.0).
+   Sauvegarde : `/opt/bon-kerlam/deploy/.env.bak-react-20261206-172448`.
+   Retour arrière :
+   `cd /opt/bon-kerlam/deploy && cp .env.bak-react-20261206-172448 .env && docker compose up -d --no-deps auth`
+3. Retrait complet de /react/ : retour arrière nginx (1) et auth (2), puis
+   `rm /opt/bon-kerlam/react && rm -r /opt/bon-kerlam/react-releases/`
+   (suppression récursive : à valider le moment venu).
+
+Vérifications après application : bêta https://bon.kerlam.fr/ = 200, en-têtes
+identiques à avant, /version.json = beta.38.2 ; /react/ = 200, CSP et no-store,
+/react/sw.js no-cache, /react/assets/* cache long immuable, worker pdf.js .mjs en
+application/javascript, /react/xyz = 200 (repli SPA) ; /react/version.json = 404
+(le build React n'en produit pas). Navigateur : écran de connexion React, 0 erreur
+console, 0 violation CSP (ordinateur et mobile, clair et sombre).
+
+Nouvelle version de /react/ : build sur le Mac, copie dans
+`/opt/bon-kerlam/react-releases/<horodatage>/`, puis
+`ln -sfn /opt/bon-kerlam/react-releases/<horodatage> /opt/bon-kerlam/react`
+(sans toucher à nginx). Retour à la version précédente : refaire le lien vers
+l'ancien dossier.
