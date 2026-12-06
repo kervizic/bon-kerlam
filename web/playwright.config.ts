@@ -26,6 +26,22 @@ export default defineConfig({
       name: "mobile",
       use: { ...devices["Pixel 7"], viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 },
     },
+    {
+      // Moteur Safari (WebKit de Playwright) avec un profil iPhone 15 : mise en
+      // page mobile propre à Safari (champs natifs date / heure / select). Ce
+      // n'est PAS Safari iOS : ni clavier, ni barre de pré-remplissage, ni
+      // sélecteurs natifs d'iOS (cf. DECISIONS.md). Sous-ensemble de tests.
+      name: "iphone",
+      use: { ...devices["iPhone 15"], launchOptions: {} },
+      testMatch: [
+        "hauteurs.spec.ts",
+        "recherche-clavier.spec.ts",
+        "horaires.spec.ts",
+        "tours.spec.ts",
+        "captures-webkit.spec.ts",
+        "captures-lisibilite.spec.ts",
+      ],
+    },
   ],
   webServer: {
     // Build de TEST (démo interne), distinct du build de production servi sous /react/.
