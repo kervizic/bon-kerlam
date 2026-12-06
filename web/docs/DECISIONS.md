@@ -422,3 +422,26 @@ bas utilise déjà la même animation du registre.
 - Aide ⓘ : « Facultatif : rattache la lettre à un ou plusieurs chantiers ou
   affaires du client, pour les retrouver et les facturer ensemble. »
 - Démo de test : 2e projet du client 1 (« Enrobés parking mairie »).
+
+### Bloc 2 - Créer depuis une liste
+
+- Existant (avant) : Contact et Client avaient déjà la création, mais seulement
+  quand la saisie ne correspondait à rien (ligne « Créer un contact signataire
+  « … » » du Combobox, prop `onCreate`) ; « Modifier la fiche » était dans le
+  menu « ⋮ » (« Actions sur la fiche »). Articles : option « + Créer un
+  article… » de la liste native (inchangée). Sites : « Créer un site » de la
+  fiche de lieu (inchangé). Projets : « Nouveau projet » de la fiche des
+  projets. Camion et Destinataire : aucune fiche rapide, rien ajouté.
+- Composition du Combobox (registre intact) : deux éléments réservés ajoutés à
+  `items` et filtrés dans `filter` : « + Nouveau contact » / « + Nouveau
+  client » TOUJOURS en bas de liste sans saisie (ouvre la fiche rapide
+  existante), et en tête la phrase « Aucun contact pour ce client » (élément
+  désactivé) quand le client n'a aucun contact. En saisie, la ligne « Créer …
+  « texte » » du registre prend le relais (fiche préremplie), sans doublon.
+- Menu « ⋮ » : « Actions sur le client / le contact », entrée « Modifier le
+  client / le contact ».
+- Noms accessibles anglais du registre (Clear, Open, Selected, Close,
+  Remove …) traduits dans le DOM par `lib/registry-labels-fr.ts` (observateur
+  unique, une passe par image).
+- Constat non traité (logique métier) : changer de client laisse liés les
+  projets de l'ancien client.

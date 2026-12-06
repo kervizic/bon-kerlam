@@ -288,6 +288,8 @@ export function TodayPage() {
               disabled={readOnly}
               onChange={onClient}
               createLabel={(q) => `Créer un client « ${q} »`}
+              newLabel="Nouveau client"
+              entityName="le client"
               onCreate={(text) => void openQuickCreate({ entity: "client", text }).then((id) => id != null && onClient(String(id)))}
               onEdit={() => {
                 const c = (clients.data ?? []).find((x) => String(x.id) === String(clientId));
@@ -365,6 +367,9 @@ export function TodayPage() {
               disabled={readOnly}
               onChange={(v) => void saveField({ contact_id: toId(v) })}
               createLabel={(q) => `Créer un contact signataire « ${q} »`}
+              newLabel="Nouveau contact"
+              emptyListText={clientId == null ? "Choisissez d'abord un client" : "Aucun contact pour ce client"}
+              entityName="le contact"
               onCreate={(text) =>
                 void openQuickCreate({ entity: "contact", text, clientId: clientId as number | null }).then((id) => id != null && void saveField({ contact_id: Number(id) }))
               }

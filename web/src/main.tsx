@@ -4,10 +4,12 @@ import { App } from "./App";
 import { AppProviders } from "./app/providers";
 import { AppUpdateSourceContext } from "./components/app/app-update-prompt";
 import { usePwaUpdateSource } from "./app/pwa-update";
+import { startRegistryLabelsFr } from "./lib/registry-labels-fr";
 import { initTheme } from "./lib/theme";
 import "./index.css";
 
 initTheme();
+startRegistryLabelsFr();
 
 const root = document.getElementById("root");
 if (!root) throw new Error("Élément #root introuvable");
