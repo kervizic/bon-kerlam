@@ -10,19 +10,19 @@ async function newLetter(page: Page) {
 test.describe("Aujourd'hui : fiches rapides et choix de lieu (mode démo)", () => {
   test("fiche rapide client depuis le champ : nom repris, adresse requise, client choisi", async ({ page }) => {
     await newLetter(page);
-    await page.locator("#f-client").fill("Carrières Démo Nouvelles");
+    await page.locator("#f_client_search").fill("Carrières Démo Nouvelles");
     await page.getByRole("option", { name: /Créer un client « Carrières Démo Nouvelles »/ }).click();
     const sheet = page.getByRole("dialog", { name: "Nouveau client" });
     await expect(sheet.getByLabel("Nom / raison sociale")).toHaveValue("Carrières Démo Nouvelles");
     await sheet.getByLabel(/Adresse, CP et ville/).fill("1 rue Démo, 77410 Claye-Souilly");
     await expect(sheet).toContainText("Enregistré");
     await page.keyboard.press("Escape");
-    await expect(page.locator("#f-client")).toHaveValue("Carrières Démo Nouvelles");
+    await expect(page.locator("#f_client_search")).toHaveValue("Carrières Démo Nouvelles");
   });
 
   test("fiche rapide contact : e-mail invalide signalé", async ({ page }) => {
     await newLetter(page);
-    await page.locator("#f-contact").fill("Paul Démo");
+    await page.locator("#f_interlocuteur_search").fill("Paul Démo");
     await page.getByRole("option", { name: /Créer un contact signataire/ }).click();
     const sheet = page.getByRole("dialog", { name: "Nouveau contact signataire" });
     await sheet.getByLabel("E-mail (obligatoire)").fill("paul@");
@@ -84,11 +84,11 @@ test.describe("saisie (mode démo)", () => {
 
   test("récents : le dernier client choisi remonte en tête de liste", async ({ page }) => {
     await newLetter(page);
-    await page.locator("#f-client").click();
+    await page.locator("#f_client_search").click();
     const options = page.getByRole("listbox").getByRole("option");
     const last = await options.last().innerText();
     await options.last().click();
-    await page.locator("#f-client").click();
+    await page.locator("#f_client_search").click();
     await expect(page.getByRole("listbox").getByRole("option").first()).toHaveText(last);
   });
 });

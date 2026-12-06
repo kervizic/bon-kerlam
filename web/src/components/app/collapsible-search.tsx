@@ -12,6 +12,7 @@ import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { nativeControlClass } from "@/components/app/form-field";
 import { Button } from "@/components/ui/button";
 import { useMediaQuery } from "@/lib/use-media-query";
+import { SearchForm, searchInputProps } from "./search-field";
 import { cn } from "@/lib/utils";
 
 export const WIDE_QUERY = "(min-width: 900px)";
@@ -34,11 +35,11 @@ export function useCollapsibleSearch({ value, onChange, label, placeholder = "Re
   };
 
   const field = (
-    <div className={cn("relative min-w-0", wide ? cn("flex-1 basis-56", className) : "w-full")}>
+    <SearchForm className={cn("relative min-w-0", wide ? cn("flex-1 basis-56", className) : "w-full")}>
       <Search aria-hidden="true" className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
       <input
         ref={input}
-        type="search"
+        {...searchInputProps("liste")}
         aria-label={label}
         placeholder={placeholder}
         className={cn(nativeControlClass, "pl-9 [&::-webkit-search-cancel-button]:hidden", value || !wide ? "pr-20" : "")}
@@ -63,7 +64,7 @@ export function useCollapsibleSearch({ value, onChange, label, placeholder = "Re
           </Button>
         )}
       </span>
-    </div>
+    </SearchForm>
   );
 
   if (wide) return { trigger: field, panel: null };

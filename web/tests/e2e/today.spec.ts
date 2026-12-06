@@ -34,7 +34,7 @@ test.describe("Aujourd'hui : en-tête de lettre (mode démo)", () => {
     await page.goto("?demo=1#/mes-lv");
     await page.getByRole("listitem").filter({ hasText: "KER-03042" }).getByRole("button", { name: /^KER-03042/ }).click();
     await expect(page.getByText("KER-03042")).toBeVisible();
-    await expect(page.locator("#f-client")).not.toHaveValue("");
+    await expect(page.locator("#f_client_search")).not.toHaveValue("");
   });
 
   test("lettre signée : immuable", async ({ page }) => {

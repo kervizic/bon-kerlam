@@ -13,7 +13,7 @@ test.describe("captures lisibilité", () => {
       await tour.getByRole("button", { name: /Lieu de chargement/ }).click();
       await page.getByRole("dialog").getByRole("listitem").first().getByRole("button").click();
       await tour.getByRole("button", { name: /Lieu de déchargement/ }).click();
-      await page.getByLabel("Rechercher un lieu").fill("12 rue du Port, 93460 Gournay-sur-Marne");
+      await page.getByRole("searchbox", { name: "Rechercher un lieu" }).fill("12 rue du Port, 93460 Gournay-sur-Marne");
       await page.getByRole("button", { name: /Utiliser cette adresse/ }).click();
       await tour.getByRole("button", { name: /^Retour chargé : / }).click();
       await page.waitForTimeout(450);
@@ -24,5 +24,10 @@ test.describe("captures lisibilité", () => {
       await page.getByRole("dialog").waitFor();
       await page.waitForTimeout(450);
       await page.screenshot({ path: `${DIR}/lieu-${suffix}.png` });
+      // Clavier simulé : zone visible réduite à 390 × 400, champ focalisé.
+      await page.setViewportSize({ width: 390, height: 400 });
+      await page.getByRole("searchbox", { name: "Rechercher un lieu" }).focus();
+      await page.waitForTimeout(450);
+      await page.screenshot({ path: `${DIR}/lieu-clavier-${suffix}.png` });
     });
 });

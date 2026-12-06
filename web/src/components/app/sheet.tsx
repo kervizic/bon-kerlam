@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Drawer, DrawerContent, DrawerDescription, DrawerFooter, DrawerHeader, DrawerTitle } from "@/components/ui/drawer";
 import { DESKTOP_QUERY, useMediaQuery } from "@/lib/use-media-query";
+import { useVisibleArea } from "@/lib/use-visual-viewport";
 
 export interface SheetProps {
   open: boolean;
@@ -17,6 +18,8 @@ export interface SheetProps {
   children?: ReactNode;
   footer?: ReactNode;
   size?: "sm" | "lg";
+  /** Mobile : la feuille occupe toute la zone visible (liste qui défile dans le contenu). */
+  fill?: boolean;
 }
 
 /**
@@ -33,8 +36,9 @@ function CloseButton({ onClose }: { onClose: () => void }) {
   );
 }
 
-export function Sheet({ open, onOpenChange, title, description, children, footer, size = "sm" }: SheetProps) {
+export function Sheet({ open, onOpenChange, title, description, children, footer, size = "sm", fill = false }: SheetProps) {
   const desktop = useMediaQuery(DESKTOP_QUERY);
+  const area = useVisibleArea(open && !desktop);
   if (desktop) {
     return (
       <Dialog open={open} onOpenChange={onOpenChange}>
@@ -53,8 +57,24 @@ export function Sheet({ open, onOpenChange, title, description, children, footer
     );
   }
   return (
-    <Drawer open={open} onOpenChange={onOpenChange}>
-      <DrawerContent>
+    // repositionInputs={false} : vaul ne remonte plus la feuille de la hauteur du
+    // clavier (elle passait sous la barre d'état, titre et « Fermer » coupés). On
+    // la cale nous-mêmes sur la zone visible : posée sur le clavier, haute au plus
+    // de la zone visible moins l'encoche et une marge de 8 px.
+    <Drawer open={open} onOpenChange={onOpenChange} repositionInputs={false}>
+      <DrawerContent
+        style={
+          area
+            ? {
+                bottom: area.bottomInset,
+                maxHeight: `calc(${area.height}px - env(safe-area-inset-top) - 8px)`,
+                ...(fill ? { height: `calc(${area.height}px - env(safe-area-inset-top) - 8px)` } : {}),
+              }
+            : fill
+              ? { height: "calc(100dvh - env(safe-area-inset-top) - 8px)", maxHeight: "calc(100dvh - env(safe-area-inset-top) - 8px)" }
+              : undefined
+        }
+      >
         <DrawerHeader className="text-left">
           <div className="flex items-start justify-between gap-2">
             <DrawerTitle>{title}</DrawerTitle>
@@ -62,7 +82,7 @@ export function Sheet({ open, onOpenChange, title, description, children, footer
           </div>
           <DrawerDescription className={description ? "text-left" : "sr-only"}>{description ?? title}</DrawerDescription>
         </DrawerHeader>
-        {children && <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-4">{children}</div>}
+        {children && <div className={`flex min-h-0 flex-1 flex-col gap-4 px-4 ${fill ? "overflow-hidden pb-[env(safe-area-inset-bottom)]" : "overflow-y-auto"}`}>{children}</div>}
         {footer && <DrawerFooter className="pb-[max(1rem,env(safe-area-inset-bottom))]">{footer}</DrawerFooter>}
       </DrawerContent>
     </Drawer>

@@ -11,6 +11,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router";
 import { BrandButton } from "@/components/app/brand-button";
 import { FormField, nativeControlClass } from "@/components/app/form-field";
+import { SearchForm, searchInputProps } from "@/components/app/search-field";
 import { InfoPopover } from "@/components/app/info-popover";
 import { ErrorState, LoadingState } from "@/components/app/page-state";
 import { Sheet } from "@/components/app/sheet";
@@ -273,11 +274,11 @@ export function TodayPage() {
           )}
         </FormField>
 
-        <FormField id="f-camion" label="Camion" info={HELP.camion}>
+        <FormField id="f_camion_search" label="Camion" info={HELP.camion}>
           {(p) => <EntityCombobox recents={recentsKey("camion", driverKey)} id={p.id} options={camionOptions} value={idStr(draft.camion_id)} disabled={readOnly} onChange={(v) => void saveField({ camion_id: toId(v) })} />}
         </FormField>
 
-        <FormField id="f-client" label="Client" missing={miss("client")} required info={HELP.client}>
+        <FormField id="f_client_search" label="Client" missing={miss("client")} required info={HELP.client}>
           {(p) => (
             <EntityCombobox
               recents={recentsKey("client", driverKey)}
@@ -342,7 +343,7 @@ export function TodayPage() {
           )}
         </FormField>
 
-        <FormField id="f-contact" label="Contact" missing={miss("contact")} required info={HELP.contact}>
+        <FormField id="f_interlocuteur_search" label="Contact" missing={miss("contact")} required info={HELP.contact}>
           {(p) => (
             <EntityCombobox
               recents={recentsKey("contact", driverKey)}
@@ -385,7 +386,7 @@ export function TodayPage() {
               </select>
               {draft.dest_identique === false && (
                 <EntityCombobox
-                  id="f-dest-client"
+                  id="f_dest_client_search"
                   options={clientOptions}
                   value={idStr(draft.destinataire_client_id)}
                   disabled={readOnly}
@@ -496,7 +497,7 @@ export function TodayPage() {
         <div
           role="region"
           aria-label="Action principale"
-          className="fixed inset-x-0 bottom-[calc(2.6875rem+max(0.375rem,env(safe-area-inset-bottom)))] z-[var(--z-sticky,30)] flex justify-end border-t bg-surface-3 px-4 py-2 md:sticky md:bottom-4 md:border-0 md:bg-transparent md:p-0"
+          className="fixed inset-x-0 bottom-[var(--bottom-bar-h)] z-[var(--z-sticky,30)] flex justify-end border-t bg-surface-3 px-4 py-2 md:sticky md:bottom-4 md:border-0 md:bg-transparent md:p-0"
         >
           <BrandButton leadingIcon={PenLine} className="w-full md:w-auto md:shadow-lg" onClick={sign}>
             Signer
@@ -587,14 +588,17 @@ function ProjetsSheet({
   const list = projets.filter((p) => (p.nom ?? "").trim()).filter((p) => normalizeText(`${p.nom} ${p.adresse ?? ""}`).includes(normalizeText(q)));
   return (
     <Sheet open={open} onOpenChange={onOpenChange} title="Projets du bon" description="Touchez un projet pour le lier ou le délier de la lettre.">
-      <input
-        type="search"
-        aria-label="Rechercher un projet"
-        placeholder="Rechercher un projet…"
-        className={nativeControlClass}
-        value={q}
-        onChange={(e) => setQ(e.target.value)}
-      />
+      <SearchForm>
+        <input
+          {...searchInputProps("projet")}
+          id="projet_search"
+          aria-label="Rechercher un projet"
+          placeholder="Rechercher un projet…"
+          className={nativeControlClass}
+          value={q}
+          onChange={(e) => setQ(e.target.value)}
+        />
+      </SearchForm>
       <Button variant="ghost" leadingIcon={Plus} className="self-start" onClick={() => onNew(q.trim())}>
         {q.trim() ? `Nouveau projet « ${q.trim()} »` : "Nouveau projet"}
       </Button>

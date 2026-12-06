@@ -74,7 +74,23 @@ export function EntityCombobox({
       }
       createLabel={createLabel}
     >
-      <ComboboxInput id={id} placeholder={placeholder} aria-invalid={invalid || undefined} clearable={!disabled} />
+      {/* Recherche dans une liste, pas un champ de coordonnées : pas de saisie
+          automatique iOS (cf. components/app/search-field.tsx). */}
+      <ComboboxInput
+        id={id}
+        name={id ? `${id.replace(/_search$/, "")}_search` : undefined}
+        placeholder={placeholder}
+        aria-invalid={invalid || undefined}
+        clearable={!disabled}
+        autoComplete="off"
+        autoCorrect="off"
+        autoCapitalize="off"
+        spellCheck={false}
+        enterKeyHint="search"
+        data-1p-ignore=""
+        data-lpignore="true"
+        data-form-type="other"
+      />
       <ComboboxContent>
         <ComboboxList>
           {(item) => {

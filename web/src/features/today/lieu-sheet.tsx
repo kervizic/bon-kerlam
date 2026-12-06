@@ -15,6 +15,7 @@
 import { ChevronRight, LocateFixed, Navigation2, Plus, Star, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { nativeControlClass } from "@/components/app/form-field";
+import { SearchForm, searchInputProps } from "@/components/app/search-field";
 import { Sheet } from "@/components/app/sheet";
 import { Button } from "@/components/ui/button";
 import { loadData, useSiteSocietesQuery } from "@/lib/api/queries";
@@ -185,29 +186,22 @@ export function LieuSheet({ open, which, projets, sites, clientId, current, nume
       onOpenChange={(o) => !o && (setQ(""), onClose())}
       title={`${which === "chargement" ? "Chargement" : "Déchargement"}${numero ? ` - tour n°${numero}` : ""}`}
       description={which === "chargement" ? "Où chargez-vous ?" : "Où déchargez-vous ?"}
+      fill
     >
-      <div className="flex items-center gap-1">
+      <SearchForm className="flex shrink-0 items-center gap-1">
         <div className="relative min-w-0 flex-1">
-          {/* Recherche, pas un formulaire d'adresse : type « search », nom neutre et
-              aucun mot « adresse » dans le nom, le libellé ou l'indication, sinon iOS
-              propose « Préremplir le contact » avec l'adresse du domicile. */}
+          {/* Recherche, pas un formulaire de coordonnées (cf. search-field.tsx) :
+              formulaire « search » isolé de la page, name / id en « _search »,
+              aucun mot d'adresse dans l'indication ni le libellé. */}
           <input
             ref={input}
-            type="search"
-            name="kerlam-lieu-q"
-            inputMode="search"
-            enterKeyHint="search"
-            autoComplete="off"
-            autoCorrect="off"
-            spellCheck={false}
-            data-1p-ignore=""
-            data-lpignore="true"
+            {...searchInputProps("lieu")}
+            id="lieu_search"
             aria-label="Rechercher un lieu"
-            placeholder="Site, chantier, rue, ville…"
+            placeholder="Rechercher…"
             className={`${nativeControlClass} [&::-webkit-search-cancel-button]:hidden`}
             value={q}
             onChange={(e) => setQ(e.target.value)}
-            onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
           />
         </div>
         {q && (
@@ -215,8 +209,8 @@ export function LieuSheet({ open, which, projets, sites, clientId, current, nume
             <X />
           </Button>
         )}
-      </div>
-      <div className="flex flex-wrap items-center gap-2">
+      </SearchForm>
+      <div className="flex shrink-0 flex-wrap items-center gap-2">
         <Button variant="secondary" leadingIcon={LocateFixed} loading={locating} title="Remplir avec l'adresse de votre position" onClick={() => void ici()}>
           Ici
         </Button>
@@ -236,7 +230,7 @@ export function LieuSheet({ open, which, projets, sites, clientId, current, nume
           Créer un site
         </Button>
       </div>
-      <div className="flex max-h-[50dvh] flex-col gap-3 overflow-y-auto pb-2" onScroll={() => input.current?.blur()}>
+      <div data-lieu-liste className="-mx-1 flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto overscroll-contain px-1 pb-2" onScroll={() => input.current?.blur()}>
         {typed ? (
           <>
             <LieuGroup title="Adresse saisie">

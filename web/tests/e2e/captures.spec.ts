@@ -48,7 +48,7 @@ const SHOTS: Shot[] = [
     name: "fiche-rapide-client",
     url: "#/today",
     prepare: async (page) => {
-      await page.locator("#f-client").fill("Carrières Démo Nouvelles");
+      await page.locator("#f_client_search").fill("Carrières Démo Nouvelles");
       await page.getByRole("option", { name: /Créer un client/ }).click();
       await page.getByRole("dialog", { name: "Nouveau client" }).getByLabel(/Adresse, CP et ville/).focus();
     },

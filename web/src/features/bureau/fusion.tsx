@@ -10,6 +10,7 @@ import { Merge } from "lucide-react";
 import { useState } from "react";
 import { BrandButton } from "@/components/app/brand-button";
 import { nativeControlClass } from "@/components/app/form-field";
+import { SearchForm, searchInputProps } from "@/components/app/search-field";
 import { Sheet } from "@/components/app/sheet";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -220,7 +221,7 @@ export function useFusion<T extends Row>({
         </BrandButton>
       }
     >
-      <input type="search" aria-label="Rechercher une fiche" placeholder="Rechercher…" className={nativeControlClass} value={q} onChange={(e) => setQ(e.target.value)} />
+      <SearchForm><input {...searchInputProps("fiche")} id="fiche_search" aria-label="Rechercher une fiche" placeholder="Rechercher…" className={nativeControlClass} value={q} onChange={(e) => setQ(e.target.value)} /></SearchForm>
       <ul className="flex max-h-[50dvh] flex-col overflow-y-auto" aria-label="Fiches">
         {list.map((r) => {
           const id = String(r.id);

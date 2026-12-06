@@ -51,3 +51,10 @@ div.h-9:has(> * > input[role="combobox"]),
 [data-mode-switch] [role="tab"] {
   min-height: 48px;
 }
+
+/* Hauteur de la barre du bas (mobile) : bord 1 px + 6 px + onglets 48 px + marge
+   basse (6 px ou zone du geste d'accueil). Les éléments posés AU-DESSUS d'elle
+   (barre « Signer ») l'utilisent : plus de recouvrement si elle change. */
+:root {
+  --bottom-bar-h: calc(55px + max(0.375rem, env(safe-area-inset-bottom)));
+}

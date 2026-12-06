@@ -296,3 +296,38 @@ bas utilise déjà la même animation du registre.
   'client'|'site', id_min, id_max, par, created_at, UNIQUE(type, id_min,
   id_max))`, et ajouter aux deux vues `AND NOT EXISTS (… doublons_ecartes …)`.
   Réversible en supprimant la ligne.
+
+### Retour iPhone de Manu (06/12/2026, 20 h 24) : recherche et clavier
+
+- A. Pré-remplissage iOS toujours présent. La documentation Apple indique que
+  Safari IGNORE `autocomplete="off"` (l'utilisateur règle la saisie
+  automatique dans Réglages) ; un développeur signale qu'un tiret dans `name`
+  suffit à afficher l'icône de contact (notre `kerlam-lieu-q` en avait deux) ;
+  l'indication « Site, chantier, rue, ville… » contenait « rue » et « ville ».
+  Mesures (`components/app/search-field.tsx`) appliquées à TOUTES les recherches
+  (fiche de lieu, listes, projets, fusion) :
+  - chaque recherche dans son propre `<form role="search">` (soumission
+    neutralisée) : Safari ne la regroupe plus avec les vrais champs d'adresse
+    de la page (adresse du client, du destinataire) ;
+  - `type="search"`, `name` / `id` en `xxx_search` sans tiret, `autocomplete`,
+    `autocorrect`, `autocapitalize` à off, `spellcheck` faux, `inputmode` et
+    `enterkeyhint` « search » ;
+  - aucun mot d'adresse ni « contact » dans indication, libellé, name, id
+    (fiche de lieu : « Rechercher… », libellé « Rechercher un lieu ») ;
+  - combobox Camion / Client / Contact / Destinataire : mêmes attributs, `id`
+    renommés `f_camion_search`, `f_client_search`, `f_interlocuteur_search`,
+    `f_dest_client_search` (plus de « contact » ni de tiret).
+  - Test `recherche-clavier.spec.ts` : échoue si un champ de recherche porte un
+    mot d'adresse (placeholder, name, id, aria-label, title), un name sans
+    `_search` ou avec tiret, ou hors `form[role=search]`.
+  - Non prouvable ici (pas d'iPhone) : à confirmer sur l'appareil de Manu.
+- B. Fiche et clavier : `repositionInputs={false}` sur le Drawer (prop vaul,
+  registre intact), la feuille est posée au-dessus du clavier et limitée à la
+  zone visible (`visualViewport`) moins l'encoche et 8 px ; option `fill` (fiche
+  de lieu) : la feuille prend toute cette hauteur, titre / Fermer / champ /
+  actions fixes, la liste prend le reste et défile seule. Toutes les autres
+  feuilles mobiles en profitent (fiches rapides, création, fiches bureau).
+- C. Bouton « Signer » rogné : RÉEL. Sa barre était posée à 43 px du bas (ancienne
+  hauteur de la barre du bas) alors que la barre mesure 61 px depuis les
+  onglets de 48 px. Variable `--bottom-bar-h` (55 px + marge basse) utilisée
+  par la barre « Signer » ; test de mesure ajouté.
