@@ -17,45 +17,71 @@ async function clearClient(page: Page) {
   await champ.getByRole("button", { name: /^Effacer/ }).first().click();
 }
 
-test.describe("Projets de la lettre", () => {
-  test("champ : sans client désactivé et expliqué ; invite ; deux projets cochés affichés", async ({ page }) => {
+test.describe("Projets de la lettre : champ de saisie", () => {
+  const champ = (page: Page) => page.locator("#f_projet_search");
+  const options = (page: Page) => page.getByRole("listbox").getByRole("option");
+  const pastilles = (page: Page) => page.getByRole("list", { name: "Projets de la lettre" }).getByRole("listitem");
+
+  test("sans client : désactivé et expliqué", async ({ page }) => {
     await newLetter(page);
     await clearClient(page);
-    const champ = page.locator("#f_projets");
-    await expect(champ).toBeDisabled();
-    await expect(champ).toHaveText(/Choisissez d'abord un client/);
-    await expect(page.getByText("Projets du bon")).toHaveCount(0);
-    await pickClient(page, "Travaux Publics Chantereine");
-    await expect(champ).toBeEnabled();
-    await expect(champ).toHaveText(/Ajouter un projet \(facultatif\)/);
-    expect((await champ.boundingBox())!.height).toBeGreaterThanOrEqual(47.5);
-    await champ.click();
-    const fiche = page.getByRole("dialog", { name: /Projets de la lettre/ });
-    for (const nom of ["Réfection voirie Chantereine", "Enrobés parking mairie"]) {
-      const c = fiche.getByRole("checkbox", { name: new RegExp(nom) });
-      await c.click();
-      await expect(c).toHaveAttribute("aria-checked", "true");
-    }
-    await expect(fiche.getByRole("button", { name: "Nouveau projet" })).toBeVisible();
-    await expectNoAxeViolations(page);
-    await page.keyboard.press("Escape");
-    await expect(champ).toHaveText(/Enrobés parking mairie, Réfection voirie Chantereine/);
-    // Décocher depuis la fiche
-    await champ.click();
-    await fiche.getByRole("checkbox", { name: /Enrobés parking mairie/ }).click();
-    await page.keyboard.press("Escape");
-    await expect(champ).not.toHaveText(/Enrobés/);
+    await expect(champ(page)).toBeDisabled();
+    await expect(champ(page)).toHaveAttribute("placeholder", "Choisissez d'abord un client");
   });
 
-  test("client sans projet : le champ le dit et propose d'en créer un", async ({ page }) => {
+  test("ajout, plusieurs projets, coche, retrait par la liste et par la pastille", async ({ page, isMobile }) => {
+    if (isMobile) await page.setViewportSize({ width: 360, height: 780 });
+    await newLetter(page);
+    await pickClient(page, "Travaux Publics Chantereine");
+    await expect(champ(page)).toHaveAttribute("placeholder", "Projet (facultatif)");
+    expect((await page.locator("div:has(> #f_projet_search)").boundingBox())!.height).toBeGreaterThanOrEqual(47.5);
+    await champ(page).click();
+    await champ(page).fill("réfection");
+    await options(page).filter({ hasText: "Réfection voirie Chantereine" }).click();
+    await expect(pastilles(page)).toHaveCount(1);
+    await champ(page).click();
+    await champ(page).fill("enrob");
+    await options(page).filter({ hasText: "Enrobés parking mairie" }).click();
+    await expect(pastilles(page)).toHaveCount(2);
+    await expect(champ(page)).toHaveValue(""); // la saisie se vide après un ajout
+    // Projet déjà ajouté : marqué, le toucher le retire.
+    await champ(page).click();
+    const deja = options(page).filter({ hasText: "Réfection voirie Chantereine" });
+    await expect(deja).toContainText("ajouté");
+    await deja.click();
+    await expect(pastilles(page)).toHaveCount(1);
+    // Retrait par la croix de la pastille (zone de 48 px).
+    const croix = page.getByRole("button", { name: "Retirer le projet Enrobés parking mairie" });
+    expect((await croix.boundingBox())!.width).toBeGreaterThanOrEqual(47.5);
+    await croix.click();
+    await expect(page.getByRole("list", { name: "Projets de la lettre" })).toHaveCount(0);
+    const over = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+    expect(over).toBeLessThanOrEqual(0);
+  });
+
+  test("création par saisie : « Créer « texte » » crée le projet du client et l'ajoute", async ({ page }) => {
+    await newLetter(page);
+    await pickClient(page, "Travaux Publics Chantereine");
+    await champ(page).click();
+    await champ(page).fill("Trottoirs rue Neuve");
+    await options(page).filter({ hasText: "Créer « Trottoirs rue Neuve »" }).click();
+    await expect(pastilles(page).filter({ hasText: "Trottoirs rue Neuve" })).toHaveCount(1);
+    // Le projet existe désormais dans la liste du client.
+    await champ(page).click();
+    await champ(page).fill("Trottoirs");
+    await expect(options(page).filter({ hasText: "Trottoirs rue Neuve" })).toContainText("ajouté");
+    await expectNoAxeViolations(page);
+  });
+
+  test("client sans projet : la liste le dit", async ({ page }) => {
     await newLetter(page);
     await pickClient(page, "Veolia");
-    const champ = page.locator("#f_projets");
-    await expect(champ).toHaveText(/Aucun projet pour ce client - en créer un/);
-    await champ.click();
-    const fiche = page.getByRole("dialog", { name: /Projets de la lettre/ });
-    await expect(fiche.getByText("Ce client n'a encore aucun projet.")).toBeVisible();
-    await expect(fiche.getByRole("button", { name: "Nouveau projet" })).toBeVisible();
+    await champ(page).click();
+    await expect(options(page).filter({ hasText: "Aucun projet pour ce client - tapez un nom pour en créer un" })).toBeVisible();
+    await page.keyboard.press("Escape");
+    // Fiche rapide existante (nom et / ou adresse) toujours accessible.
+    await page.getByRole("button", { name: "Nouveau projet avec adresse" }).click();
+    await expect(page.getByRole("dialog", { name: "Nouveau projet" })).toBeVisible();
   });
 });
 

@@ -23,21 +23,22 @@ test.describe("captures projets et contact", () => {
       await page.goto(`?demo=1&theme=${theme}#/mes-lv`);
       await page.getByRole("button", { name: "Nouvelle lettre de voiture" }).click();
       await page.getByRole("region", { name: "En-tête de la lettre" }).waitFor();
-      await page.locator("#f_client_search, #f-client").first().locator("xpath=ancestor::*[.//button][1]").getByRole("button", { name: /^(Clear|Effacer)/ }).first().click();
-      await shot("projets-sans-client");
       await pickClient(page, "Travaux Publics Chantereine");
-      await shot("projets-vide");
-      await page.locator("#f_projets").or(page.getByRole("button", { name: "Projets du bon…" })).first().click();
-      const fiche = page.getByRole("dialog");
-      await fiche.waitFor();
+      await shot("projets-champ-vide");
+      const champ = page.locator("#f_projet_search");
+      await champ.click();
+      await champ.fill("Trottoirs");
+      await page.getByRole("listbox").waitFor();
       await page.waitForTimeout(400);
-      await page.screenshot({ path: `${DIR}/projets-fiche-mobile-${theme}.png` });
-      for (const nom of ["Réfection voirie Chantereine", "Enrobés parking mairie"]) await fiche.getByRole("checkbox", { name: new RegExp(nom) }).or(fiche.getByRole("button", { name: new RegExp(nom) })).first().click();
-      await page.waitForTimeout(400);
-      await page.screenshot({ path: `${DIR}/projets-fiche-coches-mobile-${theme}.png` });
+      await page.screenshot({ path: `${DIR}/projets-champ-saisie-mobile-${theme}.png`, style: HIDE });
       await page.keyboard.press("Escape");
-      await fiche.waitFor({ state: "hidden" });
-      await shot("projets-deux");
+      for (const q of ["réfection", "enrob"]) {
+        await champ.click();
+        await champ.fill(q);
+        await page.getByRole("listbox").getByRole("option").first().click();
+        await page.waitForTimeout(300);
+      }
+      await shot("projets-champ-deux-projets");
       // Liste Contact ouverte
       await page.locator("#f_interlocuteur_search, #f-contact").first().click();
       await page.getByRole("listbox").waitFor();

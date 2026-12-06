@@ -3,7 +3,7 @@ export const HELP = {
   date: "Jour du transport.",
   camion: "Véhicule utilisé pour ce transport.",
   client: "Donneur d'ordre : celui qui commande le transport.",
-  projet: "Facultatif : rattache la lettre à un ou plusieurs chantiers ou affaires du client, pour les retrouver et les facturer ensemble.",
+  projet: "Facultatif : rattache la lettre à un ou plusieurs chantiers ou affaires du client, pour les retrouver et les facturer ensemble. Tapez pour chercher ou créer.",
   contact: "Signe les lettres de voiture.",
   destinataire: "Qui reçoit la marchandise. Son adresse figure obligatoirement sur la lettre.",
   adresse_etablissement: "Établissement du client pour cette lettre.",

@@ -476,3 +476,47 @@ bas utilise déjà la même animation du registre.
   vide « Aucun contact pour ce client - tapez un nom pour le créer », le menu
   « ⋮ » nommé, les noms accessibles traduits, les 48 px. Test « récents »
   remis dans son état d'origine.
+
+### Bloc 1 - Projets : un champ où l'on tape
+
+- Demande de Manu : « un truc qu'on tape : s'il n'existe pas on le crée et s'il
+  existe on l'ajoute ». Champ `#f_projet_search` = même EntityCombobox que
+  Contact / Client (48 px, attributs de recherche iOS, name sans tiret),
+  invite « Projet (facultatif) » ; sans client : désactivé « Choisissez
+  d'abord un client » ; client sans projet : « Aucun projet pour ce client -
+  tapez un nom pour en créer un ».
+- Sélection multiple COMPOSÉE (pas la prop `multiple` du registre : ses
+  pastilles sont dans le champ, croix de 20 px, impossible à porter à 48 px
+  sans chevauchement) : valeur du combobox toujours vide ; toucher un projet
+  l'ajoute, un projet déjà ajouté est coché (et annoncé « ajouté (toucher pour
+  retirer) ») et le toucher le retire ; la saisie se vide après chaque choix.
+  Pastilles sous le champ (`Projets de la lettre`), sur plusieurs lignes, croix
+  « Retirer le projet … » de 48 px.
+- Création par saisie : « Créer « texte » » appelle EXACTEMENT
+  `QC_SPECS.projet.create` (chemin de la fiche rapide « projet ») avec le
+  client de la lettre et le nom tapé (adresse vide), invalide la liste des
+  projets puis lie le projet (même `linkLvProjet` que l'ancienne fiche ; hors
+  ligne : même file d'attente). Un projet créé à la volée contient : client,
+  nom ; adresse, lat / lon, références de contrat vides ; `created_by` =
+  chauffeur (défaut serveur). Droits : `projets_insert` (migration 0018) =
+  `bon.is_member()`, donc chauffeur autorisé ; il ne peut modifier que les
+  projets qu'il a créés.
+- La fiche « Projets de la lettre » disparaît (choisir, retirer, créer, chercher
+  par nom ou adresse sont dans le champ). Pour ne rien perdre, la fiche rapide
+  existante (nom ET / OU adresse) reste ouverte par « Nouveau projet avec
+  adresse » sous le champ. Aide ⓘ complétée : « Tapez pour chercher ou créer. »
+
+#### Projets et changement de client (constat, non modifié)
+
+- web/ : `onClient` enregistre le nouveau client, remet l'adresse à vide et
+  retire le contact s'il n'appartient pas au nouveau client ; il ne touche PAS
+  aux projets liés (`lv_projets`). Les projets de l'ancien client restent donc
+  liés et s'affichent en pastilles (retirables), mais n'apparaissent plus dans
+  la liste du champ (qui ne propose que les projets du nouveau client).
+- front/ (`onClientChange`, app.js:1451) : vide seulement l'ancien champ
+  unique `projet_id` s'il appartient à un autre client ; les projets multiples
+  (`lv_projets`) restent liés, et leurs puces restent affichées.
+- PDF (worker `pdf.py`) : ligne « Projets : A, B » = TOUS les projets liés à la
+  lettre (nom, ou adresse sans nom), sans filtre sur le client. Une lettre
+  peut donc imprimer un projet d'un autre client que celui imprimé en
+  expéditeur. À trancher par Manu (retrait automatique, avertissement, ou rien).

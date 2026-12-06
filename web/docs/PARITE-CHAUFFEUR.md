@@ -502,12 +502,12 @@ Points d'attention relevés pendant l'extraction (à trancher par Manu) :
 
 ### Source : app.js 1-3400 + index.html
 
-- [x] Champ « Projets » en puces ; aucun projet : « Aucun projet (facultatif) » - Source : app.js:1348 - Test : capture aujourdhui-haut (« Aucun projet (facultatif) »)
+- [x] Champ « Projets » en puces ; aucun projet : « Aucun projet (facultatif) » - Source : app.js:1348 - Test : capture aujourdhui-haut (« Aucun projet (facultatif) ») - ÉVOLUTION : pastilles sous le champ, croix « Retirer le projet … » de 48 px - Test : projets-contact.spec
 - [x] Puces triées par libellé (ordre alphabétique fr) ; libellé = nom, sinon adresse, sinon « Projet #id » - Source : app.js:1327 - Test : today-logic.test « tri français »
-- [x] Bouton « Projets du bon… » ouvre une feuille plein écran ; sans client choisi : alerte « Choisissez d'abord un client. » - Source : app.js:1391 - Test : today-page.tsx (toast « Choisissez d'abord un client. »)
-- [x] Feuille « Projets du bon » avec recherche « Rechercher un projet… » (accents/casse ignorés, sur nom + adresse) - Source : app.js:1410 - Test : today-page.tsx ProjetsSheet (normalizeText)
-- [x] La feuille ne liste que les projets du client ayant un nom (projets durables) - Source : app.js:1331 - Test : today-page.tsx ProjetsSheet
-- [x] Première ligne « + Nouveau projet » (ou « + Nouveau projet « texte » » avec recherche) ouvre la fiche rapide projet et lie le projet créé à la lettre - Source : app.js:1416 - Test : today-page.tsx ProjetsSheet (« Nouveau projet « texte » », projet lié)
+- [x] Bouton « Projets du bon… » ouvre une feuille plein écran ; sans client choisi : alerte « Choisissez d'abord un client. » - Source : app.js:1391 - Test : today-page.tsx (toast « Choisissez d'abord un client. ») - ÉVOLUTION (Manu 06/12/2026) : remplacé par un champ de saisie « Projet (facultatif) » (désactivé « Choisissez d'abord un client » sans client) - Test : projets-contact.spec
+- [x] Feuille « Projets du bon » avec recherche « Rechercher un projet… » (accents/casse ignorés, sur nom + adresse) - Source : app.js:1410 - Test : today-page.tsx ProjetsSheet (normalizeText) - ÉVOLUTION : la recherche se fait dans le champ (nom + adresse, accents ignorés) - Test : projets-contact.spec
+- [x] La feuille ne liste que les projets du client ayant un nom (projets durables) - Source : app.js:1331 - Test : today-page.tsx ProjetsSheet - ÉVOLUTION : le champ propose tous les projets du client (libellé = nom, ou adresse si pas de nom, comme le PDF)
+- [x] Première ligne « + Nouveau projet » (ou « + Nouveau projet « texte » » avec recherche) ouvre la fiche rapide projet et lie le projet créé à la lettre - Source : app.js:1416 - Test : today-page.tsx ProjetsSheet (« Nouveau projet « texte » », projet lié) - ÉVOLUTION : saisie inconnue -> « Créer « texte » » (même création QC_SPECS.projet, nom seul) ; fiche rapide nom / adresse gardée par « Nouveau projet avec adresse » - Test : projets-contact.spec « création par saisie »
 - [x] Aucun projet : « Aucun projet pour ce client. » - Source : app.js:1428 - Test : today-page.tsx ProjetsSheet
 - [x] Toucher un projet le lie ou le délie de la lettre (sélection multiple, coche + aria-pressed) - Source : app.js:1429 - Test : today-page.tsx (aria-pressed)
 - [x] Lier/délier un projet sur une lettre signée (403/409) : alerte « Lettre signée : projets non modifiables. » ; autre échec : « Modification impossible : <message> » - Source : app.js:1377 - Test : today-page.tsx (message métier)

@@ -6,12 +6,11 @@
  * manquants en rouge, blocage seulement à la signature, lettre signée immuable.
  */
 import { useQueryClient } from "@tanstack/react-query";
-import { Check, ChevronRight, Clock, FileDown, Lock, PenLine, Plus, Trash2, X } from "lucide-react";
+import { Clock, FileDown, Lock, PenLine, Plus, Trash2, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router";
 import { BrandButton } from "@/components/app/brand-button";
 import { FormField, nativeControlClass } from "@/components/app/form-field";
-import { SearchForm, searchInputProps } from "@/components/app/search-field";
 import { InfoPopover } from "@/components/app/info-popover";
 import { ErrorState, LoadingState } from "@/components/app/page-state";
 import { Sheet } from "@/components/app/sheet";
@@ -34,8 +33,7 @@ import {
   usePrestationsQuery,
   useMaterielsQuery,
 } from "@/lib/api/queries";
-import type { Creneau, LettreVoiture, Projet } from "@/lib/api/types";
-import { cn } from "@/lib/utils";
+import type { Creneau, LettreVoiture } from "@/lib/api/types";
 import { useProfile } from "@/app/session";
 import { schedulePdfCacheRefresh } from "@/features/pdf/lv-pdf";
 import { getSyncSnapshot, subscribeSync } from "@/lib/sync-status";
@@ -50,7 +48,6 @@ import {
   collectCreneaux,
   creneauxForDisplay,
   defaultAdresseId,
-  normalizeText,
   projetLabel,
   sortProjets,
 } from "./today-logic";
@@ -58,6 +55,7 @@ import { Prestations } from "./prestations";
 import { Tours } from "./tours";
 import { recentsKey } from "./recents";
 import { HELP } from "@/lib/help-texts";
+import { QC_SPECS } from "./quick-create";
 import { openQuickCreate } from "./quick-create-host";
 import { linePhotos } from "@/features/photos/line-photos-store";
 import { useLvEditor, type OpenRequest } from "./use-lv-editor";
@@ -113,7 +111,7 @@ export function TodayPage() {
 
   const [creneaux, setCreneaux] = useState<Creneau[]>([]);
   const [deleteOpen, setDeleteOpen] = useState(false);
-  const [projetsOpen, setProjetsOpen] = useState(false);
+  const [projetSaisie, setProjetSaisie] = useState(0);
   const [showMissing, setShowMissing] = useState(false);
   const creneauTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -212,6 +210,30 @@ export function TodayPage() {
   const linkedIds = new Set((lvProjets.data ?? []).map(String));
   const clientProjets = sortProjets((projets.data ?? []).filter((p) => clientId != null && String(p.client_id) === String(clientId)));
   const linked = sortProjets((projets.data ?? []).filter((p) => linkedIds.has(String(p.id))));
+  /** Ajoute / retire un projet de la lettre (même appel que l'ancienne fiche « Projets de la lettre »). */
+  const toggleProjet = async (projetId: string, on: boolean) => {
+    try {
+      const d = await loadData();
+      const id = await editor.ensureLv();
+      if (on) await d.linkLvProjet(id, projetId);
+      else await d.unlinkLvProjet(id, projetId);
+      await qc.invalidateQueries({ queryKey: ["lv-projets", id] });
+    } catch (err) {
+      const status = (err as { status?: number })?.status;
+      notifyError(status === 403 || status === 409 ? "Lettre signée : projets non modifiables." : "Modification impossible. Réessayez dans un instant.");
+    }
+  };
+  /** Création par saisie : SEUL chemin existant (fiche rapide « projet », QC_SPECS.projet.create : client + nom), puis ajout à la lettre. */
+  const creerProjet = async (text: string) => {
+    if (clientId == null || !text.trim()) return;
+    try {
+      const made = await QC_SPECS.projet.create({ nom: text.trim(), adresse: "", _client_id: clientId as number });
+      await qc.invalidateQueries({ queryKey: [QC_SPECS.projet.store] });
+      await toggleProjet(String(made.id), true);
+    } catch {
+      notifyError("Création du projet impossible. Réessayez dans un instant.");
+    }
+  };
 
   return (
     <div className="mx-auto flex max-w-2xl flex-col gap-4 pb-20 md:pb-6">
@@ -318,41 +340,74 @@ export function TodayPage() {
           </FormField>
         )}
 
-        <FormField id="f_projets" label="Projets" info={HELP.projet}>
-          {(p) => {
-            // Un champ comme Camion / Client / Contact : invite, projets choisis ou
-            // raison de l'indisponibilité, dans la même boîte de 48 px.
-            const nommes = clientProjets.filter((x) => (x.nom ?? "").trim());
-            const sansClient = clientId == null;
-            const texte = linked.length
-              ? linked.map(projetLabel).join(", ")
-              : sansClient
-                ? "Choisissez d'abord un client"
-                : nommes.length
-                  ? "Ajouter un projet (facultatif)"
-                  : "Aucun projet pour ce client - en créer un";
-            return (
-              <button
-                type="button"
+        <FormField id="f_projet_search" label="Projets" info={HELP.projet}>
+          {(p) => (
+            // Champ où l'on tape (comme Contact / Client) : toucher un projet l'ajoute,
+            // toucher un projet coché le retire ; saisie inconnue : « Créer « texte » ».
+            <div className="flex flex-col gap-2">
+              <EntityCombobox
+                // Remonté après chaque ajout / retrait : la saisie se vide (le projet est en pastille).
+                key={projetSaisie}
                 id={p.id}
-                disabled={readOnly || sansClient}
-                aria-haspopup="dialog"
-                aria-label={`Projets : ${linked.length ? `${linked.map(projetLabel).join(", ")}. Modifier` : texte}`}
-                onClick={() => setProjetsOpen(true)}
-                className={cn(
-                  nativeControlClass,
-                  "flex h-auto min-h-12 items-center gap-2 py-2 text-left text-base disabled:opacity-100",
-                  !linked.length && "text-muted-foreground",
-                  sansClient && "cursor-not-allowed",
-                )}
-              >
-                {!linked.length && !sansClient && !readOnly && <Plus className="size-4 shrink-0" aria-hidden="true" />}
-                <span className="line-clamp-2 min-w-0 flex-1 break-words">{texte}</span>
-                {linked.length > 0 && <span className="shrink-0 text-sm text-muted-foreground tabular-nums">{linked.length}</span>}
-                {!sansClient && !readOnly && <ChevronRight className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />}
-              </button>
-            );
-          }}
+                options={clientProjets.map((x) => ({ value: String(x.id), label: projetLabel(x), search: `${x.nom ?? ""} ${x.adresse ?? ""}` }))}
+                value=""
+                marked={linkedIds}
+                placeholder={clientId == null ? "Choisissez d'abord un client" : "Projet (facultatif)"}
+                disabled={readOnly || clientId == null}
+                onChange={(v) => {
+                  if (!v) return;
+                  setProjetSaisie((k) => k + 1);
+                  void toggleProjet(v, !linkedIds.has(v));
+                }}
+                createLabel={(q) => `Créer « ${q} »`}
+                onCreate={
+                  readOnly
+                    ? undefined
+                    : (text) => {
+                        setProjetSaisie((k) => k + 1);
+                        void creerProjet(text);
+                      }
+                }
+                emptyListText="Aucun projet pour ce client - tapez un nom pour en créer un"
+              />
+              {!readOnly && clientId != null && (
+                // Fiche rapide existante (nom ET/OU adresse) : la saisie ne crée qu'un nom.
+                <Button
+                  variant="ghost"
+                  leadingIcon={Plus}
+                  className="self-start"
+                  onClick={() =>
+                    void openQuickCreate({ entity: "projet", text: "", clientId: clientId as number | null }).then((id) => {
+                      if (id != null) void toggleProjet(String(id), true);
+                    })
+                  }
+                >
+                  Nouveau projet avec adresse
+                </Button>
+              )}
+              {linked.length > 0 && (
+                <ul aria-label="Projets de la lettre" className="flex flex-wrap gap-2">
+                  {linked.map((pr) => (
+                    <li key={pr.id} className="flex max-w-full min-w-0 items-center rounded-full bg-muted pl-3 text-sm">
+                      <span className="min-w-0 py-1 break-words">{projetLabel(pr)}</span>
+                      {!readOnly && (
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          className="-my-1 shrink-0 rounded-full"
+                          aria-label={`Retirer le projet ${projetLabel(pr)}`}
+                          title="Retirer"
+                          onClick={() => void toggleProjet(String(pr.id), false)}
+                        >
+                          <X />
+                        </Button>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          )}
         </FormField>
 
         <FormField id="f_interlocuteur_search" label="Contact" missing={miss("contact")} required info={HELP.contact}>
@@ -520,34 +575,6 @@ export function TodayPage() {
         </div>
       )}
 
-      <ProjetsSheet
-        onNew={(text) => {
-          setProjetsOpen(false);
-          void openQuickCreate({ entity: "projet", text, clientId: clientId as number | null }).then(async (id) => {
-            if (id == null) return;
-            const lvIdNew = await editor.ensureLv();
-            await (await loadData()).linkLvProjet(lvIdNew, id);
-            await qc.invalidateQueries({ queryKey: ["lv-projets", lvIdNew] });
-          });
-        }}
-        open={projetsOpen}
-        onOpenChange={setProjetsOpen}
-        projets={clientProjets}
-        linked={linkedIds}
-        onToggle={async (projetId, on) => {
-          try {
-            const d = await loadData();
-            const id = await editor.ensureLv();
-            if (on) await d.linkLvProjet(id, projetId);
-            else await d.unlinkLvProjet(id, projetId);
-            await qc.invalidateQueries({ queryKey: ["lv-projets", id] });
-          } catch (err) {
-            const status = (err as { status?: number })?.status;
-            notifyError(status === 403 || status === 409 ? "Lettre signée : projets non modifiables." : "Modification impossible. Réessayez dans un instant.");
-          }
-        }}
-      />
-
       <Sheet
         open={deleteOpen}
         onOpenChange={setDeleteOpen}
@@ -583,88 +610,4 @@ export function TodayPage() {
   );
 }
 
-function ProjetsSheet({
-  open,
-  onOpenChange,
-  projets,
-  linked,
-  onToggle,
-  onNew,
-}: {
-  open: boolean;
-  onOpenChange: (o: boolean) => void;
-  projets: Projet[];
-  linked: Set<string>;
-  onToggle: (id: number | string, on: boolean) => Promise<void>;
-  onNew: (text: string) => void;
-}) {
-  const [q, setQ] = useState("");
-  // Projets durables (avec un nom) du client.
-  const list = projets.filter((p) => (p.nom ?? "").trim()).filter((p) => normalizeText(`${p.nom} ${p.adresse ?? ""}`).includes(normalizeText(q)));
-  return (
-    <Sheet
-      open={open}
-      onOpenChange={onOpenChange}
-      title="Projets de la lettre"
-      description="Facultatif. Cochez les projets du client concernés par cette lettre, ou décochez-les."
-      fill
-    >
-      {projets.some((p) => (p.nom ?? "").trim()) && (
-        <SearchForm className="shrink-0">
-          <input
-            {...searchInputProps("projet")}
-            id="projet_search"
-            aria-label="Rechercher un projet"
-            placeholder="Rechercher un projet…"
-            className={nativeControlClass}
-            value={q}
-            onChange={(e) => setQ(e.target.value)}
-          />
-        </SearchForm>
-      )}
-      <div className="-mx-1 flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto overscroll-contain px-1 pb-2">
-        {list.length === 0 ? (
-          <p className="px-1 py-2 text-sm text-muted-foreground">{q.trim() ? "Aucun projet ne correspond." : "Ce client n'a encore aucun projet."}</p>
-        ) : (
-          <ul className="flex flex-col gap-1" aria-label="Projets du client">
-            {list.map((p) => {
-              const on = linked.has(String(p.id));
-              return (
-                <li key={p.id}>
-                  <button
-                    type="button"
-                    role="checkbox"
-                    aria-checked={on}
-                    onClick={() => void onToggle(p.id, !on)}
-                    className={cn(
-                      "flex min-h-12 w-full items-center gap-3 rounded-lg px-3 py-2 text-left outline-none hover:bg-hover focus-visible:ring-1 focus-visible:ring-[color:var(--focus-ring)]",
-                      on && "bg-brand-subtle",
-                    )}
-                  >
-                    {/* Case visible : l'état se lit sans couleur. */}
-                    <span
-                      aria-hidden="true"
-                      className={cn(
-                        "flex size-5 shrink-0 items-center justify-center rounded-[5px] border-2",
-                        on ? "border-[color:var(--brand-outline)] bg-[color:var(--brand-outline)] text-[color:var(--card)]" : "border-field-border",
-                      )}
-                    >
-                      {on && <Check className="size-3.5" strokeWidth={3} />}
-                    </span>
-                    <span className="min-w-0 flex-1">
-                      <span className="block font-medium break-words">{projetLabel(p)}</span>
-                      {p.adresse && <span className="block text-sm break-words text-muted-foreground">{p.adresse}</span>}
-                    </span>
-                  </button>
-                </li>
-              );
-            })}
-          </ul>
-        )}
-        <Button variant="secondary" leadingIcon={Plus} className="mt-1 self-start" onClick={() => onNew(q.trim())}>
-          {q.trim() ? `Nouveau projet « ${q.trim()} »` : "Nouveau projet"}
-        </Button>
-      </div>
-    </Sheet>
-  );
-}
+
