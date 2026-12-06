@@ -82,3 +82,12 @@ l'ancien dossier.
   beta.38.2.
 - Retour arrière :
   `ln -sfn /opt/bon-kerlam/react-releases/20261206-185502 /opt/bon-kerlam/react`
+
+## Nouvelle version /react/ - horaires, quantité 1, WebKit (06/12/2026, 21 h 02)
+
+- Commits 56fbd45 à 0af2d85. Dossier
+  `/opt/bon-kerlam/react-releases/20261206-210207/` (0 fichier `._*`, empreintes
+  identiques au build local). Lien `/opt/bon-kerlam/react` basculé ; dossiers
+  précédents conservés ; nginx et services non touchés.
+- Retour arrière :
+  `ln -sfn /opt/bon-kerlam/react-releases/20261206-203736 /opt/bon-kerlam/react`
