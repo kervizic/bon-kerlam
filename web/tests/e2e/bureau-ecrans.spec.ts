@@ -28,7 +28,8 @@ test.describe("bureau : tableau de bord, lettres, planning, réglages (mode dém
       const list = page.getByRole("list", { name: "Lettres à signer" });
       await expect(list.getByRole("listitem").first()).toBeVisible();
       await expect(list.getByRole("listitem").filter({ hasText: "KER-03042" })).toContainText("Travaux Publics Chantereine");
-      await expect(list.getByRole("listitem").filter({ hasText: "KER-03042" })).toContainText("Fatou Diallo");
+      // Épure (Manu 06/12/2026) : ni chauffeur ni camion sur les cartes mobiles ; statut en simple texte.
+      await expect(list.getByRole("listitem").filter({ hasText: "KER-03042" })).not.toContainText("Fatou Diallo");
       await page.getByRole("button", { name: "Rechercher une lettre" }).click();
       await page.getByRole("searchbox", { name: "Rechercher une lettre" }).fill("KER-03042");
       await expect(list.getByRole("listitem")).toHaveCount(1);

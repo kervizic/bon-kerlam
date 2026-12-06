@@ -159,7 +159,7 @@ export function PlanningPage() {
   return (
     <div className="mx-auto flex max-w-6xl flex-col gap-4">
       <PageHeader title="Planning" titleId="page-title" description="Lettres de voiture préparées par le bureau, pas encore de tour." />
-      <div className="sticky top-14 z-10 flex flex-wrap items-center justify-between gap-2 rounded-xl border bg-card px-4 py-2 md:top-2">
+      <div className="sticky top-[calc(3.5rem+env(safe-area-inset-top))] z-10 flex flex-wrap items-center justify-between gap-2 rounded-xl border bg-card px-4 py-2 md:top-2">
         <span className="text-sm text-muted-foreground" aria-live="polite">
           {selection.size} sélectionnée(s)
         </span>

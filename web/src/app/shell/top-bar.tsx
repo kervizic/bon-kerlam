@@ -5,7 +5,7 @@ import { ModeSwitch } from "./mode-switch";
 /** En-tête : bouton du menu latéral (ordinateur) ; logo et bascule Chauffeur / Bureau (mobile). */
 export function TopBar() {
   return (
-    <header className="sticky top-0 z-[var(--z-sticky,30)] flex h-14 shrink-0 items-center gap-2 border-b bg-background/95 px-3 pt-[env(safe-area-inset-top)] backdrop-blur md:px-4">
+    <header className="sticky top-0 z-[var(--z-sticky,30)] flex h-[calc(3.5rem+env(safe-area-inset-top))] shrink-0 items-center gap-2 border-b bg-surface-3 px-3 pt-[env(safe-area-inset-top)] md:px-4">
       <div className="hidden md:block">
         <SidebarTrigger aria-label="Afficher ou masquer le menu" />
       </div>

@@ -9,7 +9,6 @@
 import { animate, motion, useMotionValue } from "motion/react";
 import { EllipsisVertical, FileDown, PenLine, Trash2 } from "lucide-react";
 import { useEffect, useRef } from "react";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { DropdownContent, DropdownMenu, DropdownTrigger } from "@/components/ui/dropdown";
@@ -28,17 +27,16 @@ export const SWIPE_OPEN_RATIO = 0.4;
 const ICONS = { signer: PenLine, pdf: FileDown, corbeille: Trash2 } as const;
 const LABELS = { signer: "Signer", pdf: "PDF", corbeille: "Corbeille" } as const;
 
-/** Couleurs des statuts (badge @fluid : teinte + texte au premier plan). */
-const BADGE_COLORS: Record<string, "gray" | "orange" | "blue" | "green" | "red" | "amber"> = {
-  brouillon: "gray",
-  preparee: "gray",
-  en_cours: "blue",
-  a_signer: "orange",
-  envoyee: "amber",
-  signee: "green",
-  echec: "red",
-  annulee: "gray",
-};
+/**
+ * Statut d'une lettre en simple texte gris italique, sans couleur ni cadre
+ * (Manu 06/12/2026, « épure au max »), sur les cartes ET dans le tableau. Rien
+ * sur un brouillon : le titre le dit déjà (« Brouillon du JJ/MM - client »).
+ */
+export function LvStatusText({ lv, className }: { lv: Parameters<typeof lvBadge>[0]; className?: string }) {
+  const badge = lvBadge(lv);
+  if (badge.cls === "brouillon") return null;
+  return <span className={cn("text-sm whitespace-nowrap text-muted-foreground italic", className)}>{badge.label}</span>;
+}
 
 interface LvRowProps {
   lv: LettreVoiture;
@@ -59,7 +57,6 @@ export function LvRow({ lv, title, lines, signable, selected, onSelect, onOpen, 
   const actions = swipeActionsFor({ statut: lv.statut }, { signable });
   const panel = actions.length * SWIPE_ACTION_WIDTH;
   const x = useMotionValue(0);
-  const badge = lvBadge(lv);
   // Un glissement ne doit pas ouvrir la lettre au relâchement (clic émis après le geste).
   const dragged = useRef(false);
 
@@ -134,14 +131,12 @@ export function LvRow({ lv, title, lines, signable, selected, onSelect, onOpen, 
             <>
               <span className="flex w-full min-w-0 items-center gap-2">
                 <span className="truncate font-medium">{title}</span>
-                {lv.numero && ( // brouillon : le titre dit déjà « Brouillon »
-                <Badge color={BADGE_COLORS[badge.cls ?? ""] ?? "gray"} size="compact">
-                  {badge.label}
-                </Badge>
-                )}
                 <span className="ml-auto shrink-0 text-sm text-muted-foreground tabular-nums">{formatDateFr(lv.date_etablissement)}</span>
               </span>
-              {lines[0] && <span className="line-clamp-2 w-full text-sm break-words">{lines[0]}</span>}
+              <span className="flex w-full min-w-0 items-start gap-2">
+                {lines[0] && <span className="line-clamp-2 min-w-0 flex-1 text-sm break-words">{lines[0]}</span>}
+                <LvStatusText lv={lv} className="ml-auto shrink-0" />
+              </span>
               {lines[1] && <span className="w-full truncate text-sm text-muted-foreground">{lines[1]}</span>}
             </>
           ) : (
@@ -149,9 +144,7 @@ export function LvRow({ lv, title, lines, signable, selected, onSelect, onOpen, 
               <span className="w-full truncate font-medium">{title}</span>
               <span className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
                 {formatDateFr(lv.date_etablissement)}
-                <Badge color={BADGE_COLORS[badge.cls ?? ""] ?? "gray"} size="compact">
-                  {badge.label}
-                </Badge>
+                <LvStatusText lv={lv} />
               </span>
             </>
           )}

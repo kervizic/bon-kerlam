@@ -239,3 +239,22 @@ bas utilise déjà la même animation du registre.
 - Actions : « Ici » et « Près de moi » en secondaires (infobulle : « Remplir
   avec l'adresse de votre position », « Trier les sites du plus proche au plus
   loin »), « Créer un site » écarté à droite (action d'une autre nature).
+
+### Bloc 3 - Cartes des lettres et bandeau
+
+- Cartes mobiles (bureau ET chauffeur) : plus de chauffeur ni de camion ; les
+  colonnes restent dans le tableau sur ordinateur. Bureau : numéro + date, puis
+  client + statut ; chauffeur : titre, date, statut.
+- Statut : simple texte gris italique (`LvStatusText`, `--muted-foreground`
+  7,00:1 clair / 7,48:1 sombre), sans couleur ni cadre, sur les cartes ET dans
+  la colonne « Statut » du tableau (tri inchangé). Rien sur un brouillon : le
+  doublon « Brouillon du JJ/MM - client » + pastille « Brouillon » disparaît.
+  Les alertes d'échéance du tableau de bord gardent leurs couleurs.
+- Bandeau du haut : fond `--surface-3` (blanc en clair, #292928 en sombre),
+  comme la barre du bas, sans transparence ; hauteur 56 px + zone de l'encoche
+  (`env(safe-area-inset-top)`), le fond s'étend donc sous l'encoche. Le bandeau
+  collant du Planning suit la même hauteur.
+- `theme-color` : deux balises (clair #ffffff, sombre #292928 selon
+  `prefers-color-scheme`), recolorées par `applyThemeToDocument` quand le thème
+  est forcé dans Réglages. Manifest : `theme_color` #FFFFFF (au lieu de
+  l'orange).

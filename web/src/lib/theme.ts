@@ -43,9 +43,18 @@ function systemPrefersDark(): boolean {
     : false;
 }
 
+/** Couleur de la barre d'état par thème : celle du bandeau (--surface-3). */
+export const THEME_COLOR: Record<ResolvedTheme, string> = { clair: "#ffffff", sombre: "#292928" };
+
 export function applyThemeToDocument(pref: ThemePreference, root = document.documentElement): void {
   if (pref === "auto") root.removeAttribute("data-theme");
   else root.setAttribute("data-theme", pref);
+  // Thème forcé dans l'appli : les deux balises theme-color (clair / sombre selon le
+  // système) prennent la couleur du thème choisi, sinon chacune garde la sienne.
+  for (const m of Array.from(root.ownerDocument.querySelectorAll<HTMLMetaElement>("meta[name=theme-color][data-theme-color]"))) {
+    const own = m.dataset.themeColor === "sombre" ? "sombre" : "clair";
+    m.content = THEME_COLOR[pref === "auto" ? own : pref];
+  }
 }
 
 export function setThemePreference(pref: ThemePreference): void {
