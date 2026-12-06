@@ -101,3 +101,13 @@ l'ancien dossier.
   beta.38.2, connexion sans erreur console.
 - Retour arrière :
   `ln -sfn /opt/bon-kerlam/react-releases/20261206-210207 /opt/bon-kerlam/react`
+
+## Nouvelle version /react/ - projets en saisie (06/12/2026, 23 h 16)
+
+- Commits 939e42f et 40775a7. Dossier
+  `/opt/bon-kerlam/react-releases/20261206-231637/` (0 fichier `._*`, empreintes
+  identiques). Lien basculé ; dossiers précédents conservés ; nginx et
+  services non touchés. Vérifié : `index-Ci_5Trh-.js` = 200, bêta = 200 et
+  beta.38.2, connexion sans erreur console.
+- Retour arrière :
+  `ln -sfn /opt/bon-kerlam/react-releases/20261206-224504 /opt/bon-kerlam/react`
