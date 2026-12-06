@@ -243,11 +243,11 @@ function DocSheet({ doc, userId, onClose }: { doc: Doc | null; userId: string | 
       <div className="flex items-center gap-2">
         {draft[`${s}_path`] ? <Thumb doc={draft} side={s} /> : <span className="flex size-14 items-center justify-center rounded-md border border-dashed text-muted-foreground"><Plus className="size-5" aria-hidden="true" /></span>}
         <div className="flex flex-wrap gap-1">
-          <Button variant="secondary" size="compact" leadingIcon={Camera} aria-label={`${s === "recto" ? "Recto" : "Verso"} : photo`} onClick={() => pick(s, "photo")}>Photo</Button>
-          <Button variant="secondary" size="compact" leadingIcon={ImageIcon} aria-label={`${s === "recto" ? "Recto" : "Verso"} : galerie`} onClick={() => pick(s, "galerie")}>Galerie</Button>
-          <Button variant="secondary" size="compact" leadingIcon={FileText} aria-label={`${s === "recto" ? "Recto" : "Verso"} : PDF`} onClick={() => pick(s, "pdf")}>PDF</Button>
+          <Button variant="secondary" leadingIcon={Camera} aria-label={`${s === "recto" ? "Recto" : "Verso"} : photo`} onClick={() => pick(s, "photo")}>Photo</Button>
+          <Button variant="secondary" leadingIcon={ImageIcon} aria-label={`${s === "recto" ? "Recto" : "Verso"} : galerie`} onClick={() => pick(s, "galerie")}>Galerie</Button>
+          <Button variant="secondary" leadingIcon={FileText} aria-label={`${s === "recto" ? "Recto" : "Verso"} : PDF`} onClick={() => pick(s, "pdf")}>PDF</Button>
           {s === "verso" && draft.verso_path && (
-            <Button variant="ghost" size="icon-compact" aria-label="Retirer le verso" onClick={() => change({ verso_path: null }, true)}>
+            <Button variant="ghost" size="icon" aria-label="Retirer le verso" onClick={() => change({ verso_path: null }, true)}>
               <X />
             </Button>
           )}
@@ -265,7 +265,7 @@ function DocSheet({ doc, userId, onClose }: { doc: Doc | null; userId: string | 
               Type : <strong>{typeLabel(draft.type)}</strong>
               <Button
                 variant="ghost"
-                size="compact"
+               
                 onClick={async () => {
                   if (await confirm({ title: "Changer le type de ce document ?", confirmLabel: "Changer" })) setTypeUnlocked(true);
                 }}
@@ -278,7 +278,7 @@ function DocSheet({ doc, userId, onClose }: { doc: Doc | null; userId: string | 
               <legend className="mb-1 text-sm font-medium">Type de document</legend>
               <div className="flex flex-wrap gap-1.5">
                 {DOC_TYPES.map((t) => (
-                  <Button key={t.value} variant={draft.type === t.value ? "primary" : "secondary"} size="compact" aria-pressed={draft.type === t.value} onClick={() => change({ type: t.value }, true)}>
+                  <Button key={t.value} variant={draft.type === t.value ? "primary" : "secondary"} aria-pressed={draft.type === t.value} onClick={() => change({ type: t.value }, true)}>
                     {t.label}
                   </Button>
                 ))}

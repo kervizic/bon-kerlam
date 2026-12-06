@@ -117,7 +117,7 @@ export function useFusion<T extends Row>({ kind, rows, label, sub, reload }: { k
             <span className="min-w-0 break-words">
               {p.nom_a} · {p.nom_b}
             </span>
-            <Button variant="secondary" size="compact" onClick={() => start([p.id_a, p.id_b])}>
+            <Button variant="secondary" onClick={() => start([p.id_a, p.id_b])}>
               Fusionner
             </Button>
           </li>

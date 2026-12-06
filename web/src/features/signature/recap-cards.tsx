@@ -86,7 +86,7 @@ export function RecapCard({ letter, recap }: { letter: RecapLv; recap: LvRecap |
         </div>
       ))}
       {!recap?.lv && !recap?.tours?.length && !recap?.prestations?.length && <p className="text-sm text-muted-foreground">Aucun détail.</p>}
-      <Button variant="secondary" size="compact" leadingIcon={FileDown} className="self-start" onClick={() => void exportLvPdf(letter, letter.chauffeur_id ?? null)}>
+      <Button variant="secondary" leadingIcon={FileDown} className="self-start" onClick={() => void exportLvPdf(letter, letter.chauffeur_id ?? null)}>
         Voir le PDF
       </Button>
     </article>

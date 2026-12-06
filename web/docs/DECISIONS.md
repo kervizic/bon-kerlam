@@ -193,3 +193,25 @@ bas utilise déjà la même animation du registre.
   #858279 en clair (3,84:1 sur blanc, 3,49:1 sur le fond, 3,22:1 sur muted),
   #807e79 en sombre (3,74:1 sur carte, 3,35:1 sur popover, 3,21:1 sur muted,
   4,25:1 sur le fond). `--border` reste pour les cartes et séparateurs.
+
+### Bloc 4 - Hauteur uniforme de 48 px (mobile ET ordinateur)
+
+- Champs natifs (select, date, heure, saisie) : `nativeControlClass` passe de
+  `h-9` à `h-12`.
+- Composants du registre (36 px, `sizeClasses.control`) relevés par CSS hors
+  couche dans `brand.css`, sans modifier le registre : Button (texte `h-9` -> 48,
+  icône seule `w-9` -> 48 × 48), Input, cadre du Combobox, onglets (barre du
+  bas, bascule, filtres). Boutons `size="compact"` de notre code repassés en
+  taille normale. Aide ⓘ : icône inchangée, zone tactile 48 × 48 par
+  pseudo-élément. Cartes de liste mobiles : au moins 48 px.
+- Exclusions volontaires : tout ce qui est dans un `<table>` (hauteur des
+  lignes du tableau inchangée), lignes de menus et de listes déroulantes.
+- Contrôle automatique : `tests/e2e/hauteurs.spec.ts` mesure chaque contrôle
+  visible des 20 écrans principaux (ordinateur 1440 px et mobile 360 px) et
+  vérifie l'absence de débordement horizontal à 360 px.
+- Registre : aucun composant UTILISÉ ne reste sous 48 px. Ne peuvent pas
+  l'atteindre sans modifier le registre (non utilisés ou hors périmètre) : les
+  lignes d'options des menus / Select / Combobox (36 px, partagent le jeton
+  `control` avec leur déclencheur), les contrôles internes du DataTable, le
+  DatePicker @fluid (non utilisé : dates et heures natives), Checkbox / Radio /
+  Switch (cases de 16-20 px, cliquables par leur libellé de 48 px).

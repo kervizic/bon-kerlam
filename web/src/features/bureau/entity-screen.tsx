@@ -172,7 +172,7 @@ export function EntityScreen<T extends { id: string | number }>({ spec }: { spec
         toolbar={
           <>
             {spec.missing && (
-              <label className="flex min-h-11 items-center gap-2 text-sm">
+              <label className="flex min-h-12 items-center gap-2 text-sm">
                 <Checkbox checked={incomplete} onCheckedChange={(c) => setIncomplete(c === true)} />À compléter
               </label>
             )}

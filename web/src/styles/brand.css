@@ -14,19 +14,40 @@
   --btn-bg: color-mix(in oklab, var(--brand-strong) 88%, var(--foreground));
 }
 
-/* Passe impeccable (06/12/2026) : cibles tactiles ≥ 44 px. Les boutons @fluid
-   mesurent 36 px ; sur écran tactile, leur zone de toucher est agrandie par un
+/* Passe impeccable (06/12/2026) : cibles tactiles ≥ 48 px. Les boutons @fluid
+   mesurent 36 px (relevés à 48 ci-dessous) ; sur écran tactile, leur zone de toucher est agrandie par un
    pseudo-élément transparent, sans changer leur rendu ni le registre. */
 @media (pointer: coarse) {
   button.isolate::after {
     content: "";
     position: absolute;
-    inset-block: min(0px, calc((100% - 44px) / 2));
-    inset-inline: min(0px, calc((100% - 44px) / 2));
+    inset-block: min(0px, calc((100% - 48px) / 2));
+    inset-inline: min(0px, calc((100% - 48px) / 2));
   }
 }
 
-/* Bascule Chauffeur / Bureau : onglets d'au moins 44 px de haut (cible tactile). */
+/* Hauteur uniforme 48 px (Manu 06/12/2026 : « tout uniformiser à 48 », mobile ET
+   ordinateur). Le registre @fluid plafonne à 36 px (h-9, `sizeClasses.control`) ;
+   on relève les CONTRÔLES par CSS hors couche, sans modifier le registre :
+   boutons (texte et icône seule), champ Input, cadre du Combobox, onglets. Un
+   champ et un bouton sur la même ligne ont donc exactement la même hauteur.
+   Exclus volontairement : tout ce qui est dans un <table> (hauteur des lignes du
+   tableau inchangée) et les lignes de menus / listes déroulantes (role=option,
+   menuitem), qui ne sont pas des contrôles de formulaire. Les contrôles natifs
+   (select, date, heure) passent à 48 px via `nativeControlClass` (h-12). */
+:is(button, a).isolate.h-9:not(table *) {
+  height: 48px;
+}
+:is(button, a).isolate.w-9:not(table *) {
+  width: 48px;
+}
+input[data-slot="input"].h-9,
+div.h-9:has(> input[role="combobox"]),
+div.h-9:has(> * > input[role="combobox"]),
+[role="tab"].h-9 {
+  min-height: 48px;
+}
+/* Bascule Chauffeur / Bureau : mêmes 48 px. */
 [data-mode-switch] [role="tab"] {
-  min-height: 44px;
+  min-height: 48px;
 }

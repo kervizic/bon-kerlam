@@ -969,7 +969,7 @@ function LigneRow({
             <X />
           </Button>
         ) : (
-          <span className="w-9" />
+          <span className="w-12" />
         )}
         <PhotoButton
           label={`Photos de la ligne ${n}`}

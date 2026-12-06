@@ -233,7 +233,7 @@ function PrestationRow({
           <X />
         </Button>
       ) : (
-        <span className="w-9" />
+        <span className="w-12" />
       )}
       <select aria-label={`Matériel de la prestation ${n}`} className={`${nativeControlClass} col-span-3 max-[480px]:col-span-3`} disabled={readOnly} value={value.materiel_id != null ? String(value.materiel_id) : ""} onChange={(e) => onChange({ materiel_id: toId(e.target.value) })}>
         <option value="">Matériel…</option>

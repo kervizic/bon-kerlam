@@ -41,7 +41,7 @@ export const DEFAULT_MISSING_TEXT = "À compléter";
 
 /** Habillage d'un contrôle natif (date, heure, select) aligné sur l'Input @fluid. */
 export const nativeControlClass = cn(
-  "h-9 w-full min-w-0 rounded-lg border border-field-border bg-transparent px-3 text-[length:var(--fs-body,13px)] text-foreground",
+  "h-12 w-full min-w-0 rounded-lg border border-field-border bg-transparent px-3 text-[length:var(--fs-body,13px)] text-foreground",
   "transition-[border-color,background-color] duration-80 hover:bg-hover outline-none",
   "focus:border-foreground/40 focus-visible:ring-1 focus-visible:ring-[color:var(--focus-ring)]",
   "aria-invalid:border-destructive/50 disabled:opacity-50",

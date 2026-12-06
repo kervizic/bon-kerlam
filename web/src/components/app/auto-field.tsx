@@ -77,7 +77,7 @@ export function AutoField(props: AutoFieldProps) {
 
   if (type === "checkbox")
     return (
-      <label className={cn("flex min-h-11 items-center gap-2 text-sm", wide && "md:col-span-2")}>
+      <label className={cn("flex min-h-12 items-center gap-2 text-sm", wide && "md:col-span-2")}>
         <Checkbox
           checked={checked}
           disabled={disabled}

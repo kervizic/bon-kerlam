@@ -22,10 +22,11 @@ export function InfoPopover({ label, children, className, side = "top" }: InfoPo
       <PopoverTrigger
         type="button"
         aria-label={`Aide : ${label}`}
+        data-hit-area="48"
         className={cn(
-          // Cible tactile élargie par un pseudo-élément, sans décaler la ligne.
+          // Cible de 48 × 48 par un pseudo-élément (20 + 2 × 14), sans décaler la ligne.
           "relative inline-flex size-5 shrink-0 items-center justify-center rounded-full text-muted-foreground",
-          "after:absolute after:-inset-2.5 after:content-['']",
+          "after:absolute after:-inset-3.5 after:content-['']",
           "hover:text-foreground data-[state=open]:text-foreground",
           "focus-visible:ring-1 focus-visible:ring-[color:var(--focus-ring)] outline-none",
           className,

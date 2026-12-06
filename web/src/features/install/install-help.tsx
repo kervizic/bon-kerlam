@@ -52,7 +52,7 @@ function CopyLink() {
   return (
     <Button
       variant="secondary"
-      size="compact"
+     
       leadingIcon={Copy}
       className="self-start"
       onClick={async () => {

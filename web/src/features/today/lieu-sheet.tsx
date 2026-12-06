@@ -200,15 +200,15 @@ export function LieuSheet({ open, which, projets, sites, clientId, current, onCl
         )}
       </div>
       <div className="flex flex-wrap gap-1">
-        <Button variant="secondary" size="compact" leadingIcon={LocateFixed} loading={locating} onClick={() => void ici()}>
+        <Button variant="secondary" leadingIcon={LocateFixed} loading={locating} onClick={() => void ici()}>
           Ici
         </Button>
-        <Button variant="secondary" size="compact" leadingIcon={Navigation2} aria-pressed={!!near} onClick={() => void toggleNear()}>
+        <Button variant="secondary" leadingIcon={Navigation2} aria-pressed={!!near} onClick={() => void toggleNear()}>
           Près de moi
         </Button>
         <Button
           variant="ghost"
-          size="compact"
+         
           leadingIcon={Plus}
           onClick={() => {
             const text = typed;
@@ -269,7 +269,7 @@ export function LieuSheet({ open, which, projets, sites, clientId, current, onCl
                       type="button"
                       aria-expanded={openSoc === String(g.societe!.id)}
                       onClick={() => setOpenSoc((o) => (o === String(g.societe!.id) ? null : String(g.societe!.id)))}
-                      className="flex min-h-11 w-full items-center justify-between gap-2 rounded-lg px-3 py-2 text-left outline-none hover:bg-muted focus-visible:ring-1 focus-visible:ring-ring"
+                      className="flex min-h-12 w-full items-center justify-between gap-2 rounded-lg px-3 py-2 text-left outline-none hover:bg-muted focus-visible:ring-1 focus-visible:ring-ring"
                     >
                       <span className="text-sm font-medium">
                         {g.societe!.nom} - {g.sites.length} adresses

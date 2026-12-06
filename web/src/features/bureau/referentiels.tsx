@@ -267,7 +267,7 @@ export function ArticlesPage() {
         <legend className="text-sm font-medium">Unités disponibles</legend>
         <div className="flex flex-wrap gap-4">
           {UNITES_ARTICLE.map(([v, label]) => (
-            <label key={v} className="flex min-h-11 items-center gap-2 text-sm">
+            <label key={v} className="flex min-h-12 items-center gap-2 text-sm">
               <Checkbox
                 checked={(a.unites ?? []).includes(v)}
                 onCheckedChange={(on) => {
@@ -356,7 +356,7 @@ export function UtilisateursPage() {
           {["chauffeur", "bureau", "admin"].map((r) => {
             const editable = editableRoles(me).includes(r);
             return (
-              <label key={r} className="flex min-h-11 items-center gap-2 text-sm">
+              <label key={r} className="flex min-h-12 items-center gap-2 text-sm">
                 <Checkbox
                   checked={(u.roles ?? []).includes(r)}
                   disabled={!editable}

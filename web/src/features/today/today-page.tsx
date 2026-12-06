@@ -332,7 +332,7 @@ export function TodayPage() {
               {!readOnly && (
                 <Button
                   variant="secondary"
-                  size="compact"
+                 
                   onClick={() => (clientId == null ? notifyError("Choisissez d'abord un client.") : setProjetsOpen(true))}
                 >
                   Projets du bon…

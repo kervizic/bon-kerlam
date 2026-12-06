@@ -185,7 +185,7 @@ export function PlanningPage() {
                     <h2 className="font-semibold">{title}</h2>
                     <span className="text-sm text-muted-foreground">{clientOf(lv) || "Client non défini"}</span>
                   </div>
-                  <label className="flex min-h-11 items-center gap-2 text-sm">
+                  <label className="flex min-h-12 items-center gap-2 text-sm">
                     <Checkbox
                       checked={selection.has(id)}
                       aria-label={`Envoyer ${title}`}

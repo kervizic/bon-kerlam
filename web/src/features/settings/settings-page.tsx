@@ -102,7 +102,7 @@ function PasskeysSection() {
                   <span className="block truncate text-sm font-medium">{label}</span>
                   {pk.created_at && <span className="text-xs text-muted-foreground">ajoutée le {formatDateFr(pk.created_at)}</span>}
                 </span>
-                <Button variant="secondary" size="compact" onClick={() => void remove(pk, label)}>
+                <Button variant="secondary" onClick={() => void remove(pk, label)}>
                   Supprimer
                 </Button>
               </li>
