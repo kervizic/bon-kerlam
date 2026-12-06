@@ -17,8 +17,8 @@ test.describe("captures lisibilité", () => {
       await page.getByRole("button", { name: /Utiliser cette adresse/ }).click();
       await tour.getByRole("button", { name: /^Retour chargé : / }).click();
       await page.waitForTimeout(450);
-      // Bandeau collant hors champ : sinon il recouvre le haut de la carte capturée.
-      await tour.screenshot({ path: `${DIR}/tour-${suffix}.png`, style: "header{position:static!important}" });
+      // Bandeau et barres fixes hors champ : sinon ils recouvrent la carte capturée.
+      await tour.screenshot({ path: `${DIR}/tour-${suffix}.png`, style: "header{position:static!important}.fixed.inset-x-0.bottom-0,[aria-label=\"Action principale\"]{display:none!important}" });
       await page.screenshot({ path: `${DIR}/entete-${suffix}.png` });
       await tour.getByRole("button", { name: /Lieu de déchargement/ }).click();
       await page.getByRole("dialog").waitFor();
