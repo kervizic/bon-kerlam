@@ -401,3 +401,24 @@ bas utilise déjà la même animation du registre.
   (`::-webkit-date-and-time-value`), sans chevauchement.
 - Propres sous WebKit : connexion, Aujourd'hui (5 écrans), fiche de lieu,
   signature, Mes lettres, horaires.
+
+## Projets, création depuis les listes, 48 px des listes (retour iPhone de Manu, 06/12/2026, 22 h 20)
+
+### Bloc 1 - Projets de la lettre
+
+- Critique : la ligne ne ressemblait à aucun champ (texte gris + bouton
+  secondaire « Projets du bon… », jargon tronqué) ; sans client, le bouton était
+  actif et répondait par une erreur ; les projets liés apparaissaient en
+  pastilles grises sans moyen visible de les retirer.
+- Champ `#f_projets` au gabarit des autres (bordure de champ, 48 px, pleine
+  largeur, chevron) : « Ajouter un projet (facultatif) » ; projets choisis
+  listés « A, B » + leur nombre ; sans client : désactivé « Choisissez d'abord
+  un client » ; client sans projet : « Aucun projet pour ce client - en créer
+  un » (la fiche n'est pas vide : elle propose « Nouveau projet », qui existait
+  déjà, fiche rapide « projet »). Rien inventé ni retiré.
+- Fiche « Projets de la lettre » : explication, recherche (si le client a des
+  projets), lignes de 48 px en cases à cocher visibles (`role=checkbox`), état
+  vide expliqué, « Nouveau projet » en bas de liste, liste qui défile seule.
+- Aide ⓘ : « Facultatif : rattache la lettre à un ou plusieurs chantiers ou
+  affaires du client, pour les retrouver et les facturer ensemble. »
+- Démo de test : 2e projet du client 1 (« Enrobés parking mairie »).

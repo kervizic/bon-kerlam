@@ -40,6 +40,8 @@ export default defineConfig({
         "tours.spec.ts",
         "captures-webkit.spec.ts",
         "captures-lisibilite.spec.ts",
+        "captures-projets.spec.ts",
+        "projets-contact.spec.ts",
       ],
     },
   ],

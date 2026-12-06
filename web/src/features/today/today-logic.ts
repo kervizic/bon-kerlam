@@ -61,7 +61,7 @@ export function sortProjets<T extends Pick<Projet, "id" | "nom" | "adresse">>(li
   return [...list].sort((a, b) => projetLabel(a).localeCompare(projetLabel(b), "fr"));
 }
 
-/** Recherche sans accents ni casse (feuille « Projets du bon »). */
+/** Recherche sans accents ni casse (fiche « Projets de la lettre »). */
 export function normalizeText(s: string | null | undefined): string {
   return String(s ?? "")
     .normalize("NFD")

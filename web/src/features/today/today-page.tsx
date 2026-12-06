@@ -6,7 +6,7 @@
  * manquants en rouge, blocage seulement à la signature, lettre signée immuable.
  */
 import { useQueryClient } from "@tanstack/react-query";
-import { Clock, FileDown, Lock, PenLine, Plus, Trash2, X } from "lucide-react";
+import { Check, ChevronRight, Clock, FileDown, Lock, PenLine, Plus, Trash2, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router";
 import { BrandButton } from "@/components/app/brand-button";
@@ -17,7 +17,6 @@ import { ErrorState, LoadingState } from "@/components/app/page-state";
 import { Sheet } from "@/components/app/sheet";
 import { SyncBadge } from "@/components/app/sync-badge";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
 import { lvCompleteness } from "@/lib/logic/completeness";
 import { notifyError, notifySuccess } from "@/lib/notify";
 import {
@@ -318,29 +317,41 @@ export function TodayPage() {
           </FormField>
         )}
 
-        <FormField label="Projets" info={HELP.projet}>
-          {(p) => (
-            <div id={p.id} className="flex flex-wrap items-center gap-2">
-              {linked.length ? (
-                linked.map((pr) => (
-                  <Badge key={pr.id} color="gray">
-                    {projetLabel(pr)}
-                  </Badge>
-                ))
-              ) : (
-                <span className="text-sm text-muted-foreground">Aucun projet (facultatif)</span>
-              )}
-              {!readOnly && (
-                <Button
-                  variant="secondary"
-                 
-                  onClick={() => (clientId == null ? notifyError("Choisissez d'abord un client.") : setProjetsOpen(true))}
-                >
-                  Projets du bon…
-                </Button>
-              )}
-            </div>
-          )}
+        <FormField id="f_projets" label="Projets" info={HELP.projet}>
+          {(p) => {
+            // Un champ comme Camion / Client / Contact : invite, projets choisis ou
+            // raison de l'indisponibilité, dans la même boîte de 48 px.
+            const nommes = clientProjets.filter((x) => (x.nom ?? "").trim());
+            const sansClient = clientId == null;
+            const texte = linked.length
+              ? linked.map(projetLabel).join(", ")
+              : sansClient
+                ? "Choisissez d'abord un client"
+                : nommes.length
+                  ? "Ajouter un projet (facultatif)"
+                  : "Aucun projet pour ce client - en créer un";
+            return (
+              <button
+                type="button"
+                id={p.id}
+                disabled={readOnly || sansClient}
+                aria-haspopup="dialog"
+                aria-label={`Projets : ${linked.length ? `${linked.map(projetLabel).join(", ")}. Modifier` : texte}`}
+                onClick={() => setProjetsOpen(true)}
+                className={cn(
+                  nativeControlClass,
+                  "flex h-auto min-h-12 items-center gap-2 py-2 text-left text-base disabled:opacity-100",
+                  !linked.length && "text-muted-foreground",
+                  sansClient && "cursor-not-allowed",
+                )}
+              >
+                {!linked.length && !sansClient && !readOnly && <Plus className="size-4 shrink-0" aria-hidden="true" />}
+                <span className="line-clamp-2 min-w-0 flex-1 break-words">{texte}</span>
+                {linked.length > 0 && <span className="shrink-0 text-sm text-muted-foreground tabular-nums">{linked.length}</span>}
+                {!sansClient && !readOnly && <ChevronRight className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />}
+              </button>
+            );
+          }}
         </FormField>
 
         <FormField id="f_interlocuteur_search" label="Contact" missing={miss("contact")} required info={HELP.contact}>
@@ -588,49 +599,69 @@ function ProjetsSheet({
   // Projets durables (avec un nom) du client.
   const list = projets.filter((p) => (p.nom ?? "").trim()).filter((p) => normalizeText(`${p.nom} ${p.adresse ?? ""}`).includes(normalizeText(q)));
   return (
-    <Sheet open={open} onOpenChange={onOpenChange} title="Projets du bon" description="Touchez un projet pour le lier ou le délier de la lettre.">
-      <SearchForm>
-        <input
-          {...searchInputProps("projet")}
-          id="projet_search"
-          aria-label="Rechercher un projet"
-          placeholder="Rechercher un projet…"
-          className={nativeControlClass}
-          value={q}
-          onChange={(e) => setQ(e.target.value)}
-        />
-      </SearchForm>
-      <Button variant="ghost" leadingIcon={Plus} className="self-start" onClick={() => onNew(q.trim())}>
-        {q.trim() ? `Nouveau projet « ${q.trim()} »` : "Nouveau projet"}
-      </Button>
-      {list.length === 0 ? (
-        <p className="py-4 text-sm text-muted-foreground">Aucun projet pour ce client.</p>
-      ) : (
-        <ul className="flex max-h-[50dvh] flex-col gap-1 overflow-y-auto pb-2">
-          {list.map((p) => {
-            const on = linked.has(String(p.id));
-            return (
-              <li key={p.id}>
-                <button
-                  type="button"
-                  aria-pressed={on}
-                  onClick={() => void onToggle(p.id, !on)}
-                  className={cn(
-                    "flex w-full items-center justify-between gap-3 rounded-lg px-3 py-2.5 text-left outline-none hover:bg-hover focus-visible:ring-1 focus-visible:ring-[color:var(--focus-ring)]",
-                    on && "bg-brand-subtle",
-                  )}
-                >
-                  <span className="min-w-0">
-                    <span className="block truncate font-medium">{projetLabel(p)}</span>
-                    {p.adresse && <span className="block truncate text-sm text-muted-foreground">{p.adresse}</span>}
-                  </span>
-                  {on && <span className="text-sm font-medium text-brand-text">Lié</span>}
-                </button>
-              </li>
-            );
-          })}
-        </ul>
+    <Sheet
+      open={open}
+      onOpenChange={onOpenChange}
+      title="Projets de la lettre"
+      description="Facultatif. Cochez les projets du client concernés par cette lettre, ou décochez-les."
+      fill
+    >
+      {projets.some((p) => (p.nom ?? "").trim()) && (
+        <SearchForm className="shrink-0">
+          <input
+            {...searchInputProps("projet")}
+            id="projet_search"
+            aria-label="Rechercher un projet"
+            placeholder="Rechercher un projet…"
+            className={nativeControlClass}
+            value={q}
+            onChange={(e) => setQ(e.target.value)}
+          />
+        </SearchForm>
       )}
+      <div className="-mx-1 flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto overscroll-contain px-1 pb-2">
+        {list.length === 0 ? (
+          <p className="px-1 py-2 text-sm text-muted-foreground">{q.trim() ? "Aucun projet ne correspond." : "Ce client n'a encore aucun projet."}</p>
+        ) : (
+          <ul className="flex flex-col gap-1" aria-label="Projets du client">
+            {list.map((p) => {
+              const on = linked.has(String(p.id));
+              return (
+                <li key={p.id}>
+                  <button
+                    type="button"
+                    role="checkbox"
+                    aria-checked={on}
+                    onClick={() => void onToggle(p.id, !on)}
+                    className={cn(
+                      "flex min-h-12 w-full items-center gap-3 rounded-lg px-3 py-2 text-left outline-none hover:bg-hover focus-visible:ring-1 focus-visible:ring-[color:var(--focus-ring)]",
+                      on && "bg-brand-subtle",
+                    )}
+                  >
+                    {/* Case visible : l'état se lit sans couleur. */}
+                    <span
+                      aria-hidden="true"
+                      className={cn(
+                        "flex size-5 shrink-0 items-center justify-center rounded-[5px] border-2",
+                        on ? "border-[color:var(--brand-outline)] bg-[color:var(--brand-outline)] text-[color:var(--card)]" : "border-field-border",
+                      )}
+                    >
+                      {on && <Check className="size-3.5" strokeWidth={3} />}
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block font-medium break-words">{projetLabel(p)}</span>
+                      {p.adresse && <span className="block text-sm break-words text-muted-foreground">{p.adresse}</span>}
+                    </span>
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+        <Button variant="secondary" leadingIcon={Plus} className="mt-1 self-start" onClick={() => onNew(q.trim())}>
+          {q.trim() ? `Nouveau projet « ${q.trim()} »` : "Nouveau projet"}
+        </Button>
+      </div>
     </Sheet>
   );
 }
