@@ -4,10 +4,10 @@
  * Filtres en onglets segmentés (À signer / Signées / Corbeille, point L3).
  */
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { FileDown, PenLine, Plus, RotateCcw, Trash2 } from "lucide-react";
+import { FileDown, PenLine, RotateCcw, Trash2 } from "lucide-react";
 import { lazy, Suspense, useMemo, useState } from "react";
 import { useNavigate } from "react-router";
-import { BrandButton } from "@/components/app/brand-button";
+import { BrandButton, BrandOutlineButton } from "@/components/app/brand-button";
 import { EmptyState, ErrorState, LoadingState, PageHeader } from "@/components/app/page-state";
 import { Sheet } from "@/components/app/sheet";
 import { Button } from "@/components/ui/button";
@@ -173,9 +173,9 @@ export function MesLvPage({ bureau = false }: { bureau?: boolean } = {}) {
         title={bureau ? "Lettres de voiture" : "Mes lettres de voiture"}
         titleId="page-title"
         actions={
-          <BrandButton leadingIcon={Plus} onClick={() => navigate("/today", { state: { nouvelle: true } })}>
+          <BrandOutlineButton onClick={() => navigate("/today", { state: { nouvelle: true } })}>
             Nouvelle lettre de voiture
-          </BrandButton>
+          </BrandOutlineButton>
         }
       />
 

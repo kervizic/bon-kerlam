@@ -8,7 +8,7 @@ import { useQuery, useQueryClient, type QueryKey } from "@tanstack/react-query";
 import { Plus } from "lucide-react";
 import { useRef, useState, type ReactNode } from "react";
 import { AutoField, type FieldOption, type FieldValue } from "@/components/app/auto-field";
-import { BrandButton } from "@/components/app/brand-button";
+import { BrandButton, BrandOutlineButton } from "@/components/app/brand-button";
 import { EntityList, PillBadge, type Column, type Pill, type RowAction } from "@/components/app/entity-list";
 import { FormField, nativeControlClass } from "@/components/app/form-field";
 import { PageHeader } from "@/components/app/page-state";
@@ -145,9 +145,9 @@ export function EntityScreen<T extends { id: string | number }>({ spec }: { spec
         description={spec.description}
         actions={
           spec.create && (
-            <BrandButton leadingIcon={Plus} onClick={startCreate} loading={creating && !asking}>
+            <BrandOutlineButton onClick={startCreate} loading={creating && !asking}>
               {spec.create.label}
-            </BrandButton>
+            </BrandOutlineButton>
           )
         }
       />

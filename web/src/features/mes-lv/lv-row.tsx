@@ -134,9 +134,11 @@ export function LvRow({ lv, title, lines, signable, selected, onSelect, onOpen, 
             <>
               <span className="flex w-full min-w-0 items-center gap-2">
                 <span className="truncate font-medium">{title}</span>
+                {lv.numero && ( // brouillon : le titre dit déjà « Brouillon »
                 <Badge color={BADGE_COLORS[badge.cls ?? ""] ?? "gray"} size="compact">
                   {badge.label}
                 </Badge>
+                )}
                 <span className="ml-auto shrink-0 text-sm text-muted-foreground tabular-nums">{formatDateFr(lv.date_etablissement)}</span>
               </span>
               {lines[0] && <span className="line-clamp-2 w-full text-sm break-words">{lines[0]}</span>}

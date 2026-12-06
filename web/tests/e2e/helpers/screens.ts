@@ -32,6 +32,15 @@ export const SCREENS: Screen[] = [
   { name: "reglages", url: "#/reglages", ready: (p) => p.getByRole("heading", { level: 1, name: "Réglages" }).waitFor() },
   { name: "tableau-de-bord", url: "#/dashboard", ready: (p) => p.getByText("Camions actifs").waitFor() },
   { name: "lettres-bureau", url: "#/lv", ready: (p) => p.getByText("KER-03042").first().waitFor() },
+  {
+    name: "lettres-bureau-recherche",
+    url: "#/lv",
+    ready: async (p) => {
+      await p.getByText("KER-03042").first().waitFor();
+      if ((p.viewportSize()?.width ?? 1440) < 900) await p.getByRole("button", { name: "Rechercher une lettre" }).click();
+      await p.getByRole("searchbox", { name: "Rechercher une lettre" }).waitFor();
+    },
+  },
   { name: "planning", url: "#/planning", ready: (p) => p.getByRole("heading", { level: 1, name: "Planning" }).waitFor() },
   ...(["projets", "clients", "sites", "camions", "chauffeurs", "articles", "prestations", "utilisateurs"] as const).map((r) => ({
     name: r,
