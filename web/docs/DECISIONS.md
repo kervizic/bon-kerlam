@@ -465,3 +465,14 @@ bas utilise déjà la même animation du registre.
 - Reste sous 48 px : rien d'utilisé. Non vérifiable ici : le rendu exact du
   champ texte du Combobox sur Safari iOS (WebKit de test ne reproduit pas la
   largeur intrinsèque d'iOS).
+
+## Projets en saisie, retour à la création d'origine (Manu, 06/12/2026 fin de soirée)
+
+### Bloc 2 - Contact et Client : plus d'entrée permanente
+
+- Manu : « on peut créer le contact en l'écrivant ». Les entrées permanentes
+  « + Nouveau contact » / « + Nouveau client » sont retirées. Reste la création
+  d'origine (« Créer … « texte » » quand la saisie ne correspond à rien), l'état
+  vide « Aucun contact pour ce client - tapez un nom pour le créer », le menu
+  « ⋮ » nommé, les noms accessibles traduits, les 48 px. Test « récents »
+  remis dans son état d'origine.

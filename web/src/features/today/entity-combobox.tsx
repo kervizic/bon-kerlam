@@ -4,8 +4,7 @@
  * client). Remplace front/assets/combobox.js. Valeur "" = aucun choix.
  */
 import { Combobox, ComboboxContent, ComboboxEmpty, ComboboxInput, ComboboxItem, ComboboxList } from "@/components/ui/combobox";
-import { EllipsisVertical, Pencil, Plus } from "lucide-react";
-import { useRef } from "react";
+import { Check, EllipsisVertical, Pencil } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { DropdownContent, DropdownMenu, DropdownTrigger } from "@/components/ui/dropdown";
 import { MenuItem } from "@/components/ui/menu-item";
@@ -34,16 +33,15 @@ interface EntityComboboxProps {
   /** « Modifier la fiche » (menu d'actions, à la place du crayon de front/). */
   onEdit?: () => void;
   createLabel?: (query: string) => string;
-  /** Entrée toujours visible en bas de liste (« Nouveau contact ») : ouvre `onCreate`. */
-  newLabel?: string;
+  /** Sélection multiple composée (projets) : valeurs déjà ajoutées, cochées dans la liste. */
+  marked?: ReadonlySet<string>;
   /** Liste vide (ex. client sans contact) : phrase affichée à la place. */
   emptyListText?: string;
   /** Fiche concernée par le menu « ⋮ » (« le contact », « le client »). */
   entityName?: string;
 }
 
-/** Valeurs réservées : entrée de création et phrase de liste vide. */
-const NEW_VALUE = "\u0000nouveau";
+/** Valeur réservée : phrase de liste vide. */
 const EMPTY_VALUE = "\u0000vide";
 
 export function EntityCombobox({
@@ -59,20 +57,14 @@ export function EntityCombobox({
   createLabel,
   onEdit,
   recents,
-  newLabel,
+  marked,
   emptyListText,
   entityName = "la fiche",
 }: EntityComboboxProps) {
   const ordered = recents ? orderWithRecents(options, getRecents(recents)) : options;
-  // Création VISIBLE (Manu ne voyait pas le menu « ⋮ ») : une entrée « + Nouveau … »
-  // en bas de liste, et la phrase de liste vide en tête ; seulement sans saisie
-  // (en saisie, le Combobox propose déjà « Créer « texte » »).
-  const typed = useRef("");
-  const items: EntityOption[] = [
-    ...(options.length === 0 && emptyListText ? [{ value: EMPTY_VALUE, label: emptyListText }] : []),
-    ...ordered,
-    ...(onCreate && newLabel ? [{ value: NEW_VALUE, label: newLabel }] : []),
-  ];
+  // Liste vide (ex. client sans contact) : une phrase à la place, sans saisie ;
+  // en saisie, le Combobox propose « Créer « texte » » (création d'origine).
+  const items: EntityOption[] = [...(options.length === 0 && emptyListText ? [{ value: EMPTY_VALUE, label: emptyListText }] : []), ...ordered];
   const searchOf = new Map(options.map((o) => [o.value, normalizeText(o.search ?? o.label)]));
   const box = (
     <Combobox
@@ -81,17 +73,13 @@ export function EntityCombobox({
       onValueChange={(v) => {
         const value = typeof v === "string" ? v : "";
         if (value === EMPTY_VALUE) return;
-        if (value === NEW_VALUE) {
-          onCreate?.(typed.current.trim());
-          return;
-        }
         if (recents && value) pushRecent(recents, value);
         onChange(value);
       }}
       disabled={disabled}
       filter={(item, q) => {
         const key = typeof item === "string" ? item : item.value;
-        if (key === NEW_VALUE || key === EMPTY_VALUE) return normalizeText(q) === "";
+        if (key === EMPTY_VALUE) return normalizeText(q) === "";
         return (searchOf.get(key) ?? "").includes(normalizeText(q));
       }}
       onCreate={
@@ -111,9 +99,6 @@ export function EntityCombobox({
         placeholder={placeholder}
         aria-invalid={invalid || undefined}
         clearable={!disabled}
-        onInput={(e) => {
-          typed.current = e.currentTarget.value;
-        }}
         autoComplete="off"
         autoCorrect="off"
         autoCapitalize="off"
@@ -127,21 +112,24 @@ export function EntityCombobox({
         <ComboboxList>
           {(item) => {
             const o = item as EntityOption;
-            if (o.value === NEW_VALUE)
-              return (
-                <ComboboxItem key={o.value} value={o.value} icon={Plus} className="font-medium text-brand-text">
-                  {o.label}
-                </ComboboxItem>
-              );
             if (o.value === EMPTY_VALUE)
               return (
                 <ComboboxItem key={o.value} value={o.value} disabled className="text-muted-foreground italic">
                   {o.label}
                 </ComboboxItem>
               );
+            const on = marked?.has(o.value);
             return (
               <ComboboxItem key={o.value} value={o.value}>
-                {o.label}
+                <span className="flex w-full min-w-0 items-center gap-2">
+                  <span className="min-w-0 flex-1 truncate">{o.label}</span>
+                  {on && (
+                    <>
+                      <Check className="size-4 shrink-0 text-brand-text" aria-hidden="true" />
+                      <span className="sr-only">, ajouté (toucher pour retirer)</span>
+                    </>
+                  )}
+                </span>
               </ComboboxItem>
             );
           }}

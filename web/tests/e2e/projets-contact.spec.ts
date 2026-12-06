@@ -60,44 +60,29 @@ test.describe("Projets de la lettre", () => {
 });
 
 test.describe("Créer depuis une liste (Contact, Client)", () => {
-  test("Contact : « Nouveau contact » en bas de liste, création préremplie en saisie, liste vide expliquée", async ({ page }) => {
+  test("Contact : création en tapant un nom inconnu, liste vide expliquée, pas d'entrée permanente", async ({ page }) => {
     await newLetter(page);
     const contact = page.locator("#f_interlocuteur_search");
     await contact.click();
-    const liste = page.getByRole("listbox");
-    const nouveau = liste.getByRole("option", { name: "Nouveau contact" });
-    await expect(nouveau).toBeVisible();
-    // Dernière entrée de la liste.
-    await expect(liste.getByRole("option").last()).toHaveText("Nouveau contact");
-    await nouveau.click();
-    const fiche = page.getByRole("dialog", { name: "Nouveau contact signataire" });
-    await expect(fiche).toBeVisible();
-    await fiche.getByRole("button", { name: "Fermer" }).click();
-    await expect(fiche).toHaveCount(0);
-    // En saisie : « Créer un contact signataire « … » », sans doublon « Nouveau contact ».
-    await contact.click();
+    await expect(page.getByRole("listbox").getByRole("option", { name: /Nouveau contact/ })).toHaveCount(0);
     await contact.fill("Zoé Essai");
     await expect(page.getByRole("listbox").getByRole("option", { name: /Créer un contact signataire « Zoé Essai »/ })).toBeVisible();
-    await expect(page.getByRole("listbox").getByRole("option", { name: "Nouveau contact" })).toHaveCount(0);
     await page.keyboard.press("Escape");
-    // Client sans contact
     await pickClient(page, "Veolia");
     await contact.click();
-    const vide = page.getByRole("listbox").getByRole("option", { name: "Aucun contact pour ce client" });
+    const vide = page.getByRole("listbox").getByRole("option", { name: "Aucun contact pour ce client - tapez un nom pour le créer" });
     await expect(vide).toBeVisible();
     await expect(vide).toHaveAttribute("aria-disabled", "true");
-    await expect(page.getByRole("listbox").getByRole("option", { name: "Nouveau contact" })).toBeVisible();
     await expectNoAxeViolations(page);
   });
 
-  test("Client : « Nouveau client » ; menu ⋮ nommé « Actions sur le client » avec « Modifier le client »", async ({ page }) => {
+  test("Client : pas d'entrée permanente ; menu ⋮ « Actions sur le client » / « Modifier le client »", async ({ page }) => {
     await newLetter(page);
     await page.locator("#f_client_search").click();
-    await expect(page.getByRole("listbox").getByRole("option", { name: "Nouveau client" })).toBeVisible();
+    await expect(page.getByRole("listbox").getByRole("option", { name: /Nouveau client/ })).toHaveCount(0);
     await page.keyboard.press("Escape");
     await page.getByRole("button", { name: "Actions sur le client" }).click();
     await expect(page.getByRole("menuitem", { name: "Modifier le client" })).toBeVisible();
-    // Noms accessibles du registre traduits
     await expect(page.locator("#f_client_search").locator("xpath=ancestor::*[.//button][1]").getByRole("button", { name: "Effacer" })).toHaveCount(1);
   });
 });
