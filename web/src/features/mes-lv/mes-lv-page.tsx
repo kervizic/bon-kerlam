@@ -25,6 +25,7 @@ import { exportLvPdf } from "@/features/pdf/lv-pdf";
 import { startSignature } from "@/features/signature/sign-launcher";
 import { deletionDoneText, describeSelectionDeletion, isSignable, lvClientName, lvRowTitle, plur, rowsForFilter, signatureManageState, type MesLvFilter } from "./lv-list-logic";
 import { LvRow } from "./lv-row";
+import { useCollapsibleSearch } from "@/components/app/collapsible-search";
 import { TABLE_QUERY, TONE_CLASS_LITE, type Tone } from "./lv-tone";
 // Tableau (DataTable @fluid) chargé seulement en vue Bureau sur ordinateur : le chauffeur ne le télécharge pas.
 const EntityList = lazy(async () => ({ default: (await import("@/components/app/entity-list")).EntityList })) as unknown as typeof import("@/components/app/entity-list").EntityList;
@@ -33,7 +34,6 @@ import { lvBadge } from "@/lib/logic/status-labels";
 /** Statut -> teinte de pastille (mêmes familles que les cartes). */
 const STATUT_TONE: Record<string, Tone> = { brouillon: "neutral", preparee: "neutral", en_cours: "neutral", a_signer: "soon", envoyee: "soon", signee: "ok", echec: "expired", annulee: "neutral" };
 import { normalizeText } from "@/features/today/today-logic";
-import { nativeControlClass } from "@/components/app/form-field";
 
 const FILTERS: Array<{ id: MesLvFilter; label: string }> = [
   { id: "a-signer", label: "À signer" },
@@ -77,6 +77,7 @@ export function MesLvPage({ bureau = false }: { bureau?: boolean } = {}) {
     [lettres.data, mode, profile?.email],
   );
   const [q, setQ] = useState("");
+  const search = useCollapsibleSearch({ value: q, onChange: setQ, label: "Rechercher une lettre", placeholder: "Numéro, client…", className: "max-w-xs" });
   const refsForSearch = { clients: clients.data ?? [] };
   const nq = normalizeText(q);
   const rows = (filter === "corbeille" ? [] : rowsForFilter(visible, filter)).filter((lv) => !nq || normalizeText(`${lvRowTitle(lv, refsForSearch)} ${lv.numero ?? ""}`).includes(nq));
@@ -184,10 +185,8 @@ export function MesLvPage({ bureau = false }: { bureau?: boolean } = {}) {
             <TabsItem key={f.id} index={i} label={f.label} />
           ))}
         </Tabs>
-        {bureau && filter !== "corbeille" && (
-          <input type="search" aria-label="Rechercher une lettre" placeholder="Numéro, client…" className={`${nativeControlClass} max-w-xs`} value={q} onChange={(e) => setQ(e.target.value)} />
-        )}
-        {filter === "a-signer" && signables.length > 0 && (
+        {bureau && filter !== "corbeille" && wide && search.trigger}
+        {filter === "a-signer" && signables.length > 0 && !(bureau && wide) && (
           <label className="flex items-center gap-2 text-sm">
             <Checkbox
               checked={allChecked}
@@ -197,7 +196,9 @@ export function MesLvPage({ bureau = false }: { bureau?: boolean } = {}) {
             Tout sélectionner
           </label>
         )}
+        {bureau && filter !== "corbeille" && !wide && search.trigger}
       </div>
+      {bureau && filter !== "corbeille" && search.panel}
 
       {filter === "corbeille" ? (
         corbeille.isPending ? (
@@ -266,7 +267,7 @@ export function MesLvPage({ bureau = false }: { bureau?: boolean } = {}) {
               key={lv.id}
               lv={lv}
               title={bureau ? (lv.numero ?? "Brouillon") : lvRowTitle(lv, refs)}
-              lines={bureau ? [[formatDateFr(lv.date_etablissement), lvClientName(lv, refs)].filter(Boolean).join(" · "), [chauffeurNom(lv), camionImmat(lv)].filter(Boolean).join(" · ")] : undefined}
+              lines={bureau ? [lvClientName(lv, refs), [chauffeurNom(lv), camionImmat(lv)].filter(Boolean).join(" · ")] : undefined}
               signable={filter === "a-signer" && isSignable(lv)}
               selected={selection.has(lv.id)}
               onSelect={(c) => toggle(lv, c)}

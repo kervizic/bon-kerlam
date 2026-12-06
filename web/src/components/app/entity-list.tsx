@@ -5,10 +5,10 @@
  * installés (Button, DropdownMenu, MenuItem, Badge) sur un <table> sémantique ;
  * remplaçable par DataTable @fluid si Manu accepte ses dépendances (DECISIONS.md).
  */
-import { EllipsisVertical, Search, type LucideIcon } from "lucide-react";
+import { EllipsisVertical, type LucideIcon } from "lucide-react";
 import { lazy, Suspense, useMemo, useState, type ReactNode } from "react";
+import { useCollapsibleSearch } from "@/components/app/collapsible-search";
 import { EmptyState, ErrorState, LoadingState } from "@/components/app/page-state";
-import { nativeControlClass } from "@/components/app/form-field";
 import { Button } from "@/components/ui/button";
 import { DropdownContent, DropdownMenu, DropdownTrigger } from "@/components/ui/dropdown";
 import { MenuItem } from "@/components/ui/menu-item";
@@ -147,15 +147,15 @@ export function EntityList<T>(props: EntityListProps<T>) {
 
   const name = (r: T) => openLabel?.(r) ?? (textOf(cardTitle(r)) || "la fiche");
 
+  const search = useCollapsibleSearch({ value: q, onChange: setQ, label: `Rechercher : ${label}`, placeholder: searchPlaceholder });
   const header = (
-    <div className="flex flex-wrap items-center gap-2">
-      {searchText && (
-        <div className="relative min-w-0 flex-1 basis-56">
-          <Search aria-hidden="true" className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
-          <input type="search" aria-label={`Rechercher : ${label}`} placeholder={searchPlaceholder ?? "Rechercher…"} className={cn(nativeControlClass, "pl-9")} value={q} onChange={(e) => setQ(e.target.value)} />
-        </div>
-      )}
-      {toolbar}
+    <div className="flex flex-col gap-2">
+      <div className="flex flex-wrap items-center gap-2">
+        {searchText && wide && search.trigger}
+        {toolbar}
+        {searchText && !wide && search.trigger}
+      </div>
+      {searchText && search.panel}
     </div>
   );
 

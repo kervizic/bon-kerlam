@@ -43,7 +43,7 @@ const BADGE_COLORS: Record<string, "gray" | "orange" | "blue" | "green" | "red" 
 interface LvRowProps {
   lv: LettreVoiture;
   title: string;
-  /** Vue Bureau (mobile) : lignes « date · client » et « chauffeur · camion ». */
+  /** Vue Bureau (mobile) : lignes « client » (2 lignes max) et « chauffeur · camion » ; date à côté du n°. */
   lines?: [string, string];
   signable: boolean;
   selected: boolean;
@@ -137,8 +137,9 @@ export function LvRow({ lv, title, lines, signable, selected, onSelect, onOpen, 
                 <Badge color={BADGE_COLORS[badge.cls ?? ""] ?? "gray"} size="compact">
                   {badge.label}
                 </Badge>
+                <span className="ml-auto shrink-0 text-sm text-muted-foreground tabular-nums">{formatDateFr(lv.date_etablissement)}</span>
               </span>
-              <span className="w-full truncate text-sm text-muted-foreground">{lines[0]}</span>
+              {lines[0] && <span className="line-clamp-2 w-full text-sm break-words">{lines[0]}</span>}
               {lines[1] && <span className="w-full truncate text-sm text-muted-foreground">{lines[1]}</span>}
             </>
           ) : (

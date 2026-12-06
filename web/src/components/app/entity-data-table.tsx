@@ -102,8 +102,9 @@ function EntityHeaderCell({ column }: { column: TanColumn<unknown, unknown> }) {
   return (
     <button
       type="button"
-      onClick={() => column.toggleSorting(sorted === "asc")}
-      title={sorted === "asc" ? "Trier par ordre décroissant" : "Trier par ordre croissant"}
+      // Trois états : croissant, décroissant, puis retour à l'ordre par défaut.
+      onClick={() => (sorted === "asc" ? column.toggleSorting(true) : sorted === "desc" ? column.clearSorting() : column.toggleSorting(false))}
+      title={sorted === "asc" ? "Trier par ordre décroissant" : sorted === "desc" ? "Revenir à l'ordre par défaut" : "Trier par ordre croissant"}
       className="-mx-1 inline-flex items-center gap-1 rounded px-1 outline-none hover:text-foreground focus-visible:ring-1 focus-visible:ring-ring"
     >
       {m.title}

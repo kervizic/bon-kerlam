@@ -29,6 +29,7 @@ test.describe("bureau : tableau de bord, lettres, planning, réglages (mode dém
       await expect(list.getByRole("listitem").first()).toBeVisible();
       await expect(list.getByRole("listitem").filter({ hasText: "KER-03042" })).toContainText("Travaux Publics Chantereine");
       await expect(list.getByRole("listitem").filter({ hasText: "KER-03042" })).toContainText("Fatou Diallo");
+      await page.getByRole("button", { name: "Rechercher une lettre" }).click();
       await page.getByRole("searchbox", { name: "Rechercher une lettre" }).fill("KER-03042");
       await expect(list.getByRole("listitem")).toHaveCount(1);
       await expectNoAxeViolations(page);
@@ -44,6 +45,7 @@ test.describe("bureau : tableau de bord, lettres, planning, réglages (mode dém
     await expect(row.getByRole("checkbox")).toBeVisible(); // toujours visible, sans survol
     await expect(page.getByText(/Sort ascending|Freeze|Select all|No results/)).toHaveCount(0);
     await row.getByRole("checkbox").click();
+    await expect(page.getByText("Tout sélectionner", { exact: true })).toHaveCount(0); // seule la case d'en-tête
     const sel = page.getByRole("region", { name: "Sélection" });
     await expect(sel).toContainText("1 lettre sélectionnée");
     await expect(sel.getByRole("button", { name: "Signer" })).toBeVisible();

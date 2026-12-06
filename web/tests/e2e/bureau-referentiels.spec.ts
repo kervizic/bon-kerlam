@@ -22,6 +22,7 @@ test.describe("bureau : référentiels (mode démo)", () => {
       await expect(page.getByRole("dialog")).toBeVisible();
       await expectNoAxeViolations(page);
       await page.keyboard.press("Escape");
+      if (isMobile) await page.getByRole("button", { name: `Rechercher : ${title}` }).click();
       await page.getByRole("searchbox", { name: `Rechercher : ${title}` }).fill("zzzzzz-introuvable");
       await expect(page.getByText("Aucun résultat")).toBeVisible();
     });
@@ -129,4 +130,40 @@ test("ancienne adresse « Documents des chauffeurs » : admin -> Chauffeurs, sin
   await page.goto("?demo=1&role=chauffeur#/documents-chauffeurs");
   await page.reload();
   await expect(page).toHaveURL(/#\/mes-documents$/);
+});
+
+test("mobile : recherche repliable (loupe, croix, chevron, pastille, Échap)", async ({ page, isMobile }) => {
+  test.skip(!isMobile, "mobile");
+  await page.goto("?demo=1#/camions");
+  const loupe = page.getByRole("button", { name: "Rechercher : Camions" });
+  await expect(page.getByRole("searchbox")).toHaveCount(0);
+  await expect(loupe).toHaveAttribute("aria-expanded", "false");
+  await loupe.click();
+  const box = page.getByRole("searchbox", { name: "Rechercher : Camions" });
+  await expect(box).toBeFocused();
+  await box.fill("GH");
+  await expect(page.getByRole("list", { name: "Camions" }).getByRole("listitem")).toHaveCount(1);
+  await page.getByRole("button", { name: "Replier la recherche" }).click();
+  await expect(page.getByRole("searchbox")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Rechercher : Camions (filtre actif)" })).toBeVisible();
+  await expect(page.getByRole("list", { name: "Camions" }).getByRole("listitem")).toHaveCount(1);
+  await page.getByRole("button", { name: "Rechercher : Camions (filtre actif)" }).click();
+  await expect(box).toHaveValue("GH");
+  await page.getByRole("button", { name: "Effacer la recherche" }).click();
+  await expect(box).toHaveValue("");
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("searchbox")).toHaveCount(0);
+});
+
+test("tableau : tri en trois états (croissant, décroissant, ordre par défaut)", async ({ page, isMobile }) => {
+  test.skip(isMobile, "tableau : ordinateur");
+  await page.goto("?demo=1#/camions");
+  const th = page.getByRole("columnheader", { name: /Immatriculation/ });
+  const b = th.getByRole("button");
+  await b.click();
+  await expect(th).toHaveAttribute("aria-sort", "ascending");
+  await b.click();
+  await expect(th).toHaveAttribute("aria-sort", "descending");
+  await b.click();
+  await expect(th).not.toHaveAttribute("aria-sort", /ascending|descending/);
 });
