@@ -215,3 +215,27 @@ bas utilise déjà la même animation du registre.
   `control` avec leur déclencheur), les contrôles internes du DataTable, le
   DatePicker @fluid (non utilisé : dates et heures natives), Checkbox / Radio /
   Switch (cases de 16-20 px, cliquables par leur libellé de 48 px).
+
+### Bloc 2 - Fiche de choix d'un lieu
+
+- Pré-remplissage iOS (« Préremplir le contact », adresse du domicile) : Safari
+  le déclenche sur les champs dont le nom, le libellé ou l'indication contient
+  « adresse ». Le champ devient une RECHERCHE : `type="search"`,
+  `inputMode="search"`, `enterKeyHint="search"`, `name="kerlam-lieu-q"`,
+  `autoComplete="off"`, `autoCorrect="off"`, `spellCheck=false`, ignoré des
+  gestionnaires de mots de passe ; libellé « Rechercher un lieu », indication
+  « Site, chantier, rue, ville… » (plus le mot « adresse »).
+- Titre : « Chargement - tour n°2 » / « Déchargement - tour n°2 », sous-titre
+  « Où chargez-vous ? » / « Où déchargez-vous ? ».
+- Fermer : toutes les feuilles (`Sheet`, mobile ET ordinateur) ont un bouton
+  « Fermer » visible de 48 × 48 en haut à droite (le tiroir mobile n'en avait
+  pas ; celui du Dialog @fluid disait « Close », masqué via
+  `showCloseButton={false}`). Il reçoit le focus à l'ouverture : le clavier iOS
+  ne s'ouvre plus d'office et le titre reste visible.
+- Liste : titres de groupes en 14 px gras couleur du texte (au lieu de 12 px
+  gris) ; société groupée sur deux lignes (« Cemex » puis « 20 adresses » en
+  gris), adresses dépliées en retrait avec un trait de 2 px ; chaque lieu fait
+  au moins 48 px.
+- Actions : « Ici » et « Près de moi » en secondaires (infobulle : « Remplir
+  avec l'adresse de votre position », « Trier les sites du plus proche au plus
+  loin »), « Créer un site » écarté à droite (action d'une autre nature).

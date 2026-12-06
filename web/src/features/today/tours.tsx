@@ -415,6 +415,7 @@ export function Tours({
       <LieuSheet
         open={picker !== null}
         which={picker?.which ?? "chargement"}
+        numero={picker ? (picker.index === "draft" ? 1 : picker.index + 1) : undefined}
         projets={projets}
         sites={sites}
         clientId={clientId}

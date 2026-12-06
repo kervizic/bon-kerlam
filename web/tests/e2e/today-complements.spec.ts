@@ -48,9 +48,9 @@ test.describe("Aujourd'hui : fiches rapides et choix de lieu (mode démo)", () =
     await context.setGeolocation({ latitude: 48.946, longitude: 2.687 });
     await newLetter(page);
     await page.getByRole("article", { name: "Tour n°1" }).getByRole("button", { name: /Lieu de déchargement/ }).click();
-    const sheet = page.getByRole("dialog", { name: "Lieu de déchargement" });
+    const sheet = page.getByRole("dialog", { name: /^Déchargement - tour n°/ });
     await expect(sheet.getByText("Nouvelle adresse")).toBeVisible();
-    await sheet.getByLabel("Rechercher ou saisir une adresse").fill("Port");
+    await sheet.getByLabel("Rechercher un lieu").fill("Port");
     await expect(sheet.getByRole("heading", { name: "Adresses" })).toBeVisible();
     await expect(sheet.getByRole("button", { name: /Port.*Utiliser cette adresse/ })).toBeVisible();
     await sheet.getByRole("button", { name: "Effacer la recherche" }).click();
@@ -58,7 +58,7 @@ test.describe("Aujourd'hui : fiches rapides et choix de lieu (mode démo)", () =
     await expect(sheet.getByRole("button", { name: "Près de moi" })).toHaveAttribute("aria-pressed", "true");
     await expect(sheet.getByText(/\d+(\.\d)? (m|km)/).first()).toBeVisible();
     await sheet.getByRole("button", { name: "Ici" }).click();
-    await expect(sheet.getByLabel("Rechercher ou saisir une adresse")).toHaveValue(/Lagny-Démo/);
+    await expect(sheet.getByLabel("Rechercher un lieu")).toHaveValue(/Lagny-Démo/);
   });
 
   for (const theme of ["clair", "sombre"] as const) {
@@ -66,7 +66,7 @@ test.describe("Aujourd'hui : fiches rapides et choix de lieu (mode démo)", () =
       await page.emulateMedia({ colorScheme: theme === "sombre" ? "dark" : "light" });
       await newLetter(page);
       await page.getByRole("article", { name: "Tour n°1" }).getByRole("button", { name: /Lieu de chargement/ }).click();
-      await page.getByRole("dialog").getByLabel("Rechercher ou saisir une adresse").fill("Lagny");
+      await page.getByRole("dialog").getByLabel("Rechercher un lieu").fill("Lagny");
       await page.waitForTimeout(600);
       await expectNoAxeViolations(page);
     });

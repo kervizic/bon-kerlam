@@ -23,7 +23,7 @@ test.describe("Aujourd'hui : tours aller / retour et lignes (mode démo)", () =>
     await expect(retour).toBeDisabled();
 
     await tour.getByRole("button", { name: /Lieu de déchargement/ }).click();
-    await page.getByLabel("Rechercher ou saisir une adresse").fill("12 rue du Port, 93460 Gournay-sur-Marne");
+    await page.getByLabel("Rechercher un lieu").fill("12 rue du Port, 93460 Gournay-sur-Marne");
     await page.getByRole("button", { name: /Utiliser cette adresse/ }).click();
     await expect(tour.getByRole("button", { name: /Lieu de déchargement : 12 rue du Port/ })).toBeVisible();
 
@@ -55,7 +55,7 @@ test.describe("Aujourd'hui : tours aller / retour et lignes (mode démo)", () =>
     await newLetter(page);
     const tour = page.getByRole("article", { name: "Tour n°1" });
     await tour.getByRole("button", { name: /Lieu de chargement/ }).click();
-    const sheet = page.getByRole("dialog", { name: "Lieu de chargement" });
+    const sheet = page.getByRole("dialog", { name: /^Chargement - tour n°/ });
     const soc = sheet.getByRole("button", { name: "Cemex - 4 adresses" });
     await expect(soc).toHaveAttribute("aria-expanded", "false");
     await soc.click();
@@ -75,7 +75,7 @@ test.describe("Aujourd'hui : tours aller / retour et lignes (mode démo)", () =>
     await tour.getByLabel("Quantité de la ligne 1").fill("7");
     await tour.getByLabel("Quantité de la ligne 1").blur();
     await tour.getByRole("button", { name: /Lieu de déchargement/ }).click();
-    await page.getByLabel("Rechercher ou saisir une adresse").fill("12 rue du Port, 93460 Gournay-sur-Marne");
+    await page.getByLabel("Rechercher un lieu").fill("12 rue du Port, 93460 Gournay-sur-Marne");
     await page.getByRole("button", { name: /Utiliser cette adresse/ }).click();
     await expect(tour.getByRole("button", { name: /Lieu de déchargement : 12 rue du Port/ })).toBeVisible();
     await page.getByRole("button", { name: "Ajouter un tour" }).click();

@@ -50,11 +50,13 @@ interface Props {
   clientId: number | null;
   /** Adresse déjà posée de ce côté : préremplie dans la recherche. */
   current?: string | null;
+  /** Numéro du tour concerné (titre de la fiche). */
+  numero?: number;
   onClose: () => void;
   onChoose: (patch: Partial<Tour>) => void;
 }
 
-export function LieuSheet({ open, which, projets, sites, clientId, current, onClose, onChoose }: Props) {
+export function LieuSheet({ open, which, projets, sites, clientId, current, numero, onClose, onChoose }: Props) {
   const [q, setQ] = useState(current ?? "");
   const [ban, setBan] = useState<BanResult[]>([]);
   const [usages, setUsages] = useState<ChantierUsage[]>([]);
@@ -178,16 +180,31 @@ export function LieuSheet({ open, which, projets, sites, clientId, current, onCl
   );
 
   return (
-    <Sheet open={open} onOpenChange={(o) => !o && (setQ(""), onClose())} title={which === "chargement" ? "Lieu de chargement" : "Lieu de déchargement"}>
+    <Sheet
+      open={open}
+      onOpenChange={(o) => !o && (setQ(""), onClose())}
+      title={`${which === "chargement" ? "Chargement" : "Déchargement"}${numero ? ` - tour n°${numero}` : ""}`}
+      description={which === "chargement" ? "Où chargez-vous ?" : "Où déchargez-vous ?"}
+    >
       <div className="flex items-center gap-1">
         <div className="relative min-w-0 flex-1">
+          {/* Recherche, pas un formulaire d'adresse : type « search », nom neutre et
+              aucun mot « adresse » dans le nom, le libellé ou l'indication, sinon iOS
+              propose « Préremplir le contact » avec l'adresse du domicile. */}
           <input
             ref={input}
-            type="text"
-            enterKeyHint="go"
-            aria-label="Rechercher ou saisir une adresse"
-            placeholder="Rechercher ou saisir une adresse…"
-            className={nativeControlClass}
+            type="search"
+            name="kerlam-lieu-q"
+            inputMode="search"
+            enterKeyHint="search"
+            autoComplete="off"
+            autoCorrect="off"
+            spellCheck={false}
+            data-1p-ignore=""
+            data-lpignore="true"
+            aria-label="Rechercher un lieu"
+            placeholder="Site, chantier, rue, ville…"
+            className={`${nativeControlClass} [&::-webkit-search-cancel-button]:hidden`}
             value={q}
             onChange={(e) => setQ(e.target.value)}
             onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
@@ -199,17 +216,17 @@ export function LieuSheet({ open, which, projets, sites, clientId, current, onCl
           </Button>
         )}
       </div>
-      <div className="flex flex-wrap gap-1">
-        <Button variant="secondary" leadingIcon={LocateFixed} loading={locating} onClick={() => void ici()}>
+      <div className="flex flex-wrap items-center gap-2">
+        <Button variant="secondary" leadingIcon={LocateFixed} loading={locating} title="Remplir avec l'adresse de votre position" onClick={() => void ici()}>
           Ici
         </Button>
-        <Button variant="secondary" leadingIcon={Navigation2} aria-pressed={!!near} onClick={() => void toggleNear()}>
+        <Button variant="secondary" leadingIcon={Navigation2} aria-pressed={!!near} title="Trier les sites du plus proche au plus loin" onClick={() => void toggleNear()}>
           Près de moi
         </Button>
         <Button
           variant="ghost"
-         
           leadingIcon={Plus}
+          className="ml-auto"
           onClick={() => {
             const text = typed;
             onClose();
@@ -268,15 +285,17 @@ export function LieuSheet({ open, which, projets, sites, clientId, current, onCl
                     <button
                       type="button"
                       aria-expanded={openSoc === String(g.societe!.id)}
+                      aria-label={`${g.societe!.nom} - ${g.sites.length} adresses`}
                       onClick={() => setOpenSoc((o) => (o === String(g.societe!.id) ? null : String(g.societe!.id)))}
-                      className="flex min-h-12 w-full items-center justify-between gap-2 rounded-lg px-3 py-2 text-left outline-none hover:bg-muted focus-visible:ring-1 focus-visible:ring-ring"
+                      className="flex min-h-12 w-full items-center justify-between gap-2 rounded-lg px-3 py-2 text-left outline-none hover:bg-hover focus-visible:ring-1 focus-visible:ring-ring"
                     >
-                      <span className="text-sm font-medium">
-                        {g.societe!.nom} - {g.sites.length} adresses
+                      <span className="flex min-w-0 flex-col">
+                        <span className="font-medium break-words">{g.societe!.nom}</span>
+                        <span className="text-sm text-muted-foreground">{g.sites.length} adresses</span>
                       </span>
                       <ChevronRight aria-hidden="true" className={cn("size-4 shrink-0 transition-transform", openSoc === String(g.societe!.id) && "rotate-90")} />
                     </button>
-                    {openSoc === String(g.societe!.id) && <ul className="ml-3 flex flex-col border-l pl-2">{g.sites.map((s) => siteRow(s, stripSocietePrefix(s.nom, g.societe!.nom)))}</ul>}
+                    {openSoc === String(g.societe!.id) && <ul aria-label={`Adresses ${g.societe!.nom}`} className="ml-4 flex flex-col border-l-2 border-field-border pl-2">{g.sites.map((s) => siteRow(s, stripSocietePrefix(s.nom, g.societe!.nom)))}</ul>}
                   </li>
                 ),
               )}
@@ -294,7 +313,7 @@ export function LieuSheet({ open, which, projets, sites, clientId, current, onCl
 function LieuGroup({ title, children }: { title: string; children: ReactNode }) {
   return (
     <div className="flex flex-col gap-1">
-      <h3 className="px-3 text-xs font-medium text-muted-foreground">{title}</h3>
+      <h3 className="px-3 pt-1 text-sm font-semibold text-foreground">{title}</h3>
       <ul className="flex flex-col">{children}</ul>
     </div>
   );
@@ -303,7 +322,7 @@ function LieuGroup({ title, children }: { title: string; children: ReactNode }) 
 function LieuItem({ title, subtitle, onClick, action }: { title: string; subtitle?: string; onClick: () => void; action?: ReactNode }) {
   return (
     <li className="flex items-center gap-1">
-      <button type="button" className="min-w-0 flex-1 rounded-lg px-3 py-2 text-left outline-none hover:bg-hover focus-visible:ring-1 focus-visible:ring-[color:var(--focus-ring)]" onClick={onClick}>
+      <button type="button" className="min-h-12 min-w-0 flex-1 rounded-lg px-3 py-2 text-left outline-none hover:bg-hover focus-visible:ring-1 focus-visible:ring-[color:var(--focus-ring)]" onClick={onClick}>
         <span className="block font-medium break-words">{title}</span>
         {subtitle && <span className="block text-sm break-words text-muted-foreground">{subtitle}</span>}
       </button>
