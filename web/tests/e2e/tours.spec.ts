@@ -36,6 +36,33 @@ test.describe("Aujourd'hui : tours aller / retour et lignes (mode démo)", () =>
     await expect(tour.getByRole("button", { name: /Lieu de chargement : 12 rue du Port/ })).toBeVisible();
   });
 
+  test("quantité 1 par défaut en benne : jamais enregistrée sans article, effacée au changement d'unité", async ({ page }) => {
+    await newLetter(page);
+    const tour = page.getByRole("article", { name: "Tour n°1" });
+    await tour.getByRole("button", { name: /Lieu de chargement/ }).click();
+    await page.getByRole("dialog").getByRole("listitem").first().getByRole("button").click();
+    const qte = tour.getByLabel("Quantité de la ligne 1");
+    await expect(qte).toHaveValue("1");
+    // Sans article : rien d'enregistré (le résumé du tour replié ne compte pas la ligne).
+    const toggle = tour.getByRole("button", { name: "Tour n°1 : replier ou déplier" });
+    await toggle.click();
+    await expect(tour.getByText(/benne/)).toHaveCount(0);
+    await toggle.click();
+    // Avec un article : le 1 est enregistré avec lui.
+    await tour.getByLabel("Article de la ligne 1").selectOption({ index: 2 });
+    await toggle.click();
+    await expect(tour.getByText(/1 benne/)).toBeVisible();
+    await toggle.click();
+    // Unité changée sans saisie : le 1 automatique s'efface.
+    await tour.getByLabel("Unité de la ligne 1").selectOption("t");
+    await expect(qte).toHaveValue("");
+    // Quantité saisie : un changement d'unité n'y touche plus.
+    await qte.fill("2");
+    await qte.blur();
+    await tour.getByLabel("Unité de la ligne 1").selectOption("benne");
+    await expect(qte).toHaveValue("2");
+  });
+
   test("ligne d'article : unité benne par défaut, quantité à virgule, ajout de tour", async ({ page }) => {
     await newLetter(page);
     const tour = page.getByRole("article", { name: "Tour n°1" });

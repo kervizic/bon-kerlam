@@ -871,6 +871,21 @@ function Lignes({
   );
 }
 
+/** Lignes dont la quantité est le « 1 » automatique (pas encore touchée). */
+const autoQtyIds = new Set<string>();
+
+/** Ligne neuve en benne, sans article ni quantité : reçoit le « 1 » automatique. */
+export function isAutoQtyLine(
+  ligne: Pick<TourLigne, "article_id" | "quantite" | "unite"> | null,
+): boolean {
+  if (!ligne) return true; // ligne brouillon du tour vide (unité benne)
+  return (
+    ligne.article_id == null &&
+    ligne.quantite == null &&
+    (ligne.unite || UNITE_PAR_DEFAUT) === "benne"
+  );
+}
+
 function LigneRow({
   ligne,
   index,
@@ -894,7 +909,27 @@ function LigneRow({
   onSave: (patch: Partial<TourLigne>) => void;
   onDelete?: () => void;
 }) {
-  const [qte, setQte] = useState(frQty(ligne?.quantite));
+  // Quantité 1 par défaut en benne (Manu 06/12/2026) sur une ligne neuve (ni
+  // article ni quantité). Ce « 1 » n'est ENREGISTRÉ qu'avec l'article : une ligne
+  // sans article reste vide en base, donc ni comptée ni imprimée (le PDF imprime
+  // une ligne dès qu'elle a un article OU une quantité). Il s'efface si l'unité
+  // change avant toute saisie ; une quantité tapée n'est jamais touchée.
+  const [autoQty, setAutoQtyState] = useState(
+    () => isAutoQtyLine(ligne) || (!!ligne && autoQtyIds.has(String(ligne.id))),
+  );
+  // Mémorisé par ligne (le repli du tour démonte la ligne) : un « 1 » enregistré
+  // avec l'article reste « automatique » jusqu'à une saisie ou un changement d'unité.
+  const setAutoQty = (on: boolean) => {
+    setAutoQtyState(on);
+    if (ligne && !on) autoQtyIds.delete(String(ligne.id));
+  };
+  const [qte, setQte] = useState(autoQty ? "1" : frQty(ligne?.quantite));
+  if (autoQty && ligne) autoQtyIds.add(String(ligne.id));
+  const withAutoQty = (patch: Partial<TourLigne>): Partial<TourLigne> =>
+    // Article retiré : le « 1 » repart aussi (sinon ligne imprimée sans nature).
+    autoQty && "article_id" in patch
+      ? { ...patch, quantite: patch.article_id != null ? 1 : null }
+      : patch;
   const [articleId, setArticleId] = useState(
     ligne?.article_id != null ? String(ligne.article_id) : "",
   );
@@ -917,14 +952,16 @@ function LigneRow({
               void openQuickCreate({ entity: "article" }).then((id) => {
                 if (id == null) return;
                 setArticleId(String(id));
-                onSave({ article_id: Number(id) });
+                onSave(withAutoQty({ article_id: Number(id) }));
               });
               return;
             }
             setArticleId(e.target.value);
-            onSave({
-              article_id: e.target.value ? Number(e.target.value) : null,
-            });
+            onSave(
+              withAutoQty({
+                article_id: e.target.value ? Number(e.target.value) : null,
+              }),
+            );
           }}
         >
           <option value="">Article…</option>
@@ -942,8 +979,14 @@ function LigneRow({
           className={nativeControlClass}
           disabled={readOnly}
           value={qte}
-          onChange={(e) => setQte(e.target.value)}
-          onBlur={() => onSave({ quantite: parseFrFloat(qte) })}
+          onChange={(e) => {
+            setAutoQty(false); // saisie de l'utilisateur : plus jamais effacée
+            setQte(e.target.value);
+          }}
+          onBlur={() => {
+            if (autoQty) return; // « 1 » automatique : enregistré avec l'article
+            onSave({ quantite: parseFrFloat(qte) });
+          }}
           enterKeyHint="done"
           onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
         />
@@ -952,7 +995,16 @@ function LigneRow({
           className={nativeControlClass}
           disabled={readOnly}
           defaultValue={ligne?.unite || UNITE_PAR_DEFAUT}
-          onChange={(e) => onSave({ unite: e.target.value })}
+          onChange={(e) => {
+            if (autoQty) {
+              // Unité changée sans quantité saisie : le « 1 » automatique s'efface.
+              setAutoQty(false);
+              setQte("");
+              onSave({ unite: e.target.value, quantite: null });
+              return;
+            }
+            onSave({ unite: e.target.value });
+          }}
         >
           {UNITES.map((u) => (
             <option key={u.value} value={u.value}>

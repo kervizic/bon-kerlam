@@ -789,6 +789,7 @@ Points d'attention relevés pendant l'extraction (à trancher par Manu) :
 - [x] Libellés d'unité avec pluriel si quantité > 1 (virgule décimale acceptée) : t « t », m3 « m³ », unite « unité/unités », big_bag « big bag/big bags », benne « benne/bennes », jour « jour/jours », heure « heure/heures » ; code inconnu affiché tel quel - Source : tour-prefill.js:49 - Test : tour-prefill.test uniteLabel
 - [x] Un tour sans ligne affiche d'office une ligne d'article brouillon (unité par défaut « benne », sens « aller ») non enregistrée tant qu'elle est vide, absente du PDF et du récapitulatif, jamais bloquante - Source : tour-prefill.js:66 - Test : e2e tours.spec
 - [ ] Une ligne brouillon ne s'enregistre que si elle porte une nature ou une quantité ; l'unité seule ne suffit pas - Source : tour-prefill.js:94 - Test :
+- [x] ÉVOLUTION (Manu 06/12/2026) : ligne neuve en benne = quantité « 1 » affichée d'office ; enregistrée seulement avec l'article (ligne sans article ni enregistrée ni imprimée) ; effacée si l'unité change avant toute saisie ; une quantité saisie et les lignes reprises ne sont jamais touchées - Source : décision Manu - Test : tours.spec « quantité 1 par défaut »
 - [x] Si le lieu de chargement change pendant la requête de reprise (clé site|adresse normalisée), le résultat de la reprise est ignoré - Source : tour-prefill.js:131 - Test : tours.tsx reprendre (cleChargement)
 
 ### Source : CHANGELOG / README / SPEC

@@ -367,3 +367,21 @@ bas utilise déjà la même animation du registre.
 - Tests `horaires.spec.ts` (Chromium et WebKit) : géométrie de chaque créneau
   et aucun champ / bouton qui se chevauche ou déborde sur « Aujourd'hui » à
   360 px.
+
+### Bloc 2 - Quantité 1 par défaut en benne (décision de Manu)
+
+- Ligne d'article neuve (ni article ni quantité, unité benne) : le champ
+  Quantité affiche « 1 ».
+- Ce « 1 » n'est ENREGISTRÉ qu'avec l'article choisi (même patch). Raison : le
+  PDF du worker (lecture seule, `pdf.py`) imprime une ligne dès qu'elle a un
+  article OU une quantité ; enregistrer le 1 seul imprimerait « 1 benne » sans
+  nature. Une ligne sans article reste donc vide en base : ni comptée (résumé,
+  complétude), ni imprimée. Article retiré ensuite : le 1 repart avec lui.
+- Unité changée avant toute saisie : le 1 s'efface (enregistré `null` s'il
+  l'avait été). Quantité tapée par l'utilisateur : plus jamais touchée. Le
+  caractère « automatique » est mémorisé par ligne (le repli du tour démonte
+  la ligne).
+- Lignes reprises du dernier chargement : elles ont un article, leur quantité
+  et leur unité sont gardées telles quelles.
+- Test : tours.spec « quantité 1 par défaut » (Chromium bureau / mobile et
+  WebKit).
