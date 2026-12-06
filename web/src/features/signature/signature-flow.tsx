@@ -296,7 +296,7 @@ function SignaturePadSheet({
         </>
       }
     >
-      <div className="max-h-[22dvh] shrink-0 overflow-y-auto md:max-h-[32dvh]">
+      <div className="max-h-[22dvh] shrink-0 overflow-y-auto [mask-image:linear-gradient(to_bottom,black_80%,transparent)] pb-4 md:max-h-[32dvh]">
         <RecapCards lvs={lvs} />
       </div>
       <p className="text-sm text-muted-foreground">En signant, vous acceptez les lettres de voiture ci-dessus.</p>

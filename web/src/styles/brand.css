@@ -13,3 +13,15 @@
 .btn-brand:active > span[aria-hidden]:first-child {
   --btn-bg: color-mix(in oklab, var(--brand-strong) 88%, var(--foreground));
 }
+
+/* Passe impeccable (06/12/2026) : cibles tactiles ≥ 44 px. Les boutons @fluid
+   mesurent 36 px ; sur écran tactile, leur zone de toucher est agrandie par un
+   pseudo-élément transparent, sans changer leur rendu ni le registre. */
+@media (pointer: coarse) {
+  button.isolate::after {
+    content: "";
+    position: absolute;
+    inset-block: min(0px, calc((100% - 44px) / 2));
+    inset-inline: min(0px, calc((100% - 44px) / 2));
+  }
+}

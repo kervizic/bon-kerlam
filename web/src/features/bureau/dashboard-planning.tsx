@@ -47,7 +47,7 @@ export function DashboardPage() {
   ];
 
   return (
-    <div className="mx-auto flex max-w-5xl flex-col gap-6">
+    <div className="mx-auto flex max-w-6xl flex-col gap-6">
       <PageHeader title="Tableau de bord" titleId="page-title" description={nom ? `Bonjour ${nom}.` : undefined} />
       {roles.includes("chauffeur") && (
         <div className="grid gap-3 md:grid-cols-2">
@@ -71,11 +71,12 @@ export function DashboardPage() {
             <h2 id="dash-synthese" className="text-base font-semibold">
               Synthèse
             </h2>
-            <div className="grid gap-3 sm:grid-cols-3">
+            {/* Mobile : trois tuiles compactes côte à côte (au lieu de trois cartes hautes empilées). */}
+            <div className="grid grid-cols-3 gap-2 sm:gap-3">
               {tiles.map((t) => (
-                <div key={t.label} className="flex flex-col gap-1 rounded-xl border bg-card p-4">
-                  <strong className="text-3xl font-semibold tabular-nums">{t.n ?? "…"}</strong>
-                  <span className="text-sm text-muted-foreground">{t.label}</span>
+                <div key={t.label} className="flex flex-col gap-1 rounded-xl border bg-card p-3 sm:p-4">
+                  <strong className="text-2xl font-semibold tabular-nums sm:text-3xl">{t.n ?? "…"}</strong>
+                  <span className="text-xs leading-snug text-muted-foreground sm:text-sm">{t.label}</span>
                 </div>
               ))}
             </div>
@@ -95,7 +96,7 @@ export function DashboardPage() {
                   return (
                     <li
                       key={`${r.sujet}-${r.detail}`}
-                      className={cn("flex flex-wrap items-center justify-between gap-2 rounded-xl border-l-4 px-4 py-3", expired ? "border-l-status-expired bg-status-expired-bg" : "border-l-status-soon bg-status-soon-bg")}
+                      className={cn("flex flex-col gap-1 rounded-xl border-l-4 px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:gap-2", expired ? "border-l-status-expired bg-status-expired-bg" : "border-l-status-soon bg-status-soon-bg")}
                     >
                       <span className="flex flex-col">
                         <span className="font-medium">{r.sujet}</span>
@@ -156,7 +157,7 @@ export function PlanningPage() {
   };
 
   return (
-    <div className="mx-auto flex max-w-5xl flex-col gap-4">
+    <div className="mx-auto flex max-w-6xl flex-col gap-4">
       <PageHeader title="Planning" titleId="page-title" description="Lettres de voiture préparées par le bureau, pas encore de tour." />
       <div className="sticky top-14 z-10 flex flex-wrap items-center justify-between gap-2 rounded-xl border bg-card px-4 py-2 md:top-2">
         <span className="text-sm text-muted-foreground" aria-live="polite">
