@@ -9,6 +9,7 @@ export const CONTACTS = undefined;
 export const PROJETS = undefined;
 export const SITES = undefined;
 export const SITE_SOCIETES = undefined;
+export const DOUBLONS_SITES = undefined;
 export const CLIENT_ADRESSES = undefined;
 export const ARTICLES = undefined;
 export const MATERIELS = undefined;

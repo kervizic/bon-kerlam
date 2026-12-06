@@ -34,7 +34,57 @@ export function fusionReady(checked: ReadonlySet<string>, garde: string | null):
   return checked.size >= 2 && garde != null && checked.has(garde);
 }
 
-export function useFusion<T extends Row>({ kind, rows, label, sub, reload }: { kind: FusionKind; rows: T[] | undefined; label: (r: T) => string; sub: (r: T) => string; reload: () => Promise<unknown> }) {
+/** Paire renvoyée par les vues serveur api.doublons_clients / api.doublons_sites. */
+export interface DoublonPair {
+  id_a: string | number;
+  nom_a: string;
+  id_b: string | number;
+  nom_b: string;
+  score_nom: number;
+  meme_adresse: boolean;
+  meme_siren?: boolean;
+  distance_m?: number | null;
+}
+
+/** Seuils des vues serveur (migration 0022) : similarité de noms et distance GPS. */
+export const SEUIL_NOM = 0.45;
+export const SEUIL_DISTANCE_M = 120;
+
+const distanceText = (m: number) => (m < 1000 ? `${Math.round(m)} m` : `${(m / 1000).toFixed(1).replace(".", ",")} km`);
+
+/**
+ * Raisons RÉELLES du rapprochement, telles que le serveur les calcule : même
+ * SIREN (clients), même adresse, GPS à moins de 120 m (sites), noms proches
+ * (similarité pg_trgm >= 0,45). `contexte` : distance connue mais non retenue.
+ */
+export function doublonRaisons(p: DoublonPair): { raisons: string[]; contexte: string | null } {
+  const raisons: string[] = [];
+  if (p.meme_siren) raisons.push("même SIREN");
+  if (p.meme_adresse) raisons.push("même adresse");
+  const d = p.distance_m;
+  if (d != null && d < 1) raisons.push("même position GPS");
+  else if (d != null && d < SEUIL_DISTANCE_M) raisons.push(`à ${distanceText(d)} l'un de l'autre (GPS)`);
+  if (p.score_nom >= SEUIL_NOM) raisons.push(`noms proches (ressemblance ${Math.round(p.score_nom * 100)} %)`);
+  const contexte = d != null && d >= SEUIL_DISTANCE_M ? `Distance GPS : ${distanceText(d)}.` : null;
+  return { raisons, contexte };
+}
+
+export function useFusion<T extends Row>({
+  kind,
+  rows,
+  label,
+  sub,
+  details,
+  reload,
+}: {
+  kind: FusionKind;
+  rows: T[] | undefined;
+  label: (r: T) => string;
+  sub: (r: T) => string;
+  /** Lignes d'identification d'une fiche dans l'encadré (société, adresse…). */
+  details?: (r: T) => string[];
+  reload: () => Promise<unknown>;
+}) {
   const qc = useQueryClient();
   const [open, setOpen] = useState(false);
   const [q, setQ] = useState("");
@@ -105,23 +155,54 @@ export function useFusion<T extends Row>({ kind, rows, label, sub, reload }: { k
     </Button>
   );
 
-  const pairs = doublons.data ?? [];
-  const banner = pairs.length ? (
-    <section aria-labelledby={`doublons-${kind}`} className="flex flex-col gap-2 rounded-xl border border-status-soon/40 bg-status-soon-bg p-3">
-      <h2 id={`doublons-${kind}`} className="text-sm font-semibold text-status-soon">
-        Doublons possibles ({pairs.length})
-      </h2>
-      <ul className="flex flex-col gap-1">
-        {pairs.slice(0, 8).map((p) => (
-          <li key={`${p.id_a}-${p.id_b}`} className="flex flex-wrap items-center justify-between gap-2 text-sm">
-            <span className="min-w-0 break-words">
-              {p.nom_a} · {p.nom_b}
-            </span>
-            <Button variant="secondary" onClick={() => start([p.id_a, p.id_b])}>
-              Fusionner
-            </Button>
-          </li>
+  const pairs: DoublonPair[] = doublons.data ?? [];
+  const byId = new Map((rows ?? []).map((r) => [String(r.id), r]));
+  const fiche = (id: string | number, nom: string) => {
+    const r = byId.get(String(id));
+    const lines = r ? (details ? details(r) : [sub(r)]).filter(Boolean) : [];
+    return (
+      <div className="flex min-w-0 flex-col gap-0.5 rounded-lg border bg-card p-3">
+        <span className="font-medium break-words">{r ? label(r) : nom}</span>
+        {lines.map((l) => (
+          <span key={l} className="text-sm break-words text-muted-foreground">
+            {l}
+          </span>
         ))}
+        {r && !lines.length && <span className="text-sm text-muted-foreground italic">Adresse non renseignée</span>}
+      </div>
+    );
+  };
+  const banner = pairs.length ? (
+    <section aria-labelledby={`doublons-${kind}`} className="flex flex-col gap-3 rounded-xl border border-status-soon/40 bg-status-soon-bg p-3 md:p-4">
+      <div className="flex flex-col gap-1">
+        <h2 id={`doublons-${kind}`} className="text-base font-semibold text-status-soon">
+          Doublons possibles ({pairs.length})
+        </h2>
+        <p className="text-sm text-foreground">
+          {kind === "sites" ? "Ces fiches semblent désigner le même lieu." : "Ces fiches semblent désigner le même client."} Fusionnez seulement si c'est bien le cas ; une fusion est réversible.
+        </p>
+      </div>
+      <ul className="flex flex-col gap-3">
+        {pairs.slice(0, 8).map((p) => {
+          const { raisons, contexte } = doublonRaisons(p);
+          return (
+            <li key={`${p.id_a}-${p.id_b}`} className="flex flex-col gap-2 border-t border-status-soon/30 pt-3 first:border-t-0 first:pt-0">
+              <div className="grid gap-2 md:grid-cols-2">
+                {fiche(p.id_a, p.nom_a)}
+                {fiche(p.id_b, p.nom_b)}
+              </div>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="min-w-0 text-sm text-foreground">
+                  <span className="font-semibold">Rapprochées car : </span>
+                  {raisons.length ? raisons.join(", ") : "raison non transmise par le serveur"}.{contexte && ` ${contexte}`}
+                </p>
+                <Button variant="secondary" leadingIcon={Merge} onClick={() => start([p.id_a, p.id_b])}>
+                  Fusionner
+                </Button>
+              </div>
+            </li>
+          );
+        })}
       </ul>
     </section>
   ) : null;

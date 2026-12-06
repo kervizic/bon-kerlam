@@ -126,9 +126,10 @@ const demoDb: DemoDb | null = DEMO
       site_societes: seed.cloneSeed(seed.SITE_SOCIETES),
       fusions: [],
       // front/ lisait seed.DOUBLONS_CLIENTS / DOUBLONS_SITES, jamais exportés par
-      // demo-data.js : la valeur effective a toujours été [].
+      // demo-data.js (valeur effective []). Une paire de sites sert désormais à
+      // tester l'encadré « Doublons possibles » (démo réservée aux tests).
       doublons_clients: [],
-      doublons_sites: [],
+      doublons_sites: seed.cloneSeed(seed.DOUBLONS_SITES),
     }
   : null;
 

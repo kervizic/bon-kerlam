@@ -258,3 +258,41 @@ bas utilise déjà la même animation du registre.
   `prefers-color-scheme`), recolorées par `applyThemeToDocument` quand le thème
   est forcé dans Réglages. Manifest : `theme_color` #FFFFFF (au lieu de
   l'orange).
+
+### Bloc 5 - Encadré « Doublons possibles » (Sites et Clients, affichage seul)
+
+- Phrase d'explication sous le titre (« Ces fiches semblent désigner le même
+  lieu / client. Fusionnez seulement si c'est bien le cas ; une fusion est
+  réversible. »).
+- Chaque paire : les deux fiches côte à côte sur ordinateur, empilées sur
+  mobile. Sites : nom, « Société : … » (ou « aucune »), adresse complète.
+  Clients : raison sociale, adresse, SIREN s'il est connu.
+- « Rapprochées car : … » = raisons RÉELLES renvoyées par le serveur
+  (`doublonRaisons`) : même SIREN, même adresse, même position GPS ou « à N m
+  l'un de l'autre » (sous 120 m), « noms proches (ressemblance N %) » (score
+  pg_trgm >= 0,45). Distance connue mais au-delà du seuil : affichée comme
+  simple contexte. Aucune raison transmise : l'interface le dit (« raison non
+  transmise par le serveur »), rien n'est inventé.
+- Nombre de lettres rattachées : NON affiché, la donnée n'est pas chargée
+  côté interface (les vues ne la renvoient pas).
+- Pas de bouton « Pas un doublon » (rien de stocké aujourd'hui, cf. ci-dessous).
+- Démo de test : un site 15 « Plateforme Bondy » doublon volontaire du site 10
+  « RFM Bondy » et la paire correspondante (`DOUBLONS_SITES`), cohérents avec
+  les règles serveur ; absents du build de production.
+
+#### Comment la détection est faite (lecture du code)
+
+- Côté SERVEUR uniquement : vues `api.doublons_clients` et `api.doublons_sites`
+  (supabase/migrations/0022), recalculées à chaque lecture, sans stockage.
+  - Clients actifs non fusionnés, toutes paires `a.id < b.id` : même SIREN OU
+    `similarity(raison_sociale) >= 0,45` (extension pg_trgm). `meme_adresse` =
+    une adresse identique (casse et espaces ignorés) dans `client_adresses`.
+  - Sites actifs non fusionnés, de sociétés DIFFÉRENTES : `similarity(nom) >=
+    0,45` OU même adresse OU GPS à moins de 120 m (`bon.haversine_m`).
+- L'interface lit ces vues (`listDoublonsClients` / `listDoublonsSites`) et
+  affiche les 8 premières paires ; elle ne calcule rien.
+- Pour un futur « Pas un doublon » (non fait, hors périmètre web/) : stocker
+  les paires écartées dans une table, par ex. `bon.doublons_ecartes (type
+  'client'|'site', id_min, id_max, par, created_at, UNIQUE(type, id_min,
+  id_max))`, et ajouter aux deux vues `AND NOT EXISTS (… doublons_ecartes …)`.
+  Réversible en supprimant la ligne.

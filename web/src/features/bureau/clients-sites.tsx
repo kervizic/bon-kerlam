@@ -139,6 +139,7 @@ export function ClientsPage() {
     rows: rows.data,
     label: (r) => r.raison_sociale || `Client #${r.id}`,
     sub: (r) => r.adresse || (r.aliases ?? []).join(", ") || r.alias || "",
+    details: (r) => [r.adresse ?? "", r.siren ? `SIREN ${r.siren}` : ""],
     reload: () => qc.invalidateQueries({ queryKey: key }),
   });
   const spec: EntitySpec<Client> = {
@@ -196,7 +197,14 @@ export function SitesPage() {
   const [locating, setLocating] = useState(false);
   const societe = (s: Site) => societes.data?.find((x) => String(x.id) === String(s.societe_id))?.nom ?? "";
   const dist = (s: Site) => (near && s.lat != null && s.lon != null ? haversine(near, { lat: s.lat, lon: s.lon }) : null);
-  const fusion = useFusion<Site>({ kind: "sites", rows: rows.data, label: (r) => r.nom || `Site #${r.id}`, sub: (r) => r.adresse || "", reload: () => qc.invalidateQueries({ queryKey: key }) });
+  const fusion = useFusion<Site>({
+    kind: "sites",
+    rows: rows.data,
+    label: (r) => r.nom || `Site #${r.id}`,
+    sub: (r) => r.adresse || "",
+    details: (r) => [`Société : ${societe(r) || "aucune"}`, r.adresse ?? ""],
+    reload: () => qc.invalidateQueries({ queryKey: key }),
+  });
 
   const toggleNear = async () => {
     if (near) return setNear(null);

@@ -14,6 +14,7 @@
  */
 
 import type {
+  DoublonSite,
   AddressSuggestion,
   Article,
   Camion,
@@ -116,7 +117,14 @@ export const SITES: Site[] = [
   { id: 12, nom: "Asten Gennevilliers", adresse: "1 route du Môle Central, 92230 Gennevilliers-Démo", lat: 48.9401, lon: 2.2863, type: "enrobés", portee: "commun", client_id: null, societe_id: 3, statut: "actif", derniere_utilisation: addDays(-15) },
   // beta.22.5 : noms avec tiret demi-cadratin -> libellé court « Noisy » / « Usine des Terres ».
   { id: 13, nom: "Veolia – Noisy", adresse: "6 rue de la Plaine, 93160 Noisy-le-Grand-Démo", lat: 48.851, lon: 2.533, type: "dépôt", portee: "commun", client_id: null, societe_id: 4, statut: "actif", derniere_utilisation: addDays(-4) },
+  // Doublon volontaire du site 10 (même adresse, même GPS, autre société) : encadré « Doublons possibles ».
+  { id: 15, nom: "Plateforme Bondy", adresse: "Chemin de Halage, 93140 Bondy-Démo", lat: 48.8895, lon: 2.4961, type: "plateforme", portee: "commun", client_id: null, societe_id: null, statut: "actif", derniere_utilisation: null },
   { id: 14, nom: "Veolia – Usine des Terres", adresse: "2 rue de la Plaine, 93160 Noisy-le-Grand-Démo", lat: 48.852, lon: 2.534, type: "dépôt", portee: "commun", client_id: null, societe_id: 4, statut: "actif", derniere_utilisation: addDays(-6) },
+];
+
+/* Paires telles que les renverrait la vue serveur api.doublons_sites (migration 0022). */
+export const DOUBLONS_SITES: DoublonSite[] = [
+  { id_a: 10, nom_a: "RFM Bondy", id_b: 15, nom_b: "Plateforme Bondy", score_nom: 0.29, distance_m: 0, meme_adresse: true },
 ];
 
 /* Sociétés de sites (beta.22) : Cemex a 4 adresses, RFM 2, Asten 1 (choix direct). */
