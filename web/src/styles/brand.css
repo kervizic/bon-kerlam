@@ -96,7 +96,52 @@ select {
 /* Bordure des champs du registre (Input, cadre du Combobox) au même contraste
    que les champs natifs (--field-border, >= 3:1) ; focus et erreur gardent les
    leurs. */
-input[data-slot="input"]:not(:focus):not([aria-invalid="true"]),
-div.h-9:has(> input[role="combobox"]):not(:focus-within):not(:has(> input[aria-invalid="true"])) {
+input[data-slot="input"]:not(:focus):not([aria-invalid="true"]) {
   border-color: var(--field-border);
+}
+/* Le cadre du Combobox dessine son bord avec un anneau (ring-1), pas une bordure. */
+div.h-9:has(> input[role="combobox"]):not(:focus-within):not(:has(> input[aria-invalid="true"])) {
+  --tw-ring-color: var(--field-border);
+}
+/* Safari iOS donne au champ texte une largeur intrinsèque (~20 caractères) qui
+   repoussait la croix et le chevron hors du cadre à côté du menu « ⋮ » : largeur
+   de base nulle, le champ prend la place restante. */
+div:has(> input[role="combobox"]) > input[role="combobox"] {
+  width: 0;
+  min-width: 0;
+  flex: 1 1 0%;
+}
+
+/* Lignes des listes et menus à 48 px (Manu 06/12/2026 : « 48 pour tout ») :
+   options de Combobox / Select, entrées de menus (« ⋮ », menus du tableau). Le
+   registre les cale sur 36 px (h-9, même jeton que leur déclencheur) ; aucune
+   hauteur n'est calculée en JS, le CSS suffit. Texte centré par flex. */
+[role="option"].h-9,
+[role="menuitem"].h-9,
+[role="menuitemcheckbox"].h-9,
+[role="menuitemradio"].h-9 {
+  height: 48px;
+}
+
+/* Cases à cocher, boutons radio, interrupteurs : rendu inchangé, zone tactile de
+   48 × 48 par pseudo-élément. */
+button[role="checkbox"],
+button[role="radio"],
+button[role="switch"] {
+  position: relative;
+}
+button[role="checkbox"]::after,
+button[role="radio"]::after,
+button[role="switch"]::after {
+  content: "";
+  position: absolute;
+  inset-block: min(0px, calc((100% - 48px) / 2));
+  inset-inline: min(0px, calc((100% - 48px) / 2));
+}
+/* Sur écran tactile, texte des lignes au corps des champs (16 px, comme nativeControlClass). */
+@media (pointer: coarse) {
+  [role="option"].h-9,
+  [role="menuitem"].h-9 {
+    font-size: 16px;
+  }
 }

@@ -445,3 +445,23 @@ bas utilise déjà la même animation du registre.
   unique, une passe par image).
 - Constat non traité (logique métier) : changer de client laisse liés les
   projets de l'ancien client.
+
+### Bloc 3 - 48 px pour les lignes des listes
+
+- CSS hors couche (`brand.css`), registre intact : `[role=option|menuitem|
+  menuitemcheckbox|menuitemradio].h-9` -> 48 px (options de Combobox, menus
+  « ⋮ », menus d'actions du tableau) ; texte à 16 px sur écran tactile.
+  Aucune hauteur n'est calculée en JS par le registre : défilement et
+  positionnement (au-dessus du champ quand la place manque) inchangés.
+- Cases à cocher, radios, interrupteurs : rendu inchangé, zone tactile 48 × 48
+  par pseudo-élément (sans changer la hauteur des lignes du tableau).
+- Combobox : son cadre dessine le bord avec un anneau (`ring-1`), d'où l'échec
+  de la règle précédente (`border-color`) ; corrigé via `--tw-ring-color`.
+  Champ texte du Combobox à largeur de base nulle (`width: 0; flex: 1`) : sur
+  iPhone, sa largeur intrinsèque repoussait la croix et le chevron hors du
+  cadre à côté du menu « ⋮ ».
+- Test `hauteurs.spec.ts` : options et entrée de menu >= 48 px, liste dans la
+  fenêtre, croix / chevron dans le cadre à 360 px, zone tactile des cases.
+- Reste sous 48 px : rien d'utilisé. Non vérifiable ici : le rendu exact du
+  champ texte du Combobox sur Safari iOS (WebKit de test ne reproduit pas la
+  largeur intrinsèque d'iOS).

@@ -52,3 +52,48 @@ test.describe("hauteur 48 px et largeur 360 px", () => {
       }
     });
 });
+
+test.describe("lignes de listes et menus à 48 px", () => {
+  test("options du Combobox, entrée du menu ⋮, zone tactile des cases", async ({ page, isMobile }) => {
+    if (isMobile) await page.setViewportSize({ width: 360, height: 780 });
+    await page.goto("?demo=1#/mes-lv");
+    await page.getByRole("button", { name: "Nouvelle lettre de voiture" }).click();
+    await page.getByRole("region", { name: "En-tête de la lettre" }).waitFor();
+    await page.locator("#f_client_search").click();
+    const liste = page.getByRole("listbox");
+    await liste.waitFor();
+    const hauteurs = await liste.getByRole("option").evaluateAll((os) => os.map((o) => Math.round(o.getBoundingClientRect().height)));
+    expect(hauteurs.length).toBeGreaterThan(1);
+    for (const h of hauteurs) expect(h).toBeGreaterThanOrEqual(48);
+    // La liste reste dans la fenêtre et défile si elle est longue.
+    const lb = (await liste.boundingBox())!;
+    expect(lb.y + lb.height).toBeLessThanOrEqual((page.viewportSize()?.height ?? 900) + 0.5);
+    await page.keyboard.press("Escape");
+    await page.getByRole("button", { name: "Actions sur le client" }).click();
+    const item = page.getByRole("menuitem", { name: "Modifier le client" });
+    expect((await item.boundingBox())!.height).toBeGreaterThanOrEqual(47.5);
+    await page.keyboard.press("Escape");
+    // Croix et chevron du Client à l'intérieur de son cadre, à côté du menu ⋮.
+    const cadre = page.locator("div:has(> #f_client_search)");
+    const c = (await cadre.boundingBox())!;
+    for (const nom of ["Effacer", "Ouvrir la liste"]) {
+      const b = (await cadre.getByRole("button", { name: nom }).boundingBox())!;
+      expect(b.x + b.width).toBeLessThanOrEqual(c.x + c.width + 0.5);
+    }
+  });
+
+  test("cases à cocher : zone tactile d'au moins 48 × 48", async ({ page }) => {
+    await page.goto("?demo=1#/mes-lv");
+    const box = page.getByRole("checkbox").first();
+    await box.waitFor();
+    const zone = await box.evaluate((el) => {
+      const r = el.getBoundingClientRect();
+      const a = getComputedStyle(el, "::after");
+      const t = parseFloat(a.top), l = parseFloat(a.left);
+      return { w: r.width - 2 * Math.min(0, l), h: r.height - 2 * Math.min(0, t), content: a.content };
+    });
+    expect(zone.content).not.toBe("none");
+    expect(zone.w).toBeGreaterThanOrEqual(47.5);
+    expect(zone.h).toBeGreaterThanOrEqual(47.5);
+  });
+});
