@@ -75,9 +75,10 @@ function runtimeConfigLocal(): Plugin {
   };
 }
 
-export default defineConfig({
+export default defineConfig(({ mode }) => ({
   base: BASE,
-  define: { "import.meta.env.VITE_BUILD_ID": JSON.stringify(BUILD_ID) },
+  // Démo interne : seulement `vite build --mode demo` (tests, captures). Jamais en production.
+  define: { "import.meta.env.VITE_BUILD_ID": JSON.stringify(BUILD_ID), "import.meta.env.VITE_DEMO": JSON.stringify(mode === "demo" ? "1" : "") },
   plugins: [
     react(),
     tailwindcss(),
@@ -126,8 +127,12 @@ export default defineConfig({
     }),
   ],
   resolve: {
-    alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) },
+    alias: [
+      // Production : le jeu de fausses données est remplacé par un module vide.
+      ...(mode === "demo" ? [] : [{ find: /^(?:\.|@\/lib\/api)\/demo-data$/, replacement: fileURLToPath(new URL("./src/lib/api/demo-data.prod.ts", import.meta.url)) }]),
+      { find: "@", replacement: fileURLToPath(new URL("./src", import.meta.url)) },
+    ],
   },
   server: { port: 5180, strictPort: true },
   preview: { port: 4180, strictPort: true },
-});
+}));

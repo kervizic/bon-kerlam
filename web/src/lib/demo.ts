@@ -12,8 +12,16 @@ function params(): URLSearchParams {
   return new URLSearchParams(typeof window === "undefined" ? "" : window.location.search);
 }
 
+/**
+ * Démo interne (Manu 06/12/2026 : « supprime la démo ») : disponible SEULEMENT
+ * dans le build de test (`vite build --mode demo`, Vitest). Dans le build de
+ * production, VITE_DEMO vaut "" : `?demo=1` est ignoré et le module de fausses
+ * données est remplacé par un module vide (vite.config.ts).
+ */
+export const DEMO_AVAILABLE: boolean = import.meta.env.VITE_DEMO === "1";
+
 export function isDemoMode(): boolean {
-  return params().get("demo") === "1";
+  return DEMO_AVAILABLE && params().get("demo") === "1";
 }
 
 export function demoScreenParam(): string | null {

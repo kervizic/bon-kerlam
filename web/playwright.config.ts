@@ -28,9 +28,10 @@ export default defineConfig({
     },
   ],
   webServer: {
-    command: `npx vite preview --port ${PORT} --strictPort`,
+    // Build de TEST (démo interne), distinct du build de production servi sous /react/.
+    command: `npx vite build --mode demo --outDir dist-demo --emptyOutDir >/dev/null && npx vite preview --mode demo --outDir dist-demo --port ${PORT} --strictPort`,
     url: `http://localhost:${PORT}/react/`,
     reuseExistingServer: !process.env.CI,
-    timeout: 60_000,
+    timeout: 180_000,
   },
 });

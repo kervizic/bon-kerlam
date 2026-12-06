@@ -5,7 +5,7 @@ test.describe("bureau : tableau de bord, lettres, planning, réglages (mode dém
   for (const theme of ["clair", "sombre"] as const) {
     test(`Tableau de bord : Bonjour, synthèse, alertes lisibles (${theme})`, async ({ page }) => {
       await page.goto(`?demo=1&theme=${theme}#/dashboard`);
-      await expect(page.getByText("Bonjour Amine Cherif (démo).")).toBeVisible();
+      await expect(page.getByText("Bonjour Amine Cherif.")).toBeVisible();
       await expect(page.getByText("Lettres de voiture aujourd'hui")).toBeVisible();
       await expect(page.getByText("Camions actifs")).toBeVisible();
       await expect(page.getByText("Chauffeurs actifs")).toBeVisible();

@@ -144,3 +144,20 @@ de 44 px de haut. Mobile : dans l'en-tête, en haut à droite (à la place de
 l'étiquette « Démo ») ; ordinateur : dans le menu de gauche. Retirée du menu
 « Plus ». Visible seulement pour un compte qui a les deux espaces. La barre du
 bas utilise déjà la même animation du registre.
+
+## Démo retirée de la production (Manu, 06/12/2026 : « supprime la démo »)
+
+- Rien de visible : plus d'étiquette « Démo », plus de « (démo) » à côté du nom,
+  aucun bouton ni lien vers la démo.
+- Le jeu de fausses données ne sert plus qu'aux tests automatiques et aux
+  captures. Il s'active UNIQUEMENT :
+  - dans le build de test `npx vite build --mode demo --outDir dist-demo`
+    (lancé par Playwright, cf. playwright.config.ts), qui définit
+    `import.meta.env.VITE_DEMO = "1"` ; on y ouvre ensuite `?demo=1` ;
+  - dans Vitest (vitest.config.ts définit `VITE_DEMO = "1"`).
+- Build de production (`npx vite build`, servi sous /react/) : `VITE_DEMO = ""`,
+  donc `isDemoMode()` est toujours faux (`?demo=1` ignoré, écran de connexion
+  sans session), et `demo-data.ts` est remplacé à la compilation par
+  `demo-data.prod.ts` (module vide). Vérification : aucune donnée de démo dans
+  `dist/` (e-mail démo, noms, « KER-03042 » introuvables), alors que
+  `dist-demo/` les contient.

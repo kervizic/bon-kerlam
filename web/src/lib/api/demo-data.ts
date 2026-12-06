@@ -317,7 +317,7 @@ export const DEMO_PROFILE: Profil = {
   email: "demo.directeur@kerlam.fr",
   role: "bureau",
   roles: ["bureau", "chauffeur"],
-  nom: "Amine Cherif (démo)",
+  nom: "Amine Cherif",
   actif: true,
 };
 

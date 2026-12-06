@@ -65,6 +65,8 @@ export function Prestations({ lv, camionId, chauffeurId, readOnly, ensureLv, pre
     setRows([]);
     if (chauffeurId == null) return;
     const prefill = await d.rpcDernierePrestation(chauffeurId).catch(() => null);
+    // Réponse périmée (une prestation a été ajoutée entre-temps) : on ne propose plus rien.
+    if (mine !== seq.current) return;
     if (prefill && (prefill.prestation_id != null || prefill.unite)) {
       setPending({
         prestation_id: prefill.prestation_id ?? null,
