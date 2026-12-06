@@ -85,7 +85,8 @@ test.describe("saisie (mode démo)", () => {
   test("récents : le dernier client choisi remonte en tête de liste", async ({ page }) => {
     await newLetter(page);
     await page.locator("#f_client_search").click();
-    const options = page.getByRole("listbox").getByRole("option");
+    // Dernier CLIENT de la liste (la dernière entrée est « + Nouveau client »).
+    const options = page.getByRole("listbox").getByRole("option").filter({ hasNotText: "Nouveau client" });
     const last = await options.last().innerText();
     await options.last().click();
     await page.locator("#f_client_search").click();
