@@ -331,3 +331,39 @@ bas utilise déjà la même animation du registre.
   hauteur de la barre du bas) alors que la barre mesure 61 px depuis les
   onglets de 48 px. Variable `--bottom-bar-h` (55 px + marge basse) utilisée
   par la barre « Signer » ; test de mesure ajouté.
+
+## Moteur Safari de test et horaires (retour iPhone de Manu, 06/12/2026 soir)
+
+### Bloc 0 - Projet Playwright « iphone » (WebKit)
+
+- `npx playwright install webkit` (accord de Manu) : moteur dans le cache de
+  Playwright, aucune dépendance npm. Projet `iphone` = `devices["iPhone 15"]`
+  (393 × 659, échelle 3, tactile, agent iOS), sans les options Chromium.
+- Y tournent : hauteurs 48 px et débordement, recherche / clavier simulé,
+  tours, horaires et chevauchements, captures WebKit et lisibilité. Chromium
+  garde la série complète.
+- Ce que WebKit de test NE reproduit PAS du vrai iPhone : c'est le moteur de
+  rendu de Safari sur ordinateur, pas iOS. Les champs date / heure / select y
+  sont dessinés comme sur Mac (pas de largeur intrinsèque iOS, pas de valeur
+  centrée, pas de roue de sélection), il n'y a ni clavier, ni barre de
+  pré-remplissage « Préremplir le contact », ni zone visible réduite par le
+  clavier. Il reproduit : moteur CSS / mise en page WebKit, polices, `-webkit-`
+  et `::-webkit-date-and-time-value`, agent iOS (détections côté code).
+  Conséquence : le défaut des horaires vu par Manu n'apparaît PAS en WebKit de
+  test ; le correctif suit les règles connues d'iOS et le test vérifie la
+  géométrie, mais la confirmation finale reste sur l'iPhone.
+
+### Bloc 1 - Horaires
+
+- Titre « Heures » -> « Horaires » (titre, aide ⓘ « Aide : Horaires », texte
+  d'aide, récapitulatif de signature). Le PDF (worker, NON modifié) garde le
+  libellé « Heures » et une ligne « 8h00–12h00 · 13h00–17h00 ».
+- Créneau : grille `minmax(0,1fr) auto minmax(0,1fr) 3rem` (deux heures de même
+  largeur, tiret simple « - » entre elles, croix dans sa zone de 48 px).
+- `brand.css` : `input[type=time|date]` sans apparence native, `min-width: 0`,
+  valeur alignée à gauche (`::-webkit-date-and-time-value`) ; `select` borné
+  à sa colonne. Corrige la largeur intrinsèque iOS qui faisait déborder un
+  champ sur le tiret et le suivant.
+- Tests `horaires.spec.ts` (Chromium et WebKit) : géométrie de chaque créneau
+  et aucun champ / bouton qui se chevauche ou déborde sur « Aujourd'hui » à
+  360 px.

@@ -419,12 +419,12 @@ export function TodayPage() {
         </FormField>
       </section>
 
-      <section aria-labelledby="heures-title" className="flex flex-col gap-3 rounded-xl border bg-card p-4 md:p-5">
+      <section aria-labelledby="horaires-title" className="flex flex-col gap-3 rounded-xl border bg-card p-4 md:p-5">
         <div className="flex items-center justify-between">
-          <h2 id="heures-title" className="flex items-center gap-2 text-base font-semibold">
+          <h2 id="horaires-title" className="flex items-center gap-2 text-base font-semibold">
             <Clock className="size-4 text-muted-foreground" aria-hidden="true" />
-            Heures
-            <InfoPopover label="Heures">{HELP.heures}</InfoPopover>
+            Horaires
+            <InfoPopover label="Horaires">{HELP.heures}</InfoPopover>
           </h2>
           {!readOnly && (
             <Button variant="ghost" size="icon" aria-label="Ajouter un créneau" onClick={() => setCreneaux((r) => [...r, { debut: "", fin: "" }])}>
@@ -434,30 +434,31 @@ export function TodayPage() {
         </div>
         <ul className="flex flex-col gap-2">
           {creneaux.map((c, i) => (
-            <li key={i} className="grid grid-cols-[1fr_auto_1fr_auto] items-center gap-2">
+            // Deux heures de même largeur, tiret ENTRE elles, croix dans sa zone de 48 px.
+            <li key={i} className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)_3rem] items-center gap-x-2">
               <input
                 type="time"
                 step={60}
                 aria-label={`Début du créneau ${i + 1}`}
-                className={nativeControlClass}
+                className={`${nativeControlClass} min-w-0 tabular-nums`}
                 disabled={readOnly}
                 value={c.debut}
                 onChange={(e) => scheduleCreneaux(creneaux.map((x, j) => (j === i ? { ...x, debut: e.target.value } : x)))}
               />
-              <span aria-hidden="true" className="text-muted-foreground">
-                –
+              <span aria-hidden="true" className="px-1 text-base text-muted-foreground">
+                -
               </span>
               <input
                 type="time"
                 step={60}
                 aria-label={`Fin du créneau ${i + 1}`}
-                className={nativeControlClass}
+                className={`${nativeControlClass} min-w-0 tabular-nums`}
                 disabled={readOnly}
                 value={c.fin}
                 onChange={(e) => scheduleCreneaux(creneaux.map((x, j) => (j === i ? { ...x, fin: e.target.value } : x)))}
               />
               {!readOnly ? (
-                <Button variant="ghost" size="icon" aria-label={`Supprimer le créneau ${i + 1}`} onClick={() => scheduleCreneaux(creneaux.filter((_, j) => j !== i))}>
+                <Button variant="ghost" size="icon" className="justify-self-end" aria-label={`Supprimer le créneau ${i + 1}`} onClick={() => scheduleCreneaux(creneaux.filter((_, j) => j !== i))}>
                   <X />
                 </Button>
               ) : (

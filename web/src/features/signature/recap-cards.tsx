@@ -61,7 +61,7 @@ export function RecapCard({ letter, recap }: { letter: RecapLv; recap: LvRecap |
       <Line k="Client" v={lv.expediteur} />
       <Line k="Destinataire" v={lv.destinataire} />
       <Line k={projetsLabel} v={lv.projets_aff} />
-      <Line k="Heures" v={lv.heures_aff} />
+      <Line k="Horaires" v={lv.heures_aff} />
       {(recap?.prestations ?? []).map((p, i) => {
         const q = [p.quantite_aff, p.unite_aff].filter(Boolean).join(" ");
         return <Line key={`p${i}`} k="Prestation" v={`${p.libelle ?? ""}${p.materiel ? ` - ${p.materiel}` : ""}${q ? ` · ${q}` : ""}`} />;

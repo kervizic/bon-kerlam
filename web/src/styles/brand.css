@@ -58,3 +58,33 @@ div.h-9:has(> * > input[role="combobox"]),
 :root {
   --bottom-bar-h: calc(55px + max(0.375rem, env(safe-area-inset-bottom)));
 }
+
+/* Champs natifs date / heure (Safari iOS, retour Manu 06/12/2026 : créneaux
+   collés, tiret « avalé ») : iOS leur donne une largeur intrinsèque et un rendu
+   natif qui ignorent la largeur de la colonne, et centre la valeur. On rend la
+   main à NOTRE mise en page : pas d'apparence native, largeur min nulle, valeur
+   alignée à gauche, hauteur de 48 px conservée (nativeControlClass). */
+input[type="time"],
+input[type="date"] {
+  -webkit-appearance: none;
+  appearance: none;
+  min-width: 0;
+  max-width: 100%;
+  display: block;
+}
+input[type="time"]::-webkit-date-and-time-value,
+input[type="date"]::-webkit-date-and-time-value {
+  text-align: left;
+  margin: 0;
+  min-width: 0;
+}
+input[type="time"]::-webkit-datetime-edit,
+input[type="date"]::-webkit-datetime-edit {
+  padding: 0;
+}
+/* Listes natives : flèche et texte restent dans la boîte, sans élargir la colonne. */
+select {
+  min-width: 0;
+  max-width: 100%;
+  text-overflow: ellipsis;
+}

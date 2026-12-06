@@ -37,7 +37,7 @@ test.describe("signature (mode démo)", () => {
     const pad = page.getByRole("dialog", { name: "Signature du client" });
     const card = pad.getByRole("article", { name: "Récapitulatif KER-03042" });
     await expect(card.getByRole("heading", { name: "KER-03042 - 11/11/2026" })).toBeVisible();
-    for (const t of ["Client", "Destinataire", "Projet", "Heures", "Prestation", "Jour de régie avec chauffeur"]) await expect(card).toContainText(t);
+    for (const t of ["Client", "Destinataire", "Projet", "Horaires", "Prestation", "Jour de régie avec chauffeur"]) await expect(card).toContainText(t);
     await expect(card.getByRole("button", { name: "Voir le PDF" })).toBeVisible();
     await expect(pad).toContainText("En signant, vous acceptez les lettres de voiture ci-dessus.");
     await expect(pad.getByRole("img", { name: /Cadre de signature/ })).toBeInViewport();

@@ -7,7 +7,7 @@ export const HELP = {
   contact: "Signe les lettres de voiture.",
   destinataire: "Qui reçoit la marchandise. Son adresse figure obligatoirement sur la lettre.",
   adresse_etablissement: "Établissement du client pour cette lettre.",
-  heures: "Heures de travail du chauffeur sur ce transport.",
+  heures: "Horaires de travail du chauffeur sur ce transport : un créneau par période (début - fin), ajoutez-en un par coupure.",
   prestations: "Ce qui est facturé (régie, heures supplémentaires, astreinte). N'apparaît sur la lettre que si c'est rempli.",
   tours: "Trajets de la journée : chaque tour relie un lieu de chargement à un lieu de déchargement.",
   site_chargement: "Lieu où le chauffeur charge la marchandise.",
