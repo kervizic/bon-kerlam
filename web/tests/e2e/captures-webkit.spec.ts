@@ -13,7 +13,14 @@ test.describe("captures WebKit", () => {
         await page.goto(screenUrl(s, theme));
         await s.ready(page);
         await page.waitForTimeout(450);
-        await page.screenshot({ path: `${DIR}/${s.name}-mobile-${theme}.png`, fullPage: s.name === "aujourdhui" });
+        await page.screenshot({ path: `${DIR}/${s.name}-mobile-${theme}.png` });
+        if (s.name === "aujourdhui")
+          // Page entière en écrans successifs (une capture pleine page mêle les barres fixes).
+          for (let k = 2; k <= 5; k++) {
+            await page.evaluate(() => window.scrollBy(0, window.innerHeight - 180));
+            await page.waitForTimeout(200);
+            await page.screenshot({ path: `${DIR}/${s.name}-${k}-mobile-${theme}.png` });
+          }
       });
 
     test(`horaires et lieu ${theme}`, async ({ page }) => {

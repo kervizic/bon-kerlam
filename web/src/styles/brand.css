@@ -71,6 +71,10 @@ input[type="date"] {
   min-width: 0;
   max-width: 100%;
   display: block;
+  /* Sans apparence native, WebKit colle la valeur en haut : on la centre par la
+     hauteur de ligne (48 px - 2 px de bord). */
+  padding-block: 0;
+  line-height: calc(3rem - 2px);
 }
 input[type="time"]::-webkit-date-and-time-value,
 input[type="date"]::-webkit-date-and-time-value {
@@ -87,4 +91,12 @@ select {
   min-width: 0;
   max-width: 100%;
   text-overflow: ellipsis;
+}
+
+/* Bordure des champs du registre (Input, cadre du Combobox) au même contraste
+   que les champs natifs (--field-border, >= 3:1) ; focus et erreur gardent les
+   leurs. */
+input[data-slot="input"]:not(:focus):not([aria-invalid="true"]),
+div.h-9:has(> input[role="combobox"]):not(:focus-within):not(:has(> input[aria-invalid="true"])) {
+  border-color: var(--field-border);
 }

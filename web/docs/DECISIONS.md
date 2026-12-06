@@ -385,3 +385,19 @@ bas utilise déjà la même animation du registre.
   et leur unité sont gardées telles quelles.
 - Test : tours.spec « quantité 1 par défaut » (Chromium bureau / mobile et
   WebKit).
+
+### Bloc 3 - Ce que WebKit a révélé (captures `bon-captures/refonte-react/webkit/`)
+
+- Corrigé : la date de la lettre était collée en haut de son champ une fois
+  l'apparence native retirée (bloc 1) : hauteur de ligne 46 px sur les champs
+  date / heure.
+- Corrigé (vu en WebKit, vrai aussi en Chromium) : les cadres du Combobox
+  (Camion, Client, Contact) et l'Input du registre gardaient la bordure pâle
+  (1,40:1) ; ils prennent `--field-border` (>= 3:1) par CSS hors couche, hors
+  focus et hors erreur.
+- Non corrigé : nom de client long coupé net dans le Combobox, sans points de
+  suspension (rendu interne du registre) ; la valeur d'une date est décalée
+  de quelques pixels vers la droite par la boîte interne de WebKit
+  (`::-webkit-date-and-time-value`), sans chevauchement.
+- Propres sous WebKit : connexion, Aujourd'hui (5 écrans), fiche de lieu,
+  signature, Mes lettres, horaires.
