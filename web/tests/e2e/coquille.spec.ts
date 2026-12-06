@@ -8,10 +8,8 @@ test.describe("coquille (mode démo)", () => {
     await page.goto(`${DEMO}`);
     await expect(page).toHaveURL(/#\/mes-lv$/);
     await expect(page.getByRole("heading", { level: 1, name: "Mes lettres de voiture" })).toBeVisible();
-    if (isMobile) {
-      await page.getByRole("navigation", { name: "Navigation rapide" }).getByRole("tab", { name: "Plus" }).click();
-    }
-    await page.getByRole("tab", { name: "Bureau" }).click();
+    void isMobile; // la bascule est dans l'en-tête (mobile) ou le menu de gauche (ordinateur)
+    await page.getByRole("tablist", { name: "Changer de vue" }).getByRole("tab", { name: "Bureau" }).click();
     await expect(page).toHaveURL(/#\/dashboard$/);
     await expect(page.getByRole("heading", { level: 1, name: "Tableau de bord" })).toBeVisible();
   });

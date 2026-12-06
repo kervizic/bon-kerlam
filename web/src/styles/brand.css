@@ -25,3 +25,8 @@
     inset-inline: min(0px, calc((100% - 44px) / 2));
   }
 }
+
+/* Bascule Chauffeur / Bureau : onglets d'au moins 44 px de haut (cible tactile). */
+[data-mode-switch] [role="tab"] {
+  min-height: 44px;
+}

@@ -42,7 +42,7 @@ describe("coquille (mode démo)", () => {
 
   it("le sélecteur Chauffeur | Bureau ouvre l'accueil du mode", async () => {
     boot("/react/?demo=1#/dashboard");
-    const tab = await screen.findByRole("tab", { name: "Chauffeur" });
+    const tab = (await screen.findAllByRole("tab", { name: "Chauffeur" }))[0]!; // en-tête (mobile) et menu (ordinateur) : même bascule
     fireEvent.mouseDown(tab, { button: 0 });
     fireEvent.click(tab);
     await waitFor(() => expect(window.location.hash).toBe("#/mes-lv"));

@@ -1,9 +1,8 @@
 import { Logo } from "@/components/app/logo";
-import { Badge } from "@/components/ui/badge";
 import { SidebarTrigger } from "@/components/ui/sidebar";
-import { isDemoMode } from "@/lib/demo";
+import { ModeSwitch } from "./mode-switch";
 
-/** En-tête : bouton du menu latéral (ordinateur) ; logo et badge démo (mobile). */
+/** En-tête : bouton du menu latéral (ordinateur) ; logo et bascule Chauffeur / Bureau (mobile). */
 export function TopBar() {
   return (
     <header className="sticky top-0 z-[var(--z-sticky,30)] flex h-14 shrink-0 items-center gap-2 border-b bg-background/95 px-3 pt-[env(safe-area-inset-top)] backdrop-blur md:px-4">
@@ -12,11 +11,8 @@ export function TopBar() {
       </div>
       <Logo className="text-2xl md:hidden" />
       <div className="ml-auto flex items-center gap-2">
-        {isDemoMode() && (
-          <Badge color="orange" className="md:hidden">
-            Démo
-          </Badge>
-        )}
+        {/* Mobile : bascule Chauffeur / Bureau en haut à droite (ordinateur : menu de gauche). */}
+        <ModeSwitch className="md:hidden" />
       </div>
     </header>
   );

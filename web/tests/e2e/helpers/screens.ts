@@ -41,6 +41,8 @@ export const SCREENS: Screen[] = [
       await p.getByRole("searchbox", { name: "Rechercher une lettre" }).waitFor();
     },
   },
+  { name: "bascule-chauffeur", url: "#/mes-lv", ready: (p) => p.getByRole("tablist", { name: "Changer de vue" }).first().waitFor() },
+  { name: "bascule-bureau", url: "#/dashboard", ready: (p) => p.getByText("Camions actifs").waitFor() },
   { name: "planning", url: "#/planning", ready: (p) => p.getByRole("heading", { level: 1, name: "Planning" }).waitFor() },
   ...(["projets", "clients", "sites", "camions", "chauffeurs", "articles", "prestations", "utilisateurs"] as const).map((r) => ({
     name: r,

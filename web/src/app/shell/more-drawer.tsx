@@ -12,7 +12,6 @@ import { cn } from "@/lib/utils";
 import { routesForMode } from "../routes";
 import { useSession } from "../session";
 import { useViewMode } from "../view-mode";
-import { ModeSwitch } from "./mode-switch";
 
 export function MoreDrawer({ open, onOpenChange }: { open: boolean; onOpenChange: (o: boolean) => void }) {
   const { mode } = useViewMode();
@@ -27,7 +26,6 @@ export function MoreDrawer({ open, onOpenChange }: { open: boolean; onOpenChange
           <DrawerDescription className="sr-only">Toutes les sections</DrawerDescription>
         </DrawerHeader>
         <div className="flex flex-col gap-3 px-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
-          <ModeSwitch onSwitched={() => onOpenChange(false)} />
           <nav aria-label="Toutes les sections">
             <ul className="scroll-fade flex max-h-[58dvh] flex-col gap-0.5 overflow-y-auto">
               {routesForMode(mode).map((r) => {

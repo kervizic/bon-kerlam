@@ -133,3 +133,14 @@ surface, léger fond orangé au survol (10 %) et à l'appui (14 %).
 - Sombre : `#FD8008` tel quel, 5,96:1 sur `--card` = #262625.
 - Désactivé : gris lisible (pas d'opacité). Secondaires : variante grise du
   registre, sans orange. Bouton de création : pleine largeur sous 900 px.
+
+## Bascule Chauffeur / Bureau (Manu, 06/12/2026)
+
+Un seul composant (`app/shell/mode-switch.tsx`, onglets @fluid en mode
+`activeLabel`, comme la barre du bas) : espace actif = icône + texte côte à côte,
+espace inactif = icône seule (nom accessible conservé), glissement animé,
+prefers-reduced-motion respecté (MotionConfig `reducedMotion="user"`), onglets
+de 44 px de haut. Mobile : dans l'en-tête, en haut à droite (à la place de
+l'étiquette « Démo ») ; ordinateur : dans le menu de gauche. Retirée du menu
+« Plus ». Visible seulement pour un compte qui a les deux espaces. La barre du
+bas utilise déjà la même animation du registre.

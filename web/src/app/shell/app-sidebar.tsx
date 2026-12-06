@@ -1,6 +1,5 @@
 import { NavLink, useLocation } from "react-router";
 import { Logo } from "@/components/app/logo";
-import { Badge } from "@/components/ui/badge";
 import {
   Sidebar,
   SidebarContent,
@@ -12,7 +11,6 @@ import {
   SidebarMenuItem,
   useSidebar,
 } from "@/components/ui/sidebar";
-import { isDemoMode } from "@/lib/demo";
 import { routesForMode } from "../routes";
 import { useProfile } from "../session";
 import { useViewMode } from "../view-mode";
@@ -35,7 +33,6 @@ export function AppSidebar() {
       <SidebarHeader className="gap-3 px-3 pt-4">
         <div className="flex items-center justify-between gap-2 px-1">
           <Logo className="text-2xl" />
-          {isDemoMode() && <Badge color="orange">Démo</Badge>}
         </div>
         <ModeSwitch />
       </SidebarHeader>
