@@ -91,3 +91,13 @@ l'ancien dossier.
   précédents conservés ; nginx et services non touchés.
 - Retour arrière :
   `ln -sfn /opt/bon-kerlam/react-releases/20261206-203736 /opt/bon-kerlam/react`
+
+## Nouvelle version /react/ - projets, création depuis les listes, 48 px (06/12/2026, 22 h 45)
+
+- Commits dc1d9d1 à 72f6cd0. Dossier
+  `/opt/bon-kerlam/react-releases/20261206-224504/` (0 fichier `._*`, empreintes
+  identiques). Lien basculé ; dossiers précédents conservés ; nginx et
+  services non touchés. Vérifié : `index-CFNU_zpw.js` = 200, bêta = 200 et
+  beta.38.2, connexion sans erreur console.
+- Retour arrière :
+  `ln -sfn /opt/bon-kerlam/react-releases/20261206-210207 /opt/bon-kerlam/react`
