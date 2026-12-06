@@ -51,3 +51,23 @@ Nouvelle version de /react/ : build sur le Mac, copie dans
 `ln -sfn /opt/bon-kerlam/react-releases/<horodatage> /opt/bon-kerlam/react`
 (sans toucher à nginx). Retour à la version précédente : refaire le lien vers
 l'ancien dossier.
+
+## Nouvelle version /react/ - passe de lisibilité (06/12/2026, 18 h 55)
+
+- Commits 267c6a3 à 0e88020 (blocs 1, 4, 2, 3, 5). Tests verts avant envoi :
+  typecheck, lint, Vitest 306, build, Playwright 310 (axe 0 violation),
+  front/ node --test 159.
+- Dossier : `/opt/bon-kerlam/react-releases/20261206-185502/` (55 fichiers,
+  empreintes SHA-256 identiques au build local ; fichiers AppleDouble `._*`
+  ajoutés par le tar macOS retirés). Lien `/opt/bon-kerlam/react` basculé
+  dessus. Ancien dossier `20261206-165530` conservé. nginx et services NON
+  touchés.
+- Vérifié : `/react/assets/form-field-BOjRbvni.js` = 200
+  (application/javascript), `/react/` sert `index-BqJ2Y7w1.js`, bêta racine =
+  200 et `version.json` = beta.38.2, écran de connexion sans erreur console
+  (mobile sombre et ordinateur clair), bouton à 48 px, theme-color
+  #ffffff / #292928, manifest `theme_color` #FFFFFF.
+- Retour arrière :
+  `ln -sfn /opt/bon-kerlam/react-releases/20261206-165530 /opt/bon-kerlam/react`
+- Pour éviter les `._*` la prochaine fois : `COPYFILE_DISABLE=1 tar -cf - .`
+  côté Mac.
