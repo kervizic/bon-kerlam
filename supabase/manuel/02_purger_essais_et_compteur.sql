@@ -5,8 +5,16 @@
 -- Mise en service réelle : efface TOUTES les lettres d'essai et leurs données
 -- (tours, lignes, photos, prestations, liens projets, caches et file PDF, travaux
 -- de signature, mémoire des mesures) puis remet le compteur KER à 3000.
--- Les référentiels (clients, contacts, projets, sites, articles, camions,
--- chauffeurs, utilisateurs) et le journal d'audit sont CONSERVÉS.
+-- Référentiels (décision Manu 07/12/2026) : on GARDE ce qu'il a créé et on
+-- n'efface QUE les clients / contacts / projets / sites d'une liste EXPLICITE
+-- (rien par défaut), validée sur l'inventaire 01_lister_essais.sql (section 7) :
+--   SET bon.purge_createurs = 'claude@kerlam.fr,essai@kerlam.fr';  -- e-mails
+--   SET bon.purge_clients   = '12,15';                              -- et / ou ids
+--   SET bon.purge_contacts  = '';  SET bon.purge_projets = '';  SET bon.purge_sites = '';
+-- Un client n'est effacé que si TOUS ses contacts, projets et sites le sont
+-- aussi (sinon la suppression en cascade emporterait des fiches gardées : la
+-- purge s'arrête et rien n'est fait). Articles, camions, chauffeurs,
+-- utilisateurs et journal d'audit : CONSERVÉS.
 --
 -- Prérequis : sauvegarde complète vérifiée ; inventaire 01_lister_essais.sql
 -- montré à Manu et validé ; plus personne ne saisit.
@@ -49,6 +57,40 @@ DELETE FROM bon.lettres_voiture;
 
 -- Mémoire des mesures apprise pendant les essais.
 DELETE FROM bon.derniere_unite;
+
+-- Référentiels d'essai : seulement la liste explicite (créateurs et / ou ids).
+DO $$
+DECLARE
+  v_createurs text[] := ARRAY(SELECT lower(btrim(x)) FROM unnest(string_to_array(coalesce(current_setting('bon.purge_createurs', true), ''), ',')) x WHERE btrim(x) <> '');
+  v_cl bigint[] := ARRAY(SELECT btrim(x)::bigint FROM unnest(string_to_array(coalesce(current_setting('bon.purge_clients', true), ''), ',')) x WHERE btrim(x) <> '');
+  v_ct bigint[] := ARRAY(SELECT btrim(x)::bigint FROM unnest(string_to_array(coalesce(current_setting('bon.purge_contacts', true), ''), ',')) x WHERE btrim(x) <> '');
+  v_pr bigint[] := ARRAY(SELECT btrim(x)::bigint FROM unnest(string_to_array(coalesce(current_setting('bon.purge_projets', true), ''), ',')) x WHERE btrim(x) <> '');
+  v_si bigint[] := ARRAY(SELECT btrim(x)::bigint FROM unnest(string_to_array(coalesce(current_setting('bon.purge_sites', true), ''), ',')) x WHERE btrim(x) <> '');
+  v_bloquant text;
+BEGIN
+  CREATE TEMP TABLE purge_clients  ON COMMIT DROP AS SELECT id FROM bon.clients  WHERE id = ANY(v_cl) OR lower(created_by) = ANY(v_createurs);
+  CREATE TEMP TABLE purge_contacts ON COMMIT DROP AS SELECT id FROM bon.contacts WHERE id = ANY(v_ct) OR lower(created_by) = ANY(v_createurs);
+  CREATE TEMP TABLE purge_projets  ON COMMIT DROP AS SELECT id FROM bon.projets  WHERE id = ANY(v_pr) OR lower(created_by) = ANY(v_createurs);
+  CREATE TEMP TABLE purge_sites    ON COMMIT DROP AS SELECT id FROM bon.sites    WHERE id = ANY(v_si) OR lower(created_by) = ANY(v_createurs);
+
+  -- Garde-fou : un client effacé ne doit rien emporter de gardé.
+  SELECT string_agg(DISTINCT format('client %s', c.id), ', ') INTO v_bloquant
+    FROM purge_clients c
+   WHERE EXISTS (SELECT 1 FROM bon.contacts x WHERE x.client_id = c.id AND x.id NOT IN (SELECT id FROM purge_contacts))
+      OR EXISTS (SELECT 1 FROM bon.projets  x WHERE x.client_id = c.id AND x.id NOT IN (SELECT id FROM purge_projets))
+      OR EXISTS (SELECT 1 FROM bon.sites    x WHERE x.client_id = c.id AND x.id NOT IN (SELECT id FROM purge_sites));
+  IF v_bloquant IS NOT NULL THEN
+    RAISE EXCEPTION 'Purge refusée : % garde(nt) des contacts, projets ou sites conservés (les ajouter à la liste ou garder le client)', v_bloquant;
+  END IF;
+
+  DELETE FROM bon.contacts WHERE id IN (SELECT id FROM purge_contacts);
+  DELETE FROM bon.projets  WHERE id IN (SELECT id FROM purge_projets);
+  DELETE FROM bon.sites    WHERE id IN (SELECT id FROM purge_sites);
+  DELETE FROM bon.clients  WHERE id IN (SELECT id FROM purge_clients);
+  RAISE NOTICE 'Référentiels effacés : % clients, % contacts, % projets, % sites',
+    (SELECT count(*) FROM purge_clients), (SELECT count(*) FROM purge_contacts),
+    (SELECT count(*) FROM purge_projets), (SELECT count(*) FROM purge_sites);
+END $$;
 
 -- Compteur : la première lettre réelle sera KER-03000.
 UPDATE bon.lv_counter SET next_value = 3000 WHERE id = 1;

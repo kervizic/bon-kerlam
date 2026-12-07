@@ -221,3 +221,23 @@ test.describe("Projets au changement de client (décision Manu 07/12/2026)", () 
     await expect(page.locator("#f_projet_search")).toBeDisabled();
   });
 });
+
+test.describe("Bon neuf : projets du dernier bon repris (décision Manu 07/12/2026)", () => {
+  test("nouvelle lettre après un bon rempli : client et projets de ce client repris", async ({ page }) => {
+    await newLetter(page);
+    await pickClient(page, "Travaux Publics Chantereine");
+    const champ = page.locator("#f_projet_search");
+    await champ.click();
+    await champ.fill("réfection");
+    await page.getByRole("listbox").getByRole("option").filter({ hasText: "Réfection voirie Chantereine" }).click();
+    // Un tour pour que ce bon ne soit plus « vierge » (sinon il serait rouvert).
+    const tour = page.getByRole("article", { name: "Tour n°1" });
+    await tour.getByRole("button", { name: /Lieu de chargement/ }).click();
+    await page.getByRole("dialog").getByRole("listitem").first().getByRole("button").first().click();
+    await expect(tour.getByRole("button", { name: /Lieu de chargement : (?!Choisir)/ })).toBeVisible();
+    await page.evaluate(() => (window.location.hash = "#/mes-lv"));
+    await page.getByRole("button", { name: "Nouvelle lettre de voiture" }).click();
+    await expect(page.locator("#f_client_search")).toHaveValue("Travaux Publics Chantereine");
+    await expect(page.getByRole("list", { name: "Projets de la lettre" }).getByText("Réfection voirie Chantereine")).toBeVisible();
+  });
+});

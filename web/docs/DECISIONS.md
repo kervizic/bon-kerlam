@@ -726,3 +726,21 @@ Base : migrations 0039-0043 (voir supabase/). Interface :
 À CONFIRMER : « Nouvelle lettre » est seulement masquée dans Mes lettres (il n'y
 en a pas d'autre) ; « Rouvrir » est proposé depuis la lettre (pas dans le menu de
 la liste).
+
+### Décisions de Manu sur les points « À CONFIRMER » de la base (07/12/2026)
+
+1. Bon vierge (sans tour) repris un autre jour : rendu STRICTEMENT tel quel
+   (client, contact, camion, projets, horaires, date) ; seule la date est
+   signalée (orange + « Aujourd'hui »). La remise à jour du pré-remplissage est
+   retirée (0039 corrigée, démo alignée).
+2. Bon NEUF à l'ouverture : camion (dernier bon, sinon celui du chauffeur),
+   client, projet et contact du dernier bon (pré-remplissage existant) +
+   derniers horaires + projets liés du dernier bon appartenant à ce client.
+3. Bon ouvert par le bureau pour un chauffeur : la lettre appartient au chauffeur.
+4. Purge des essais : référentiels effacés seulement sur liste explicite
+   (créateurs et / ou identifiants), inventaire par créateur avec lettres liées.
+5. Lettre « à signer » rouverte et datée du jour : redevient le bon en cours.
+
+Méthode : 0039 corrigée directement (appliquée sur aucune base réelle, seulement
+la base jetable de la CI) plutôt qu'une 0044, pour un historique sans règle
+jamais mise en service ; script inverse inchangé (il retire les fonctions).

@@ -7,11 +7,13 @@
 --                   1. lettre préparée par le bureau pour aujourd'hui (priorité) ;
 --                   2. sinon lettre « en cours » AVEC tour(s) datée d'aujourd'hui ;
 --                   3. sinon bon VIERGE (aucun tour) du chauffeur, quelle que soit
---                      sa date (même numéro) ; rouvert un autre jour, ses champs
---                      pré-remplis (camion, client, projet, contact) sont remis à
---                      jour depuis le pré-remplissage du jour ; sa date ne change
---                      pas (l'écran la signale) ;
---                   4. sinon NOUVEAU bon numéroté, pré-rempli.
+--                      sa date : rendu STRICTEMENT tel quel (même numéro, date,
+--                      client, contact, camion, projets, horaires) ; l'écran
+--                      signale une date qui n'est pas celle du jour (Manu 07/12) ;
+--                   4. sinon NOUVEAU bon numéroté, pré-rempli comme bon.prefill
+--                      (camion du dernier bon, sinon celui du chauffeur ; client,
+--                      projet et contact du dernier bon) + derniers horaires +
+--                      projets liés du dernier bon appartenant à ce client.
 --                 Une lettre en cours AVEC tours d'un jour précédent n'est pas
 --                 rouverte (elle reste dans « Mes lettres »). « Nouvelle lettre »
 --                 (p_nouvelle = true) saute 1 et 2 : elle rend le bon vierge s'il
@@ -122,26 +124,7 @@ BEGIN
        AND NOT EXISTS (SELECT 1 FROM bon.tours t WHERE t.lv_id = lv.id AND t.deleted_at IS NULL)
      ORDER BY lv.created_at DESC LIMIT 1;
     IF FOUND THEN
-      v_source := 'vierge';
-      IF v_lv.date_etablissement IS DISTINCT FROM CURRENT_DATE THEN
-        SELECT * INTO v_last FROM bon.lettres_voiture
-         WHERE chauffeur_id = v_ch AND deleted_at IS NULL
-           AND id <> v_lv.id AND statut <> 'annulee'
-         ORDER BY date_etablissement DESC, created_at DESC LIMIT 1;
-        IF FOUND THEN
-          UPDATE bon.lettres_voiture
-             SET camion_id  = COALESCE(v_last.camion_id, v_camion),
-                 client_id  = v_last.client_id,
-                 projet_id  = v_last.projet_id,
-                 contact_id = v_last.contact_id
-           WHERE id = v_lv.id
-          RETURNING * INTO v_lv;
-        ELSIF v_camion IS NOT NULL THEN
-          UPDATE bon.lettres_voiture SET camion_id = v_camion
-           WHERE id = v_lv.id
-          RETURNING * INTO v_lv;
-        END IF;
-      END IF;
+      v_source := 'vierge';   -- rendu tel quel, aucune remise à jour
     END IF;
   END IF;
 
@@ -160,6 +143,15 @@ BEGIN
        'en_cours', bon.dernieres_heures(v_ch))
     RETURNING * INTO v_lv;
     v_source := 'nouveau';
+    -- Projets du dernier bon, seulement ceux du client repris (projets attachés au client).
+    IF v_last.id IS NOT NULL AND v_last.client_id IS NOT NULL THEN
+      INSERT INTO bon.lv_projets (lv_id, projet_id)
+      SELECT v_lv.id, lp.projet_id
+        FROM bon.lv_projets lp
+        JOIN bon.projets p ON p.id = lp.projet_id
+       WHERE lp.lv_id = v_last.id AND p.client_id = v_last.client_id
+      ON CONFLICT DO NOTHING;
+    END IF;
   END IF;
 
   -- Lettre ancienne sans numéro (créée avant cette migration) : numérotée ici.

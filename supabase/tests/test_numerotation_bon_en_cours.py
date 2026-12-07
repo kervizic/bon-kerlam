@@ -56,21 +56,57 @@ def test_ouverture_cree_un_bon_numerote_puis_le_rend(conn, actors):
     assert b["id"] == a["id"] and b["numero"] == a["numero"] and b["source"] == "vierge"
 
 
-def test_bon_vierge_d_un_autre_jour_reutilise_et_repreremplit(conn, actors):
-    # Lettre précédente (avec tours) : source du pré-remplissage.
+def test_bon_vierge_d_un_autre_jour_rendu_tel_quel(conn, actors):
+    # Décision Manu 07/12 : « on laisse tel que et on met en évidence la mauvaise date ».
     _lv(conn, actors, date_offset=-5, tours=1, client=actors["client_id"])
     vierge = _lv(conn, actors, date_offset=-3)
     as_postgres(conn)
     with conn.cursor() as cur:
-        cur.execute("SELECT numero FROM bon.lettres_voiture WHERE id = %s", (vierge,))
+        cur.execute("INSERT INTO bon.clients (raison_sociale) VALUES ('Saisi à la main') RETURNING id")
+        client_main = cur.fetchone()[0]
+        cur.execute(
+            "UPDATE bon.lettres_voiture SET client_id = %s, camion_id = NULL, "
+            "heures = '[{\"debut\":\"05:00\",\"fin\":\"11:00\"}]'::jsonb WHERE id = %s RETURNING numero",
+            (client_main, vierge),
+        )
         numero = cur.fetchone()[0]
     r = _ouvrir(conn, actors["chauffeur"])
     assert r["id"] == vierge and r["numero"] == numero and r["source"] == "vierge"
-    assert r["client_id"] == actors["client_id"]       # pré-remplissage remis à jour
+    assert r["client_id"] == client_main          # client saisi à la main conservé
+    assert r["camion_id"] is None                  # rien de « remis à jour »
+    assert r["heures"][0]["debut"] == "05:00"
     as_postgres(conn)
     with conn.cursor() as cur:
         cur.execute("SELECT date_etablissement < CURRENT_DATE FROM bon.lettres_voiture WHERE id = %s", (vierge,))
-        assert cur.fetchone()[0] is True               # la date ne change pas
+        assert cur.fetchone()[0] is True           # la date ne change pas (signalée à l'écran)
+
+
+def test_bon_neuf_reprend_horaires_camion_client_projets(conn, actors):
+    dernier = _lv(conn, actors, date_offset=-1, tours=1, client=actors["client_id"])
+    as_postgres(conn)
+    with conn.cursor() as cur:
+        cur.execute(
+            "UPDATE bon.lettres_voiture SET camion_id = %s, contact_id = NULL, "
+            "heures = '[{\"debut\":\"06:30\",\"fin\":\"14:30\"}]'::jsonb WHERE id = %s",
+            (actors["camion_id"], dernier),
+        )
+        cur.execute("INSERT INTO bon.clients (raison_sociale) VALUES ('Autre client') RETURNING id")
+        autre = cur.fetchone()[0]
+        cur.execute("INSERT INTO bon.projets (client_id, nom) "
+            "VALUES (%s, 'Projet d''un autre client') RETURNING id", (autre,))
+        projet_autre = cur.fetchone()[0]
+        cur.execute("INSERT INTO bon.lv_projets (lv_id, projet_id) VALUES (%s,%s),(%s,%s)",
+                    (dernier, actors["projet_id"], dernier, projet_autre))
+    r = _ouvrir(conn, actors["chauffeur"])
+    assert r["source"] == "nouveau" and r["id"] != dernier
+    assert r["camion_id"] == actors["camion_id"]
+    assert r["client_id"] == actors["client_id"]
+    assert r["heures"][0]["debut"] == "06:30"
+    as_postgres(conn)
+    with conn.cursor() as cur:
+        cur.execute("SELECT projet_id FROM bon.lv_projets WHERE lv_id = %s ORDER BY projet_id", (r["id"],))
+        # Seuls les projets du client repris (projets attachés au client).
+        assert [x[0] for x in cur.fetchall()] == [actors["projet_id"]]
 
 
 def test_bon_avec_tours_d_hier_donne_un_nouveau_bon(conn, actors):
@@ -342,6 +378,41 @@ def test_purge_des_essais_et_compteur(conn, actors):
         # Référentiels conservés.
         cur.execute("SELECT count(*) FROM bon.clients WHERE id = %s", (actors["client_id"],))
         assert cur.fetchone()[0] == 1
+
+
+def test_purge_referentiels_par_createur_et_garde_fou(conn, actors):
+    as_postgres(conn)
+    with conn.cursor() as cur:
+        cur.execute("INSERT INTO bon.clients (raison_sociale, created_by) "
+            "VALUES ('Client essai', 'essai@kerlam.fr') RETURNING id")
+        essai = cur.fetchone()[0]
+        cur.execute("INSERT INTO bon.projets (client_id, nom, created_by) "
+            "VALUES (%s, 'Projet essai', 'essai@kerlam.fr')", (essai,))
+        cur.execute("INSERT INTO bon.clients (raison_sociale, created_by) "
+            "VALUES ('Client de Manu', 'manu@kervizic.fr') RETURNING id")
+        manu = cur.fetchone()[0]
+        cur.execute("SELECT set_config('bon.purge_essais', 'CONFIRME', true)")
+        cur.execute("SELECT set_config('bon.purge_createurs', 'Essai@kerlam.fr', true)")
+        cur.execute(_purge_sql())
+        cur.execute("SELECT count(*) FROM bon.clients WHERE id = %s", (essai,))
+        assert cur.fetchone()[0] == 0
+        cur.execute("SELECT count(*) FROM bon.clients WHERE id IN (%s, %s)", (manu, actors["client_id"]))
+        assert cur.fetchone()[0] == 2          # rien par défaut : le reste est gardé
+
+
+def test_purge_refuse_un_client_qui_emporterait_une_fiche_gardee(conn, actors):
+    as_postgres(conn)
+    with conn.cursor() as cur:
+        cur.execute("INSERT INTO bon.clients (raison_sociale, created_by) "
+            "VALUES ('Client essai', 'essai@kerlam.fr') RETURNING id")
+        essai = cur.fetchone()[0]
+        cur.execute("INSERT INTO bon.projets (client_id, nom, created_by) "
+            "VALUES (%s, 'Projet de Manu', 'manu@kervizic.fr')", (essai,))
+        cur.execute("SELECT set_config('bon.purge_essais', 'CONFIRME', true)")
+        cur.execute("SELECT set_config('bon.purge_clients', %s, true)", (str(essai),))
+    with pytest.raises(psycopg.errors.RaiseException):
+        with conn.cursor() as cur:
+            cur.execute(_purge_sql())
 
 
 # --- Concurrence : deux ouvertures simultanées = un seul bon -------------------

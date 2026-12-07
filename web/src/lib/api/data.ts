@@ -1234,16 +1234,8 @@ export async function rpcOuvrirBon(chauffeurId: IdLike | null, nouvelle = false)
     }
     if (!source) {
       lv = miens.find((x) => x.statut === "en_cours" && !x.preparee && !demoAvecTours(x.id));
-      if (lv) {
-        source = "vierge";
-        if (lv.date_etablissement !== today) {
-          const vierge = lv;
-          const last = miens.find((x) => x.id !== vierge.id && x.statut !== "annulee");
-          const camion = d.chauffeurs.find((c) => String(c.id) === ch)?.camion_id ?? null;
-          if (last) Object.assign(lv, { camion_id: last.camion_id ?? camion, client_id: last.client_id ?? null, projet_id: last.projet_id ?? null, contact_id: last.contact_id ?? null });
-          else if (camion != null) lv.camion_id = camion;
-        }
-      }
+      // Bon vierge : rendu tel quel (décision Manu 07/12 : la date est signalée à l'écran).
+      if (lv) source = "vierge";
     }
     if (!source) {
       const last = miens.find((x) => x.statut !== "annulee");
@@ -1256,6 +1248,14 @@ export async function rpcOuvrirBon(chauffeurId: IdLike | null, nouvelle = false)
       } as Partial<LettreVoiture>);
       lv = byId(d.lettres_voiture, created.id) ?? created;
       source = "nouveau";
+      // Projets du dernier bon, seulement ceux de son client (projets attachés au client).
+      if (last && last.client_id != null) {
+        d.lv_projets = d.lv_projets || [];
+        for (const lp of d.lv_projets.filter((r) => String(r.lv_id) === String(last.id))) {
+          const pr = d.projets.find((p) => String(p.id) === String(lp.projet_id));
+          if (pr && String(pr.client_id) === String(last.client_id)) d.lv_projets.push({ lv_id: created.id, projet_id: lp.projet_id });
+        }
+      }
     }
     if (lv && !lv.numero) lv.numero = "KER-0" + (3000 + Number(lv.id));
     return { ...(lv as LettreVoiture), source };
