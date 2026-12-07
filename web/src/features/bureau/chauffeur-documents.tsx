@@ -121,7 +121,7 @@ export function ChauffeurDocuments({ chauffeur }: { chauffeur: Chauffeur }) {
               {list.map((d) => {
                 const pill = pillOf(d.expiration);
                 return (
-                  <li key={d.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-muted/60 px-3 py-2 text-sm">
+                  <li key={d.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border px-3 py-2 text-sm">
                     <span className="font-medium">{docTitle(d as unknown as Parameters<typeof docTitle>[0])}</span>
                     <span className="flex items-center gap-2 text-muted-foreground">
                       {d.numero ? `N° ${d.numero}` : null}

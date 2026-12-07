@@ -125,3 +125,22 @@ test.describe("capture retour prérempli", () => {
     await tour.screenshot({ path: `${DIR}/retour-ligne-pre-remplie-mobile-sombre.png`, style: HIDE });
   });
 });
+
+test.describe("captures panneau retour", () => {
+  test.skip(!DIR || !process.env.RETOUR_TAG, "PROJETS_DIR / RETOUR_TAG non définis");
+  for (const theme of ["clair", "sombre"] as const)
+    test(`panneau retour ${theme}`, async ({ page }) => {
+      await page.goto(`?demo=1&theme=${theme}#/mes-lv`);
+      await page.getByRole("button", { name: "Nouvelle lettre de voiture" }).click();
+      const tour = page.getByRole("article", { name: "Tour n°1" });
+      await tour.getByRole("button", { name: /Lieu de chargement/ }).click();
+      await page.getByRole("searchbox", { name: "Rechercher un lieu" }).fill("5 rue Inconnue, 77000 Melun");
+      await page.getByRole("button", { name: /Utiliser cette adresse/ }).click();
+      await tour.getByRole("button", { name: /Lieu de déchargement/ }).click();
+      await page.getByRole("dialog").getByRole("button", { name: /Site Nord Valoris/ }).first().click();
+      await tour.getByRole("button", { name: /^Retour chargé : / }).click();
+      await tour.getByText(/^Repris du dernier chargement/).waitFor();
+      await page.waitForTimeout(450);
+      await tour.screenshot({ path: `${DIR}/retour-panneau-${process.env.RETOUR_TAG}-mobile-${theme}.png`, style: HIDE });
+    });
+});

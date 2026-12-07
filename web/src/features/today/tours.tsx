@@ -667,8 +667,10 @@ function TourCard({
           </div>
 
           {tour?.avec_retour ? (
-            // Retour : panneau teinté, distinct de l'aller d'un coup d'œil.
-            <div className="flex flex-col gap-3 rounded-lg bg-muted p-3 md:p-4">
+            // Retour : seconde étape du MÊME tour, symétrique de l'aller (même surface,
+            // mêmes champs actifs), séparée par un filet pleine largeur et un en-tête
+            // identique. Plus de fond gris plein : il se lisait « désactivé » en clair.
+            <div className="-mx-4 flex flex-col gap-3 border-t border-border px-4 pt-5 md:-mx-5 md:px-5">
               <div className="flex min-h-12 items-center justify-between gap-2">
                 <h4 className="flex items-center gap-2 text-base font-semibold">
                   <Undo2 className="size-5 text-brand-text" aria-hidden="true" />

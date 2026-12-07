@@ -647,3 +647,22 @@ bas utilise déjà la même animation du registre.
   donc une migration) via l'API, puis l'appliquer AU CHOIX DE L'ARTICLE
   (l'unité, et la quantité si elle n'a pas été saisie). La reprise du dernier
   chargement resterait prioritaire.
+
+## Panneau « Retour » revu par impeccable (Manu, 07/12/2026 : « pourquoi en gris ? »)
+
+- Critique : le retour se distinguait par une MATIÈRE (fond `--muted` plein)
+  au lieu d'une structure ; en clair ce gris est la convention du « désactivé »,
+  en sombre il s'enfonce. Aller posé sur la carte, retour enfermé dans une
+  boîte : asymétrie qui le rendait secondaire alors que ce sont deux étapes
+  égales du même tour ; champs posés sur gris (apparence différente) et décalés
+  par le retrait intérieur.
+- Choix : deux étapes symétriques sur la même surface de carte. Le retour est
+  séparé par un filet pleine largeur (`border-t`, bord à bord de la carte) et
+  20 px d'espace, avec un en-tête identique à « Aller » (titre + icône orange
+  « retour »). Mêmes champs actifs (fond, bordure `--field-border` >= 3:1),
+  mêmes colonnes que l'aller. Ni boîte imbriquée, ni barre latérale, ni teinte.
+- Même défaut corrigé ailleurs : lignes de documents de la fiche chauffeur
+  (bureau), actions sur fond `bg-muted/60` -> lignes bordées sur la carte.
+  Laissés : vignettes et fonds de visionneuse PDF (pas des contenus actifs),
+  étapes d'aide à l'installation et récapitulatif de signature (lecture
+  seule ; ce dernier garde une barre latérale, à revoir si souhaité).
