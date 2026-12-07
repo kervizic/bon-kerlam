@@ -148,3 +148,61 @@ test.describe("Aujourd'hui : prestations (mode démo)", () => {
     void bloc;
   });
 });
+
+test.describe("Retour : quantité et unité préremplies comme l'aller (Manu 07/12/2026)", () => {
+  async function lieu(page: import("@playwright/test").Page, tour: import("@playwright/test").Locator, which: "chargement" | "déchargement", adresse: string) {
+    await tour.getByRole("button", { name: new RegExp(`Lieu de ${which}`) }).click();
+    await page.getByRole("searchbox", { name: "Rechercher un lieu" }).fill(adresse);
+    await page.getByRole("button", { name: /Utiliser cette adresse/ }).click();
+  }
+  const retour = (tour: import("@playwright/test").Locator) => tour.getByRole("list", { name: "Marchandises du retour" });
+
+  test("retour ajouté après coup : ligne d'office 1 benne ; « Ajouter une ligne » aussi", async ({ page }) => {
+    await newLetter(page);
+    const tour = page.getByRole("article", { name: "Tour n°1" });
+    await lieu(page, tour, "chargement", "5 rue Inconnue, 77000 Melun");
+    await lieu(page, tour, "déchargement", "8 rue Lointaine, 77000 Melun");
+    await tour.getByRole("button", { name: /^Retour chargé : / }).click();
+    await expect(retour(tour).getByLabel("Quantité de la ligne 1")).toHaveValue("1");
+    await expect(retour(tour).getByLabel("Unité de la ligne 1")).toHaveValue("benne");
+    await tour.getByRole("button", { name: "Ajouter une ligne" }).last().click();
+    await expect(retour(tour).getByLabel("Quantité de la ligne 2")).toHaveValue("1");
+    await expect(retour(tour).getByLabel("Unité de la ligne 2")).toHaveValue("benne");
+    // Aller : même règle pour une ligne ajoutée.
+    await tour.getByRole("button", { name: "Ajouter une ligne" }).first().click();
+    await expect(tour.getByRole("list", { name: "Marchandises", exact: true }).getByLabel("Quantité de la ligne 2")).toHaveValue("1");
+  });
+
+  test("reprise du dernier chargement prioritaire sur le 1 benne", async ({ page }) => {
+    await newLetter(page);
+    const tour = page.getByRole("article", { name: "Tour n°1" });
+    await lieu(page, tour, "chargement", "5 rue Inconnue, 77000 Melun");
+    await tour.getByRole("button", { name: /Lieu de déchargement/ }).click();
+    await page.getByRole("dialog").getByRole("button", { name: /Site Nord Valoris/ }).first().click();
+    await tour.getByRole("button", { name: /^Retour chargé : / }).click();
+    await expect(tour.getByText(/^Repris du dernier chargement à Site Nord Valoris/)).toBeVisible();
+    await expect(retour(tour).getByLabel("Article de la ligne 1")).not.toHaveValue("");
+    await expect(retour(tour).getByLabel("Quantité de la ligne 1")).not.toHaveValue("");
+  });
+
+  test("reprise d'une ligne SANS quantité en benne : 1 automatique (effacé si l'unité change)", async ({ page }) => {
+    await newLetter(page);
+    const t1 = page.getByRole("article", { name: "Tour n°1" });
+    await lieu(page, t1, "chargement", "5 rue Inconnue, 77000 Melun");
+    await lieu(page, t1, "déchargement", "8 rue Lointaine, 77000 Melun");
+    // Ligne source : article choisi puis quantité effacée (benne, sans quantité).
+    await t1.getByLabel("Article de la ligne 1").selectOption({ index: 3 });
+    await t1.getByLabel("Quantité de la ligne 1").fill("");
+    await t1.getByLabel("Quantité de la ligne 1").blur();
+    await expect(page.getByText("Enregistré")).toBeVisible();
+    await page.getByRole("button", { name: "Ajouter un tour" }).click();
+    const t2 = page.getByRole("article", { name: "Tour n°2" });
+    await lieu(page, t2, "déchargement", "5 rue Inconnue, 77000 Melun");
+    await t2.getByRole("button", { name: /^Retour chargé : / }).click();
+    await expect(t2.getByText(/^Repris du dernier chargement/)).toBeVisible();
+    const q = retour(t2).getByLabel("Quantité de la ligne 1");
+    await expect(q).toHaveValue("1");
+    await retour(t2).getByLabel("Unité de la ligne 1").selectOption("t");
+    await expect(q).toHaveValue("");
+  });
+});

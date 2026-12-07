@@ -617,3 +617,33 @@ bas utilise déjà la même animation du registre.
   son `client_id`, comparable au client de la lettre) : un marquage ou un
   bouton « retirer les projets d'un autre client » est faisable sans serveur.
 - front/ (bêta gelée) garde l'ancien comportement : écart voulu.
+
+## Retour : quantité et unité préremplies (retour de Manu, 07/12/2026)
+
+- Constat : la ligne d'office du retour, « + Retour » après coup, « Ajouter une
+  ligne » (aller et retour), le repli / dépli d'un tour et « Inverser »
+  appliquent DÉJÀ la règle du 06/12 (1 benne) : vérifié en démo sous Chromium
+  et WebKit iPhone. Le seul chemin du code qui produit une quantité vide en
+  benne dans un retour : la REPRISE du dernier chargement au même lieu, quand la
+  ligne source a un article mais pas de quantité (lignes saisies avant la règle
+  du 06/12, ou quantité effacée). La reprise copiait « vide », et le « 1 »
+  automatique ne concerne que les lignes sans article. Cause la plus probable
+  du cas de Manu (non reproduit tel quel sur ses données).
+- Correction : à la création d'une ligne reprise, quantité vide + unité benne
+  -> quantité 1 (enregistrée, l'article étant connu), marquée « automatique » :
+  elle s'efface si l'unité change avant toute saisie ; une saisie n'est jamais
+  écrasée ; une reprise AVEC quantité est copiée telle quelle (priorité à la
+  reprise).
+- Mémoire de la « dernière unité » (lecture, rien changé) : table serveur
+  `bon.derniere_unite` (chauffeur, article) -> unité, ÉCRITE par le déclencheur
+  `trg_ligne_unite` (chaque ligne avec article + unité) et par
+  `rpcSetDerniereUnite` (web/ et front/ au changement d'unité). Fonction de
+  lecture `bon.derniere_unite_de(chauffeur, article)`, mais AUCUN client ne la
+  lit (ni front/ ni web/) : elle n'influence aujourd'hui aucun pré-remplissage.
+  Il n'existe aucune « dernière quantité ».
+- Pour une vraie « dernière mesure » (question pour Manu) : choisir la clé
+  (chauffeur + article, comme l'unité ? ou + lieu ?), exposer en lecture
+  `derniere_unite_de` (et une nouvelle mémoire de quantité, table ou colonne,
+  donc une migration) via l'API, puis l'appliquer AU CHOIX DE L'ARTICLE
+  (l'unité, et la quantité si elle n'a pas été saisie). La reprise du dernier
+  chargement resterait prioritaire.

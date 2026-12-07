@@ -107,3 +107,21 @@ test.describe("captures crayons de la fiche de lieu", () => {
       await page.screenshot({ path: `${DIR}/lieu-fiche-modifier-site-mobile-${theme}.png` });
     });
 });
+
+test.describe("capture retour prérempli", () => {
+  test.skip(!DIR, "PROJETS_DIR non défini");
+  test("retour ligne préremplie sombre", async ({ page }) => {
+    await page.goto("?demo=1&theme=sombre#/mes-lv");
+    await page.getByRole("button", { name: "Nouvelle lettre de voiture" }).click();
+    const tour = page.getByRole("article", { name: "Tour n°1" });
+    for (const [which, adr] of [["chargement", "5 rue Inconnue, 77000 Melun"], ["déchargement", "8 rue Lointaine, 77000 Melun"]] as const) {
+      await tour.getByRole("button", { name: new RegExp(`Lieu de ${which}`) }).click();
+      await page.getByRole("searchbox", { name: "Rechercher un lieu" }).fill(adr);
+      await page.getByRole("button", { name: /Utiliser cette adresse/ }).click();
+    }
+    await tour.getByRole("button", { name: /^Retour chargé : / }).click();
+    await tour.getByRole("list", { name: "Marchandises du retour" }).getByLabel("Quantité de la ligne 1").waitFor();
+    await page.waitForTimeout(450);
+    await tour.screenshot({ path: `${DIR}/retour-ligne-pre-remplie-mobile-sombre.png`, style: HIDE });
+  });
+});

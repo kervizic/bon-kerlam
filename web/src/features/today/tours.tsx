@@ -291,13 +291,20 @@ export function Tours({
     let n = 0;
     for (const r of reprises) {
       try {
-        // Les lignes reprises gardent leur unité d'origine.
+        // Les lignes reprises gardent leur unité et leur quantité d'origine ;
+        // source SANS quantité en benne (ligne saisie avant la règle du 06/12, ou
+        // quantité effacée) : « 1 » automatique, comme une ligne neuve (Manu
+        // 07/12/2026). L'article étant connu, ce 1 est enregistré ; il s'efface
+        // si l'unité change avant toute saisie.
+        const autoUn = r.quantite == null && r.unite === UNITE_PAR_DEFAUT;
         const ligne = await d.createLigne({
           tour_id: tourId,
           sens,
           ...r,
+          ...(autoUn ? { quantite: 1 } : {}),
         } as Partial<TourLigne>);
         repriseIds.add(String(ligne.id));
+        if (autoUn) autoQtyIds.add(String(ligne.id));
         n += 1;
       } catch {
         // une ligne en échec ne bloque pas les autres
