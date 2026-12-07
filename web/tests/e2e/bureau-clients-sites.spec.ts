@@ -65,3 +65,24 @@ test("Sites : onglet « Terminés », réouverture d'un site (écart voulu avec 
   await page.getByRole("tab", { name: "Actifs" }).click();
   await expect(page.getByRole("button", { name: /^Ouvrir Centrale à béton Démo Gournay/ })).toBeVisible();
 });
+
+test.describe("Doublons : « Pas un doublon » et paires écartées (0042, bureau)", () => {
+  test("écarter une paire, la retrouver dans « Paires écartées », la rétablir", async ({ page }) => {
+    await page.goto("?demo=1#/sites");
+    const alerte = page.getByRole("region", { name: /^Doublons possibles/ });
+    await expect(alerte).toContainText("Rapprochées car :");
+    await expect(alerte).toContainText("même adresse");
+    await alerte.getByRole("button", { name: "Pas un doublon" }).first().click();
+    await expect(page.getByText("Paire écartée : elle ne sera plus proposée.")).toBeVisible();
+    await expect(alerte).toHaveCount(0);
+    const repli = page.getByRole("button", { name: "Paires écartées (1)" });
+    await expect(repli).toHaveAttribute("aria-expanded", "false");
+    await repli.click();
+    const liste = page.getByRole("list", { name: "Paires écartées" });
+    await expect(liste.getByRole("listitem")).toContainText("RFM Bondy · Plateforme Bondy");
+    await expectNoAxeViolations(page);
+    await liste.getByRole("button", { name: "Rétablir" }).click();
+    await expect(page.getByRole("region", { name: /^Doublons possibles/ })).toBeVisible();
+    await expect(page.getByRole("button", { name: /^Paires écartées/ })).toHaveCount(0);
+  });
+});

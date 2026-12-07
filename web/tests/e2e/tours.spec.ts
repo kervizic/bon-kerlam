@@ -49,7 +49,8 @@ test.describe("Aujourd'hui : tours aller / retour et lignes (mode démo)", () =>
     await expect(tour.getByText(/benne/)).toHaveCount(0);
     await toggle.click();
     // Avec un article : le 1 est enregistré avec lui.
-    await tour.getByLabel("Article de la ligne 1").selectOption({ index: 2 });
+    // Article sans dernière mesure en démo : règle du 1 benne.
+    await tour.getByLabel("Article de la ligne 1").selectOption({ label: "Enrobé à chaud 0/10" });
     await toggle.click();
     await expect(tour.getByText(/1 benne/)).toBeVisible();
     await toggle.click();
@@ -143,7 +144,7 @@ test.describe("Aujourd'hui : prestations (mode démo)", () => {
     const count = await list.getByRole("listitem").count();
     await last.getByRole("button", { name: /Supprimer la prestation/ }).click();
     await expect(list.getByRole("listitem")).toHaveCount(count - 1);
-    await page.getByRole("button", { name: "Annuler" }).click();
+    await page.getByRole("button", { name: "Annuler", exact: true }).click();
     await expect(list.getByRole("listitem")).toHaveCount(count);
     void bloc;
   });
@@ -191,7 +192,7 @@ test.describe("Retour : quantité et unité préremplies comme l'aller (Manu 07/
     await lieu(page, t1, "chargement", "5 rue Inconnue, 77000 Melun");
     await lieu(page, t1, "déchargement", "8 rue Lointaine, 77000 Melun");
     // Ligne source : article choisi puis quantité effacée (benne, sans quantité).
-    await t1.getByLabel("Article de la ligne 1").selectOption({ index: 3 });
+    await t1.getByLabel("Article de la ligne 1").selectOption({ label: "Enrobé à chaud 0/10" });
     await t1.getByLabel("Quantité de la ligne 1").fill("");
     await t1.getByLabel("Quantité de la ligne 1").blur();
     await expect(page.getByText("Enregistré")).toBeVisible();
@@ -204,5 +205,32 @@ test.describe("Retour : quantité et unité préremplies comme l'aller (Manu 07/
     await expect(q).toHaveValue("1");
     await retour(t2).getByLabel("Unité de la ligne 1").selectOption("t");
     await expect(q).toHaveValue("");
+  });
+});
+
+test.describe("Dernière mesure (0043) : unité + quantité par chauffeur et article", () => {
+  test("le choix de l'article reprend la dernière mesure ; une saisie n'est jamais écrasée", async ({ page }) => {
+    await newLetter(page);
+    const t1 = page.getByRole("article", { name: "Tour n°1" });
+    await t1.getByRole("button", { name: /Lieu de chargement/ }).click();
+    await page.getByRole("dialog").getByRole("listitem").first().getByRole("button").first().click();
+    await t1.getByLabel("Article de la ligne 1").selectOption({ label: "Terre végétale" });
+    await t1.getByLabel("Unité de la ligne 1").selectOption("t");
+    await t1.getByLabel("Quantité de la ligne 1").fill("7");
+    await t1.getByLabel("Quantité de la ligne 1").blur();
+    await expect(page.getByText("Enregistré")).toBeVisible();
+    await page.getByRole("button", { name: "Ajouter un tour" }).click();
+    const t2 = page.getByRole("article", { name: "Tour n°2" });
+    // Ligne NEUVE (la ligne 1 peut être une reprise du dernier chargement, prioritaire).
+    await t2.getByRole("button", { name: "Ajouter une ligne" }).first().click();
+    const n = await t2.getByLabel(/^Article de la ligne \d+$/).count();
+    await t2.getByLabel(`Article de la ligne ${n}`).selectOption({ label: "Terre végétale" });
+    await expect(t2.getByLabel(`Unité de la ligne ${n}`)).toHaveValue("t");
+    await expect(t2.getByLabel(`Quantité de la ligne ${n}`)).toHaveValue("7");
+    // Quantité saisie à la main puis changement d'article : la saisie reste.
+    await t2.getByLabel(`Quantité de la ligne ${n}`).fill("3");
+    await t2.getByLabel(`Quantité de la ligne ${n}`).blur();
+    await t2.getByLabel(`Article de la ligne ${n}`).selectOption({ label: "Enrobé à chaud 0/10" });
+    await expect(t2.getByLabel(`Quantité de la ligne ${n}`)).toHaveValue("3");
   });
 });

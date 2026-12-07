@@ -23,11 +23,11 @@ describe("Mes lettres : règles de front/", () => {
   });
   it("plan d'annulation (0041) : toute non signée annulée, signée intouchée, accords", () => {
     const p = describeSelectionDeletion([lv({ id: 1 }), lv({ id: 2, numero: "KER-1" }), lv({ id: 3, numero: "KER-2", statut: "signee" })]);
-    expect(p.text).toBe("2 lettres seront annulées : numéro conservé, visible dans « Annulées ». (1 lettre signée non modifiée)");
+    expect(p.text).toBe("2 lettres seront annulées : numéro conservé, visible dans «\u00a0Annulées\u00a0». (1 lettre signée non modifiée)");
     expect(p.needsMotif).toBe(true);
     expect(describeSelectionDeletion([lv({ statut: "signee", numero: "K" })]).actionable).toBe(false);
     expect(describeSelectionDeletion([lv({ statut: "annulee", numero: "K" })]).actionable).toBe(false);
-    expect(describeSelectionDeletion([lv({ numero: "A" })]).text).toBe("1 lettre sera annulée : numéro conservé, visible dans « Annulées ».");
+    expect(describeSelectionDeletion([lv({ numero: "A" })]).text).toBe("1 lettre sera annulée : numéro conservé, visible dans «\u00a0Annulées\u00a0».");
     expect(deletionDoneText({ annulee: 1, ignore_signee: 2 })).toBe("1 lettre annulée, 2 lettres signées non modifiées.");
     expect(deletionDoneText({})).toBe("Rien à annuler.");
     expect(plur(1, "lettre", "lettres")).toBe("1 lettre");

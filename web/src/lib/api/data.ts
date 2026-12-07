@@ -105,6 +105,8 @@ interface DemoDb {
   // Tables créées à la volée au premier usage (comme dans front/).
   lv_projets?: LvProjet[];
   doublons_ecartes?: DoublonEcarte[];
+  /** Mémoire « dernière mesure » (0043), tenue comme le déclencheur serveur. */
+  mesures?: Record<string, DerniereMesure & { chauffeur_id: string }>;
   ligne_photos?: LignePhoto[];
   documents_chauffeur?: DocumentChauffeur[];
 }
@@ -478,6 +480,7 @@ export async function createLigne(fields: Partial<TourLigne>): Promise<TourLigne
   if (DEMO) {
     const row = { id: seed.nextId("ligne"), article_id: null, quantite: null, unite: "t", ...fields } as TourLigne;
     db().tour_lignes.push(row);
+    demoMemoriserMesure(row);
     return row;
   }
   return live.createLigne(fields);
@@ -485,7 +488,10 @@ export async function createLigne(fields: Partial<TourLigne>): Promise<TourLigne
 export async function updateLigne(ligneId: IdLike, patch: Partial<TourLigne>): Promise<TourLigne | null> {
   if (DEMO) {
     const row = byId(db().tour_lignes, ligneId);
-    if (row) Object.assign(row, patch);
+    if (row) {
+      Object.assign(row, patch);
+      if ("unite" in patch || "article_id" in patch || "quantite" in patch) demoMemoriserMesure(row);
+    }
     return row;
   }
   return live.updateLigne(ligneId, patch);
@@ -1315,19 +1321,27 @@ export async function listDoublonsEcartes(type: "client" | "site"): Promise<Doub
   return live.listDoublonsEcartes(type);
 }
 
+/** Démo : comme bon.trg_ligne_memorise_unite (0043) - unité et quantité par
+ *  chauffeur + article ; une quantité vide ne remplace la mémoire que si l'unité change. */
+function demoMemoriserMesure(l: TourLigne) {
+  if (!DEMO || l.article_id == null || !l.unite) return;
+  const d = db();
+  const tour = d.tours.find((t) => String(t.id) === String(l.tour_id));
+  const ch = tour ? d.lettres_voiture.find((lv) => String(lv.id) === String(tour.lv_id))?.chauffeur_id : null;
+  if (ch == null) return;
+  d.mesures = d.mesures || {};
+  const k = `${ch}:${l.article_id}`;
+  const prev = d.mesures[k];
+  const quantite = l.quantite != null ? l.quantite : prev && prev.unite === l.unite ? prev.quantite : null;
+  d.mesures[k] = { chauffeur_id: String(ch), article_id: l.article_id, unite: l.unite, quantite, updated_at: new Date().toISOString() };
+}
+
 /** Dernière mesure (0043) : unité + quantité par article, pour le chauffeur. */
 export async function rpcDernieresMesures(chauffeurId: IdLike): Promise<DerniereMesure[]> {
   if (DEMO) {
-    const d = db();
-    const lvs = new Set(d.lettres_voiture.filter((lv) => String(lv.chauffeur_id) === String(chauffeurId)).map((lv) => String(lv.id)));
-    const tours = new Set(d.tours.filter((t) => lvs.has(String(t.lv_id))).map((t) => String(t.id)));
-    const out = new Map<string, DerniereMesure>();
-    // Lignes les plus récentes d'abord (id décroissant) : la première vue l'emporte.
-    for (const l of d.tour_lignes.filter((x) => tours.has(String(x.tour_id)) && x.article_id != null && x.unite).sort((a, b) => Number(b.id) - Number(a.id))) {
-      const k = String(l.article_id);
-      if (!out.has(k)) out.set(k, { article_id: l.article_id as number, unite: l.unite as string, quantite: l.quantite ?? null });
-    }
-    return [...out.values()];
+    return Object.values(db().mesures || {})
+      .filter((m) => m.chauffeur_id === String(chauffeurId))
+      .map(({ chauffeur_id: _c, ...m }) => m);
   }
   return live.rpcDernieresMesures(chauffeurId);
 }

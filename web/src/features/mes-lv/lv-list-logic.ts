@@ -72,7 +72,7 @@ export function describeSelectionDeletion<T extends LvLike>(lvs: T[]): DeletionP
   const annulee = lvs.filter((lv) => lv.statut !== "signee" && lv.statut !== "annulee");
   const signee = lvs.filter((lv) => lv.statut === "signee");
   let text = annulee.length
-    ? `${plur(annulee.length, "lettre sera annulée", "lettres seront annulées")} : numéro conservé, visible dans « Annulées ».`
+    ? `${plur(annulee.length, "lettre sera annulée", "lettres seront annulées")} : numéro conservé, visible dans «\u00a0Annulées\u00a0».`
     : "Aucune lettre à annuler dans la sélection.";
   if (signee.length) text += ` (${plur(signee.length, "lettre signée non modifiée", "lettres signées non modifiées")})`;
   return { annulee, signee, text, needsMotif: annulee.length > 0, actionable: annulee.length > 0 };

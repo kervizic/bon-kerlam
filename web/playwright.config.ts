@@ -4,7 +4,8 @@ import { defineConfig, devices } from "@playwright/test";
  * Smoke e2e en mode démo, sur le build de production servi sous /react/
  * (vite preview). Navigateurs : ceux de Playwright 1.59.1 (chromium 1217).
  */
-const PORT = 4180;
+// Port configurable (plusieurs copies du dépôt peuvent tourner en même temps).
+const PORT = Number(process.env.PW_PORT ?? 4180);
 
 export default defineConfig({
   testDir: "./tests/e2e",
@@ -43,6 +44,7 @@ export default defineConfig({
         "captures-projets.spec.ts",
         "projets-contact.spec.ts",
         "lieu-modifier.spec.ts",
+        "captures-numerotation.spec.ts",
       ],
     },
   ],

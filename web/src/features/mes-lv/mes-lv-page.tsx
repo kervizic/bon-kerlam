@@ -216,7 +216,7 @@ export function MesLvPage({ bureau = false }: { bureau?: boolean } = {}) {
             rows={rows}
             rowKey={(lv) => lv.id}
             columns={[
-              { id: "numero", header: "N°", cell: (lv) => lv.numero ?? "Brouillon", sort: (lv) => lv.numero ?? "", className: "whitespace-nowrap" },
+              { id: "numero", header: "N°", cell: (lv) => lv.numero ?? lvRowTitle(lv, refs), sort: (lv) => lv.numero ?? "", className: "whitespace-nowrap" },
               { id: "date", header: "Date", cell: (lv) => formatDateFr(lv.date_etablissement), sort: (lv) => lv.date_etablissement ?? "", className: "tabular-nums whitespace-nowrap" },
               { id: "client", header: "Client", cell: (lv) => lvClientName(lv, refs), sort: (lv) => lvClientName(lv, refs), grow: true },
               { id: "chauffeur", header: "Chauffeur", cell: chauffeurNom, sort: chauffeurNom },
@@ -242,7 +242,7 @@ export function MesLvPage({ bureau = false }: { bureau?: boolean } = {}) {
             <LvRow
               key={lv.id}
               lv={lv}
-              title={bureau ? (lv.numero ?? "Brouillon") : lvRowTitle(lv, refs)}
+              title={bureau ? (lv.numero ?? lvRowTitle(lv, refs)) : lvRowTitle(lv, refs)}
               lines={bureau ? [lvClientName(lv, refs), ""] : undefined}
               signable={filter === "a-signer" && isSignable(lv)}
               selected={selection.has(lv.id)}

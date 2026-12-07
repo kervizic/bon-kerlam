@@ -8,10 +8,12 @@ test.describe("Mes lettres (mode démo)", () => {
     await expect(list.getByRole("listitem").first()).toBeVisible();
     await page.getByRole("tab", { name: "Signées" }).click();
     await expect(page.getByRole("list", { name: "Lettres signées" }).getByRole("listitem")).toHaveCount(1);
-    await page.getByRole("tab", { name: "Corbeille" }).click();
-    await expect(page.getByRole("heading", { name: "Corbeille vide" })).toBeVisible();
+    // 0041 : plus de corbeille, un onglet « Annulées ».
+    await expect(page.getByRole("tab", { name: "Corbeille" })).toHaveCount(0);
+    await page.getByRole("tab", { name: "Annulées" }).click();
+    await expect(page.getByRole("heading", { name: "Aucune lettre annulée" })).toBeVisible();
     await page.getByRole("tab", { name: "À signer" }).click();
-    await list.getByRole("listitem").first().getByRole("button").filter({ hasText: /KER-|Brouillon/ }).click();
+    await list.getByRole("listitem").first().getByRole("button").filter({ hasText: /KER-|Bon du/ }).click();
     await expect(page).toHaveURL(/#\/today$/);
   });
 
@@ -29,33 +31,32 @@ test.describe("Mes lettres (mode démo)", () => {
     await expect(bar).toBeHidden();
   });
 
-  test("supprimer un brouillon -> corbeille, « Annuler » le restaure", async ({ page }) => {
+  test("annuler une lettre : motif + précision, puis visible dans « Annulées » (jamais effacée)", async ({ page }) => {
     await page.goto("?demo=1#/mes-lv");
-    await expect(page.getByRole("list", { name: "Lettres à signer" }).getByRole("listitem").first()).toBeVisible();
-    const before = await page.getByRole("list", { name: "Lettres à signer" }).getByRole("listitem").count();
-    const draft = page.getByRole("listitem").filter({ hasText: "Brouillon" }).first();
-    await draft.getByRole("checkbox").click();
-    await page.getByRole("region", { name: "Sélection" }).getByRole("button", { name: "Supprimer la sélection" }).click();
-    const sheet = page.getByRole("dialog");
-    await expect(sheet).toContainText("1 brouillon → corbeille");
-    await sheet.getByRole("button", { name: "Supprimer" }).click();
-    await expect(page.getByText("1 brouillon mis à la corbeille.")).toBeVisible();
-    await expect(page.getByRole("list", { name: "Lettres à signer" }).getByRole("listitem")).toHaveCount(before - 1);
-    await page.getByRole("button", { name: "Annuler" }).click();
-    await expect(page.getByRole("list", { name: "Lettres à signer" }).getByRole("listitem")).toHaveCount(before);
-  });
-
-  test("lettre numérotée : annulation avec motif (jamais effacée)", async ({ page }) => {
-    await page.goto("?demo=1#/mes-lv");
-    const numbered = page.getByRole("listitem").filter({ hasText: /KER-/ }).first();
+    const list = page.getByRole("list", { name: "Lettres à signer" });
+    await expect(list.getByRole("listitem").first()).toBeVisible();
+    const before = await list.getByRole("listitem").count();
+    const numbered = list.getByRole("listitem").filter({ hasText: /KER-/ }).first();
+    const numero = (await numbered.textContent())?.match(/KER-\d{5}/)?.[0] ?? "";
     await numbered.getByRole("checkbox").click();
-    await page.getByRole("button", { name: "Supprimer la sélection" }).click();
-    const sheet = page.getByRole("dialog");
-    await expect(sheet).toContainText("1 lettre → annulée");
-    await expect(sheet.getByRole("button", { name: "Doublon" })).toHaveAttribute("aria-pressed", "true");
-    await sheet.getByRole("button", { name: "Erreur" }).click();
+    await page.getByRole("region", { name: "Sélection" }).getByRole("button", { name: "Annuler la sélection" }).click();
+    const sheet = page.getByRole("dialog", { name: `Annuler ${numero} ?` });
+    await expect(sheet).toContainText("1 lettre sera annulée : numéro conservé, visible dans « Annulées ».");
+    await expect(sheet.getByRole("radio", { name: "Doublon" })).toHaveAttribute("aria-checked", "true");
+    await sheet.getByRole("radio", { name: "Erreur" }).click();
+    await expect(sheet.getByRole("radio", { name: "Erreur" })).toHaveAttribute("aria-checked", "true");
+    await sheet.getByLabel("Précision (facultatif)").fill("mauvais client");
+    await expectNoAxeViolations(page);
     await sheet.getByRole("button", { name: "Annuler la lettre" }).click();
     await expect(page.getByText("1 lettre annulée.")).toBeVisible();
+    await expect(list.getByRole("listitem")).toHaveCount(before - 1);
+    await page.getByRole("tab", { name: "Annulées" }).click();
+    const annulee = page.getByRole("list", { name: "Lettres annulées" }).getByRole("listitem").filter({ hasText: numero });
+    await expect(annulee).toContainText("Annulée - Erreur : mauvais client");
+    // Ouverte depuis « Annulées » : lecture seule, motif rappelé.
+    await annulee.getByRole("button").click();
+    await expect(page.getByText(/Lettre annulée \(Erreur : mauvais client\)/)).toBeVisible();
+    await expect(page.getByRole("button", { name: "Signer" })).toHaveCount(0);
   });
 
   test("PDF : visionneuse intégrée", async ({ page, isMobile }) => {
@@ -73,19 +74,19 @@ test.describe("Mes lettres (mode démo)", () => {
     await expect(page.getByRole("img", { name: /^Page 1 sur \d+$/ })).toBeVisible();
   });
 
-  test("glisser une ligne vers la gauche révèle Signer / PDF / Corbeille (tactile)", async ({ page, isMobile }) => {
+  test("glisser une ligne vers la gauche révèle Signer / PDF / Annuler (tactile)", async ({ page, isMobile }) => {
     test.skip(!isMobile, "geste tactile");
     await page.goto("?demo=1#/mes-lv");
-    const row = page.getByRole("listitem").filter({ hasText: "Brouillon" }).first();
+    const row = page.getByRole("list", { name: "Lettres à signer" }).getByRole("listitem").filter({ hasText: /KER-/ }).first();
     const box = (await row.boundingBox())!;
     const y = box.y + box.height / 2;
     await page.mouse.move(box.x + box.width * 0.6, y);
     await page.mouse.down();
     await page.mouse.move(box.x + box.width * 0.6 - 180, y, { steps: 12 });
     await page.mouse.up();
-    await expect(row.getByRole("button", { name: "Corbeille" })).toBeVisible();
-    await row.getByRole("button", { name: "Corbeille" }).click();
-    await expect(page.getByRole("dialog")).toContainText("brouillon → corbeille");
+    await expect(row.getByRole("button", { name: "Annuler", exact: true })).toBeVisible();
+    await row.getByRole("button", { name: "Annuler", exact: true }).click();
+    await expect(page.getByRole("dialog")).toContainText("1 lettre sera annulée");
   });
 
   for (const theme of ["clair", "sombre"] as const) {

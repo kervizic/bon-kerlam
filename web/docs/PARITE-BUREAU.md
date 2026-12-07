@@ -151,3 +151,12 @@ Les numéros de ligne renvoient à `front/` au commit e9229c5 (beta.38.2).
   visionneuse « Montrer » et le scanner n'y sont pas repris.
 - Tableau : composition locale au lieu de DataTable @fluid (DECISIONS.md),
   en attente de la décision de Manu sur les dépendances.
+
+## Chantier numérotation (décisions Manu 07/12/2026) - écarts voulus avec front/
+
+- [x] Numéro attribué à l'ouverture (api.ouvrir_bon), plus de « Brouillon » ; hors ligne « Numéro attribué à la connexion » - Test : today.spec « nouvelle lettre : numérotée dès l'ouverture »
+- [x] Date différente du jour en orange + bouton « Aujourd'hui » - Test : today.spec « date qui n'est pas celle du jour »
+- [x] « Terminer le bon » (à signer, rien envoyé) et « Rouvrir pour corriger » - Test : today.spec « Terminer le bon »
+- [x] Plus de corbeille : « Annuler » avec motif et précision, onglet « Annulées » - Test : mes-lv.spec « annuler une lettre »
+- [x] Dernière mesure (unité + quantité) au choix de l'article - Test : tours.spec « Dernière mesure »
+- [x] Doublons : « Pas un doublon » et paires écartées rétablissables (bureau) - Test : bureau-clients-sites.spec « Pas un doublon »

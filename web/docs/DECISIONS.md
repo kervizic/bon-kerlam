@@ -680,3 +680,49 @@ bas utilise déjà la même animation du registre.
   numéro. Libellé et règle inchangés ; le « numéro dès l'ouverture » reste un
   chantier base à part.
 - Test : today.spec « Sous-titre Brouillon -> numéro au premier tour ».
+
+## Chantier numérotation - interface (07/12/2026, branche feat/numerotation)
+
+Base : migrations 0039-0043 (voir supabase/). Interface :
+
+- Ouverture d'« Aujourd'hui » : `api.ouvrir_bon` (lettre préparée du jour, sinon
+  bon en cours du jour avec tours, sinon bon vierge, sinon nouveau bon). Le
+  sous-titre est TOUJOURS le numéro. Hors ligne : bon local, sous-titre
+  « Numéro attribué à la connexion », saisie de l'en-tête gardée puis envoyée au
+  bon rattaché à la reconnexion (événement `online`, le serveur garantit un seul
+  bon). Les tours ne peuvent pas être créés hors ligne sans bon (inchangé).
+- Date différente du jour : valeur en orange de texte (--brand-text, 6,3:1),
+  phrase « Ce n'est pas la date du jour. » reliée au champ, bouton secondaire
+  « Aujourd'hui » collé au champ (tant que la lettre est modifiable).
+- « Nouvelle lettre » (Mes lettres) masquée tant que le chauffeur a un bon
+  vierge (lettre en cours sans tour) ; le serveur rend de toute façon le bon
+  vierge s'il existe.
+- « Terminer le bon » : bouton secondaire à côté de « Signer » (au moins un
+  tour) ; confirmation courte (« rien n'est envoyé au client ») ; ouvre ensuite
+  le bon suivant. Bon terminé (« à signer » sans signature engagée) : lecture
+  seule, bandeau « Bon terminé, à signer » + « Rouvrir pour corriger » ; il reste
+  SIGNABLE depuis sa page et depuis Mes lettres.
+- Annulation : fiche partagée `AnnulationSheet` (Mes lettres, une ou plusieurs
+  lettres, et Aujourd'hui) : motif en trois boutons radio (Doublon / Erreur /
+  Autre, choix signalé par un anneau orange) + précision facultative ; « Annuler »
+  remplace « Supprimer » partout (glisser, menu, barre de sélection, tableau).
+  Onglet « Annulées » à la place de la corbeille (statut en gris italique avec
+  motif) ; une lettre annulée s'ouvre en lecture seule avec son motif.
+- Doublons (bureau) : bouton « Pas un doublon » sur chaque paire (raison déjà
+  expliquée : même SIREN, même adresse, GPS, noms proches à x %) ; « Paires
+  écartées (N) » repliable, chaque paire avec « Rétablir ».
+- Ligne d'article : au choix de l'article sur une ligne encore automatique,
+  unité ET quantité de la dernière mesure (chauffeur + article), relue à chaque
+  choix ; la reprise du dernier chargement reste prioritaire ; à défaut,
+  1 benne. Une saisie manuelle n'est jamais écrasée.
+- Démo de test fidèle aux migrations : numéro à la création, ouverture du bon,
+  terminer / rouvrir, annulation sans corbeille, paires écartées, mémoire des
+  mesures tenue comme le déclencheur serveur ; lettre préparée de démo numérotée.
+- Worker : préchauffage du cache PDF et clôture manuelle limités aux lettres
+  ayant au moins un tour.
+- Tests Playwright : port configurable (`PW_PORT`) pour ne pas réutiliser le
+  serveur d'une autre copie du dépôt (4190 est refusé par WebKit, utiliser 4183).
+
+À CONFIRMER : « Nouvelle lettre » est seulement masquée dans Mes lettres (il n'y
+en a pas d'autre) ; « Rouvrir » est proposé depuis la lettre (pas dans le menu de
+la liste).

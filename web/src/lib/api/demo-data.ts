@@ -231,7 +231,8 @@ export const LETTRES_VOITURE: LettreVoiture[] = [
     statut: "a_signer", preparee: false, owner_email: "demo.directeur@kerlam.fr", deleted_at: null,
   },
   {
-    id: 3, numero: null, date_etablissement: addDays(1), date_prise_en_charge: null,
+    // 0039 : une lettre préparée par le bureau est numérotée dès sa création.
+    id: 3, numero: "KER-03045", date_etablissement: addDays(1), date_prise_en_charge: null,
     expediteur: "KERLAM", destinataire: "KERLAM", dest_identique: true,
     camion_id: 3, chauffeur_id: 3, client_id: 1, projet_id: 1, contact_id: 1, heures_regie: null,
     heures: null,

@@ -952,7 +952,6 @@ function LigneRow({
     queryKey: ["dernieres-mesures", currentChauffeur.id],
     queryFn: async () => (await loadData()).rpcDernieresMesures(currentChauffeur.id!),
     enabled: currentChauffeur.id != null && !readOnly,
-    staleTime: 30_000,
   });
   /**
    * Choix de l'article sur une ligne encore « automatique » (ni quantité saisie,
@@ -961,10 +960,12 @@ function LigneRow({
    * défaut, 1 benne (règle du 06/12). Enregistrées avec l'article ; article
    * retiré : la quantité repart (sinon ligne imprimée sans nature).
    */
-  const withAutoQty = (patch: Partial<TourLigne>): Partial<TourLigne> => {
+  const withAutoQty = async (patch: Partial<TourLigne>): Promise<Partial<TourLigne>> => {
     if (!autoQty || !("article_id" in patch)) return patch;
     if (patch.article_id == null) return { ...patch, quantite: null };
-    const m = mesures.data?.find((x) => String(x.article_id) === String(patch.article_id));
+    // Relue au choix de l'article : elle change à chaque ligne enregistrée.
+    const liste = (await mesures.refetch()).data ?? mesures.data;
+    const m = liste?.find((x) => String(x.article_id) === String(patch.article_id));
     if (!m) return { ...patch, quantite: unite === UNITE_PAR_DEFAUT ? 1 : null };
     const q = m.quantite != null && m.quantite !== "" ? Number(m.quantite) : m.unite === UNITE_PAR_DEFAUT ? 1 : null;
     setUnite(m.unite);
@@ -993,16 +994,14 @@ function LigneRow({
               void openQuickCreate({ entity: "article" }).then((id) => {
                 if (id == null) return;
                 setArticleId(String(id));
-                onSave(withAutoQty({ article_id: Number(id) }));
+                void withAutoQty({ article_id: Number(id) }).then(onSave);
               });
               return;
             }
             setArticleId(e.target.value);
-            onSave(
-              withAutoQty({
-                article_id: e.target.value ? Number(e.target.value) : null,
-              }),
-            );
+            void withAutoQty({
+              article_id: e.target.value ? Number(e.target.value) : null,
+            }).then(onSave);
           }}
         >
           <option value="">Article…</option>

@@ -2,22 +2,73 @@ import { expect, test } from "@playwright/test";
 import { expectNoAxeViolations } from "./helpers/axe";
 
 test.describe("Aujourd'hui : en-tête de lettre (mode démo)", () => {
-  test("nouvelle lettre : rien d'enregistré à l'ouverture, créée à la première saisie", async ({ page }) => {
+  test("nouvelle lettre : numérotée dès l'ouverture, un seul bon vierge (0039)", async ({ page }) => {
     await page.goto("?demo=1#/mes-lv");
     const list = page.getByRole("list", { name: "Lettres à signer" });
     await expect(list.getByRole("listitem").first()).toBeVisible();
     const before = await list.getByRole("listitem").count();
     await page.getByRole("button", { name: "Nouvelle lettre de voiture" }).click();
-    await expect(page.getByRole("heading", { level: 1, name: "Aujourd'hui" })).toBeVisible();
-    await expect(page.getByText("Brouillon", { exact: true })).toBeVisible();
-    // préremplie depuis le dernier bon : camion, client, contact, créneaux repris
+    const sousTitre = page.getByRole("heading", { level: 1, name: "Aujourd'hui" }).locator("xpath=following-sibling::*[1]");
+    await expect(sousTitre).toHaveText(/^KER-\d+$/);
+    const numero = await sousTitre.textContent();
+    await expect(page.getByText("Brouillon", { exact: true })).toHaveCount(0);
+    // préremplie depuis le dernier bon : créneaux repris ; déjà enregistrée (Signer visible)
     await expect(page.getByLabel("Début du créneau 1")).not.toHaveValue("");
-    await expect(page.getByRole("button", { name: "Signer" })).toHaveCount(0); // pas encore enregistrée
-    await page.locator("#f-date").fill("2026-12-02");
-    await expect(page.getByRole("button", { name: "Signer" })).toBeVisible(); // créée à la 1re saisie
+    await expect(page.getByRole("button", { name: "Signer" })).toBeVisible();
     // navigation sans rechargement (la base démo vit en mémoire)
     await page.evaluate(() => (window.location.hash = "#/mes-lv"));
     await expect(list.getByRole("listitem")).toHaveCount(before + 1);
+    // Bon vierge (sans tour) : pas de seconde « Nouvelle lettre » (un seul bon vierge).
+    await expect(page.getByRole("button", { name: "Nouvelle lettre de voiture" })).toHaveCount(0);
+    await expect(list.getByRole("listitem").filter({ hasText: numero ?? "" })).toHaveCount(1);
+  });
+
+  test("date qui n'est pas celle du jour : orange + « Aujourd'hui »", async ({ page }) => {
+    await page.goto("?demo=1#/mes-lv");
+    await page.getByRole("button", { name: "Nouvelle lettre de voiture" }).click();
+    const date = page.locator("#f-date");
+    await expect(page.getByText("Ce n'est pas la date du jour.")).toHaveCount(0);
+    await date.fill("2026-12-02");
+    await expect(page.getByText("Ce n'est pas la date du jour.")).toBeVisible();
+    await expect(date).toHaveAttribute("aria-describedby", "f-date-decalee");
+    await expectNoAxeViolations(page);
+    await page.getByRole("button", { name: "Aujourd'hui", exact: true }).click();
+    await expect(page.getByText("Ce n'est pas la date du jour.")).toHaveCount(0);
+    const d = new Date();
+    const iso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    await expect(date).toHaveValue(iso);
+  });
+
+  test("Terminer le bon : à signer, rien envoyé, nouveau bon ; Rouvrir pour corriger (0040)", async ({ page }) => {
+    await page.goto("?demo=1#/mes-lv");
+    await page.getByRole("button", { name: "Nouvelle lettre de voiture" }).click();
+    const sousTitre = page.getByRole("heading", { level: 1, name: "Aujourd'hui" }).locator("xpath=following-sibling::*[1]");
+    await expect(sousTitre).toHaveText(/^KER-\d+$/);
+    const numero = (await sousTitre.textContent()) ?? "";
+    // Sans tour : pas de « Terminer le bon ».
+    await expect(page.getByRole("button", { name: "Terminer le bon" })).toHaveCount(0);
+    const tour = page.getByRole("article", { name: "Tour n°1" });
+    await tour.getByRole("button", { name: /Lieu de chargement/ }).click();
+    await page.getByRole("dialog").getByRole("listitem").first().getByRole("button").first().click();
+    await page.getByRole("button", { name: "Terminer le bon" }).click();
+    const fiche = page.getByRole("dialog", { name: `Terminer ${numero} ?` });
+    await expect(fiche).toContainText("rien n'est envoyé au client");
+    await expectNoAxeViolations(page);
+    await fiche.getByRole("button", { name: "Terminer le bon" }).click();
+    await expect(page.getByText(`${numero} terminé : à signer quand vous voulez.`)).toBeVisible();
+    // Bon suivant : un autre numéro.
+    await expect(sousTitre).toHaveText(/^KER-\d+$/);
+    await expect(sousTitre).not.toHaveText(numero);
+    // Le bon terminé : « À signer » dans Mes lettres, lecture seule, rouvrable.
+    await page.evaluate(() => (window.location.hash = "#/mes-lv"));
+    const ligne = page.getByRole("list", { name: "Lettres à signer" }).getByRole("listitem").filter({ hasText: numero });
+    await expect(ligne).toContainText("À signer");
+    await ligne.getByRole("button", { name: new RegExp(`^${numero}`) }).click();
+    await expect(page.getByText("Bon terminé, à signer. Rien n'a été envoyé au client.")).toBeVisible();
+    await expect(page.locator("#f-date")).toBeDisabled();
+    await page.getByRole("button", { name: "Rouvrir pour corriger" }).click();
+    await expect(page.getByText(`${numero} rouvert : vous pouvez le corriger.`)).toBeVisible();
+    await expect(page.locator("#f-date")).toBeEnabled();
   });
 
   test("signer avec des champs manquants : bandeau « À compléter » et champs en rouge", async ({ page }) => {
@@ -55,19 +106,4 @@ test.describe("Aujourd'hui : en-tête de lettre (mode démo)", () => {
       await expectNoAxeViolations(page);
     });
   }
-});
-
-test.describe("Sous-titre « Brouillon » -> numéro au premier tour (Manu 07/12/2026)", () => {
-  test("le numéro remplace « Brouillon » sans recharger", async ({ page }) => {
-    await page.goto("?demo=1#/mes-lv");
-    await page.getByRole("button", { name: "Nouvelle lettre de voiture" }).click();
-    const sousTitre = page.getByRole("heading", { level: 1, name: "Aujourd'hui" }).locator("xpath=following-sibling::*[1]");
-    await expect(sousTitre).toHaveText("Brouillon");
-    const tour = page.getByRole("article", { name: "Tour n°1" });
-    await tour.getByRole("button", { name: /Lieu de chargement/ }).click();
-    await page.getByRole("dialog").getByRole("listitem").first().getByRole("button").first().click();
-    await expect(sousTitre).toHaveText(/^KER-\d+/);
-    // Après rechargement : non testable en démo (données en mémoire remises à
-    // zéro) ; avec le serveur, l'ouverture relit la lettre (getLv) et son numéro.
-  });
 });

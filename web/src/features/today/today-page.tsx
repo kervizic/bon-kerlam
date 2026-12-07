@@ -702,7 +702,7 @@ export function TodayPage() {
         projets={[...linked, ...clientProjets.filter((p) => !linkedIds.has(String(p.id)))]}
       />
 
-      {lv && !readOnly && (
+      {lv && (!readOnly || termine) && (
         // Barre d'action : au-dessus des onglets sur mobile (aucun chevauchement des
         // champs : la page réserve sa hauteur), collée en bas du contenu sur ordinateur.
         <div

@@ -1497,3 +1497,12 @@ par un test nommé. Les cases restantes se rangent ainsi.
 - [x] Photo importée : aucune donnée du navigateur, seulement la date (DateTimeOriginal) et le GPS contenus dans le fichier ; aucune demande de position - Source : décision Manu - Test : exif.test « import » + photos.spec « import »
 - [x] Autorisation : demande du navigateur sur le geste « Prendre une photo » avec l'explication « pour inscrire le lieu sur la photo » ; si refusée, fiche « Position non autorisée » (iPhone/Safari, Android/Chrome, ordinateur), une fois par session, sans bloquer la photo - Source : décision Manu - Test : photos.spec « prise sans autorisation »
 - [x] Lecteur EXIF maison (JPEG APP1, petit / gros-boutiste, refs N/S/E/W, tolérant PNG / sans EXIF / tronqué) ; l'EXIF reste retiré du fichier envoyé - Source : décision Manu - Test : exif.test « lecteur EXIF maison »
+
+## Chantier numérotation (décisions Manu 07/12/2026) - écarts voulus avec front/
+
+- [x] Numéro attribué à l'ouverture (api.ouvrir_bon), plus de « Brouillon » ; hors ligne « Numéro attribué à la connexion » - Test : today.spec « nouvelle lettre : numérotée dès l'ouverture »
+- [x] Date différente du jour en orange + bouton « Aujourd'hui » - Test : today.spec « date qui n'est pas celle du jour »
+- [x] « Terminer le bon » (à signer, rien envoyé) et « Rouvrir pour corriger » - Test : today.spec « Terminer le bon »
+- [x] Plus de corbeille : « Annuler » avec motif et précision, onglet « Annulées » - Test : mes-lv.spec « annuler une lettre »
+- [x] Dernière mesure (unité + quantité) au choix de l'article - Test : tours.spec « Dernière mesure »
+- [x] Doublons : « Pas un doublon » et paires écartées rétablissables (bureau) - Test : bureau-clients-sites.spec « Pas un doublon »

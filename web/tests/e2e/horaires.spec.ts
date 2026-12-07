@@ -45,7 +45,8 @@ test("Aujourd'hui à 360 px : aucun champ ni bouton ne se chevauche", async ({ p
   const overlaps = await page.evaluate(() => {
     const els = Array.from(document.querySelectorAll<HTMLElement>("main input:not([type=checkbox]):not([type=hidden]), main select, main button, main textarea")).filter((e) => {
       const r = e.getBoundingClientRect();
-      return r.width > 0 && r.height > 0 && !e.closest(".sr-only,[aria-hidden=true]");
+      // La barre d'action fixe (« Signer ») passe volontairement au-dessus du contenu.
+      return r.width > 0 && r.height > 0 && !e.closest(".sr-only,[aria-hidden=true],[aria-label='Action principale']");
     });
     const out: string[] = [];
     const name = (e: HTMLElement) => (e.getAttribute("aria-label") || e.textContent || e.tagName).trim().slice(0, 30);
