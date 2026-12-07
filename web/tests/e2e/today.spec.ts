@@ -56,3 +56,18 @@ test.describe("Aujourd'hui : en-tête de lettre (mode démo)", () => {
     });
   }
 });
+
+test.describe("Sous-titre « Brouillon » -> numéro au premier tour (Manu 07/12/2026)", () => {
+  test("le numéro remplace « Brouillon » sans recharger", async ({ page }) => {
+    await page.goto("?demo=1#/mes-lv");
+    await page.getByRole("button", { name: "Nouvelle lettre de voiture" }).click();
+    const sousTitre = page.getByRole("heading", { level: 1, name: "Aujourd'hui" }).locator("xpath=following-sibling::*[1]");
+    await expect(sousTitre).toHaveText("Brouillon");
+    const tour = page.getByRole("article", { name: "Tour n°1" });
+    await tour.getByRole("button", { name: /Lieu de chargement/ }).click();
+    await page.getByRole("dialog").getByRole("listitem").first().getByRole("button").first().click();
+    await expect(sousTitre).toHaveText(/^KER-\d+/);
+    // Après rechargement : non testable en démo (données en mémoire remises à
+    // zéro) ; avec le serveur, l'ouverture relit la lettre (getLv) et son numéro.
+  });
+});

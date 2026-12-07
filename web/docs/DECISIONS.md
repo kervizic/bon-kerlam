@@ -666,3 +666,17 @@ bas utilise déjà la même animation du registre.
   Laissés : vignettes et fonds de visionneuse PDF (pas des contenus actifs),
   étapes d'aide à l'installation et récapitulatif de signature (lecture
   seule ; ce dernier garde une barre latérale, à revoir si souhaité).
+
+## « Brouillon » qui reste affiché après le premier tour (Manu, 07/12/2026)
+
+- Constat : le numéro KER est attribué par le serveur à l'insertion du PREMIER
+  tour. La lettre détenue par l'écran est la copie reçue à sa création
+  (`createLv`), jamais relue ensuite : le sous-titre restait « Brouillon »
+  jusqu'au rechargement (à l'ouverture, `getLv` relit bien le numéro). En démo
+  le défaut était masqué (l'objet créé était l'objet stocké, numéroté sur
+  place) : la démo renvoie désormais une copie, comme le réseau.
+- Correction : `Tours` signale chaque création de tour (`onTourCreated`) ; la
+  page relit la lettre (`getLv`) tant qu'elle n'a pas de numéro et reprend le
+  numéro. Libellé et règle inchangés ; le « numéro dès l'ouverture » reste un
+  chantier base à part.
+- Test : today.spec « Sous-titre Brouillon -> numéro au premier tour ».

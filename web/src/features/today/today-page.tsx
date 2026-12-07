@@ -189,6 +189,17 @@ export function TodayPage() {
   };
 
   /**
+   * Le numéro KER est attribué par le serveur à l'insertion du PREMIER tour : la
+   * lettre détenue par l'écran (copie reçue à sa création) est relue pour que le
+   * sous-titre passe de « Brouillon » au numéro sans recharger la page.
+   */
+  const relireNumero = async (lvId: LettreVoiture["id"]) => {
+    if (lv?.numero) return;
+    const frais = await (await loadData()).getLv(lvId).catch(() => null);
+    if (frais?.numero) editor.setLv((prev) => (prev && !prev.numero ? ({ ...prev, numero: frais.numero } as LettreVoiture) : prev));
+  };
+
+  /**
    * Décision Manu (07/12/2026) : « les projets sont attitrés au client, on les
    * vire ». Au changement de client, les projets de la lettre qui n'appartiennent
    * pas au nouveau client (tous si le client est vidé) sont retirés, par l'appel
@@ -596,6 +607,7 @@ export function TodayPage() {
         clientId={(clientId as number | null) ?? null}
         readOnly={readOnly}
         ensureLv={editor.ensureLv}
+        onTourCreated={(lvId) => void relireNumero(lvId)}
         articles={articles.data ?? []}
         sites={sites.data ?? []}
         projets={[...linked, ...clientProjets.filter((p) => !linkedIds.has(String(p.id)))]}

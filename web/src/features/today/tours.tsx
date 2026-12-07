@@ -109,6 +109,8 @@ interface ToursProps {
   clientId: number | null;
   readOnly: boolean;
   ensureLv: () => Promise<LettreVoiture["id"]>;
+  /** Après la création d'un tour : le serveur numérote la lettre au premier tour. */
+  onTourCreated?: (lvId: LettreVoiture["id"]) => void;
   articles: Article[];
   sites: Site[];
   projets: Projet[];
@@ -119,6 +121,7 @@ export function Tours({
   clientId,
   readOnly,
   ensureLv,
+  onTourCreated,
   articles,
   sites,
   projets,
@@ -173,6 +176,7 @@ export function Tours({
     const id = await ensureLv();
     const d = await loadData();
     const tour = await trackSave(d.createTour({ lv_id: id, ...patch }));
+    onTourCreated?.(id);
     // Ligne d'article d'office (unité benne par défaut).
     const ligne = await d.createLigne({
       tour_id: tour.id,

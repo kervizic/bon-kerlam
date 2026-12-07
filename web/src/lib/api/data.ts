@@ -328,7 +328,9 @@ export async function createLv(fields: Partial<LettreVoiture>): Promise<LettreVo
   if (DEMO) {
     const row = { id: seed.nextId("lv"), numero: null, statut: "en_cours", preparee: false, deleted_at: null, ...fields } as LettreVoiture;
     db().lettres_voiture.push(row);
-    return row;
+    // Copie, comme le réseau : le numéro attribué plus tard (premier tour) ne doit
+    // pas apparaître « par magie » dans l'objet détenu par l'écran.
+    return { ...row };
   }
   return live.createLv(fields);
 }
