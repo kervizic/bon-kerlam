@@ -57,6 +57,9 @@ test("mobile : barres du bas masquées pendant la saisie, de retour ensuite", as
 test("tiroir ouvert : rien ne change ; ordinateur : jamais masquées", async ({ page, isMobile }) => {
   await ouvrir(page);
   if (!isMobile) {
+    // Ordinateur : la barre porte « Terminer le bon » dès qu'il y a un tour.
+    await page.getByRole("button", { name: "Ajouter un tour" }).click();
+    await page.getByRole("article", { name: "Tour n°1" }).waitFor();
     await page.getByLabel("Début du créneau 1").focus();
     await expect(page.getByRole("region", { name: "Action principale" })).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.dataset.clavier ?? null)).toBeNull();

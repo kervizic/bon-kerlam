@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { ouvrirFiche } from "./helpers/fiche";
 import { expectNoAxeViolations } from "./helpers/axe";
 
 async function newLetter(page: import("@playwright/test").Page) {
@@ -109,15 +110,18 @@ test.describe("Aujourd'hui : tours aller / retour et lignes (mode démo)", () =>
     await page.getByRole("button", { name: "Ajouter un tour" }).click();
     const t2 = page.getByRole("article", { name: "Tour n°2" });
     await expect(t2.getByRole("button", { name: /Lieu de chargement : 12 rue du Port/ })).toBeVisible();
-    await expect(tour.getByLabel("Quantité de la ligne 1")).toHaveValue("7");
-    // Repli manuel : une ligne de résumé « A → B · quantité unité ».
+    // Ancien tour replié d'office en une ligne « A → B · quantité unité » (Manu 07/12/2026).
     const toggle = tour.getByRole("button", { name: "Tour n°1 : replier ou déplier" });
-    await toggle.click();
     await expect(toggle).toHaveAttribute("aria-expanded", "false");
     await expect(tour.getByText(/^Site Nord Valoris → 12 rue du Port · 7 /)).toBeVisible();
     await expect(tour.getByLabel("Quantité de la ligne 1")).toHaveCount(0);
+    await expect(t2.getByRole("button", { name: "Tour n°2 : replier ou déplier" })).toHaveAttribute("aria-expanded", "true");
+    // Un toucher sur le résumé déplie l'ancien tour.
+    await tour.getByText(/^Site Nord Valoris → 12 rue du Port/).click();
+    await expect(toggle).toHaveAttribute("aria-expanded", "true");
+    await expect(tour.getByLabel("Quantité de la ligne 1")).toHaveValue("7");
     await toggle.click();
-    await expect(tour.getByLabel("Quantité de la ligne 1")).toBeVisible();
+    await expect(tour.getByLabel("Quantité de la ligne 1")).toHaveCount(0);
   });
 
   for (const theme of ["clair", "sombre"] as const) {
@@ -266,11 +270,14 @@ test.describe("Suppression des lignes : toujours à droite, 48 px (retour Manu 0
     }
 
     // Même bord droit pour toutes les suppressions de lignes de la page et pour le tour.
+    await ouvrirFiche(page); // le premier tour a replié la fiche (mobile)
     const droites: number[] = [];
+    // Ordinateur (deux colonnes) : les créneaux sont dans la fiche, colonne de gauche.
+    const deuxColonnes = (page.viewportSize()?.width ?? 0) >= 1024;
     for (const loc of [
       del,
       tour.getByRole("button", { name: /^Supprimer la ligne 1/ }),
-      page.getByRole("button", { name: /^Supprimer le créneau 1/ }),
+      ...(deuxColonnes ? [] : [page.getByRole("button", { name: /^Supprimer le créneau 1/ })]),
     ]) {
       const b = await loc.boundingBox();
       expect(b).toBeTruthy();

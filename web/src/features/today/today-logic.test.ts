@@ -43,3 +43,31 @@ describe("Aujourd'hui : règles d'en-tête (front/)", () => {
     expect(normalizeText("  Épinay ")).toBe("epinay");
   });
 });
+
+import { champDuManque, dateCourte, ficheOuverteALouverture, replierAuPremierTour, resumeHoraires } from "./today-logic";
+
+describe("Fiche du bon repliable (Manu 07/12/2026)", () => {
+  it("à l'ouverture : dépliée le matin, date décalée ou incomplète ; repliée si complète avec un tour", () => {
+    const base = { nbTours: 2, decalee: false, incomplete: false };
+    expect(ficheOuverteALouverture(base)).toBe(false);
+    expect(ficheOuverteALouverture({ ...base, nbTours: 0 })).toBe(true);
+    expect(ficheOuverteALouverture({ ...base, decalee: true })).toBe(true);
+    expect(ficheOuverteALouverture({ ...base, incomplete: true })).toBe(true);
+  });
+  it("se replie au premier tour, jamais pendant la saisie ni sur une date décalée", () => {
+    const base = { avant: 0, apres: 1, decalee: false, saisieDansFiche: false };
+    expect(replierAuPremierTour(base)).toBe(true);
+    expect(replierAuPremierTour({ ...base, avant: 1, apres: 2 })).toBe(false);
+    expect(replierAuPremierTour({ ...base, saisieDansFiche: true })).toBe(false);
+    expect(replierAuPremierTour({ ...base, decalee: true })).toBe(false);
+  });
+  it("champ ciblé par un manque, résumé des horaires et de la date", () => {
+    expect(champDuManque("client")).toBe("f_client_search");
+    expect(champDuManque("contact_email")).toBe("f_interlocuteur_search");
+    expect(champDuManque("date")).toBe("f-date");
+    expect(resumeHoraires([{ debut: "07:00", fin: "12:00" }, { debut: "13:00", fin: "16:00" }])).toBe("07:00 - 12:00, 13:00 - 16:00");
+    expect(resumeHoraires([])).toBe("");
+    expect(dateCourte("2026-12-07")).toBe("lun. 7 déc.");
+    expect(dateCourte(null)).toBe("");
+  });
+});

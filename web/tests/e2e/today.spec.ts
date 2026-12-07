@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { signerDepuisMenu } from "./helpers/fiche";
 import { expectNoAxeViolations } from "./helpers/axe";
 
 test.describe("Aujourd'hui : en-tête de lettre (mode démo)", () => {
@@ -12,9 +13,9 @@ test.describe("Aujourd'hui : en-tête de lettre (mode démo)", () => {
     await expect(sousTitre).toHaveText(/^KER-\d+$/);
     const numero = await sousTitre.textContent();
     await expect(page.getByText("Brouillon", { exact: true })).toHaveCount(0);
-    // préremplie depuis le dernier bon : créneaux repris ; déjà enregistrée (Signer visible)
+    // préremplie depuis le dernier bon : créneaux repris ; le matin (aucun tour), fiche dépliée
     await expect(page.getByLabel("Début du créneau 1")).not.toHaveValue("");
-    await expect(page.getByRole("button", { name: "Signer" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Ajouter un tour" })).toBeVisible();
     // navigation sans rechargement (la base démo vit en mémoire)
     await page.evaluate(() => (window.location.hash = "#/mes-lv"));
     await expect(list.getByRole("listitem")).toHaveCount(before + 1);
@@ -76,7 +77,7 @@ test.describe("Aujourd'hui : en-tête de lettre (mode démo)", () => {
     await page.getByRole("button", { name: "Nouvelle lettre de voiture" }).click();
     // « Autre destinataire » sans choisir de client : le destinataire manque
     await page.locator("#f-dest-mode").selectOption("autre_client");
-    await page.getByRole("button", { name: "Signer" }).click();
+    await signerDepuisMenu(page);
     const box = page.getByRole("alert").filter({ hasText: "À compléter" });
     await expect(box).toContainText("Destinataire : à renseigner");
   });

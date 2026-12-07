@@ -1,0 +1,101 @@
+import { expect, test, type Page } from "@playwright/test";
+import { expectNoAxeViolations } from "./helpers/axe";
+import { boutonFiche, ouvrirFiche } from "./helpers/fiche";
+
+/** Fiche du bon repliable (piste D, validée par Manu le 07/12/2026). */
+async function nouveauBon(page: Page) {
+  await page.goto("?demo=1#/mes-lv");
+  await page.getByRole("button", { name: "Nouvelle lettre de voiture" }).click();
+  await expect(page.getByRole("region", { name: "En-tête de la lettre" })).toBeVisible();
+}
+const ajouterTour = (page: Page) => page.getByRole("button", { name: "Ajouter un tour" }).click();
+const resume = (page: Page) => page.getByRole("region", { name: "En-tête de la lettre" }).locator("dl");
+
+test.describe("Fiche du bon repliable (mobile)", () => {
+  test.beforeEach(({ isMobile }) => test.skip(!isMobile, "mobile : la fiche se replie"));
+
+  test("matin dépliée, repliée au premier tour : résumé en 4 lignes, contenu caché", async ({ page }) => {
+    await nouveauBon(page);
+    const btn = boutonFiche(page);
+    await expect(btn).toHaveAttribute("aria-expanded", "true");
+    await expect(btn).toHaveAttribute("aria-controls", "fiche-contenu");
+    await expect(page.locator("#f-date")).toBeVisible();
+    await ajouterTour(page);
+    await expect(page.getByRole("article", { name: "Tour n°1" })).toBeVisible();
+    await expect(btn).toHaveAttribute("aria-expanded", "false");
+    await expect(btn).toHaveText("Modifier");
+    await expect(page.locator("#fiche-contenu")).toBeHidden();
+    for (const terme of ["Client", "Camion", "Contact", "Date"]) await expect(resume(page).getByText(terme, { exact: true })).toBeVisible();
+    await expect(resume(page)).toContainText(/\d{2}:\d{2}/); // horaires dans la ligne Date
+    // « Modifier » déplie ; tous les champs restent atteignables.
+    await ouvrirFiche(page);
+    await expect(page.locator("#f_client_search")).toBeVisible();
+    await expect(page.getByLabel("Début du créneau 1")).toBeVisible();
+    await expectNoAxeViolations(page);
+  });
+
+  test("date qui n'est pas celle du jour : la fiche reste dépliée au premier tour", async ({ page }) => {
+    await nouveauBon(page);
+    await page.locator("#f-date").fill("2026-12-02");
+    await expect(page.getByText("Ce n'est pas la date du jour.")).toBeVisible();
+    await page.locator("#f-date").blur(); // clavier fermé : la barre du bas revient
+    await ajouterTour(page);
+    await expect(page.getByRole("article", { name: "Tour n°1" })).toBeVisible();
+    await expect(boutonFiche(page)).toHaveAttribute("aria-expanded", "true");
+  });
+
+  test("bon rouvert, complet avec des tours : replié ; anciens tours repliés", async ({ page }) => {
+    await page.goto("?demo=1#/mes-lv");
+    await page.getByRole("listitem").filter({ hasText: "KER-03042" }).getByRole("button", { name: /^KER-03042/ }).click();
+    await expect(page.getByRole("article", { name: "Tour n°1" })).toBeVisible();
+    await expect(boutonFiche(page)).toHaveAttribute("aria-expanded", "false");
+    await expect(resume(page).getByText("à renseigner")).toHaveCount(0);
+  });
+
+  test("champ manquant : « à renseigner » dans le résumé, rouge après « Terminer », fiche dépliée sur le champ", async ({ page }) => {
+    await nouveauBon(page);
+    await page.locator("#f-dest-mode").selectOption("autre_client");
+    await ajouterTour(page);
+    await expect(boutonFiche(page)).toHaveAttribute("aria-expanded", "false");
+    const manque = resume(page).getByText("à renseigner");
+    await expect(manque).toBeVisible();
+    await expect(manque).not.toHaveClass(/text-destructive/);
+    await page.getByRole("button", { name: "Terminer le bon" }).click();
+    await expect(page.getByRole("dialog")).toHaveCount(0); // pas de confirmation : il manque un champ
+    await expect(boutonFiche(page)).toHaveAttribute("aria-expanded", "true");
+    await expect(page.locator("#f_dest_client_search")).toBeFocused();
+    await expect(page.getByRole("alert").filter({ hasText: "À compléter" })).toContainText("Destinataire : à renseigner");
+    await page.locator("#f_dest_client_search").blur();
+    await boutonFiche(page).click();
+    await expect(resume(page).getByText("à renseigner")).toHaveClass(/text-destructive/);
+  });
+
+  test("lettre signée : fiche en lecture seule, « Détails », ni menu ni barre", async ({ page }) => {
+    await page.goto("?demo=1#/mes-lv");
+    await page.getByRole("tab", { name: "Signées" }).click();
+    await page.getByRole("list", { name: "Lettres signées" }).getByRole("listitem").first().getByRole("button").first().click();
+    await expect(page.getByText("Lettre signée : elle n'est plus modifiable.")).toBeVisible();
+    await expect(boutonFiche(page)).toHaveText("Détails");
+    await expect(page.getByRole("button", { name: "Autres actions" })).toHaveCount(0);
+    await expect(page.getByRole("region", { name: "Action principale" })).toHaveCount(0);
+    await ouvrirFiche(page);
+    await expect(page.locator("#f-date")).toBeDisabled();
+  });
+});
+
+test("ordinateur : deux colonnes, fiche toujours dépliée, « Ajouter un tour » en tête des Tours", async ({ page, isMobile }) => {
+  test.skip(isMobile, "ordinateur");
+  await nouveauBon(page);
+  await ajouterTour(page);
+  await expect(page.getByRole("article", { name: "Tour n°1" })).toBeVisible();
+  await expect(boutonFiche(page)).toHaveCount(0);
+  await expect(page.locator("#fiche-contenu")).toBeVisible();
+  const fiche = await page.getByRole("region", { name: "En-tête de la lettre" }).boundingBox();
+  const tours = await page.getByRole("region", { name: "Tours" }).boundingBox();
+  expect(fiche && tours).toBeTruthy();
+  if (fiche && tours) {
+    expect(tours.x).toBeGreaterThan(fiche.x + fiche.width - 1);
+    expect(Math.abs(tours.y - fiche.y)).toBeLessThan(40);
+  }
+  await expectNoAxeViolations(page);
+});

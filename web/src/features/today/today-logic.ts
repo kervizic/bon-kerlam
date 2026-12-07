@@ -69,3 +69,49 @@ export function normalizeText(s: string | null | undefined): string {
     .toLowerCase()
     .trim();
 }
+
+/* ------------------------------------------------------------------------- */
+/* Fiche du bon repliable (piste D validée par Manu, 07/12/2026)             */
+/* ------------------------------------------------------------------------- */
+
+/**
+ * À l'OUVERTURE d'un bon : fiche dépliée le matin (aucun tour : le chauffeur
+ * vérifie le client prérempli), si la date n'est pas celle du jour, ou s'il
+ * manque un champ obligatoire ; repliée sinon (complète et au moins un tour).
+ */
+export function ficheOuverteALouverture(e: { nbTours: number; decalee: boolean; incomplete: boolean }): boolean {
+  return e.nbTours === 0 || e.decalee || e.incomplete;
+}
+
+/**
+ * Au PREMIER tour créé (0 -> 1 ou plus) : la fiche se replie, jamais pendant la
+ * saisie d'un champ de la fiche, ni quand la date n'est pas celle du jour.
+ */
+export function replierAuPremierTour(e: { avant: number; apres: number; decalee: boolean; saisieDansFiche: boolean }): boolean {
+  return e.avant === 0 && e.apres > 0 && !e.decalee && !e.saisieDansFiche;
+}
+
+/** Champ (id) à qui donner le focus pour un manque de lvCompleteness. */
+export function champDuManque(code: string): string {
+  if (code === "date") return "f-date";
+  if (code === "client") return "f_client_search";
+  if (code.startsWith("contact")) return "f_interlocuteur_search";
+  if (code === "destinataire") return "f_dest_client_search";
+  if (code === "destinataire_adresse") return "f-dest-mode";
+  return "f_client_search";
+}
+
+/** Résumé des horaires : « 07:00 - 12:00, 13:00 - 16:00 » ; vide sans créneau. */
+export function resumeHoraires(rows: Creneau[]): string {
+  return collectCreneaux(rows)
+    .map((c) => `${hhmm(c.debut) || "?"} - ${hhmm(c.fin) || "?"}`)
+    .join(", ");
+}
+
+/** Date courte du résumé : « lun. 7 déc. » (fuseau local, sans heure). */
+export function dateCourte(iso: string | null | undefined): string {
+  if (!iso) return "";
+  const [y, m, d] = iso.split("-").map(Number);
+  if (!y || !m || !d) return iso;
+  return new Date(y, m - 1, d).toLocaleDateString("fr-FR", { weekday: "short", day: "numeric", month: "short" });
+}

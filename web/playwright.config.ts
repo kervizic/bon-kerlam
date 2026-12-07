@@ -47,6 +47,8 @@ export default defineConfig({
         "captures-numerotation.spec.ts",
         "captures-prestations.spec.ts",
         "clavier.spec.ts",
+        "captures-fiche.spec.ts",
+        "fiche.spec.ts",
       ],
     },
   ],

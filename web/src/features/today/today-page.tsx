@@ -6,8 +6,8 @@
  * manquants en rouge, blocage seulement à la signature, lettre signée immuable.
  */
 import { useQueryClient } from "@tanstack/react-query";
-import { Ban, CalendarCheck, CheckCheck, Clock, Pencil, FileDown, Lock, PenLine, Plus, RotateCcw, X } from "lucide-react";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { Ban, CalendarCheck, CheckCheck, ChevronDown, ChevronUp, Clock, Ellipsis, Pencil, FileDown, Lock, PenLine, Plus, RotateCcw, X } from "lucide-react";
+import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router";
 import { BrandButton } from "@/components/app/brand-button";
 import { FormField, nativeControlClass } from "@/components/app/form-field";
@@ -18,6 +18,10 @@ import { Sheet } from "@/components/app/sheet";
 import { AnnulationSheet, motifLabel } from "@/features/mes-lv/annulation-sheet";
 import { SyncBadge } from "@/components/app/sync-badge";
 import { Button } from "@/components/ui/button";
+import { DropdownContent, DropdownMenu, DropdownTrigger } from "@/components/ui/dropdown";
+import { MenuItem } from "@/components/ui/menu-item";
+import { DisclosurePanel } from "@/components/app/disclosure-panel";
+import { useMediaQuery } from "@/lib/use-media-query";
 import { lvCompleteness } from "@/lib/logic/completeness";
 import { notifyInfo, notifyError, notifySuccess } from "@/lib/notify";
 import {
@@ -49,8 +53,13 @@ import {
   adresseLabel,
   clientDisplayName,
   clientSearchText,
+  champDuManque,
   collectCreneaux,
   creneauxForDisplay,
+  dateCourte,
+  ficheOuverteALouverture,
+  replierAuPremierTour,
+  resumeHoraires,
   defaultAdresseId,
   projetLabel,
   sortProjets,
@@ -67,6 +76,9 @@ import { useLvEditor, type OpenRequest } from "./use-lv-editor";
 
 const idStr = (v: unknown) => (v == null ? "" : String(v));
 const toId = (v: string) => (v === "" ? null : Number(v));
+
+/** Ordinateur : deux colonnes, fiche toujours dépliée à gauche, tours à droite. */
+export const DEUX_COLONNES_QUERY = "(min-width: 1024px)";
 
 export function TodayPage() {
   const location = useLocation();
@@ -92,7 +104,9 @@ export function TodayPage() {
     request,
   });
   const { lv, draft, readOnly, save, termine, enAttente } = editor;
-  const [nbTours, setNbTours] = useState(0);
+  // Nombre de tours enregistrés ; null tant que les tours du bon ne sont pas chargés.
+  const [nbTours, setNbTours] = useState<number | null>(null);
+  const deuxColonnes = useMediaQuery(DEUX_COLONNES_QUERY);
   const [terminerOpen, setTerminerOpen] = useState(false);
   const [action, setAction] = useState(false);
   const aujourdhui = todayLocalIso();
@@ -107,6 +121,12 @@ export function TodayPage() {
   const currentId = lv?.id == null ? null : String(lv.id);
   const [blocks, setBlocks] = useState<{ id: string | null; key: string }>({ id: currentId, key: currentId ?? "nouvelle" });
   if (blocks.id !== currentId) setBlocks({ id: currentId, key: blocks.id == null && currentId != null ? blocks.key : (currentId ?? `nouvelle-${blocks.key}`) });
+  // Autre bon ouvert : son nombre de tours est inconnu jusqu'au chargement.
+  const [countKey, setCountKey] = useState(blocks.key);
+  if (countKey !== blocks.key) {
+    setCountKey(blocks.key);
+    setNbTours(null);
+  }
   // PDF hors ligne de la lettre ouverte régénéré après chaque enregistrement.
   const chauffeurIdForPdf = (lv?.chauffeur_id as number | null | undefined) ?? null;
   useEffect(() => {
@@ -123,6 +143,8 @@ export function TodayPage() {
   const [projetSaisie, setProjetSaisie] = useState(0);
   const [showMissing, setShowMissing] = useState(false);
   const creneauTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // « Ajouter un tour » de la barre du bas : même fonction que l'en-tête des Tours.
+  const ajouterTour = useRef<(() => Promise<void>) | null>(null);
 
   // Créneaux repris à l'ouverture d'une lettre (puis édités localement).
   const openedKey = editor.loading ? null : String(lv?.id ?? "nouvelle");
@@ -177,6 +199,41 @@ export function TodayPage() {
     refs as unknown as Parameters<typeof lvCompleteness>[2],
   );
   const miss = (code: string) => showMissing && missing.some((m) => m.code === code || m.code.startsWith(code + "_"));
+
+  /*
+   * Fiche du bon repliable (piste D, Manu 07/12/2026). Décidée à l'ouverture du
+   * bon (dépliée le matin, date décalée ou incomplète ; repliée sinon), repliée
+   * au premier tour créé (jamais pendant la saisie d'un champ de la fiche),
+   * ensuite seulement par l'utilisateur. Ordinateur : toujours dépliée.
+   */
+  const decalee = !!draft.date_etablissement && draft.date_etablissement !== aujourdhui;
+  const [fiche, setFiche] = useState<{ key: string; ouverte: boolean; n: number } | null>(null);
+  if (nbTours !== null && !editor.loading) {
+    if (fiche?.key !== blocks.key) {
+      // Lecture seule (terminé, signé, annulé) : ni la date ni un manque ne se corrigent ici.
+      setFiche({ key: blocks.key, ouverte: ficheOuverteALouverture({ nbTours, decalee: decalee && !readOnly, incomplete: missing.length > 0 && !readOnly }), n: nbTours });
+    } else if (fiche.n !== nbTours) {
+      const saisieDansFiche = typeof document !== "undefined" && !!document.getElementById("fiche-contenu")?.contains(document.activeElement);
+      const replier = replierAuPremierTour({ avant: fiche.n, apres: nbTours, decalee, saisieDansFiche });
+      setFiche({ ...fiche, n: nbTours, ouverte: fiche.ouverte && !replier });
+    }
+  }
+  const ficheOuverte = deuxColonnes || (fiche?.key === blocks.key ? fiche.ouverte : !readOnly && (decalee || missing.length > 0));
+  const setFicheOuverte = (ouverte: boolean) => setFiche((f) => ({ key: blocks.key, n: f?.n ?? nbTours ?? 0, ouverte }));
+
+  /** Manque signalé (signature ou fin) : la fiche se déplie, défile jusqu'au champ et lui donne le focus. */
+  const montrerManque = (code?: string) => {
+    setShowMissing(true);
+    setFicheOuverte(true);
+    const id = champDuManque(code ?? missing[0]?.code ?? "client");
+    requestAnimationFrame(() =>
+      requestAnimationFrame(() => {
+        const el = document.getElementById(id);
+        el?.scrollIntoView({ block: "center", behavior: "smooth" });
+        el?.focus({ preventScroll: true });
+      }),
+    );
+  };
 
   if (!chauffeurReady || editor.loading) return <LoadingState label="Ouverture de la lettre…" />;
   if (editor.error) return <ErrorState title="Impossible d'ouvrir la lettre" onRetry={() => void editor.reload()} />;
@@ -250,11 +307,7 @@ export function TodayPage() {
   const sign = () => {
     if (!lv) return;
     if (signatureManageState(lv)) return startSignature([lv]);
-    if (missing.length) {
-      setShowMissing(true);
-      document.getElementById("lv-completeness")?.scrollIntoView({ block: "center", behavior: "smooth" });
-      return;
-    }
+    if (missing.length) return montrerManque();
     startSignature([lv]);
   };
 
@@ -288,8 +341,34 @@ export function TodayPage() {
     }
   };
 
-  const decalee = !!draft.date_etablissement && draft.date_etablissement !== aujourdhui;
-  const peutTerminer = !!lv && !readOnly && nbTours > 0 && (lv.statut === "en_cours" || lv.statut === "preparee");
+  const peutTerminer = !!lv && !readOnly && (nbTours ?? 0) > 0 && (lv.statut === "en_cours" || lv.statut === "preparee");
+
+  /** Résumé de la fiche repliée : Client, Camion, Contact, Date · horaires (+ manques). */
+  const resumeFiche = (): LigneResume[] => {
+    const manque = (code: string) => missing.find((m) => m.code === code || m.code.startsWith(code + "_"));
+    const client = (clients.data ?? []).find((c) => String(c.id) === String(clientId));
+    const camion = (camions.data ?? []).find((c) => String(c.id) === String(draft.camion_id));
+    const contact = (contacts.data ?? []).find((c) => String(c.id) === String(draft.contact_id));
+    const horaires = resumeHoraires(creneaux);
+    const lignes: LigneResume[] = [
+      { terme: "Client", valeur: client ? clientDisplayName(client) : null, requis: true, detail: client ? detailManque(manque("destinataire_adresse")) : undefined },
+      { terme: "Camion", valeur: camion?.immatriculation ?? null, requis: false },
+      { terme: "Contact", valeur: contact?.nom ?? null, requis: true, detail: contact ? detailManque(manque("contact")) : undefined },
+      {
+        terme: "Date",
+        valeur: draft.date_etablissement ? [dateCourte(draft.date_etablissement), horaires].filter(Boolean).join(" · ") : null,
+        requis: true,
+        orange: decalee && !readOnly,
+        // Date puis chaque créneau, jamais coupés en fin de ligne.
+        morceaux: draft.date_etablissement ? [dateCourte(draft.date_etablissement), ...(horaires ? horaires.split(", ") : [])] : undefined,
+      },
+    ];
+    if (manque("destinataire") && missing.some((m) => m.code === "destinataire")) lignes.push({ terme: "Destinataire", valeur: null, requis: true });
+    return lignes;
+  };
+
+  /** Fin demandée : champ obligatoire manquant => fiche dépliée sur le champ ; sinon confirmation. */
+  const demanderFin = () => (missing.length ? montrerManque() : setTerminerOpen(true));
 
   /** « Terminer le bon » (0040) : statut « à signer », rien envoyé ; puis bon suivant. */
   const terminer = async () => {
@@ -327,7 +406,7 @@ export function TodayPage() {
   };
 
   return (
-    <div className="mx-auto flex max-w-2xl flex-col gap-4 pb-20 md:pb-6">
+    <div className="mx-auto flex max-w-2xl flex-col gap-4 pb-20 md:pb-6 lg:max-w-6xl">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <h1 id="page-title" className="text-2xl font-semibold">
@@ -350,9 +429,20 @@ export function TodayPage() {
             <FileDown />
           </Button>
           {lv && !readOnly && (
-            <Button variant="ghost" size="icon" aria-label="Annuler la lettre" title="Annuler la lettre" className="text-destructive" onClick={() => setDeleteOpen(true)}>
-              <Ban />
-            </Button>
+            // Actions rares (piste D) : signer sans passer par « Terminer », annuler.
+            <DropdownMenu>
+              <DropdownTrigger
+                render={
+                  <Button variant="ghost" size="icon" aria-label="Autres actions" title="Autres actions">
+                    <Ellipsis />
+                  </Button>
+                }
+              />
+              <DropdownContent align="end">
+                <MenuItem index={0} icon={PenLine} label="Signer" onSelect={sign} />
+                <MenuItem index={1} icon={Ban} label="Annuler la lettre" destructive onSelect={() => setDeleteOpen(true)} />
+              </DropdownContent>
+            </DropdownMenu>
           )}
         </div>
       </div>
@@ -390,7 +480,7 @@ export function TodayPage() {
           <ul className="mt-1 list-disc pl-5">
             {missing.map((m) => (
               <li key={m.code}>
-                <a href={m.anchor} onClick={(e) => (e.preventDefault(), document.querySelector<HTMLElement>(m.anchor)?.focus())} className="underline underline-offset-2">
+                <a href={`#${champDuManque(m.code)}`} onClick={(e) => (e.preventDefault(), montrerManque(m.code))} className="underline underline-offset-2">
                   {m.label}
                 </a>
               </li>
@@ -399,7 +489,29 @@ export function TodayPage() {
         </div>
       )}
 
-      <section aria-label="En-tête de la lettre" className="flex flex-col gap-4 rounded-xl border bg-card p-4 md:p-5">
+      <div className="flex flex-col gap-4 lg:grid lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:items-start lg:gap-6">
+      <section aria-label="En-tête de la lettre" className="flex flex-col gap-3 rounded-xl border bg-card p-4 md:p-5">
+        <div className="-my-1 flex min-h-12 items-center justify-between gap-2">
+          <h2 id="fiche-title" className="text-base font-semibold">
+            Fiche du bon
+          </h2>
+          {!deuxColonnes && (
+            <Button
+              variant="ghost"
+              trailingIcon={ficheOuverte ? ChevronUp : ChevronDown}
+              leadingIcon={ficheOuverte || readOnly ? undefined : Pencil}
+              aria-expanded={ficheOuverte}
+              aria-controls="fiche-contenu"
+              className="-mr-2"
+              onClick={() => setFicheOuverte(!ficheOuverte)}
+            >
+              {ficheOuverte ? "Replier" : readOnly ? "Détails" : "Modifier"}
+            </Button>
+          )}
+        </div>
+        {!ficheOuverte && <FicheResume lignes={resumeFiche()} rouge={showMissing} onOpen={() => setFicheOuverte(true)} />}
+        <DisclosurePanel id="fiche-contenu" open={ficheOuverte}>
+        <div className="flex flex-col gap-4 pt-1">
         <FormField id="f-date" label="Date" missing={miss("date")} required info={HELP.date}>
           {(p) => (
             // Date différente du jour (bon rouvert un autre jour, 0039) : valeur en
@@ -626,15 +738,14 @@ export function TodayPage() {
             </div>
           )}
         </FormField>
-      </section>
 
-      <section aria-labelledby="horaires-title" className="flex flex-col gap-3 rounded-xl border bg-card p-4 md:p-5">
+      <section aria-labelledby="horaires-title" className="flex flex-col gap-3 border-t pt-4">
         <div className="flex items-center justify-between">
-          <h2 id="horaires-title" className="flex items-center gap-2 text-base font-semibold">
+          <h3 id="horaires-title" className="flex items-center gap-2 text-base font-semibold">
             <Clock className="size-4 text-muted-foreground" aria-hidden="true" />
             Horaires
             <InfoPopover label="Horaires">{HELP.heures}</InfoPopover>
-          </h2>
+          </h3>
           {!readOnly && (
             <Button variant="ghost" size="icon" aria-label="Ajouter un créneau" onClick={() => setCreneaux((r) => [...r, { debut: "", fin: "" }])}>
               <Plus />
@@ -675,6 +786,24 @@ export function TodayPage() {
           ))}
         </ul>
       </section>
+        </div>
+        </DisclosurePanel>
+      </section>
+
+      <div className="flex min-w-0 flex-col gap-4">
+      <Tours
+        key={blocks.key}
+        lv={lv}
+        clientId={(clientId as number | null) ?? null}
+        readOnly={readOnly}
+        ensureLv={editor.ensureLv}
+        onTourCreated={(lvId) => void relireNumero(lvId)}
+        onCountChange={setNbTours}
+        articles={articles.data ?? []}
+        sites={sites.data ?? []}
+        projets={[...linked, ...clientProjets.filter((p) => !linkedIds.has(String(p.id)))]}
+        addRef={ajouterTour}
+      />
 
       <Prestations
         key={`p-${blocks.key}`}
@@ -687,38 +816,39 @@ export function TodayPage() {
         materiels={materiels.data ?? []}
         camions={camions.data ?? []}
       />
+      </div>
+      </div>
 
-      <Tours
-        key={blocks.key}
-        lv={lv}
-        clientId={(clientId as number | null) ?? null}
-        readOnly={readOnly}
-        ensureLv={editor.ensureLv}
-        onTourCreated={(lvId) => void relireNumero(lvId)}
-        onCountChange={setNbTours}
-        articles={articles.data ?? []}
-        sites={sites.data ?? []}
-        projets={[...linked, ...clientProjets.filter((p) => !linkedIds.has(String(p.id)))]}
-      />
-
-      {lv && (!readOnly || termine) && (
-        // Barre d'action : au-dessus des onglets sur mobile (aucun chevauchement des
-        // champs : la page réserve sa hauteur), collée en bas du contenu sur ordinateur.
+      {(!readOnly || (termine && lv)) && (
+        // Barre d'action (piste D) : au pouce sur mobile, le geste fréquent
+        // (« Ajouter un tour », principal) et la fin du bon (secondaire) ; sur un
+        // bon terminé, « Signer ». Ordinateur : « Ajouter un tour » est en tête
+        // de la colonne Tours, la barre garde la fin / la signature, collée en bas.
+        // Masquée pendant la saisie au clavier (lib/soft-keyboard).
         <div
           role="region"
           aria-label="Action principale"
-          className="fixed inset-x-0 bottom-[var(--bottom-bar-h)] z-[var(--z-sticky,30)] flex justify-end border-t bg-surface-3 px-4 py-2 md:sticky md:bottom-4 md:border-0 md:bg-transparent md:p-0 in-data-[clavier=ouvert]:hidden"
+          className={cn(
+            "fixed inset-x-0 bottom-[var(--bottom-bar-h)] z-[var(--z-sticky,30)] flex justify-end border-t bg-surface-3 px-4 py-2 md:sticky md:bottom-4 md:border-0 md:bg-transparent md:p-0 in-data-[clavier=ouvert]:hidden",
+            !termine && !peutTerminer && "md:hidden",
+          )}
         >
-          <div className={cn("grid w-full gap-2 md:flex md:w-auto", peutTerminer && "grid-cols-2")}>
-            {peutTerminer && (
-              <Button variant="secondary" leadingIcon={CheckCheck} className="w-full md:w-auto md:shadow-lg" onClick={() => setTerminerOpen(true)}>
-                Terminer le bon
-              </Button>
-            )}
+          {termine ? (
             <BrandButton leadingIcon={PenLine} className="w-full md:w-auto md:shadow-lg" onClick={sign}>
               Signer
             </BrandButton>
-          </div>
+          ) : (
+            <div className={cn("grid w-full gap-2 md:flex md:w-auto", peutTerminer && "grid-cols-2")}>
+              <BrandButton leadingIcon={Plus} className="w-full md:hidden" onClick={() => void ajouterTour.current?.()}>
+                Ajouter un tour
+              </BrandButton>
+              {peutTerminer && (
+                <Button variant="secondary" leadingIcon={CheckCheck} className="w-full md:w-auto md:shadow-lg" onClick={demanderFin}>
+                  Terminer le bon
+                </Button>
+              )}
+            </div>
+          )}
         </div>
       )}
 
@@ -753,4 +883,50 @@ export function TodayPage() {
   );
 }
 
+interface LigneResume {
+  terme: string;
+  valeur: string | null;
+  requis: boolean;
+  /** Précision d'un manque sur une valeur présente (« e-mail manquant »). */
+  detail?: string;
+  /** Date qui n'est pas celle du jour. */
+  orange?: boolean;
+  /** Affichage en blocs insécables : « date · créneau, créneau ». */
+  morceaux?: string[];
+}
 
+/** « Contact signataire : e-mail manquant » -> « e-mail manquant ». */
+function detailManque(m: { label: string } | undefined): string | undefined {
+  return m ? m.label.split(" : ").pop() : undefined;
+}
+
+/**
+ * Fiche repliée : 4 lignes lisibles d'un coup d'œil (contrôle routier, client
+ * d'hier). Un manque apparaît « à renseigner », en rouge après une tentative de
+ * signature ou de fin. Toucher le résumé déplie la fiche ; le contrôle
+ * accessible reste le bouton « Modifier » (aria-expanded).
+ */
+function FicheResume({ lignes, rouge, onOpen }: { lignes: LigneResume[]; rouge: boolean; onOpen: () => void }) {
+  return (
+    <dl onClick={onOpen} className="grid cursor-pointer grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1.5 text-sm">
+      {lignes.map((l) => (
+        <Fragment key={l.terme}>
+          <dt className="text-muted-foreground">{l.terme}</dt>
+          <dd className={cn("min-w-0 font-medium break-words", l.orange && "text-brand-text")}>
+            {l.morceaux ? (
+              l.morceaux.map((m, i) => (
+                <Fragment key={i}>
+                  {i === 1 ? " · " : i > 1 ? ", " : ""}
+                  <span className="whitespace-nowrap">{m}</span>
+                </Fragment>
+              ))
+            ) : l.valeur ?? (
+              <span className={cn("font-normal italic", l.requis && rouge ? "text-destructive" : "text-muted-foreground")}>{l.requis ? "à renseigner" : "aucun"}</span>
+            )}
+            {l.detail && <span className={cn("font-normal italic", rouge ? "text-destructive" : "text-muted-foreground")}> · {l.detail}</span>}
+          </dd>
+        </Fragment>
+      ))}
+    </dl>
+  );
+}

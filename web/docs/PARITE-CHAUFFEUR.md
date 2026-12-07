@@ -184,7 +184,7 @@ Points d'attention relevés pendant l'extraction (à trancher par Manu) :
 - [ ] En-tête collé en haut, respecte l'encoche (env(safe-area-inset-top)), viewport-fit=cover ; barre d'onglets avec env(safe-area-inset-bottom) - Source : CHANGELOG beta.5 - Test :
 - [ ] Barre d'état iOS en « default » (pas black-translucent) ; l'en-tête peint un fond uni sous la barre d'état, logo non délavé - Source : CHANGELOG beta.30.1 - Test :
 - [x] Le contenu en fin de page a un padding-bottom = hauteur de la barre d'onglets + safe-area (jamais recouvert) - Source : CHANGELOG beta.22.4 - Test : app-shell.tsx (pb-28) + captures
-- [ ] La barre d'onglets (et la barre de sélection « Signer ») se masque quand le clavier s'ouvre (focusin sur input/textarea/select, visualViewport en complément) et réapparaît à la fermeture, sans saut - Source : CHANGELOG beta.21.1 - Test :
+- [x] La barre d'onglets (et la barre de sélection « Signer ») se masque quand le clavier s'ouvre (focusin sur input/textarea/select, visualViewport en complément) et réapparaît à la fermeture, sans saut - Source : CHANGELOG beta.21.1 - Test : lib/soft-keyboard.test.ts + e2e clavier.spec (07/12/2026 ; aussi la barre d'action de la page Aujourd'hui ; retour différé de 350 ms pour ne pas avaler un toucher sur iOS)
 - [x] Routeur basé sur location.hash ; ouvrir une lettre depuis la liste ne relance pas le chargeur de « Aujourd'hui » (navigate(route, { skipLoader })) et n'écrase pas la lettre ouverte par la lettre du jour - Source : CHANGELOG beta.33.6 / front/README.md:42 - Test : e2e today.spec « lettre numérotée »
 - [ ] Titres mobiles ~23 px - Source : CHANGELOG beta.5 - Test :
 
@@ -1506,3 +1506,29 @@ par un test nommé. Les cases restantes se rangent ainsi.
 - [x] Plus de corbeille : « Annuler » avec motif et précision, onglet « Annulées » - Test : mes-lv.spec « annuler une lettre »
 - [x] Dernière mesure (unité + quantité) au choix de l'article - Test : tours.spec « Dernière mesure »
 - [x] Doublons : « Pas un doublon » et paires écartées rétablissables (bureau) - Test : bureau-clients-sites.spec « Pas un doublon »
+
+## Écart assumé - page Aujourd'hui en fiche repliable (piste D, Manu 07/12/2026)
+
+front/ empile toute la fiche (date, camion, client, projets, contact,
+destinataire, horaires, prestations) au-dessus des tours, avec « Signer » dans la
+barre du bas. La version React (validée par Manu, « ok » aux 4 choix) :
+- [x] Fiche du bon repliable : résumé en 4 lignes (Client, Camion, Contact,
+  Date · horaires) avec « Modifier » ; dépliée le matin (aucun tour), si la date
+  n'est pas celle du jour ou s'il manque un champ ; repliée au premier tour
+  (jamais pendant la saisie) ; repliée à la réouverture si complète avec un tour.
+  Lecture seule : « Détails ». Test : e2e fiche.spec, today-logic.test.
+- [x] Horaires DANS la fiche ; Prestations APRÈS les tours (section à part).
+- [x] Champ obligatoire manquant : « à renseigner » dans le résumé, rouge après
+  une tentative de signature ou de fin ; l'action déplie la fiche, fait défiler
+  et donne le focus au champ (les liens du bandeau « À compléter » aussi ; leurs
+  ancres de front/ ne correspondaient plus aux champs). « Terminer le bon » est
+  désormais refusé tant qu'un champ obligatoire manque. Test : e2e fiche.spec.
+- [x] Barre du bas (mobile) : « Ajouter un tour » (principal) + « Terminer le
+  bon » (secondaire) ; « Signer » sur un bon terminé, et dans le menu « ⋯ »
+  (« Autres actions ») de l'en-tête avec « Annuler la lettre ». Test : e2e
+  today.spec, fiche.spec.
+- [x] Anciens tours repliés en une ligne (« A → B · quantité »), seul le dernier
+  ouvert ; un toucher déplie. Test : e2e tours.spec « reprise… ».
+- [x] Ordinateur (≥ 1024 px) : deux colonnes, fiche toujours dépliée à gauche,
+  tours puis prestations à droite, « Ajouter un tour » en tête des Tours. Test :
+  e2e fiche.spec « ordinateur ».

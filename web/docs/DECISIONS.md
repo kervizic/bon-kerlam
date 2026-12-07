@@ -786,3 +786,45 @@ vérification réelle se fait sur iPhone.
 Même règle que les lignes d'articles : 1 enregistré au choix d'une prestation
 sans quantité ; jamais d'écrasement d'une saisie ; le 1 automatique s'efface si
 la prestation est retirée ; la dernière prestation préremplie garde sa quantité.
+
+## Fiche du bon repliable - piste D (07/12/2026, Manu : « ok » aux 4 choix)
+
+Étude : `Claude/bon-kerlam-etude-lettre-infos-tours.md` (piste D = B + action au
+pouce). Décisions appliquées :
+1. Horaires dans la fiche (résumé « 07:00 - 16:00 ») ; Prestations après les
+   tours, section à part.
+2. Barre du bas mobile : « Ajouter un tour » (BrandButton, contour orange) +
+   « Terminer le bon » (secondaire). « Signer » : bouton principal de la barre
+   sur un bon TERMINÉ (le geste de fin) et entrée « Signer » du menu « ⋯ »
+   (« Autres actions ») de l'en-tête pour signer sans terminer, à côté de
+   « Annuler la lettre ». Retenu car la signature directe d'un bon en cours est
+   rare : elle n'a plus sa place sous le pouce, mais reste à deux touchers.
+3. Repli : décidé à l'ouverture (dépliée si aucun tour, date décalée ou champ
+   manquant ; lecture seule : seulement sans tour), replié au premier tour sauf
+   saisie en cours dans la fiche ou date décalée ; ensuite seulement par
+   l'utilisateur. Logique pure : `today-logic.ts` (ficheOuverteALouverture,
+   replierAuPremierTour).
+4. Anciens tours repliés en une ligne ; le choix de l'utilisateur vaut tant que
+   le tour garde son rang.
+- Composants : `components/app/disclosure-panel.tsx` compose `motion` selon les
+  règles de l'Accordion @fluid (hauteur mesurée en px, spring.fast sans rebond,
+  sortie courte, `hidden` après la sortie, durée 0 si « réduire les
+  animations ») ; menu « ⋯ » = DropdownMenu + MenuItem existants. Aucun fichier
+  de src/components/ui modifié, aucune dépendance.
+- Ordinateur ≥ 1024 px : deux colonnes (fiche à gauche, toujours dépliée).
+  Entre 768 et 1024 px : une colonne, fiche repliable, « Ajouter un tour » en
+  tête des Tours.
+- Écart à l'étude : « Terminer le bon » (libellé complet) au lieu de
+  « Terminer », pour garder le même nom que la confirmation ; « Terminer » est
+  refusé tant qu'un champ obligatoire manque (la fiche se déplie sur le champ).
+
+## Clavier : retour des barres différé (07/12/2026)
+
+Correctif de la publication 1 : un champ retiré du DOM avec le focus (ex.
+« Projets », remonté après un choix) laissait les barres masquées ; au toucher
+suivant, elles réapparaissaient PENDANT le toucher et WebKit / Safari iOS
+n'envoyait pas le clic (« Retirer le projet » sans effet). Désormais : masquage
+immédiat, retour toujours différé de 350 ms (au-delà de la surveillance des
+minuteurs de Safari, ~250 ms) et vérification toutes les 500 ms tant que les
+barres sont masquées.
+

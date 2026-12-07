@@ -27,7 +27,8 @@ import {
   Trash2,
   Undo2,
 } from "lucide-react";
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type MutableRefObject, type ReactNode } from "react";
+import { BrandButton } from "@/components/app/brand-button";
 import { confirm } from "@/components/app/confirm";
 import { nativeControlClass } from "@/components/app/form-field";
 import { RowDeleteButton } from "@/components/app/row-delete-button";
@@ -116,6 +117,8 @@ interface ToursProps {
   articles: Article[];
   sites: Site[];
   projets: Projet[];
+  /** Reçoit « ajouter un tour » (barre d'action du bas, mobile). */
+  addRef?: MutableRefObject<(() => Promise<void>) | null>;
 }
 
 export function Tours({
@@ -128,9 +131,19 @@ export function Tours({
   articles,
   sites,
   projets,
+  addRef,
 }: ToursProps) {
   const qc = useQueryClient();
   const [entries, setEntries] = useState<Entry[] | null>(null);
+  // Dernière version de « ajouter un tour » (définie après le chargement).
+  const ajouter = useRef<(() => Promise<void>) | null>(null);
+  useEffect(() => {
+    if (!addRef) return;
+    addRef.current = () => ajouter.current?.() ?? Promise.resolve();
+    return () => {
+      addRef.current = null;
+    };
+  }, [addRef]);
   useEffect(() => {
     if (entries) onCountChange?.(entries.length);
   }, [entries, onCountChange]);
@@ -207,6 +220,15 @@ export function Tours({
         "Impossible de créer le tour pour le moment (hors ligne ?). La création nécessite le réseau.",
       );
     }
+  };
+
+  // Depuis la barre du bas : le nouveau tour (en tête de liste) est amené à l'écran.
+  // Motif « dernière version » : lue seulement au toucher, jamais pendant le rendu.
+  // eslint-disable-next-line react-hooks/refs
+  ajouter.current = async () => {
+    const n = entries.length + 1;
+    await addTour();
+    requestAnimationFrame(() => document.querySelector(`[aria-label="Tour n°${n}"]`)?.scrollIntoView({ block: "start", behavior: "smooth" }));
   };
 
   const updateTour = async (index: number, patch: Partial<Tour>) => {
@@ -373,14 +395,15 @@ export function Tours({
           Tours
           <InfoPopover label="Tours">{HELP.tours}</InfoPopover>
         </h2>
+        {/* Mobile : « Ajouter un tour » est au pouce, dans la barre d'action. */}
         {!readOnly && (
-          <Button
-            variant="secondary"
+          <BrandButton
             leadingIcon={Plus}
+            className="max-md:hidden"
             onClick={() => void addTour()}
           >
             Ajouter un tour
-          </Button>
+          </BrandButton>
         )}
       </div>
 
@@ -408,6 +431,7 @@ export function Tours({
         <TourCard
           key={e.tour.id}
           numero={i + 1}
+          dernier={i === entries.length - 1}
           tour={e.tour}
           lignes={e.lignes}
           readOnly={readOnly}
@@ -456,6 +480,8 @@ export function Tours({
 
 interface TourCardProps {
   numero: number;
+  /** Dernier tour créé : seul ouvert par défaut. */
+  dernier?: boolean;
   tour: Tour | null;
   lignes: TourLigne[];
   readOnly: boolean;
@@ -475,6 +501,7 @@ interface TourCardProps {
 
 function TourCard({
   numero,
+  dernier,
   tour,
   lignes,
   readOnly,
@@ -497,8 +524,12 @@ function TourCard({
     !!tour && (tour[`site_${which}_id`] != null || !!tour[`${which}_adresse`]);
   const both = filled("chargement") && filled("dechargement");
   const short = (which: Which) => label(which).split(",")[0];
-  // Tours tous ouverts par défaut ; repli manuel seulement (jamais automatique).
-  const [collapsed, setCollapsed] = useState(false);
+  // Anciens tours repliés en une ligne, seul le dernier ouvert (Manu 07/12/2026) ;
+  // un toucher déplie. Le choix de l'utilisateur vaut tant que le tour garde son
+  // rang (un nouveau tour replie l'ancien dernier).
+  const [choix, setChoix] = useState<{ dernier: boolean; replie: boolean } | null>(null);
+  const collapsed = !!tour && (choix && choix.dernier === !!dernier ? choix.replie : !dernier);
+  const setCollapsed = (f: (c: boolean) => boolean) => setChoix({ dernier: !!dernier, replie: f(collapsed) });
   useLinePhotos(null); // rafraîchit le compteur de photos du résumé
   const photos = tour ? linePhotos.countForTour(tour.id) : 0;
   const qty = lignes
@@ -604,7 +635,10 @@ function TourCard({
       </div>
 
       {collapsed && tour ? (
-        <p className="text-sm text-muted-foreground">{summary}</p>
+        // Toucher le résumé déplie le tour (le bouton du titre reste le contrôle accessible).
+        <p onClick={() => setCollapsed(() => false)} className="-mt-2 cursor-pointer text-sm text-muted-foreground">
+          {summary}
+        </p>
       ) : (
         <>
           <div className="flex flex-col gap-3">
