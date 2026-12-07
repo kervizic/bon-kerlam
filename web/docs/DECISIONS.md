@@ -752,3 +752,18 @@ jamais mise en service ; script inverse inchangé (il retire les fonctions).
 - « Rouvrir pour corriger » proposé depuis la page de la lettre.
 - Lettre « à signer » sans signature engagée = bon terminé : lecture seule
   jusqu'à « Rouvrir », toujours signable.
+
+## Suppression des lignes répétées : un seul modèle (07/12/2026, retour Manu)
+
+« La croix pour supprimer une prestation … est au milieu de tout » : en mobile
+(≤ 480 px) la ligne passait sur 3 rangées et la croix tombait sur la 2e, entre
+l'unité et le matériel. Désormais (`components/app/row-delete-button.tsx`) :
+- action de suppression toujours dans la dernière colonne (3rem), à l'extrémité
+  droite ; en mobile, sur la PREMIÈRE rangée (nom de la prestation / article) ;
+- même bord droit pour prestations, lignes d'articles, créneaux et corbeille du
+  tour (testé, Chromium et WebKit) ; zone tactile 48 px ;
+- icône : CORBEILLE partout (comme le tour) ; la croix reste pour fermer une
+  fiche ou retirer / effacer (projet de la lettre, recherche). Corbeille grise
+  sur les lignes, rouge seulement pour le tour entier ;
+- nom accessible : « Supprimer la prestation 1 (Jour de régie …) »,
+  « Supprimer la ligne 1 (Terre végétale) ». Comportement inchangé.

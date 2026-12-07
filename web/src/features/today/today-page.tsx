@@ -11,6 +11,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router";
 import { BrandButton } from "@/components/app/brand-button";
 import { FormField, nativeControlClass } from "@/components/app/form-field";
+import { RowDeleteButton } from "@/components/app/row-delete-button";
 import { InfoPopover } from "@/components/app/info-popover";
 import { ErrorState, LoadingState } from "@/components/app/page-state";
 import { Sheet } from "@/components/app/sheet";
@@ -666,9 +667,7 @@ export function TodayPage() {
                 onChange={(e) => scheduleCreneaux(creneaux.map((x, j) => (j === i ? { ...x, fin: e.target.value } : x)))}
               />
               {!readOnly ? (
-                <Button variant="ghost" size="icon" className="justify-self-end" aria-label={`Supprimer le créneau ${i + 1}`} onClick={() => scheduleCreneaux(creneaux.filter((_, j) => j !== i))}>
-                  <X />
-                </Button>
+                <RowDeleteButton label={`Supprimer le créneau ${i + 1}`} onClick={() => scheduleCreneaux(creneaux.filter((_, j) => j !== i))} />
               ) : (
                 <span />
               )}

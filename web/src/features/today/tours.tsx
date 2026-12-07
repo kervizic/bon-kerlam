@@ -26,11 +26,11 @@ import {
   Plus,
   Trash2,
   Undo2,
-  X,
 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { confirm } from "@/components/app/confirm";
 import { nativeControlClass } from "@/components/app/form-field";
+import { RowDeleteButton } from "@/components/app/row-delete-button";
 import { Button } from "@/components/ui/button";
 import { loadData } from "@/lib/api/queries";
 import type {
@@ -980,9 +980,10 @@ function LigneRow({
     [articles],
   );
   const n = index + 1;
+  const articleNom = options.find((a) => String(a.id) === articleId)?.nom;
   return (
     <li className="flex flex-col gap-2">
-      <div className="grid grid-cols-[minmax(0,1fr)_5.5rem_5.5rem_auto_auto] items-center gap-2 max-[420px]:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto_auto] max-[420px]:[&>select:first-child]:col-span-4">
+      <div className="grid grid-cols-[minmax(0,1fr)_5.5rem_5.5rem_3rem_3rem] items-center gap-2 max-[420px]:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_3rem] max-[420px]:[&>select:first-child]:col-span-2">
         <select
           aria-label={`Article de la ligne ${n}`}
           className={nativeControlClass}
@@ -1016,7 +1017,7 @@ function LigneRow({
           aria-label={`Quantité de la ligne ${n}`}
           inputMode="decimal"
           placeholder="Quantité"
-          className={nativeControlClass}
+          className={`${nativeControlClass} max-[420px]:col-start-1`}
           disabled={readOnly}
           value={qte}
           onChange={(e) => {
@@ -1053,23 +1054,20 @@ function LigneRow({
             </option>
           ))}
         </select>
-        {onDelete && !readOnly ? (
-          <Button
-            variant="ghost"
-            size="icon"
-            aria-label={`Supprimer la ligne ${n}`}
-            onClick={onDelete}
-          >
-            <X />
-          </Button>
-        ) : (
-          <span className="w-12" />
-        )}
         <PhotoButton
           label={`Photos de la ligne ${n}`}
           target={ligne ? { ligneId: ligne.id, tourId: ligne.tour_id } : null}
           ensure={ensureLine}
         />
+        {/* Suppression toujours à l'extrémité droite ; en mobile, sur la rangée de
+            l'article (les photos restent dessous, dans la même colonne). */}
+        {onDelete && !readOnly && (
+          <RowDeleteButton
+            label={`Supprimer la ligne ${n}${articleNom ? ` (${articleNom})` : ""}`}
+            className="max-[420px]:col-start-3 max-[420px]:row-start-1"
+            onClick={onDelete}
+          />
+        )}
       </div>
       {hint && (
         <p className="flex items-center gap-1.5 text-sm text-muted-foreground">

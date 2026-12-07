@@ -9,10 +9,11 @@
  *   créée ; en cas d'échec, la saisie est conservée ;
  * - chaque champ d'une prestation enregistrée est sauvegardé à la volée.
  */
-import { Plus, X } from "lucide-react";
+import { Plus } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { nativeControlClass } from "@/components/app/form-field";
 import { Button } from "@/components/ui/button";
+import { RowDeleteButton } from "@/components/app/row-delete-button";
 import { loadData } from "@/lib/api/queries";
 import type { Camion, LettreVoiture, LvPrestation, Materiel, Prestation } from "@/lib/api/types";
 import { notifyDeleted, notifyError } from "@/lib/notify";
@@ -210,9 +211,12 @@ function PrestationRow({
   const [qte, setQte] = useState(frQty(value.quantite));
   const n = index + 1;
   const toId = (v: string) => (v === "" ? null : Number(v));
+  const libelle = prestations.find((p) => p.id === value.prestation_id)?.libelle;
   return (
-    <li className="grid grid-cols-[minmax(0,1fr)_5.5rem_6rem_auto] items-center gap-2 max-[480px]:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto]">
-      <select aria-label={`Prestation ${n}`} className={`${nativeControlClass} max-[480px]:col-span-3`} disabled={readOnly} value={value.prestation_id != null ? String(value.prestation_id) : ""} onChange={(e) => onChange({ prestation_id: toId(e.target.value) })}>
+    // Suppression toujours à droite : rangée 1, dernière colonne (en mobile, sur la
+    // rangée du nom de la prestation, plus entre l'unité et le matériel).
+    <li className="grid grid-cols-[minmax(0,1fr)_5.5rem_6rem_3rem] items-center gap-2 max-[480px]:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_3rem]">
+      <select aria-label={`Prestation ${n}`} className={`${nativeControlClass} max-[480px]:col-span-2`} disabled={readOnly} value={value.prestation_id != null ? String(value.prestation_id) : ""} onChange={(e) => onChange({ prestation_id: toId(e.target.value) })}>
         <option value="">Prestation…</option>
         {prestations.filter((p) => p.actif !== false).map((p) => (
           <option key={p.id} value={String(p.id)}>
@@ -220,7 +224,7 @@ function PrestationRow({
           </option>
         ))}
       </select>
-      <input aria-label={`Quantité de la prestation ${n}`} inputMode="decimal" placeholder="Quantité" className={nativeControlClass} disabled={readOnly} value={qte} onChange={(e) => setQte(e.target.value)} onBlur={() => onChange({ quantite: parseFrFloat(qte) })} />
+      <input aria-label={`Quantité de la prestation ${n}`} inputMode="decimal" placeholder="Quantité" className={`${nativeControlClass} max-[480px]:col-start-1`} disabled={readOnly} value={qte} onChange={(e) => setQte(e.target.value)} onBlur={() => onChange({ quantite: parseFrFloat(qte) })} />
       <select aria-label={`Unité de la prestation ${n}`} className={nativeControlClass} disabled={readOnly} value={value.unite ?? "jour"} onChange={(e) => onChange({ unite: e.target.value })}>
         {UNITES_PRESTATION.map((u) => (
           <option key={u.value} value={u.value}>
@@ -228,14 +232,7 @@ function PrestationRow({
           </option>
         ))}
       </select>
-      {!readOnly ? (
-        <Button variant="ghost" size="icon" aria-label={`Supprimer la prestation ${n}`} onClick={onDelete}>
-          <X />
-        </Button>
-      ) : (
-        <span className="w-12" />
-      )}
-      <select aria-label={`Matériel de la prestation ${n}`} className={`${nativeControlClass} col-span-3 max-[480px]:col-span-3`} disabled={readOnly} value={value.materiel_id != null ? String(value.materiel_id) : ""} onChange={(e) => onChange({ materiel_id: toId(e.target.value) })}>
+      <select aria-label={`Matériel de la prestation ${n}`} className={`${nativeControlClass} col-span-3 max-[480px]:col-span-2`} disabled={readOnly} value={value.materiel_id != null ? String(value.materiel_id) : ""} onChange={(e) => onChange({ materiel_id: toId(e.target.value) })}>
         <option value="">Matériel…</option>
         {materiels.filter((m) => m.actif !== false).map((m) => (
           <option key={m.id} value={String(m.id)}>
@@ -243,6 +240,13 @@ function PrestationRow({
           </option>
         ))}
       </select>
+      {!readOnly && (
+        <RowDeleteButton
+          label={`Supprimer la prestation ${n}${libelle ? ` (${libelle})` : ""}`}
+          className="col-start-4 row-start-1 max-[480px]:col-start-3"
+          onClick={onDelete}
+        />
+      )}
     </li>
   );
 }

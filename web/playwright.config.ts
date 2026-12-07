@@ -45,6 +45,7 @@ export default defineConfig({
         "projets-contact.spec.ts",
         "lieu-modifier.spec.ts",
         "captures-numerotation.spec.ts",
+        "captures-prestations.spec.ts",
       ],
     },
   ],

@@ -234,3 +234,51 @@ test.describe("Dernière mesure (0043) : unité + quantité par chauffeur et art
     await expect(t2.getByLabel(`Quantité de la ligne ${n}`)).toHaveValue("3");
   });
 });
+
+test.describe("Suppression des lignes : toujours à droite, 48 px (retour Manu 07/12/2026)", () => {
+  test("prestations, lignes d'articles et créneaux : même colonne que la corbeille du tour", async ({ page }) => {
+    await page.goto("?demo=1#/mes-lv");
+    await page.getByRole("button", { name: "Nouvelle lettre de voiture" }).click();
+    const list = page.getByRole("list", { name: "Prestations de la lettre" });
+    await page.getByRole("button", { name: "Ajouter une prestation" }).click();
+    const presta = list.getByRole("listitem").last();
+    await presta.getByLabel(/^Prestation \d/).selectOption({ index: 1 });
+    await expect(page.getByText("Enregistré").first()).toBeVisible();
+    const tour = page.getByRole("article", { name: "Tour n°1" });
+    await tour.getByLabel("Article de la ligne 1").selectOption({ index: 3 });
+    await tour.getByRole("button", { name: /Ajouter une ligne/ }).click();
+    await tour.getByLabel("Article de la ligne 2").selectOption({ index: 3 });
+    await expect(tour.getByRole("button", { name: /^Supprimer la ligne 1/ })).toBeVisible();
+
+    const del = presta.getByRole("button", { name: /^Supprimer la prestation \d+ \(.+\)$/ });
+    const nom = await presta.getByLabel(/^Prestation \d/).boundingBox();
+    const box = await del.boundingBox();
+    const sect = await page.getByRole("region", { name: "Prestations" }).boundingBox();
+    expect(box && nom && sect).toBeTruthy();
+    if (!box || !nom || !sect) return;
+    // 48 px, sur la rangée du nom (jamais entre deux champs), à droite de tous les champs.
+    expect(Math.round(box.width)).toBe(48);
+    expect(Math.round(box.height)).toBe(48);
+    expect(Math.abs(box.y + box.height / 2 - (nom.y + nom.height / 2))).toBeLessThan(2);
+    for (const champ of [/^Quantité de la prestation/, /^Unité de la prestation/, /^Matériel de la prestation/, /^Prestation \d/]) {
+      const b = await presta.getByLabel(champ).boundingBox();
+      expect(b && b.x + b.width).toBeLessThanOrEqual(box.x + 1);
+    }
+
+    // Même bord droit pour toutes les suppressions de lignes de la page et pour le tour.
+    const droites: number[] = [];
+    for (const loc of [
+      del,
+      tour.getByRole("button", { name: /^Supprimer la ligne 1/ }),
+      page.getByRole("button", { name: /^Supprimer le créneau 1/ }),
+    ]) {
+      const b = await loc.boundingBox();
+      expect(b).toBeTruthy();
+      if (b) droites.push(Math.round(b.x + b.width));
+    }
+    const trTour = await tour.getByRole("button", { name: /^Supprimer le tour/ }).boundingBox();
+    expect(trTour).toBeTruthy();
+    if (trTour) expect(Math.abs(droites[1] - Math.round(trTour.x + trTour.width))).toBeLessThanOrEqual(1);
+    expect(Math.max(...droites) - Math.min(...droites)).toBeLessThanOrEqual(1);
+  });
+});
