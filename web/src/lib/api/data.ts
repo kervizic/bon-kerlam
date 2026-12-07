@@ -529,7 +529,8 @@ export async function listSitesTermines(): Promise<Site[]> {
   return live.listSitesTermines();
 }
 export async function listSites(): Promise<Site[]> {
-  if (DEMO) return db().sites.filter((s) => s.statut === "actif");
+  // Copies : une fiche modifiée sur place doit être vue comme changée par le cache.
+  if (DEMO) return db().sites.filter((s) => s.statut === "actif").map((s) => ({ ...s }));
   return live.listSites();
 }
 export async function listArticles(): Promise<Article[]> {

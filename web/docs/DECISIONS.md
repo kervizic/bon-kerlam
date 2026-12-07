@@ -545,3 +545,50 @@ bas utilise déjà la même animation du registre.
 - Aide ⓘ : « Facultatif : rattache la lettre à un ou plusieurs chantiers du
   client. Tapez pour chercher ou créer ; touchez un projet ajouté pour
   compléter son adresse. »
+
+### Fiche de choix d'un lieu : modifier un site ou un projet (Manu, 07/12/2026)
+
+- État des lieux (avant) : aucun moyen de modifier un site ni un projet depuis
+  la fiche de choix, ni dans web/ ni dans front/ (front/ : sélection seule,
+  étoile « Garder comme site » sur les adresses). La fiche rapide « site »
+  avait déjà un mode modification (générique) appelant `updateSite(id, { nom,
+  adresse })`, le même appel que l'écran Sites du bureau
+  (`clients-sites.tsx`), mais rien ne l'ouvrait. Un projet SANS adresse
+  n'apparaissait pas dans « Projets de la lettre » (filtre sur l'adresse).
+  L'écran Sites du bureau ne montre pas les projets (ils ont leur écran
+  Projets).
+- Crayon « Modifier le site X » / « Modifier le projet X » (48 × 48) à droite
+  des lignes de sites (y compris dans les sociétés dépliées et en saisie) et de
+  projets, si `peutModifier` (bureau, ou `created_by` = e-mail de la session ;
+  helper partagé `lib/logic/droits.ts`, aussi utilisé par les pastilles de
+  projets). Le toucher principal continue de CHOISIR le lieu. L'étoile
+  « Garder comme site » ne concerne que les adresses (chantiers), jamais un
+  site ou un projet : étoile et crayon ne sont jamais sur la même ligne.
+- Le crayon ferme la fiche de choix, ouvre la fiche rapide existante en
+  modification (nom + adresse, mêmes validations), puis la fiche de choix se
+  rouvre à jour. Refus serveur : même message que pour les projets.
+- Projet sans adresse : listé après les autres ; avec droit « Adresse à
+  compléter » (couleur d'action) -> fiche de modification, puis le projet est
+  choisi comme lieu une fois l'adresse enregistrée ; sans droit « Adresse à
+  faire compléter par le bureau », titre grisé, non sélectionnable.
+- Corrigé au passage : « Créer un site » laissait la recherche remplie à la
+  réouverture ; deux défauts axe préexistants de la fiche (nom accessible du
+  bouton société, `<p>` direct dans une liste).
+- Démo de test : compteur des sites avancé (le site de doublon n°15 entrait en
+  collision avec le premier site créé), projet n°5 sans adresse ni créateur,
+  listes de sites renvoyées en copies.
+
+#### Tours en cours quand une adresse est modifiée (constat, non modifié)
+
+- Lieu choisi parmi les SITES : le tour garde une référence vivante
+  (`site_chargement_id` / `site_dechargement_id`, adresse du tour vidée). Le
+  nouveau nom et la nouvelle adresse s'affichent dans les tours et sont repris
+  par le prochain PDF (`pdf.py` : `COALESCE(t.chargement_adresse, sc.adresse)`
+  via la jointure sur le site). Une modification de site ne déclenche PAS de
+  régénération des PDF (la file `pdf_dirty` ne suit que tours, prestations et
+  projets liés) : le PDF déjà produit d'une lettre signée reste tel quel.
+- Lieu choisi parmi les PROJETS (ou adresse / chantier) : l'adresse est COPIÉE
+  dans le tour (`chargement_adresse`, lat / lon, `projet_id` noté). Modifier
+  ensuite le projet ne change pas les tours déjà renseignés (il faut choisir à
+  nouveau le lieu) ; seules les pastilles et les nouvelles propositions
+  suivent.

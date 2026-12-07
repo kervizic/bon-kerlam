@@ -12,13 +12,15 @@
  *   recherche, modifiable, SANS valider ; « Près de moi » : tri par distance ;
  * - étoile « Garder comme site » sur une adresse de chantier ; « + Créer un site ».
  */
-import { ChevronRight, LocateFixed, Navigation2, Plus, Star, X } from "lucide-react";
+import { ChevronRight, LocateFixed, Navigation2, Pencil, Plus, Star, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { nativeControlClass } from "@/components/app/form-field";
 import { SearchForm, searchInputProps } from "@/components/app/search-field";
 import { Sheet } from "@/components/app/sheet";
 import { Button } from "@/components/ui/button";
 import { loadData, useSiteSocietesQuery } from "@/lib/api/queries";
+import { useProfile } from "@/app/session";
+import { peutModifier } from "@/lib/logic/droits";
 import { stripSocietePrefix } from "@/lib/logic/site-label";
 import { cn } from "@/lib/utils";
 import type { Projet, Site, Tour } from "@/lib/api/types";
@@ -53,11 +55,14 @@ interface Props {
   current?: string | null;
   /** Numéro du tour concerné (titre de la fiche). */
   numero?: number;
+  /** Après « Modifier » (site / projet) : rouvrir la fiche de choix. */
+  onEdited?: () => void;
   onClose: () => void;
   onChoose: (patch: Partial<Tour>) => void;
 }
 
-export function LieuSheet({ open, which, projets, sites, clientId, current, numero, onClose, onChoose }: Props) {
+export function LieuSheet({ open, which, projets, sites, clientId, current, numero, onEdited, onClose, onChoose }: Props) {
+  const profile = useProfile();
   const [q, setQ] = useState(current ?? "");
   const [ban, setBan] = useState<BanResult[]>([]);
   const [usages, setUsages] = useState<ChantierUsage[]>([]);
@@ -105,7 +110,8 @@ export function LieuSheet({ open, which, projets, sites, clientId, current, nume
   // Horodatage pris à l'ouverture (fonction impure hors du rendu).
   const [now] = useState(() => Date.now());
   const recents = useMemo(() => (typed ? [] : recentChantiers(usages, clientId, now)), [typed, usages, clientId, now]);
-  const projetsAdr = projets.filter((p) => (p.adresse ?? "").trim());
+  // Projets de la lettre, AVEC ou sans adresse (sans : « Adresse à compléter »).
+  const projetsAdr = [...projets.filter((p) => (p.adresse ?? "").trim()), ...projets.filter((p) => !(p.adresse ?? "").trim())];
   const societes = useSiteSocietesQuery().data;
   const [openSoc, setOpenSoc] = useState<string | null>(null);
   // Sites proposés : ni terminés ni fusionnés, sociétés inactives exclues ;
@@ -117,6 +123,30 @@ export function LieuSheet({ open, which, projets, sites, clientId, current, nume
     input.current?.blur(); // ferme le clavier
     onChoose(patch);
   };
+
+  /**
+   * « Modifier » un site ou un projet : fiche rapide existante en modification
+   * (mêmes appels que le bureau : updateSite / updateProjet, nom + adresse).
+   * La fiche de choix se ferme le temps de la modification, puis se rouvre ;
+   * `ensuite` remplace la réouverture (projet sans adresse : choisi une fois
+   * l'adresse enregistrée).
+   */
+  const modifier = (entity: "site" | "projet", row: { id: string | number; nom?: string | null; adresse?: string | null }, ensuite?: () => Promise<void>) => {
+    setQ("");
+    onClose();
+    void openQuickCreate({ entity, clientId, edit: { id: row.id, values: { nom: row.nom ?? null, adresse: row.adresse ?? null } } }).then(async () => {
+      if (ensuite) await ensuite();
+      else onEdited?.();
+    });
+  };
+  const crayon = (entity: "site" | "projet", row: { id: string | number; nom?: string | null; adresse?: string | null; created_by?: string | null }, nom: string) =>
+    peutModifier(row, profile) ? (
+      <Button variant="ghost" size="icon" aria-label={`Modifier le ${entity} ${nom}`} title="Modifier" onClick={() => modifier(entity, row)}>
+        <Pencil />
+      </Button>
+    ) : undefined;
+  const choisirProjet = (p: Projet) =>
+    choose({ ...(addressPatch(which, { adresse: p.adresse ?? "", lat: p.lat, lon: p.lon }) as Partial<Tour>), projet_id: p.id as number });
 
   const ici = async () => {
     if (!navigator.geolocation) return notifyError("Géolocalisation indisponible sur cet appareil.");
@@ -165,6 +195,8 @@ export function LieuSheet({ open, which, projets, sites, clientId, current, nume
       title={short ?? s.nom}
       subtitle={[s.adresse, near && s.lat != null && s.lon != null ? formatDistance(haversine(near, { lat: s.lat, lon: s.lon })) : null].filter(Boolean).join(" · ")}
       onClick={() => choose(sitePatch(which, s.id) as Partial<Tour>)}
+      // Fiche complète (les suggestions de saisie ne portent pas created_by).
+      action={crayon("site", sites.find((x) => String(x.id) === String(s.id)) ?? s, short ?? s.nom)}
     />
   );
   const chantierRow = (adresse: string, lat: number | null | undefined, lon: number | null | undefined, key: string) => (
@@ -223,6 +255,7 @@ export function LieuSheet({ open, which, projets, sites, clientId, current, nume
           className="ml-auto"
           onClick={() => {
             const text = typed;
+            setQ(""); // la recherche ne doit pas rester remplie à la réouverture
             onClose();
             void openQuickCreate({ entity: "site", text, clientId }).then((id) => id != null && onChoose(sitePatch(which, id as number) as Partial<Tour>));
           }}
@@ -264,9 +297,30 @@ export function LieuSheet({ open, which, projets, sites, clientId, current, nume
           <>
             {projetsAdr.length > 0 && (
               <LieuGroup title="Projets de la lettre">
-                {projetsAdr.map((p) => (
-                  <LieuItem key={`p${p.id}`} title={projetLabel(p)} subtitle={p.adresse ?? ""} onClick={() => choose({ ...(addressPatch(which, { adresse: p.adresse ?? "", lat: p.lat, lon: p.lon }) as Partial<Tour>), projet_id: p.id as number })} />
-                ))}
+                {projetsAdr.map((p) => {
+                  const sansAdresse = !(p.adresse ?? "").trim();
+                  const droit = peutModifier(p, profile);
+                  if (!sansAdresse)
+                    return <LieuItem key={`p${p.id}`} title={projetLabel(p)} subtitle={p.adresse ?? ""} onClick={() => choisirProjet(p)} action={crayon("projet", p, projetLabel(p))} />;
+                  // Sans adresse : à compléter (fiche de modification, puis choisi) ;
+                  // sans droit, visible mais non sélectionnable.
+                  return (
+                    <LieuItem
+                      key={`p${p.id}`}
+                      title={projetLabel(p)}
+                      subtitle={droit ? "Adresse à compléter" : "Adresse à faire compléter par le bureau"}
+                      subtitleClassName={droit ? "font-medium text-brand-text" : "italic"}
+                      disabled={!droit}
+                      onClick={() =>
+                        modifier("projet", p, async () => {
+                          const frais = (await (await loadData()).listProjets()).find((x) => String(x.id) === String(p.id));
+                          if (frais && (frais.adresse ?? "").trim()) onChoose({ ...(addressPatch(which, { adresse: frais.adresse ?? "", lat: frais.lat, lon: frais.lon }) as Partial<Tour>), projet_id: frais.id as number });
+                          else onEdited?.();
+                        })
+                      }
+                    />
+                  );
+                })}
               </LieuGroup>
             )}
             {recents.length > 0 && <LieuGroup title="Chantiers récents">{recents.map((u, i) => chantierRow(u.adresse ?? "", u.lat, u.lon, `r${i}`))}</LieuGroup>}
@@ -279,12 +333,12 @@ export function LieuSheet({ open, which, projets, sites, clientId, current, nume
                     <button
                       type="button"
                       aria-expanded={openSoc === String(g.societe!.id)}
-                      aria-label={`${g.societe!.nom} - ${g.sites.length} adresses`}
                       onClick={() => setOpenSoc((o) => (o === String(g.societe!.id) ? null : String(g.societe!.id)))}
                       className="flex min-h-12 w-full items-center justify-between gap-2 rounded-lg px-3 py-2 text-left outline-none hover:bg-hover focus-visible:ring-1 focus-visible:ring-ring"
                     >
                       <span className="flex min-w-0 flex-col">
                         <span className="font-medium break-words">{g.societe!.nom}</span>
+                        <span className="sr-only"> - </span>
                         <span className="text-sm text-muted-foreground">{g.sites.length} adresses</span>
                       </span>
                       <ChevronRight aria-hidden="true" className={cn("size-4 shrink-0 transition-transform", openSoc === String(g.societe!.id) && "rotate-90")} />
@@ -295,7 +349,7 @@ export function LieuSheet({ open, which, projets, sites, clientId, current, nume
               )}
             </LieuGroup>
             <LieuGroup title="Nouvelle adresse">
-              <p className="px-3 text-sm text-muted-foreground">Tapez une adresse ci-dessus, ou touchez « Ici » pour votre position.</p>
+              <li className="px-3 text-sm text-muted-foreground">Tapez une adresse ci-dessus, ou touchez « Ici » pour votre position.</li>
             </LieuGroup>
           </>
         )}
@@ -313,12 +367,12 @@ function LieuGroup({ title, children }: { title: string; children: ReactNode }) 
   );
 }
 
-function LieuItem({ title, subtitle, onClick, action }: { title: string; subtitle?: string; onClick: () => void; action?: ReactNode }) {
+function LieuItem({ title, subtitle, onClick, action, disabled, subtitleClassName }: { title: string; subtitle?: string; onClick: () => void; action?: ReactNode; disabled?: boolean; subtitleClassName?: string }) {
   return (
     <li className="flex items-center gap-1">
-      <button type="button" className="min-h-12 min-w-0 flex-1 rounded-lg px-3 py-2 text-left outline-none hover:bg-hover focus-visible:ring-1 focus-visible:ring-[color:var(--focus-ring)]" onClick={onClick}>
-        <span className="block font-medium break-words">{title}</span>
-        {subtitle && <span className="block text-sm break-words text-muted-foreground">{subtitle}</span>}
+      <button type="button" disabled={disabled} className="min-h-12 min-w-0 flex-1 rounded-lg px-3 py-2 text-left outline-none hover:bg-hover focus-visible:ring-1 focus-visible:ring-[color:var(--focus-ring)] disabled:cursor-not-allowed disabled:hover:bg-transparent" onClick={onClick}>
+        <span className={cn("block font-medium break-words", disabled && "text-muted-foreground")}>{title}</span>
+        {subtitle && <span className={cn("block text-sm break-words text-muted-foreground", subtitleClassName)}>{subtitle}</span>}
       </button>
       {action}
     </li>

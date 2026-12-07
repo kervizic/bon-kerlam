@@ -92,17 +92,19 @@ export const CONTACTS: Contact[] = [
 ];
 
 /* --------------------------------------------------------------------- Projets */
-const nextProjetId = makeCounter(4);
+const nextProjetId = makeCounter(5);
 export const PROJETS: Projet[] = [
   { id: 1, client_id: 1, nom: "Réfection voirie Chantereine", adresse: "Avenue des Peupliers, 77400 Lagny-sur-Marne", lat: 48.8773, lon: 2.705, ref_contrat: "CTR-2026-014", ref_ordre_mission: "OM-014-A", ligne_regie: "Régie terrassement", tarif: 480.0, contact_id: 1, date_debut: addDays(-120), date_fin: addDays(60), statut: "actif" },
   { id: 2, client_id: 2, nom: "Évacuation déchets site Nord", ref_contrat: "CTR-2026-021", ref_ordre_mission: "OM-021-B", ligne_regie: "Régie évacuation", tarif: 520.0, contact_id: 2, date_debut: addDays(-30), date_fin: addDays(150), statut: "actif" },
   { id: 3, client_id: 3, nom: "Livraison centrale à béton", ref_contrat: "CTR-2025-098", ref_ordre_mission: "OM-098-C", ligne_regie: "Régie livraison", tarif: 410.0, contact_id: 3, date_debut: addDays(-400), date_fin: addDays(-10), statut: "termine" },
   // Second projet du client 1 (tests : ligne « Projets » avec deux projets).
+  // Projet SANS adresse ni créateur (tests : « Adresse à faire compléter par le bureau »).
+  { id: 5, client_id: 1, nom: "Bordures avenue de Paris", adresse: null, ref_contrat: "CTR-2026-040" } as Projet,
   { id: 4, client_id: 1, nom: "Enrobés parking mairie", adresse: "Place de la Mairie, 77400 Lagny-sur-Marne", ref_contrat: "CTR-2026-031" } as Projet,
 ];
 
 /* ----------------------------------------------------------------------- Sites */
-const nextSiteId = makeCounter(14);
+const nextSiteId = makeCounter(15); // 15 sites de démo (dont le doublon de test n°15)
 export const SITES: Site[] = [
   { id: 1, nom: "Dépôt Démo Claye", adresse: "15 rue des Démonstrations, 77410 Claye-Démo", lat: 48.9465, lon: 2.7765, type: "depot", portee: "commun", client_id: null, societe_id: null, statut: "actif", derniere_utilisation: addDays(-1) },
   { id: 2, nom: "Plateforme recyclage Démo", adresse: "6 rue Fictive, 77400 Lagny-Démo", lat: 48.8773, lon: 2.7050, type: "recyclage", portee: "commun", client_id: null, societe_id: null, statut: "actif", derniere_utilisation: addDays(-2) },

@@ -425,6 +425,8 @@ export function Tours({
             : null
         }
         onClose={() => setPicker(null)}
+        // Après « Modifier » un site / projet : la fiche de choix se rouvre au même endroit.
+        onEdited={() => picker && setPicker(picker)}
         onChoose={(patch) => {
           const p = picker;
           setPicker(null);

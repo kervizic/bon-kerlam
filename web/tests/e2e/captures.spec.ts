@@ -172,7 +172,7 @@ const SHOTS: Shot[] = [
       await page.getByRole("button", { name: "Nouvelle lettre de voiture" }).click();
       const tour = page.getByRole("article", { name: "Tour n°1" });
       await tour.getByRole("button", { name: /Lieu de chargement/ }).click();
-      await page.getByRole("dialog").getByRole("listitem").first().getByRole("button").click();
+      await page.getByRole("dialog").getByRole("listitem").first().getByRole("button").first().click();
       await tour.getByRole("button", { name: /Lieu de déchargement/ }).click();
       await page.getByLabel("Rechercher un lieu").fill("12 rue du Port, 93460 Gournay-sur-Marne");
       await page.getByRole("button", { name: /Utiliser cette adresse/ }).click();

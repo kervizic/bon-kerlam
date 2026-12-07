@@ -55,6 +55,7 @@ import { Prestations } from "./prestations";
 import { Tours } from "./tours";
 import { recentsKey } from "./recents";
 import { HELP } from "@/lib/help-texts";
+import { peutModifier } from "@/lib/logic/droits";
 import { QC_SPECS } from "./quick-create";
 import { openQuickCreate } from "./quick-create-host";
 import { linePhotos } from "@/features/photos/line-photos-store";
@@ -210,11 +211,8 @@ export function TodayPage() {
   const linkedIds = new Set((lvProjets.data ?? []).map(String));
   const clientProjets = sortProjets((projets.data ?? []).filter((p) => clientId != null && String(p.client_id) === String(clientId)));
   const linked = sortProjets((projets.data ?? []).filter((p) => linkedIds.has(String(p.id))));
-  // Droits de la migration 0018 : le bureau modifie tout, un chauffeur seulement
-  // les projets qu'il a créés (created_by = e-mail de la session).
-  const peutModifierProjet = (pr: { created_by?: string | null }) =>
-    (profile?.roles ?? []).includes("bureau") ||
-    (!!pr.created_by && pr.created_by.toLowerCase() === (profile?.email ?? "").toLowerCase());
+  // Droits de la migration 0018 (bureau : tout ; chauffeur : ce qu'il a créé).
+  const peutModifierProjet = (pr: { created_by?: string | null }) => peutModifier(pr, profile);
   /** Ajoute / retire un projet de la lettre (même appel que l'ancienne fiche « Projets de la lettre »). */
   const toggleProjet = async (projetId: string, on: boolean) => {
     try {

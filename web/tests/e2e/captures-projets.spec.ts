@@ -77,3 +77,33 @@ test.describe("captures pastilles de projets", () => {
       await page.screenshot({ path: `${DIR}/projets-fiche-modifier-mobile-${theme}.png` });
     });
 });
+
+test.describe("captures crayons de la fiche de lieu", () => {
+  test.skip(!DIR, "PROJETS_DIR non défini");
+  for (const theme of ["clair", "sombre"] as const)
+    test(`lieu crayons ${theme}`, async ({ page }) => {
+      await page.goto(`?demo=1&role=chauffeur&theme=${theme}#/mes-lv`);
+      await page.getByRole("button", { name: "Nouvelle lettre de voiture" }).click();
+      const tour = page.getByRole("article", { name: "Tour n°1" });
+      await tour.waitFor();
+      const champ = page.locator("#f_projet_search");
+      await champ.click();
+      await champ.fill("Trottoirs rue Neuve");
+      await page.getByRole("listbox").getByRole("option").filter({ hasText: "Créer « Trottoirs rue Neuve »" }).click();
+      await tour.getByRole("button", { name: /Lieu de chargement/ }).click();
+      await page.getByRole("searchbox", { name: "Rechercher un lieu" }).fill("Dépôt Martin");
+      await page.getByRole("dialog").getByRole("button", { name: "Créer un site" }).click();
+      const nouveau = page.getByRole("dialog", { name: "Nouveau site" });
+      await nouveau.getByLabel("Adresse, CP et ville").fill("1 rue des Lilas, 77410 Claye-Souilly");
+      await nouveau.getByText("Enregistré").waitFor();
+      await nouveau.getByRole("button", { name: "Fermer" }).click();
+      await tour.getByRole("button", { name: /Lieu de déchargement/ }).click();
+      await page.getByRole("dialog").waitFor();
+      await page.waitForTimeout(500);
+      await page.screenshot({ path: `${DIR}/lieu-crayons-mobile-${theme}.png` });
+      await page.getByRole("dialog").getByRole("button", { name: "Modifier le site Dépôt Martin" }).click();
+      await page.getByRole("dialog", { name: "Modifier le site" }).waitFor();
+      await page.waitForTimeout(450);
+      await page.screenshot({ path: `${DIR}/lieu-fiche-modifier-site-mobile-${theme}.png` });
+    });
+});

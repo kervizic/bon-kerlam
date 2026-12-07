@@ -42,6 +42,7 @@ export default defineConfig({
         "captures-lisibilite.spec.ts",
         "captures-projets.spec.ts",
         "projets-contact.spec.ts",
+        "lieu-modifier.spec.ts",
       ],
     },
   ],

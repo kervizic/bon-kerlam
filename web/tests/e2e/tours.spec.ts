@@ -17,7 +17,7 @@ test.describe("Aujourd'hui : tours aller / retour et lignes (mode démo)", () =>
     await expect(tour.getByRole("button", { name: /Retour chargé/ })).toHaveCount(0);
 
     await tour.getByRole("button", { name: /Lieu de chargement/ }).click();
-    await page.getByRole("dialog").getByRole("listitem").first().getByRole("button").click();
+    await page.getByRole("dialog").getByRole("listitem").first().getByRole("button").first().click();
     await expect(tour.getByRole("button", { name: /Lieu de chargement : (?!Choisir)/ })).toBeVisible();
     const retour = tour.getByRole("button", { name: "Retour chargé (vers le lieu de départ)" });
     await expect(retour).toBeDisabled();
@@ -40,7 +40,7 @@ test.describe("Aujourd'hui : tours aller / retour et lignes (mode démo)", () =>
     await newLetter(page);
     const tour = page.getByRole("article", { name: "Tour n°1" });
     await tour.getByRole("button", { name: /Lieu de chargement/ }).click();
-    await page.getByRole("dialog").getByRole("listitem").first().getByRole("button").click();
+    await page.getByRole("dialog").getByRole("listitem").first().getByRole("button").first().click();
     const qte = tour.getByLabel("Quantité de la ligne 1");
     await expect(qte).toHaveValue("1");
     // Sans article : rien d'enregistré (le résumé du tour replié ne compte pas la ligne).
@@ -67,7 +67,7 @@ test.describe("Aujourd'hui : tours aller / retour et lignes (mode démo)", () =>
     await newLetter(page);
     const tour = page.getByRole("article", { name: "Tour n°1" });
     await tour.getByRole("button", { name: /Lieu de chargement/ }).click();
-    await page.getByRole("dialog").getByRole("listitem").first().getByRole("button").click();
+    await page.getByRole("dialog").getByRole("listitem").first().getByRole("button").first().click();
     await expect(tour.getByLabel("Unité de la ligne 1")).toHaveValue("benne");
     await tour.getByLabel("Quantité de la ligne 1").fill("3,5");
     await tour.getByLabel("Quantité de la ligne 1").blur();
