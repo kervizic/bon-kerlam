@@ -6,7 +6,7 @@
  * manquants en rouge, blocage seulement à la signature, lettre signée immuable.
  */
 import { useQueryClient } from "@tanstack/react-query";
-import { Clock, FileDown, Lock, PenLine, Plus, Trash2, X } from "lucide-react";
+import { Clock, Pencil, FileDown, Lock, PenLine, Plus, Trash2, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router";
 import { BrandButton } from "@/components/app/brand-button";
@@ -210,6 +210,11 @@ export function TodayPage() {
   const linkedIds = new Set((lvProjets.data ?? []).map(String));
   const clientProjets = sortProjets((projets.data ?? []).filter((p) => clientId != null && String(p.client_id) === String(clientId)));
   const linked = sortProjets((projets.data ?? []).filter((p) => linkedIds.has(String(p.id))));
+  // Droits de la migration 0018 : le bureau modifie tout, un chauffeur seulement
+  // les projets qu'il a créés (created_by = e-mail de la session).
+  const peutModifierProjet = (pr: { created_by?: string | null }) =>
+    (profile?.roles ?? []).includes("bureau") ||
+    (!!pr.created_by && pr.created_by.toLowerCase() === (profile?.email ?? "").toLowerCase());
   /** Ajoute / retire un projet de la lettre (même appel que l'ancienne fiche « Projets de la lettre »). */
   const toggleProjet = async (projetId: string, on: boolean) => {
     try {
@@ -370,33 +375,38 @@ export function TodayPage() {
                 }
                 emptyListText="Aucun projet pour ce client - tapez un nom pour en créer un"
               />
-              {!readOnly && clientId != null && (
-                // Fiche rapide existante (nom ET/OU adresse) : la saisie ne crée qu'un nom.
-                <Button
-                  variant="ghost"
-                  leadingIcon={Plus}
-                  className="self-start"
-                  onClick={() =>
-                    void openQuickCreate({ entity: "projet", text: "", clientId: clientId as number | null }).then((id) => {
-                      if (id != null) void toggleProjet(String(id), true);
-                    })
-                  }
-                >
-                  Nouveau projet avec adresse
-                </Button>
-              )}
               {linked.length > 0 && (
                 <ul aria-label="Projets de la lettre" className="flex flex-wrap gap-2">
                   {linked.map((pr) => (
-                    <li key={pr.id} className="flex max-w-full min-w-0 items-center rounded-full bg-muted pl-3 text-sm">
-                      <span className="min-w-0 py-1 break-words">{projetLabel(pr)}</span>
+                    <li key={pr.id} className="flex max-w-full min-w-0 items-center rounded-full bg-muted text-sm">
+                      {!readOnly && peutModifierProjet(pr) ? (
+                        // Le nom est l'action « Modifier » (comme « Modifier le contact ») :
+                        // c'est là qu'on complète l'adresse d'un projet créé en tapant.
+                        <button
+                          type="button"
+                          aria-label={`Modifier le projet ${projetLabel(pr)}`}
+                          onClick={() =>
+                            void openQuickCreate({
+                              entity: "projet",
+                              clientId: clientId as number | null,
+                              edit: { id: pr.id, values: { nom: pr.nom ?? null, adresse: pr.adresse ?? null } },
+                            })
+                          }
+                          className="flex min-h-12 min-w-0 items-center gap-2 rounded-full pr-1 pl-3 text-left outline-none hover:bg-hover focus-visible:ring-1 focus-visible:ring-[color:var(--focus-ring)]"
+                        >
+                          <span className="min-w-0 break-words">{projetLabel(pr)}</span>
+                          <Pencil className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
+                        </button>
+                      ) : (
+                        <span className="min-w-0 py-1 pl-3 break-words">{projetLabel(pr)}</span>
+                      )}
                       {!readOnly && (
                         <Button
                           variant="ghost"
                           size="icon"
                           className="-my-1 shrink-0 rounded-full"
-                          aria-label={`Retirer le projet ${projetLabel(pr)}`}
-                          title="Retirer"
+                          aria-label={`Retirer le projet ${projetLabel(pr)} de la lettre`}
+                          title="Retirer de la lettre"
                           onClick={() => void toggleProjet(String(pr.id), false)}
                         >
                           <X />

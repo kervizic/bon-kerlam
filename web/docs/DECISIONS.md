@@ -520,3 +520,28 @@ bas utilise déjà la même animation du registre.
   lettre (nom, ou adresse sans nom), sans filtre sur le client. Une lettre
   peut donc imprimer un projet d'un autre client que celui imprimé en
   expéditeur. À trancher par Manu (retrait automatique, avertissement, ou rien).
+
+### Projets : modifier depuis la pastille (Manu, 07/12/2026)
+
+- « + Nouveau projet avec adresse » retiré : le champ « Projet (facultatif) »
+  reste seul pour chercher, ajouter, créer.
+- Modifier un projet de la lettre, comme « Modifier le contact » : le NOM de la
+  pastille est le bouton « Modifier le projet X » (48 px, petit crayon), la
+  croix « Retirer le projet X de la lettre » (48 px) est à part, sans
+  chevauchement. Il ouvre la fiche rapide « projet » existante en mode
+  modification (le mode existait déjà, générique à toutes les fiches rapides) :
+  `QC_SPECS.projet.update` -> `updateProjet(id, { nom, adresse })`, même appel
+  que l'écran Projets du bureau (`referentiels.tsx`), mêmes champs et même
+  règle (nom OU adresse). Enregistrement à la volée, hors ligne comme le
+  contact. Après modification, la liste `["projets"]` est rafraîchie : pastille,
+  liste du champ et « Projets de la lettre » de la fiche de lieu suivent.
+- Droits (migration 0018) : crayon si rôle bureau, ou si `created_by` du projet
+  = e-mail de la session (chauffeur créateur) ; sinon nom sans crayon. Refus du
+  serveur malgré tout : « Modification refusée : seul le créateur de la fiche
+  ou le bureau peut la modifier. » dans la fiche.
+- Démo de test : `created_by` posé à la création (comme le défaut serveur) et
+  listes renvoyées en copies (sinon une fiche modifiée sur place paraissait
+  inchangée au cache).
+- Aide ⓘ : « Facultatif : rattache la lettre à un ou plusieurs chantiers du
+  client. Tapez pour chercher ou créer ; touchez un projet ajouté pour
+  compléter son adresse. »

@@ -151,8 +151,11 @@ export function QuickCreateSheet({ request, onClose }: { request: QuickCreateReq
         else await spec.update(id.current, payload);
         await qc.invalidateQueries({ queryKey: [spec.store] });
         setStatus("Enregistré");
-      } catch {
-        setStatus("Non enregistré");
+      } catch (e) {
+        // Refus des droits (fiche créée par quelqu'un d'autre) : le dire clairement.
+        const err = e as { status?: number; code?: string } | null;
+        const refus = editing && (err?.status === 401 || err?.status === 403 || err?.code === "42501" || err?.code === "PGRST116");
+        setStatus(refus ? "Modification refusée : seul le créateur de la fiche ou le bureau peut la modifier." : "Non enregistré");
       }
     });
   };

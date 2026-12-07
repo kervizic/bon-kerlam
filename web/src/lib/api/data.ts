@@ -221,10 +221,13 @@ type CrudKey = "camions" | "chauffeurs" | "clients" | "contacts" | "projets" | "
 function demoCrud<K extends CrudKey>(table: K, kind: seed.DemoIdKind) {
   type T = RowOf<K>;
   return {
-    list: async (): Promise<T[]> => rows(table).slice(),
+    // Copies (comme le réseau) : une fiche modifiée sur place serait sinon vue
+    // inchangée par le cache (partage structurel de TanStack Query).
+    list: async (): Promise<T[]> => rows(table).map((r) => ({ ...r })),
     get: async (id: IdLike): Promise<T | null> => byId(rows(table), id),
     create: async (fields: Partial<T>): Promise<T> => {
-      const row = { id: seed.nextId(kind), ...fields } as T;
+      // created_by : défaut serveur bon.current_actor() (e-mail de la session).
+      const row = { id: seed.nextId(kind), created_by: seed.DEMO_PROFILE.email, ...fields } as T;
       rows(table).push(row);
       return row;
     },
@@ -565,7 +568,8 @@ export async function listClients(): Promise<Client[]> {
   return live.listClients();
 }
 export async function listProjets(clientId?: IdLike | null): Promise<Projet[]> {
-  if (DEMO) return db().projets.filter((p) => !clientId || String(p.client_id) === String(clientId));
+  // Copies : une fiche modifiée sur place doit être vue comme changée par le cache.
+  if (DEMO) return db().projets.filter((p) => !clientId || String(p.client_id) === String(clientId)).map((p) => ({ ...p }));
   return live.listProjets(clientId);
 }
 // beta.30 : liaison N-N lettre <-> projets.

@@ -52,3 +52,28 @@ test.describe("captures projets et contact", () => {
       await page.screenshot({ path: `${DIR}/contact-vide-mobile-${theme}.png`, style: HIDE });
     });
 });
+
+test.describe("captures pastilles de projets", () => {
+  test.skip(!DIR, "PROJETS_DIR non défini");
+  for (const theme of ["clair", "sombre"] as const)
+    test(`pastilles et fiche modifier ${theme}`, async ({ page }) => {
+      await page.goto(`?demo=1&role=chauffeur&theme=${theme}#/mes-lv`);
+      await page.getByRole("button", { name: "Nouvelle lettre de voiture" }).click();
+      const entete = page.getByRole("region", { name: "En-tête de la lettre" });
+      await entete.waitFor();
+      await pickClient(page, "Travaux Publics Chantereine");
+      const champ = page.locator("#f_projet_search");
+      await champ.click();
+      await champ.fill("réfection");
+      await page.getByRole("listbox").getByRole("option").first().click();
+      await champ.click();
+      await champ.fill("Trottoirs rue Neuve");
+      await page.getByRole("listbox").getByRole("option").filter({ hasText: "Créer « Trottoirs rue Neuve »" }).click();
+      await page.waitForTimeout(450);
+      await entete.screenshot({ path: `${DIR}/projets-champ-pastilles-mobile-${theme}.png`, style: HIDE });
+      await page.getByRole("button", { name: "Modifier le projet Trottoirs rue Neuve" }).click();
+      await page.getByRole("dialog", { name: "Modifier le projet" }).waitFor();
+      await page.waitForTimeout(450);
+      await page.screenshot({ path: `${DIR}/projets-fiche-modifier-mobile-${theme}.png` });
+    });
+});

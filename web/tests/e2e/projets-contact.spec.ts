@@ -1,8 +1,8 @@
 import { expect, test, type Page } from "@playwright/test";
 import { expectNoAxeViolations } from "./helpers/axe";
 
-async function newLetter(page: Page) {
-  await page.goto("?demo=1#/mes-lv");
+async function newLetter(page: Page, role = "") {
+  await page.goto(`?demo=1${role ? `&role=${role}` : ""}#/mes-lv`);
   await page.getByRole("button", { name: "Nouvelle lettre de voiture" }).click();
   await page.getByRole("region", { name: "En-tête de la lettre" }).waitFor();
 }
@@ -51,7 +51,7 @@ test.describe("Projets de la lettre : champ de saisie", () => {
     await deja.click();
     await expect(pastilles(page)).toHaveCount(1);
     // Retrait par la croix de la pastille (zone de 48 px).
-    const croix = page.getByRole("button", { name: "Retirer le projet Enrobés parking mairie" });
+    const croix = page.getByRole("button", { name: "Retirer le projet Enrobés parking mairie de la lettre" });
     expect((await croix.boundingBox())!.width).toBeGreaterThanOrEqual(47.5);
     await croix.click();
     await expect(page.getByRole("list", { name: "Projets de la lettre" })).toHaveCount(0);
@@ -78,10 +78,75 @@ test.describe("Projets de la lettre : champ de saisie", () => {
     await pickClient(page, "Veolia");
     await champ(page).click();
     await expect(options(page).filter({ hasText: "Aucun projet pour ce client - tapez un nom pour en créer un" })).toBeVisible();
+    await expect(page.getByRole("button", { name: /Nouveau projet avec adresse/ })).toHaveCount(0);
+  });
+});
+
+test.describe("Projets : modifier depuis la pastille", () => {
+  test("projet créé en tapant : le nom ouvre « Modifier le projet », nom et adresse modifiés partout", async ({ page, isMobile }) => {
+    if (isMobile) await page.setViewportSize({ width: 360, height: 780 });
+    await newLetter(page, "chauffeur");
+    await pickClient(page, "Travaux Publics Chantereine");
+    const champ = page.locator("#f_projet_search");
+    await champ.click();
+    await champ.fill("Trottoirs rue Neuve");
+    await page.getByRole("listbox").getByRole("option").filter({ hasText: "Créer « Trottoirs rue Neuve »" }).click();
+    const modifier = page.getByRole("button", { name: "Modifier le projet Trottoirs rue Neuve" });
+    await expect(modifier).toBeVisible();
+    const croix = page.getByRole("button", { name: "Retirer le projet Trottoirs rue Neuve de la lettre" });
+    const m = (await modifier.boundingBox())!, c = (await croix.boundingBox())!;
+    expect(m.height).toBeGreaterThanOrEqual(47.5);
+    expect(c.width).toBeGreaterThanOrEqual(47.5);
+    expect(m.x + m.width).toBeLessThanOrEqual(c.x + 0.5); // pas de chevauchement
+    await modifier.click();
+    const fiche = page.getByRole("dialog", { name: "Modifier le projet" });
+    await expect(fiche.getByLabel(/Nom du projet/)).toHaveValue("Trottoirs rue Neuve");
+    await fiche.getByLabel(/Nom du projet/).fill("Trottoirs rue Neuve lot 2");
+    await fiche.getByLabel(/Adresse, CP et ville/).fill("3 rue Neuve, 77400 Lagny-sur-Marne");
+    await expect(fiche.getByText("Enregistré")).toBeVisible();
+    await fiche.getByRole("button", { name: "Fermer" }).click();
+    await expect(page.getByRole("button", { name: "Modifier le projet Trottoirs rue Neuve lot 2" })).toBeVisible();
+    // Liste du champ à jour
+    await champ.click();
+    await champ.fill("lot 2");
+    await expect(page.getByRole("listbox").getByRole("option").filter({ hasText: "Trottoirs rue Neuve lot 2" })).toBeVisible();
     await page.keyboard.press("Escape");
-    // Fiche rapide existante (nom et / ou adresse) toujours accessible.
-    await page.getByRole("button", { name: "Nouveau projet avec adresse" }).click();
-    await expect(page.getByRole("dialog", { name: "Nouveau projet" })).toBeVisible();
+    // Propositions de lieux à jour (« Projets de la lettre »)
+    await page.getByRole("article", { name: "Tour n°1" }).getByRole("button", { name: /Lieu de chargement/ }).click();
+    await expect(page.getByRole("dialog").getByText("3 rue Neuve, 77400 Lagny-sur-Marne")).toBeVisible();
+    const over = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+    expect(over).toBeLessThanOrEqual(0);
+  });
+
+  test("chauffeur : projet d'un autre créateur sans crayon, retrait possible ; bureau : crayon", async ({ page }) => {
+    await newLetter(page, "chauffeur");
+    await pickClient(page, "Travaux Publics Chantereine");
+    const champ = page.locator("#f_projet_search");
+    await champ.click();
+    await champ.fill("réfection");
+    await page.getByRole("listbox").getByRole("option").filter({ hasText: "Réfection voirie Chantereine" }).click();
+    const liste = page.getByRole("list", { name: "Projets de la lettre" });
+    await expect(liste.getByText("Réfection voirie Chantereine")).toBeVisible();
+    await expect(page.getByRole("button", { name: /^Modifier le projet Réfection/ })).toHaveCount(0);
+    await page.getByRole("button", { name: "Retirer le projet Réfection voirie Chantereine de la lettre" }).click();
+    await expect(liste).toHaveCount(0);
+
+    await newLetter(page, "admin");
+    await pickClient(page, "Travaux Publics Chantereine");
+    await champ.click();
+    await champ.fill("réfection");
+    await page.getByRole("listbox").getByRole("option").filter({ hasText: "Réfection voirie Chantereine" }).click();
+    await expect(page.getByRole("button", { name: "Modifier le projet Réfection voirie Chantereine" })).toBeVisible();
+    await expectNoAxeViolations(page);
+  });
+
+  test("« Modifier le contact » : même fiche rapide (titre, champs 48 px, Fermer)", async ({ page }) => {
+    await newLetter(page);
+    await page.getByRole("button", { name: "Actions sur le contact" }).click();
+    await page.getByRole("menuitem", { name: "Modifier le contact" }).click();
+    const fiche = page.getByRole("dialog", { name: "Modifier le contact signataire" });
+    await expect(fiche.getByRole("button", { name: "Fermer" })).toBeVisible();
+    for (const h of await fiche.locator("input").evaluateAll((els) => els.map((e) => e.getBoundingClientRect().height))) expect(h).toBeGreaterThanOrEqual(47.5);
   });
 });
 
