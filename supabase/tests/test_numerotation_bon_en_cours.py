@@ -199,9 +199,10 @@ def test_pas_un_doublon_clients(conn, actors):
 def test_pas_un_doublon_sites(conn, actors):
     as_postgres(conn)
     with conn.cursor() as cur:
-        cur.execute("INSERT INTO bon.sites (nom, adresse) VALUES ('Dépôt A', '1 rue des Lilas, 77410 Claye') RETURNING id")
+        sql = "INSERT INTO bon.sites (nom, adresse) VALUES (%s, '1 rue des Lilas, 77410 Claye') RETURNING id"
+        cur.execute(sql, ("Dépôt A",))
         a = cur.fetchone()[0]
-        cur.execute("INSERT INTO bon.sites (nom, adresse) VALUES ('Plateforme Z', '1 rue des Lilas, 77410 Claye') RETURNING id")
+        cur.execute(sql, ("Plateforme Z",))
         b = cur.fetchone()[0]
     assert _est_doublon(conn, actors["bureau"], "doublons_sites", a, b)
     as_user(conn, actors["bureau"])
@@ -308,7 +309,7 @@ def test_scripts_inverses_0043_a_0039(conn, actors):
 def _purge_sql():
     sql = (MANUEL / "02_purger_essais_et_compteur.sql").read_text()
     # Le script gère sa transaction ; ici on reste dans celle du test (annulée).
-    return "\n".join(l for l in sql.splitlines() if l.strip() not in ("BEGIN;", "COMMIT;"))
+    return "\n".join(ligne for ligne in sql.splitlines() if ligne.strip() not in ("BEGIN;", "COMMIT;"))
 
 
 def test_purge_refusee_sans_confirmation(conn, actors):
@@ -324,7 +325,10 @@ def test_purge_des_essais_et_compteur(conn, actors):
     signee = _lv(conn, actors, tours=1)
     as_postgres(conn)
     with conn.cursor() as cur:
-        cur.execute("UPDATE bon.lettres_voiture SET statut = 'signee', signed_pdf_path = 'lv/essai.pdf' WHERE id = %s", (signee,))
+        cur.execute(
+            "UPDATE bon.lettres_voiture SET statut = 'signee', signed_pdf_path = 'lv/essai.pdf' WHERE id = %s",
+            (signee,),
+        )
         cur.execute("SELECT set_config('bon.purge_essais', 'CONFIRME', true)")
         cur.execute(_purge_sql())
         cur.execute("SELECT count(*) FROM bon.lettres_voiture")
@@ -351,7 +355,10 @@ def test_deux_ouvertures_simultanees_un_seul_bon():
     setup = psycopg.connect(dsn, autocommit=True)
     try:
         with setup.cursor() as cur:
-            cur.execute("INSERT INTO bon.utilisateurs (email, role, nom, actif) VALUES (%s,'chauffeur','Concurrence',true)", (email,))
+            cur.execute(
+                "INSERT INTO bon.utilisateurs (email, role, nom, actif) VALUES (%s,'chauffeur','Concurrence',true)",
+                (email,),
+            )
             cur.execute("INSERT INTO bon.chauffeurs (nom, email) VALUES ('Concurrence', %s) RETURNING id", (email,))
             ch = cur.fetchone()[0]
 
