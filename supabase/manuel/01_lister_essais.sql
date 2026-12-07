@@ -49,36 +49,43 @@ SELECT lv.id, lv.numero, lv.statut, lv.client_id, p.id AS projet_id, p.nom, p.cl
 SELECT next_value FROM bon.lv_counter WHERE id = 1;
 
 -- 7. Référentiels PAR CRÉATEUR (décision Manu 07/12/2026 : garder ce qu'il a
---    créé, effacer ce qui a été créé pour les essais). Pour chaque créateur :
---    nombre de fiches et nombre de lettres qui s'y rattachent. Manu valide la
---    liste des créateurs (ou des fiches) à effacer avant 02_purger_essais_et_compteur.sql.
-SELECT 'client' AS type, coalesce(lower(c.created_by), '(inconnu)') AS createur,
-       count(*) AS fiches,
-       (SELECT count(*) FROM bon.lettres_voiture lv
-         WHERE lv.client_id IN (SELECT id FROM bon.clients x WHERE coalesce(lower(x.created_by), '(inconnu)') = coalesce(lower(c.created_by), '(inconnu)'))
-            OR lv.destinataire_client_id IN (SELECT id FROM bon.clients x WHERE coalesce(lower(x.created_by), '(inconnu)') = coalesce(lower(c.created_by), '(inconnu)'))) AS lettres_liees
-  FROM bon.clients c GROUP BY 2
-UNION ALL
-SELECT 'contact', coalesce(lower(ct.created_by), '(inconnu)'), count(*),
-       (SELECT count(*) FROM bon.lettres_voiture lv
-         WHERE lv.contact_id IN (SELECT id FROM bon.contacts x WHERE coalesce(lower(x.created_by), '(inconnu)') = coalesce(lower(ct.created_by), '(inconnu)')))
-  FROM bon.contacts ct GROUP BY 2
-UNION ALL
-SELECT 'projet', coalesce(lower(p.created_by), '(inconnu)'), count(*),
-       (SELECT count(DISTINCT lp.lv_id) FROM bon.lv_projets lp
-         WHERE lp.projet_id IN (SELECT id FROM bon.projets x WHERE coalesce(lower(x.created_by), '(inconnu)') = coalesce(lower(p.created_by), '(inconnu)')))
-  FROM bon.projets p GROUP BY 2
-UNION ALL
-SELECT 'site', coalesce(lower(s.created_by), '(inconnu)'), count(*),
-       (SELECT count(DISTINCT t.lv_id) FROM bon.tours t
-         WHERE t.site_chargement_id IN (SELECT id FROM bon.sites x WHERE coalesce(lower(x.created_by), '(inconnu)') = coalesce(lower(s.created_by), '(inconnu)'))
-            OR t.site_dechargement_id IN (SELECT id FROM bon.sites x WHERE coalesce(lower(x.created_by), '(inconnu)') = coalesce(lower(s.created_by), '(inconnu)')))
-  FROM bon.sites s GROUP BY 2
-ORDER BY 1, 2;
+--    créé, effacer ce qui a été créé pour les essais), avec les lettres liées.
+WITH f AS (
+  SELECT 'client' AS type, c.id, c.raison_sociale AS nom, c.created_by, c.created_at,
+         (SELECT count(*) FROM bon.lettres_voiture lv WHERE lv.client_id = c.id OR lv.destinataire_client_id = c.id) AS lettres
+    FROM bon.clients c
+  UNION ALL
+  SELECT 'contact', ct.id, ct.nom, ct.created_by, ct.created_at,
+         (SELECT count(*) FROM bon.lettres_voiture lv WHERE lv.contact_id = ct.id)
+    FROM bon.contacts ct
+  UNION ALL
+  SELECT 'projet', p.id, coalesce(p.nom, p.adresse), p.created_by, p.created_at,
+         (SELECT count(DISTINCT lp.lv_id) FROM bon.lv_projets lp WHERE lp.projet_id = p.id)
+    FROM bon.projets p
+  UNION ALL
+  SELECT 'site', s.id, s.nom, s.created_by, s.created_at,
+         (SELECT count(DISTINCT t.lv_id) FROM bon.tours t WHERE t.site_chargement_id = s.id OR t.site_dechargement_id = s.id)
+    FROM bon.sites s
+)
+SELECT 'PARCREATEUR', type, coalesce(lower(created_by), '(vide)') AS createur, count(*) AS fiches, sum(lettres) AS lettres_liees
+  FROM f GROUP BY 2, 3 ORDER BY 2, 3;
 
--- 8. Détail des fiches (pour une validation fiche par fiche si besoin).
-SELECT 'client' AS type, id, raison_sociale AS nom, created_by FROM bon.clients
-UNION ALL SELECT 'contact', id, nom, created_by FROM bon.contacts
-UNION ALL SELECT 'projet', id, coalesce(nom, adresse), created_by FROM bon.projets
-UNION ALL SELECT 'site', id, nom, created_by FROM bon.sites
-ORDER BY 1, 4, 2;
+-- 8. Détail fiche par fiche (nom, créateur, date de création, lettres liées).
+WITH f AS (
+  SELECT 'client' AS type, c.id, c.raison_sociale AS nom, c.created_by, c.created_at,
+         (SELECT count(*) FROM bon.lettres_voiture lv WHERE lv.client_id = c.id OR lv.destinataire_client_id = c.id) AS lettres
+    FROM bon.clients c
+  UNION ALL
+  SELECT 'contact', ct.id, ct.nom, ct.created_by, ct.created_at,
+         (SELECT count(*) FROM bon.lettres_voiture lv WHERE lv.contact_id = ct.id)
+    FROM bon.contacts ct
+  UNION ALL
+  SELECT 'projet', p.id, coalesce(p.nom, p.adresse), p.created_by, p.created_at,
+         (SELECT count(DISTINCT lp.lv_id) FROM bon.lv_projets lp WHERE lp.projet_id = p.id)
+    FROM bon.projets p
+  UNION ALL
+  SELECT 'site', s.id, s.nom, s.created_by, s.created_at,
+         (SELECT count(DISTINCT t.lv_id) FROM bon.tours t WHERE t.site_chargement_id = s.id OR t.site_dechargement_id = s.id)
+    FROM bon.sites s
+)
+SELECT 'FICHE', type, id, nom, coalesce(created_by, '(vide)'), created_at::date, lettres FROM f ORDER BY 2, 5, 3;
