@@ -174,3 +174,15 @@ l'ancien dossier.
   base et services non touchés.
 - Retour arrière :
   `ln -sfn /opt/bon-kerlam/react-releases/20261207-175143 /opt/bon-kerlam/react`
+
+## Publications /react/ du 07/12/2026 (soir)
+
+- 19 h 29 - `20261207-192910` (commit 6432b55) : barres du bas masquées au
+  clavier, prestation à 1 par défaut.
+- 20 h 20 - `20261207-202025` (commit cb11ee4) : fiche du bon repliable
+  (piste D), « Ajouter un tour » au pouce, correctif clavier (toucher avalé).
+- 56 fichiers chacune, empreintes identiques au build local ; nginx, base et
+  services non touchés.
+- Retour arrière :
+  `ln -sfn /opt/bon-kerlam/react-releases/20261207-192910 /opt/bon-kerlam/react`
+  (avant la fiche repliable) ou `.../20261207-191454` (avant les deux).
