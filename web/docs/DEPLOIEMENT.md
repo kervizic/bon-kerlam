@@ -120,3 +120,12 @@ l'ancien dossier.
   connexion sans erreur console.
 - Retour arrière :
   `ln -sfn /opt/bon-kerlam/react-releases/20261206-231637 /opt/bon-kerlam/react`
+
+## Nouvelle version /react/ - modifier un site ou un projet depuis la fiche de lieu (07/12/2026)
+
+- Dossier `/opt/bon-kerlam/react-releases/20261207-083102/` (0 fichier `._*`, empreintes
+  identiques). Lien basculé ; dossiers précédents conservés ; nginx et
+  services non touchés. Vérifié : `index-mdK9aCmY.js` = 200, bêta = 200 et beta.38.2,
+  connexion sans erreur console.
+- Retour arrière :
+  `ln -sfn /opt/bon-kerlam/react-releases/20261207-075055 /opt/bon-kerlam/react`
