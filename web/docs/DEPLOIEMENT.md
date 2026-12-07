@@ -147,3 +147,22 @@ l'ancien dossier.
   connexion sans erreur console.
 - Retour arrière :
   `ln -sfn /opt/bon-kerlam/react-releases/20261207-090934 /opt/bon-kerlam/react`
+
+## Numérotation : base migrée et nouvelle version /react/ (07/12/2026, 17 h 50)
+
+- Accord de Manu (« 1 ok vas y go »). Sauvegarde préalable :
+  `/opt/bon-kerlam/backups/20261207-145621/`.
+- Migrations 0039 à 0043 appliquées une par une avec `supabase/apply.py --apply
+  --no-backup`, lancé dans un conteneur éphémère de l'image worker (psycopg)
+  sur le réseau `bon-kerlam_default`, fichiers envoyés par tar sur l'entrée
+  standard (rien écrit sur l'hôte). Table de suivi à 0043. API rechargée par
+  NOTIFY : RPC sans jeton = 401 (et non 404).
+- Dossier `/opt/bon-kerlam/react-releases/20261207-175143/` (56 fichiers,
+  empreintes identiques au build local), lien basculé. nginx et services non touchés.
+- Retour arrière :
+  - site : `ln -sfn /opt/bon-kerlam/react-releases/20261207-095633 /opt/bon-kerlam/react` ;
+  - base : `supabase/down/0043_down.sql` puis 0042, 0041, 0040, 0039 (psql dans
+    bon-db), puis `DELETE FROM meta.schema_migrations WHERE version >= '0039'` ;
+  - en dernier recours : `docker exec -i bon-db pg_restore -U postgres -d postgres
+    --clean --if-exists < /opt/bon-kerlam/backups/20261207-145621/bon-db.dump`
+    (perd toute saisie postérieure à 14 h 56).

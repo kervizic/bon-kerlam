@@ -1,5 +1,17 @@
 -- ============================================================================
 -- À EXÉCUTER MANUELLEMENT APRÈS VALIDATION DE MANU - JAMAIS AUTOMATIQUEMENT
+--
+-- !! NE PAS EXÉCUTER EN L'ÉTAT (décisions de Manu du 07/12/2026, soir) !!
+-- Ce script efface TOUTES les lettres et remet le compteur à 3000. Or Manu veut :
+--   - garder TOUS les clients et TOUS les sites (purge_clients / purge_sites
+--     restent vides) ;
+--   - garder les contacts « romain » et « soudes » (vrais contacts) ;
+--   - GARDER les lettres faites par JB et Guillaume : seules les lettres
+--     d'essai (Manu, comptes de test) seront effacées.
+-- À réécrire avant usage : effacement limité à une liste explicite de lettres
+-- (par auteur et / ou ids, issue de l'inventaire par auteur en cours) ; et le
+-- compteur ne pourra PAS repartir à 3000 si des numéros KER-03xxx gardés
+-- existent (numéro unique) : nouvelle valeur à trancher avec Manu.
 -- (hors de supabase/migrations : apply.py ne le voit pas).
 --
 -- Mise en service réelle : efface TOUTES les lettres d'essai et leurs données
