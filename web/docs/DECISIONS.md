@@ -744,3 +744,11 @@ la liste).
 Méthode : 0039 corrigée directement (appliquée sur aucune base réelle, seulement
 la base jetable de la CI) plutôt qu'une 0044, pour un historique sans règle
 jamais mise en service ; script inverse inchangé (il retire les fonctions).
+
+### Détails d'interface confirmés par Manu (07/12/2026 : « Ok pour les 3 détails »)
+
+- « Nouvelle lettre » masquée seulement dans Mes lettres (seul endroit où elle
+  existe) tant qu'un bon vierge existe.
+- « Rouvrir pour corriger » proposé depuis la page de la lettre.
+- Lettre « à signer » sans signature engagée = bon terminé : lecture seule
+  jusqu'à « Rouvrir », toujours signable.
