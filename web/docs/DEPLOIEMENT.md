@@ -111,3 +111,12 @@ l'ancien dossier.
   beta.38.2, connexion sans erreur console.
 - Retour arrière :
   `ln -sfn /opt/bon-kerlam/react-releases/20261206-224504 /opt/bon-kerlam/react`
+
+## Nouvelle version /react/ - modifier un projet depuis sa pastille (07/12/2026)
+
+- Commit 2f33178. Dossier `/opt/bon-kerlam/react-releases/20261207-075055/` (0 fichier `._*`,
+  empreintes identiques). Lien basculé ; dossiers précédents conservés ; nginx
+  et services non touchés. Vérifié : `index-DGevL7dC.js` = 200, bêta = 200 et beta.38.2,
+  connexion sans erreur console.
+- Retour arrière :
+  `ln -sfn /opt/bon-kerlam/react-releases/20261206-231637 /opt/bon-kerlam/react`
