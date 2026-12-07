@@ -17,7 +17,7 @@ import { Sheet } from "@/components/app/sheet";
 import { SyncBadge } from "@/components/app/sync-badge";
 import { Button } from "@/components/ui/button";
 import { lvCompleteness } from "@/lib/logic/completeness";
-import { notifyError, notifySuccess } from "@/lib/notify";
+import { notifyInfo, notifyError, notifySuccess } from "@/lib/notify";
 import {
   loadData,
   queryKeys,
@@ -177,12 +177,44 @@ export function TodayPage() {
     save(patch).catch(() => notifyError("Modification non enregistrée. Vérifiez le réseau puis réessayez."));
 
   const onClient = (v: string) => {
+    // Même client re-choisi : rien ne change (ni adresse, ni contact, ni projets).
+    if (String(clientId ?? "") === v) return;
     const id = toId(v);
     const patch: Partial<LettreVoiture> = { client_id: id, client_adresse_id: null };
     // Le contact qui n'appartient pas au nouveau client est retiré.
     const ct = (contacts.data ?? []).find((c) => String(c.id) === String(draft.contact_id));
     if (ct && String(ct.client_id) !== v) patch.contact_id = null;
     void saveField(patch);
+    void retirerProjetsAncienClient(id);
+  };
+
+  /**
+   * Décision Manu (07/12/2026) : « les projets sont attitrés au client, on les
+   * vire ». Au changement de client, les projets de la lettre qui n'appartiennent
+   * pas au nouveau client (tous si le client est vidé) sont retirés, par l'appel
+   * existant `unlinkLvProjet`, avec un message discret. Jamais sur une lettre non
+   * modifiable. Hors ligne : ce retrait n'entre pas dans la file (elle ne
+   * connaît que les modifications de lignes) ; on le dit, les pastilles restent
+   * retirables à la main.
+   */
+  const retirerProjetsAncienClient = async (nouveau: number | null) => {
+    if (readOnly || !lv) return; // pas encore de lettre : aucun projet lié
+    const aRetirer = linked.filter((pr) => nouveau == null || String(pr.client_id) !== String(nouveau));
+    if (!aRetirer.length) return;
+    const d = await loadData();
+    let n = 0;
+    let echec = false;
+    for (const pr of aRetirer) {
+      try {
+        await d.unlinkLvProjet(lv.id, pr.id);
+        n++;
+      } catch {
+        echec = true;
+      }
+    }
+    await qc.invalidateQueries({ queryKey: ["lv-projets", lv.id] });
+    if (n) notifyInfo(n > 1 ? `${n} projets retirés : ils appartenaient à l'ancien client` : "1 projet retiré : il appartenait à l'ancien client");
+    if (echec) notifyError("Projets de l'ancien client non retirés (hors ligne ?) : retirez-les depuis leurs pastilles une fois reconnecté.");
   };
 
   const scheduleCreneaux = (rows: Creneau[]) => {

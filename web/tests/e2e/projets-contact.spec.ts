@@ -177,3 +177,47 @@ test.describe("Créer depuis une liste (Contact, Client)", () => {
     await expect(page.locator("#f_client_search").locator("xpath=ancestor::*[.//button][1]").getByRole("button", { name: "Effacer" })).toHaveCount(1);
   });
 });
+
+test.describe("Projets au changement de client (décision Manu 07/12/2026)", () => {
+  async function deuxProjets(page: Page) {
+    const champ = page.locator("#f_projet_search");
+    for (const q of ["réfection", "enrob"]) {
+      await champ.click();
+      await champ.fill(q);
+      await page.getByRole("listbox").getByRole("option").first().click();
+    }
+    await expect(page.getByRole("list", { name: "Projets de la lettre" }).getByRole("listitem")).toHaveCount(2);
+  }
+
+  test("autre client : projets de l'ancien client retirés, message discret", async ({ page }) => {
+    await newLetter(page);
+    await deuxProjets(page);
+    await pickClient(page, "Veolia");
+    await expect(page.getByText("2 projets retirés : ils appartenaient à l'ancien client")).toBeVisible();
+    await expect(page.getByRole("list", { name: "Projets de la lettre" })).toHaveCount(0);
+  });
+
+  test("même client re-choisi : rien ne change", async ({ page }) => {
+    await newLetter(page);
+    await deuxProjets(page);
+    await pickClient(page, "Travaux Publics Chantereine");
+    await expect(page.getByRole("list", { name: "Projets de la lettre" }).getByRole("listitem")).toHaveCount(2);
+    await expect(page.getByText(/projets? retirés?/)).toHaveCount(0);
+  });
+
+  test("client vidé : tous les projets retirés", async ({ page }) => {
+    await newLetter(page);
+    await deuxProjets(page);
+    await clearClient(page);
+    await expect(page.getByText("2 projets retirés : ils appartenaient à l'ancien client")).toBeVisible();
+    await expect(page.getByRole("list", { name: "Projets de la lettre" })).toHaveCount(0);
+  });
+
+  test("lettre signée : client non modifiable, rien ne bouge", async ({ page }) => {
+    await page.goto("?demo=1#/mes-lv");
+    await page.getByRole("tab", { name: "Signées" }).click();
+    await page.getByRole("list", { name: "Lettres signées" }).getByRole("listitem").first().getByRole("button").filter({ hasText: /KER-/ }).click();
+    await expect(page.locator("#f_client_search")).toBeDisabled();
+    await expect(page.locator("#f_projet_search")).toBeDisabled();
+  });
+});

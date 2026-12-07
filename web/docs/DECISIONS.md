@@ -593,3 +593,27 @@ bas utilise déjà la même animation du registre.
   ensuite le projet ne change pas les tours déjà renseignés (il faut choisir à
   nouveau le lieu) ; seules les pastilles et les nouvelles propositions
   suivent.
+
+## Projets au changement de client (décision Manu, 07/12/2026)
+
+- « Les projets sont attitrés au client, donc on le vire. » Au changement de
+  client (autre client ou client vidé), `onClient` enregistre le client comme
+  avant (même `save` / file hors ligne, contact remis à zéro s'il n'est pas du
+  nouveau client) PUIS retire de la lettre les projets liés dont `client_id`
+  n'est pas le nouveau client (tous si vidé), par l'appel existant
+  `unlinkLvProjet` ; message discret « N projets retirés : ils appartenaient à
+  l'ancien client ». Même client re-choisi : on sort tout de suite (plus de
+  remise à zéro de l'adresse non plus). Lettre non modifiable : champ
+  désactivé, et garde `readOnly` dans le retrait.
+- Hors ligne : la file d'attente (`lib/offline/outbox.ts`) ne sait mettre en
+  attente que des modifications de lignes (table, id, champs) ; le retrait
+  d'une liaison lettre-projet (suppression dans `lv_projets`, clé composée)
+  n'y entre pas. Le changement de client, lui, est mis en file ; si le retrait
+  échoue, message « Projets de l'ancien client non retirés (hors ligne ?) :
+  retirez-les depuis leurs pastilles une fois reconnecté. ». Étendre la file aux
+  suppressions de liaison serait possible dans web/, à décider.
+- Lettres déjà incohérentes : aucun nettoyage à l'ouverture, pastilles
+  affichées et retirables. L'interface PEUT les repérer (chaque projet porte
+  son `client_id`, comparable au client de la lettre) : un marquage ou un
+  bouton « retirer les projets d'un autre client » est faisable sans serveur.
+- front/ (bêta gelée) garde l'ancien comportement : écart voulu.
