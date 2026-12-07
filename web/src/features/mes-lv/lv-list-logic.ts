@@ -33,13 +33,13 @@ export function lvClientName(lv: LvLike, refs: Refs = {}): string {
   return lv.expediteur ?? "";
 }
 
-/** Numéro KER-xxxxx, ou « Brouillon du JJ/MM — client ». */
+/** Numéro KER-xxxxx ; sans numéro (hors ligne, avant la connexion) : « Bon du JJ/MM - client ». */
 export function lvRowTitle(lv: LvLike, refs: Refs = {}): string {
   if (lv.numero) return lv.numero;
   const d = formatDateFr(lv.date_etablissement);
   const jjmm = d && d !== "—" ? d.slice(0, 5) : "";
   const client = lvClientName(lv, refs);
-  const base = jjmm ? `Brouillon du ${jjmm}` : "Brouillon";
+  const base = jjmm ? `Bon du ${jjmm}` : "Bon en attente de numéro";
   return client ? `${base} - ${client}` : base;
 }
 
@@ -60,7 +60,6 @@ export function signatureManageState(lv: LvLike | null | undefined): "recording"
 }
 
 export interface DeletionPlan<T> {
-  corbeille: T[];
   annulee: T[];
   signee: T[];
   text: string;
@@ -68,32 +67,29 @@ export interface DeletionPlan<T> {
   actionable: boolean;
 }
 
-/** Brouillon sans numéro -> corbeille ; numérotée non signée -> annulée ; signée -> intouchée. */
+/** 0041 : toute lettre non signée (non déjà annulée) est ANNULÉE avec motif ; signée -> intouchée. */
 export function describeSelectionDeletion<T extends LvLike>(lvs: T[]): DeletionPlan<T> {
-  const corbeille = lvs.filter((lv) => !lv.numero && lv.statut !== "signee");
-  const annulee = lvs.filter((lv) => lv.numero && lv.statut !== "signee" && lv.statut !== "annulee");
+  const annulee = lvs.filter((lv) => lv.statut !== "signee" && lv.statut !== "annulee");
   const signee = lvs.filter((lv) => lv.statut === "signee");
-  const parts: string[] = [];
-  if (corbeille.length) parts.push(`${plur(corbeille.length, "brouillon", "brouillons")} → corbeille`);
-  if (annulee.length) parts.push(`${plur(annulee.length, "lettre", "lettres")} → annulée${annulee.length > 1 ? "s" : ""}`);
-  let text = parts.join(", ") || "Aucune lettre supprimable dans la sélection.";
+  let text = annulee.length
+    ? `${plur(annulee.length, "lettre sera annulée", "lettres seront annulées")} : numéro conservé, visible dans « Annulées ».`
+    : "Aucune lettre à annuler dans la sélection.";
   if (signee.length) text += ` (${plur(signee.length, "lettre signée non modifiée", "lettres signées non modifiées")})`;
-  return { corbeille, annulee, signee, text, needsMotif: annulee.length > 0, actionable: corbeille.length + annulee.length > 0 };
+  return { annulee, signee, text, needsMotif: annulee.length > 0, actionable: annulee.length > 0 };
 }
 
 /** Résultat de rpcLvSupprimerLot -> message de confirmation. */
-export function deletionDoneText(res: { corbeille?: number; annulee?: number; ignore_signee?: number } | null | undefined): string {
+export function deletionDoneText(res: { annulee?: number; ignore_signee?: number } | null | undefined): string {
   const done: string[] = [];
-  if (res?.corbeille) done.push(plur(res.corbeille, "brouillon mis à la corbeille", "brouillons mis à la corbeille"));
   if (res?.annulee) done.push(plur(res.annulee, "lettre annulée", "lettres annulées"));
   if (res?.ignore_signee) done.push(plur(res.ignore_signee, "lettre signée non modifiée", "lettres signées non modifiées"));
-  return done.length ? done.join(", ") + "." : "Rien à supprimer.";
+  return done.length ? done.join(", ") + "." : "Rien à annuler.";
 }
 
-export type MesLvFilter = "a-signer" | "signees" | "corbeille";
+export type MesLvFilter = "a-signer" | "signees" | "annulees";
 
 /** Liste principale : non signées (ou signées sous le filtre), annulées masquées, 60 max. */
-export function rowsForFilter<T extends LvLike>(data: T[], filter: Exclude<MesLvFilter, "corbeille">): T[] {
+export function rowsForFilter<T extends LvLike>(data: T[], filter: Exclude<MesLvFilter, "annulees">): T[] {
   return data
     .filter((lv) => lv.statut !== "annulee")
     .filter((lv) => (filter === "signees" ? lv.statut === "signee" : lv.statut !== "signee"))

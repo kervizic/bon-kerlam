@@ -41,6 +41,9 @@ import type {
   Fusion,
   IdLike,
   JsonObject,
+  BonOuvert,
+  DoublonEcarte,
+  DerniereMesure,
   LettreVoiture,
   LignePhoto,
   ListFusionsOptions,
@@ -101,6 +104,7 @@ interface DemoDb {
   doublons_sites: DoublonSite[];
   // Tables créées à la volée au premier usage (comme dans front/).
   lv_projets?: LvProjet[];
+  doublons_ecartes?: DoublonEcarte[];
   ligne_photos?: LignePhoto[];
   documents_chauffeur?: DocumentChauffeur[];
 }
@@ -326,10 +330,10 @@ export async function getLv(lvId: IdLike): Promise<LettreVoiture | null> {
 }
 export async function createLv(fields: Partial<LettreVoiture>): Promise<LettreVoiture> {
   if (DEMO) {
-    const row = { id: seed.nextId("lv"), numero: null, statut: "en_cours", preparee: false, deleted_at: null, ...fields } as LettreVoiture;
+    const id = seed.nextId("lv");
+    // 0039 : numéro attribué à la création (même format que le serveur).
+    const row = { id, numero: "KER-0" + (3000 + id), statut: "en_cours", preparee: false, deleted_at: null, ...fields } as LettreVoiture;
     db().lettres_voiture.push(row);
-    // Copie, comme le réseau : le numéro attribué plus tard (premier tour) ne doit
-    // pas apparaître « par magie » dans l'objet détenu par l'écran.
     return { ...row };
   }
   return live.createLv(fields);
@@ -345,9 +349,8 @@ export async function updateLv(lvId: IdLike, patch: Partial<LettreVoiture>): Pro
 export async function listLettresVoiture(opts?: ListLettresOptions): Promise<LettreVoiture[]> {
   if (DEMO) {
     // Les lettres annulées (numéro conservé) sont masquées des listes (0017).
-    let list = db().lettres_voiture.filter((lv) => !lv.deleted_at && lv.statut !== "annulee");
+    let list = db().lettres_voiture.filter((lv) => !lv.deleted_at && (opts?.statut ? lv.statut === opts.statut : lv.statut !== "annulee"));
     if (opts && opts.date) list = list.filter((lv) => lv.date_etablissement === opts.date);
-    if (opts && opts.statut) list = list.filter((lv) => lv.statut === opts.statut);
     if (opts && opts.query) {
       const needle = opts.query.toLowerCase();
       list = list.filter(
@@ -366,68 +369,39 @@ export async function listPlanningLv(): Promise<LettreVoiture[]> {
   return live.listPlanningLv();
 }
 
-// Corbeille : lettres mises au rebut dans les 30 derniers jours (restaurables).
-export async function listCorbeille(): Promise<LettreVoiture[]> {
-  if (DEMO) {
-    const floor = Date.now() - 30 * 86400000;
-    return db().lettres_voiture
-      .filter((lv) => lv.deleted_at && new Date(lv.deleted_at).getTime() > floor)
-      .sort((a, b) => ((a.deleted_at ?? "") < (b.deleted_at ?? "") ? 1 : -1));
-  }
-  return live.listCorbeille();
-}
 
-// Suppression / annulation (0017) : brouillon -> corbeille ; numérotée -> annulée.
+// Annulation (0041) : toute lettre non signée est ANNULÉE avec motif (plus de corbeille).
+function demoAnnuler(lv: LettreVoiture, categorie?: string | null, motif?: string | null) {
+  lv.statut = "annulee";
+  lv.annulation_categorie = categorie || null;
+  lv.annulation_motif = motif || null;
+  lv.annulee_at = new Date().toISOString();
+}
 export async function rpcLvSupprimer(lvId: IdLike, categorie?: string | null, motif?: string | null): Promise<JsonObject> {
   if (DEMO) {
     const lv = byId(db().lettres_voiture, lvId);
     if (!lv) throw new Error("Lettre introuvable");
-    if (lv.statut === "signee") throw new Error("Lettre signée : suppression impossible");
-    if (!lv.numero) {
-      lv.deleted_at = new Date().toISOString();
-      return { mode: "corbeille", lv_id: lvId };
-    }
-    lv.statut = "annulee";
-    lv.annulation_categorie = categorie || null;
-    lv.annulation_motif = motif || null;
-    lv.annulee_at = new Date().toISOString();
+    if (lv.statut === "signee") throw new Error("Lettre signée : annulation impossible");
+    if (lv.statut === "annulee") return { mode: "annulee", lv_id: lvId, numero: lv.numero, deja: true };
+    demoAnnuler(lv, categorie, motif);
     return { mode: "annulee", lv_id: lvId, numero: lv.numero };
   }
   return live.rpcLvSupprimer(lvId, categorie, motif);
 }
 
-export async function rpcLvRestaurer(lvId: IdLike): Promise<JsonObject> {
-  if (DEMO) {
-    const lv = byId(db().lettres_voiture, lvId);
-    if (lv) lv.deleted_at = null;
-    return { restored: !!lv, lv_id: lvId };
-  }
-  return live.rpcLvRestaurer(lvId);
-}
-
-// Suppression GROUPÉE d'une sélection (beta.21) : brouillon -> corbeille,
-// numérotée non signée -> annulée, signée -> ignorée. Renvoie le récap
-// { corbeille, annulee, ignore_signee, ignore_autre }.
+// Annulation GROUPÉE : non signée -> annulée, signée -> ignorée.
+// Récap { corbeille (toujours 0), annulee, ignore_signee, ignore_autre }.
 export async function rpcLvSupprimerLot(lvIds: IdLike[], categorie?: string | null, motif?: string | null): Promise<LvSupprimerLotResult> {
   if (DEMO) {
-    let corbeille = 0, annulee = 0, ignore_signee = 0, ignore_autre = 0;
+    let annulee = 0, ignore_signee = 0, ignore_autre = 0;
     for (const id of lvIds || []) {
       const lv = byId(db().lettres_voiture, id);
-      if (!lv) { ignore_autre += 1; continue; }
+      if (!lv || lv.deleted_at || lv.statut === "annulee") { ignore_autre += 1; continue; }
       if (lv.statut === "signee") { ignore_signee += 1; continue; }
-      if (lv.deleted_at || lv.statut === "annulee") { ignore_autre += 1; continue; }
-      if (!lv.numero) {
-        lv.deleted_at = new Date().toISOString();
-        corbeille += 1;
-      } else {
-        lv.statut = "annulee";
-        lv.annulation_categorie = categorie || null;
-        lv.annulation_motif = motif || null;
-        lv.annulee_at = new Date().toISOString();
-        annulee += 1;
-      }
+      demoAnnuler(lv, categorie, motif);
+      annulee += 1;
     }
-    return { corbeille, annulee, ignore_signee, ignore_autre };
+    return { corbeille: 0, annulee, ignore_signee, ignore_autre };
   }
   return live.rpcLvSupprimerLot(lvIds, categorie, motif);
 }
@@ -684,12 +658,16 @@ export async function rpcFusionAnnuler(fusionId: IdLike): Promise<JsonObject> {
   if (DEMO) return demoFusionAnnuler(fusionId);
   return live.rpcFusionAnnuler(fusionId);
 }
+function demoEcartee(type: "client" | "site", a: IdLike, b: IdLike): boolean {
+  const [x, y] = [Number(a), Number(b)].sort((m, n) => m - n);
+  return (db().doublons_ecartes || []).some((e) => e.type === type && Number(e.id_min) === x && Number(e.id_max) === y);
+}
 export async function listDoublonsClients(): Promise<DoublonClient[]> {
-  if (DEMO) return db().doublons_clients || [];
+  if (DEMO) return (db().doublons_clients || []).filter((p) => !demoEcartee("client", p.id_a, p.id_b));
   return live.listDoublonsClients();
 }
 export async function listDoublonsSites(): Promise<DoublonSite[]> {
-  if (DEMO) return db().doublons_sites || [];
+  if (DEMO) return (db().doublons_sites || []).filter((p) => !demoEcartee("site", p.id_a, p.id_b));
   return live.listDoublonsSites();
 }
 export async function listFusions(opts?: ListFusionsOptions): Promise<Fusion[]> {
@@ -1226,4 +1204,130 @@ export async function rpcSetDerniereUnite(chauffeurId: IdLike, articleId: IdLike
 
 export function todayIso(): string {
   return seed.todayIso();
+}
+
+/* ---------------------------------------------- Chantier numérotation (0039-0043) */
+const demoAvecTours = (lvId: IdLike) => db().tours.some((t) => String(t.lv_id) === String(lvId) && !t.deleted_at);
+
+/** api.ouvrir_bon (0039) : bon en cours du chauffeur, numéroté, ou nouveau bon. */
+export async function rpcOuvrirBon(chauffeurId: IdLike | null, nouvelle = false): Promise<BonOuvert> {
+  if (DEMO) {
+    const d = db();
+    const today = todayIso();
+    const ch = String(chauffeurId);
+    const miens = d.lettres_voiture.filter((lv) => String(lv.chauffeur_id) === ch && !lv.deleted_at).sort(byDateThenIdDesc);
+    let lv: LettreVoiture | undefined;
+    let source: BonOuvert["source"] | null = null;
+    if (!nouvelle) {
+      lv = miens.find((x) => x.preparee && x.date_etablissement === today && (x.statut === "preparee" || x.statut === "en_cours"));
+      if (lv) source = "preparee";
+      else {
+        lv = miens.find((x) => x.statut === "en_cours" && x.date_etablissement === today && demoAvecTours(x.id));
+        if (lv) source = "en_cours";
+      }
+    }
+    if (!source) {
+      lv = miens.find((x) => x.statut === "en_cours" && !x.preparee && !demoAvecTours(x.id));
+      if (lv) {
+        source = "vierge";
+        if (lv.date_etablissement !== today) {
+          const vierge = lv;
+          const last = miens.find((x) => x.id !== vierge.id && x.statut !== "annulee");
+          const camion = d.chauffeurs.find((c) => String(c.id) === ch)?.camion_id ?? null;
+          if (last) Object.assign(lv, { camion_id: last.camion_id ?? camion, client_id: last.client_id ?? null, projet_id: last.projet_id ?? null, contact_id: last.contact_id ?? null });
+          else if (camion != null) lv.camion_id = camion;
+        }
+      }
+    }
+    if (!source) {
+      const last = miens.find((x) => x.statut !== "annulee");
+      const camion = d.chauffeurs.find((c) => String(c.id) === ch)?.camion_id ?? null;
+      const heures = await rpcDernieresHeures(ch);
+      const created = await createLv({
+        date_etablissement: today, chauffeur_id: Number(ch), owner_email: seed.DEMO_PROFILE.email,
+        camion_id: last?.camion_id ?? camion, client_id: last?.client_id ?? null, projet_id: last?.projet_id ?? null,
+        contact_id: last?.contact_id ?? null, statut: "en_cours", heures,
+      } as Partial<LettreVoiture>);
+      lv = byId(d.lettres_voiture, created.id) ?? created;
+      source = "nouveau";
+    }
+    if (lv && !lv.numero) lv.numero = "KER-0" + (3000 + Number(lv.id));
+    return { ...(lv as LettreVoiture), source };
+  }
+  return live.rpcOuvrirBon(chauffeurId, nouvelle);
+}
+
+/** api.lv_terminer (0040) : saisie close, statut « à signer », rien envoyé. */
+export async function rpcLvTerminer(lvId: IdLike): Promise<JsonObject> {
+  if (DEMO) {
+    const lv = byId(db().lettres_voiture, lvId);
+    if (!lv) throw new Error("Lettre introuvable");
+    if (lv.statut !== "en_cours" && lv.statut !== "preparee") throw new Error("Seule une lettre en cours peut être terminée");
+    if (!demoAvecTours(lvId)) throw new Error("Une lettre sans tour ne peut pas être terminée");
+    lv.statut = "a_signer";
+    return { lv_id: lvId, numero: lv.numero, statut: "a_signer" };
+  }
+  return live.rpcLvTerminer(lvId);
+}
+
+/** api.lv_rouvrir (0040) : « à signer » -> en cours, si aucune signature engagée. */
+export async function rpcLvRouvrir(lvId: IdLike): Promise<JsonObject> {
+  if (DEMO) {
+    const lv = byId(db().lettres_voiture, lvId);
+    if (!lv) throw new Error("Lettre introuvable");
+    if (lv.statut !== "a_signer") throw new Error("Seule une lettre à signer peut être rouverte");
+    if (lv.documenso_document_id != null || lv.signature_job_state) throw new Error("Signature engagée");
+    lv.statut = "en_cours";
+    return { lv_id: lvId, numero: lv.numero, statut: "en_cours" };
+  }
+  return live.rpcLvRouvrir(lvId);
+}
+
+/** « Pas un doublon » (0042, bureau). */
+export async function rpcDoublonEcarter(type: "client" | "site", idA: IdLike, idB: IdLike): Promise<void> {
+  if (DEMO) {
+    const d = db();
+    const [x, y] = [Number(idA), Number(idB)].sort((m, n) => m - n);
+    d.doublons_ecartes = d.doublons_ecartes || [];
+    if (!demoEcartee(type, x, y)) d.doublons_ecartes.unshift({ type, id_min: x, id_max: y, par: seed.DEMO_PROFILE.email, created_at: new Date().toISOString() });
+    return;
+  }
+  return live.rpcDoublonEcarter(type, idA, idB);
+}
+export async function rpcDoublonRetablir(type: "client" | "site", idA: IdLike, idB: IdLike): Promise<void> {
+  if (DEMO) {
+    const d = db();
+    const [x, y] = [Number(idA), Number(idB)].sort((m, n) => m - n);
+    d.doublons_ecartes = (d.doublons_ecartes || []).filter((e) => !(e.type === type && Number(e.id_min) === x && Number(e.id_max) === y));
+    return;
+  }
+  return live.rpcDoublonRetablir(type, idA, idB);
+}
+export async function listDoublonsEcartes(type: "client" | "site"): Promise<DoublonEcarte[]> {
+  if (DEMO) {
+    const d = db();
+    const nom = (id: IdLike) =>
+      type === "client"
+        ? d.clients.find((c) => String(c.id) === String(id))?.raison_sociale ?? null
+        : d.sites.find((x) => String(x.id) === String(id))?.nom ?? null;
+    return (d.doublons_ecartes || []).filter((e) => e.type === type).map((e) => ({ ...e, nom_min: nom(e.id_min), nom_max: nom(e.id_max) }));
+  }
+  return live.listDoublonsEcartes(type);
+}
+
+/** Dernière mesure (0043) : unité + quantité par article, pour le chauffeur. */
+export async function rpcDernieresMesures(chauffeurId: IdLike): Promise<DerniereMesure[]> {
+  if (DEMO) {
+    const d = db();
+    const lvs = new Set(d.lettres_voiture.filter((lv) => String(lv.chauffeur_id) === String(chauffeurId)).map((lv) => String(lv.id)));
+    const tours = new Set(d.tours.filter((t) => lvs.has(String(t.lv_id))).map((t) => String(t.id)));
+    const out = new Map<string, DerniereMesure>();
+    // Lignes les plus récentes d'abord (id décroissant) : la première vue l'emporte.
+    for (const l of d.tour_lignes.filter((x) => tours.has(String(x.tour_id)) && x.article_id != null && x.unite).sort((a, b) => Number(b.id) - Number(a.id))) {
+      const k = String(l.article_id);
+      if (!out.has(k)) out.set(k, { article_id: l.article_id as number, unite: l.unite as string, quantite: l.quantite ?? null });
+    }
+    return [...out.values()];
+  }
+  return live.rpcDernieresMesures(chauffeurId);
 }

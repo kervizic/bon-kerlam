@@ -13,7 +13,7 @@
  * la recherche d'adresses BAN, « Ici », « Près de moi » et « Garder comme site »
  * restent à porter.
  */
-import { useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   ArrowDownUp,
   ArrowRight,
@@ -111,6 +111,8 @@ interface ToursProps {
   ensureLv: () => Promise<LettreVoiture["id"]>;
   /** Après la création d'un tour : le serveur numérote la lettre au premier tour. */
   onTourCreated?: (lvId: LettreVoiture["id"]) => void;
+  /** Nombre de tours enregistrés (« Terminer le bon » exige au moins un tour). */
+  onCountChange?: (n: number) => void;
   articles: Article[];
   sites: Site[];
   projets: Projet[];
@@ -122,12 +124,16 @@ export function Tours({
   readOnly,
   ensureLv,
   onTourCreated,
+  onCountChange,
   articles,
   sites,
   projets,
 }: ToursProps) {
   const qc = useQueryClient();
   const [entries, setEntries] = useState<Entry[] | null>(null);
+  useEffect(() => {
+    if (entries) onCountChange?.(entries.length);
+  }, [entries, onCountChange]);
   const [picker, setPicker] = useState<{
     index: number | "draft";
     which: Which;
@@ -940,11 +946,31 @@ function LigneRow({
   };
   const [qte, setQte] = useState(autoQty ? "1" : frQty(ligne?.quantite));
   if (autoQty && ligne) autoQtyIds.add(String(ligne.id));
-  const withAutoQty = (patch: Partial<TourLigne>): Partial<TourLigne> =>
-    // Article retiré : le « 1 » repart aussi (sinon ligne imprimée sans nature).
-    autoQty && "article_id" in patch
-      ? { ...patch, quantite: patch.article_id != null ? 1 : null }
-      : patch;
+  const [unite, setUnite] = useState(ligne?.unite || UNITE_PAR_DEFAUT);
+  // Dernière mesure (0043) : unité + quantité du chauffeur pour chaque article.
+  const mesures = useQuery({
+    queryKey: ["dernieres-mesures", currentChauffeur.id],
+    queryFn: async () => (await loadData()).rpcDernieresMesures(currentChauffeur.id!),
+    enabled: currentChauffeur.id != null && !readOnly,
+    staleTime: 30_000,
+  });
+  /**
+   * Choix de l'article sur une ligne encore « automatique » (ni quantité saisie,
+   * ni unité changée ; jamais une reprise du dernier chargement, prioritaire) :
+   * unité ET quantité de la dernière mesure du chauffeur pour cet article ; à
+   * défaut, 1 benne (règle du 06/12). Enregistrées avec l'article ; article
+   * retiré : la quantité repart (sinon ligne imprimée sans nature).
+   */
+  const withAutoQty = (patch: Partial<TourLigne>): Partial<TourLigne> => {
+    if (!autoQty || !("article_id" in patch)) return patch;
+    if (patch.article_id == null) return { ...patch, quantite: null };
+    const m = mesures.data?.find((x) => String(x.article_id) === String(patch.article_id));
+    if (!m) return { ...patch, quantite: unite === UNITE_PAR_DEFAUT ? 1 : null };
+    const q = m.quantite != null && m.quantite !== "" ? Number(m.quantite) : m.unite === UNITE_PAR_DEFAUT ? 1 : null;
+    setUnite(m.unite);
+    setQte(q != null ? frQty(q) : "");
+    return { ...patch, unite: m.unite, quantite: q };
+  };
   const [articleId, setArticleId] = useState(
     ligne?.article_id != null ? String(ligne.article_id) : "",
   );
@@ -1009,8 +1035,9 @@ function LigneRow({
           aria-label={`Unité de la ligne ${n}`}
           className={nativeControlClass}
           disabled={readOnly}
-          defaultValue={ligne?.unite || UNITE_PAR_DEFAUT}
+          value={unite}
           onChange={(e) => {
+            setUnite(e.target.value);
             if (autoQty) {
               // Unité changée sans quantité saisie : le « 1 » automatique s'efface.
               setAutoQty(false);

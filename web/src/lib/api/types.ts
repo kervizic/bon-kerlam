@@ -530,3 +530,27 @@ export interface ListFusionsOptions {
 
 /** Résultat hétérogène d'une RPC ou d'un appel worker (forme propre à chaque endpoint). */
 export type JsonObject = Record<string, unknown>;
+
+/* ---------------------------------------------- Chantier numérotation (0039-0043) */
+
+/** Résultat de api.ouvrir_bon : la lettre et la façon dont elle a été obtenue. */
+export type BonOuvert = LettreVoiture & { source: "preparee" | "en_cours" | "vierge" | "nouveau" };
+
+/** api.doublons_ecartes (0042) */
+export interface DoublonEcarte {
+  type: "client" | "site";
+  id_min: Id;
+  id_max: Id;
+  par?: string | null;
+  created_at?: string;
+  nom_min?: string | null;
+  nom_max?: string | null;
+}
+
+/** api.dernieres_mesures (0043) : dernière unité + quantité par article. */
+export interface DerniereMesure {
+  article_id: Id;
+  unite: string;
+  quantite: number | string | null;
+  updated_at?: string;
+}

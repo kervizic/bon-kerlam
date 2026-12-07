@@ -26,7 +26,7 @@ export const queryKeys = {
   camions: ["camions"] as const,
   clients: ["clients"] as const,
   lettres: ["lettres-voiture"] as const,
-  corbeille: ["lettres-corbeille"] as const,
+  annulees: ["lettres-voiture", "annulees"] as const,
   chauffeur: (email: string | null | undefined) => ["chauffeur", email ?? ""] as const,
 };
 
@@ -98,8 +98,9 @@ export function useLettresQuery() {
   });
 }
 
-export function useCorbeilleQuery(enabled: boolean) {
-  return useQuery({ queryKey: queryKeys.corbeille, queryFn: async () => (await loadData()).listCorbeille(), enabled });
+/** Lettres annulées (onglet « Annulées », 0041 : plus de corbeille). */
+export function useAnnuleesQuery(enabled = true) {
+  return useQuery({ queryKey: queryKeys.annulees, queryFn: async () => (await loadData()).listLettresVoiture({ statut: "annulee" }), enabled });
 }
 
 /** Fiche chauffeur de l'utilisateur connecté (chauffeur_id des lettres, appli de navigation). */

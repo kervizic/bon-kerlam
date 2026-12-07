@@ -6,7 +6,7 @@
  * manquants en rouge, blocage seulement à la signature, lettre signée immuable.
  */
 import { useQueryClient } from "@tanstack/react-query";
-import { Clock, Pencil, FileDown, Lock, PenLine, Plus, Trash2, X } from "lucide-react";
+import { Ban, CalendarCheck, CheckCheck, Clock, Pencil, FileDown, Lock, PenLine, Plus, RotateCcw, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router";
 import { BrandButton } from "@/components/app/brand-button";
@@ -14,6 +14,7 @@ import { FormField, nativeControlClass } from "@/components/app/form-field";
 import { InfoPopover } from "@/components/app/info-popover";
 import { ErrorState, LoadingState } from "@/components/app/page-state";
 import { Sheet } from "@/components/app/sheet";
+import { AnnulationSheet, motifLabel } from "@/features/mes-lv/annulation-sheet";
 import { SyncBadge } from "@/components/app/sync-badge";
 import { Button } from "@/components/ui/button";
 import { lvCompleteness } from "@/lib/logic/completeness";
@@ -39,7 +40,9 @@ import { schedulePdfCacheRefresh } from "@/features/pdf/lv-pdf";
 import { getSyncSnapshot, subscribeSync } from "@/lib/sync-status";
 import { exportLvPdf } from "@/features/pdf/lv-pdf";
 import { startSignature } from "@/features/signature/sign-launcher";
-import { describeSelectionDeletion, signatureManageState } from "@/features/mes-lv/lv-list-logic";
+import { signatureManageState } from "@/features/mes-lv/lv-list-logic";
+import { todayLocalIso } from "@/lib/format";
+import { cn } from "@/lib/utils";
 import { EntityCombobox, type EntityOption } from "./entity-combobox";
 import {
   adresseLabel,
@@ -87,7 +90,11 @@ export function TodayPage() {
     ownerEmail: profile?.email ?? null,
     request,
   });
-  const { lv, draft, readOnly, save } = editor;
+  const { lv, draft, readOnly, save, termine, enAttente } = editor;
+  const [nbTours, setNbTours] = useState(0);
+  const [terminerOpen, setTerminerOpen] = useState(false);
+  const [action, setAction] = useState(false);
+  const aujourdhui = todayLocalIso();
   const clientId = draft.client_id ?? null;
   const adresses = useClientAdressesQuery(clientId);
   const destClientId = draft.dest_identique === false ? (draft.destinataire_client_id ?? null) : null;
@@ -250,7 +257,6 @@ export function TodayPage() {
     startSignature([lv]);
   };
 
-  const plan = lv ? describeSelectionDeletion([lv]) : null;
   const linkedIds = new Set((lvProjets.data ?? []).map(String));
   const clientProjets = sortProjets((projets.data ?? []).filter((p) => clientId != null && String(p.client_id) === String(clientId)));
   const linked = sortProjets((projets.data ?? []).filter((p) => linkedIds.has(String(p.id))));
@@ -281,6 +287,44 @@ export function TodayPage() {
     }
   };
 
+  const decalee = !!draft.date_etablissement && draft.date_etablissement !== aujourdhui;
+  const peutTerminer = !!lv && !readOnly && nbTours > 0 && (lv.statut === "en_cours" || lv.statut === "preparee");
+
+  /** « Terminer le bon » (0040) : statut « à signer », rien envoyé ; puis bon suivant. */
+  const terminer = async () => {
+    if (!lv) return;
+    setAction(true);
+    try {
+      await (await loadData()).rpcLvTerminer(lv.id);
+      setTerminerOpen(false);
+      await qc.invalidateQueries({ queryKey: queryKeys.lettres });
+      notifySuccess(`${lv.numero ?? "Bon"} terminé : à signer quand vous voulez.`);
+      // Bon suivant : le serveur rend le bon en cours (ou en ouvre un neuf).
+      if (request.lvId != null || request.nouvelle) navigate("/today", { replace: true, state: {} });
+      else void editor.reload();
+    } catch {
+      notifyError("Impossible de terminer le bon. Vérifiez le réseau puis réessayez.");
+    } finally {
+      setAction(false);
+    }
+  };
+
+  /** « Rouvrir pour corriger » (0040) : « à signer » -> en cours. */
+  const rouvrir = async () => {
+    if (!lv) return;
+    setAction(true);
+    try {
+      await (await loadData()).rpcLvRouvrir(lv.id);
+      editor.setLv({ ...lv, statut: "en_cours" });
+      await qc.invalidateQueries({ queryKey: queryKeys.lettres });
+      notifySuccess(`${lv.numero ?? "Bon"} rouvert : vous pouvez le corriger.`);
+    } catch {
+      notifyError("Impossible de rouvrir : une signature est peut-être en cours.");
+    } finally {
+      setAction(false);
+    }
+  };
+
   return (
     <div className="mx-auto flex max-w-2xl flex-col gap-4 pb-20 md:pb-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
@@ -289,7 +333,14 @@ export function TodayPage() {
             Aujourd'hui
           </h1>
           <p className="mt-0.5 text-sm text-muted-foreground">
-            {lv?.numero ? <span className="font-medium text-foreground">{lv.numero}</span> : "Brouillon"}
+            {/* 0039 : le numéro existe dès l'ouverture ; sans lui, bon local hors ligne. */}
+            {lv?.numero ? (
+              <span className="font-medium text-foreground">{lv.numero}</span>
+            ) : enAttente ? (
+              "Numéro attribué à la connexion"
+            ) : (
+              "Numéro attribué au premier enregistrement"
+            )}
           </p>
         </div>
         <div className="flex items-center gap-1">
@@ -298,18 +349,38 @@ export function TodayPage() {
             <FileDown />
           </Button>
           {lv && !readOnly && (
-            <Button variant="ghost" size="icon" aria-label={lv.numero ? "Annuler la lettre" : "Supprimer le brouillon"} className="text-destructive" onClick={() => setDeleteOpen(true)}>
-              <Trash2 />
+            <Button variant="ghost" size="icon" aria-label="Annuler la lettre" title="Annuler la lettre" className="text-destructive" onClick={() => setDeleteOpen(true)}>
+              <Ban />
             </Button>
           )}
         </div>
       </div>
 
-      {readOnly && (
+      {lv?.statut === "signee" && (
         <p className="flex items-center gap-2 rounded-xl border bg-status-ok-bg px-4 py-3 text-sm text-status-ok">
           <Lock className="size-4 shrink-0" aria-hidden="true" />
           Lettre signée : elle n'est plus modifiable.
         </p>
+      )}
+      {lv?.statut === "annulee" && (
+        <p className="flex items-center gap-2 rounded-xl border bg-card px-4 py-3 text-sm text-muted-foreground">
+          <Ban className="size-4 shrink-0" aria-hidden="true" />
+          <span>
+            Lettre annulée{lv.annulation_categorie ? ` (${motifLabel(lv.annulation_categorie)}${lv.annulation_motif ? ` : ${lv.annulation_motif}` : ""})` : ""} : elle n'est plus modifiable.
+          </span>
+        </p>
+      )}
+      {termine && lv && (
+        // Bon terminé (0040) : saisie close, rien envoyé ; on peut le rouvrir pour corriger.
+        <div role="status" className="flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-card px-4 py-3">
+          <p className="flex items-center gap-2 text-sm">
+            <CheckCheck className="size-4 shrink-0 text-brand-text" aria-hidden="true" />
+            Bon terminé, à signer. Rien n'a été envoyé au client.
+          </p>
+          <Button variant="secondary" leadingIcon={RotateCcw} loading={action} onClick={() => void rouvrir()}>
+            Rouvrir pour corriger
+          </Button>
+        </div>
       )}
 
       {showMissing && missing.length > 0 && (
@@ -330,14 +401,31 @@ export function TodayPage() {
       <section aria-label="En-tête de la lettre" className="flex flex-col gap-4 rounded-xl border bg-card p-4 md:p-5">
         <FormField id="f-date" label="Date" missing={miss("date")} required info={HELP.date}>
           {(p) => (
-            <input
-              {...p}
-              type="date"
-              className={nativeControlClass}
-              disabled={readOnly}
-              value={draft.date_etablissement ?? ""}
-              onChange={(e) => void saveField({ date_etablissement: e.target.value || undefined })}
-            />
+            // Date différente du jour (bon rouvert un autre jour, 0039) : valeur en
+            // orange de texte + raccourci « Aujourd'hui » collé au champ.
+            <div className="flex flex-col gap-1.5">
+              <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2">
+                <input
+                  {...p}
+                  type="date"
+                  aria-describedby={decalee ? "f-date-decalee" : undefined}
+                  className={cn(nativeControlClass, decalee && "font-semibold text-brand-text")}
+                  disabled={readOnly}
+                  value={draft.date_etablissement ?? ""}
+                  onChange={(e) => void saveField({ date_etablissement: e.target.value || undefined })}
+                />
+                {decalee && !readOnly && (
+                  <Button variant="secondary" leadingIcon={CalendarCheck} onClick={() => void saveField({ date_etablissement: aujourdhui })}>
+                    Aujourd'hui
+                  </Button>
+                )}
+              </div>
+              {decalee && (
+                <p id="f-date-decalee" className="text-sm text-brand-text">
+                  Ce n'est pas la date du jour.
+                </p>
+              )}
+            </div>
           )}
         </FormField>
 
@@ -608,6 +696,7 @@ export function TodayPage() {
         readOnly={readOnly}
         ensureLv={editor.ensureLv}
         onTourCreated={(lvId) => void relireNumero(lvId)}
+        onCountChange={setNbTours}
         articles={articles.data ?? []}
         sites={sites.data ?? []}
         projets={[...linked, ...clientProjets.filter((p) => !linkedIds.has(String(p.id)))]}
@@ -621,40 +710,43 @@ export function TodayPage() {
           aria-label="Action principale"
           className="fixed inset-x-0 bottom-[var(--bottom-bar-h)] z-[var(--z-sticky,30)] flex justify-end border-t bg-surface-3 px-4 py-2 md:sticky md:bottom-4 md:border-0 md:bg-transparent md:p-0"
         >
-          <BrandButton leadingIcon={PenLine} className="w-full md:w-auto md:shadow-lg" onClick={sign}>
-            Signer
-          </BrandButton>
+          <div className={cn("grid w-full gap-2 md:flex md:w-auto", peutTerminer && "grid-cols-2")}>
+            {peutTerminer && (
+              <Button variant="secondary" leadingIcon={CheckCheck} className="w-full md:w-auto md:shadow-lg" onClick={() => setTerminerOpen(true)}>
+                Terminer le bon
+              </Button>
+            )}
+            <BrandButton leadingIcon={PenLine} className="w-full md:w-auto md:shadow-lg" onClick={sign}>
+              Signer
+            </BrandButton>
+          </div>
         </div>
       )}
 
+      <AnnulationSheet
+        lvs={deleteOpen && lv ? [lv] : null}
+        onClose={() => setDeleteOpen(false)}
+        onDone={async () => {
+          setDeleteOpen(false);
+          await qc.invalidateQueries({ queryKey: queryKeys.lettres });
+          notifySuccess("Lettre annulée.");
+          navigate("/mes-lv");
+        }}
+      />
+
       <Sheet
-        open={deleteOpen}
-        onOpenChange={setDeleteOpen}
-        title={lv?.numero ? "Annuler la lettre" : "Supprimer le brouillon"}
-        description={lv?.numero ? "Une lettre numérotée n'est jamais effacée : elle est annulée et reste tracée." : "Le brouillon part à la corbeille (restaurable 30 jours)."}
+        open={terminerOpen}
+        onOpenChange={setTerminerOpen}
+        title={`Terminer ${lv?.numero ?? "le bon"} ?`}
+        description="La saisie est close et rien n'est envoyé au client. Vous le signerez plus tard, seul ou avec d'autres lettres, ou le rouvrirez pour corriger."
         footer={
           <>
-            <Button variant="secondary" onClick={() => setDeleteOpen(false)}>
-              Garder
+            <Button variant="secondary" onClick={() => setTerminerOpen(false)}>
+              Continuer la saisie
             </Button>
-            <Button
-              variant="destructive"
-              className="text-destructive"
-              onClick={async () => {
-                if (!lv || !plan) return;
-                try {
-                  await (await loadData()).rpcLvSupprimer(lv.id, plan.needsMotif ? "erreur" : null, null);
-                  setDeleteOpen(false);
-                  await qc.invalidateQueries({ queryKey: queryKeys.lettres });
-                  notifySuccess(lv.numero ? "Lettre annulée." : "Brouillon mis à la corbeille.");
-                  navigate("/mes-lv");
-                } catch {
-                  notifyError("Suppression impossible. Vérifiez le réseau puis réessayez.");
-                }
-              }}
-            >
-              {lv?.numero ? "Annuler la lettre" : "Supprimer"}
-            </Button>
+            <BrandButton leadingIcon={CheckCheck} loading={action} onClick={() => void terminer()}>
+              Terminer le bon
+            </BrandButton>
           </>
         }
       />

@@ -30,6 +30,10 @@ UPDATE bon.lettres_voiture
    AND deleted_at IS NULL
    AND numero IS NOT NULL
    AND date_etablissement < CURRENT_DATE
+   -- 0039 : toute lettre est numérotée dès l'ouverture ; un bon vierge (sans
+   -- tour) n'est jamais clôturé.
+   AND EXISTS (SELECT 1 FROM bon.tours t
+                WHERE t.lv_id = bon.lettres_voiture.id AND t.deleted_at IS NULL)
 RETURNING id
 """
 

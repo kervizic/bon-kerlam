@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import inspect
 
-from app import closing, main
+from app import closing, main, signature
 
 
 def test_close_overdue_exclut_brouillons(monkeypatch):
@@ -25,6 +25,8 @@ def test_close_overdue_exclut_brouillons(monkeypatch):
     # Garde-fou déterministe : un brouillon (numero NULL) n'est jamais clôturé.
     assert "numero IS NOT NULL" in captured["sql"]
     assert "'cloturee'" in captured["sql"]
+    # 0039 : un bon vierge (sans tour) n'est jamais clôturé.
+    assert "EXISTS (SELECT 1 FROM bon.tours t" in captured["sql"]
 
 
 def test_purge_corbeille_delegue_a_la_fonction_sql(monkeypatch):
@@ -50,3 +52,15 @@ def test_maintenance_loop_ne_cloture_plus():
     src = inspect.getsource(main._maintenance_loop)
     assert "purge_corbeille" in src
     assert "close_overdue" not in src
+
+
+def test_signables_prechauffees_exigent_un_tour(monkeypatch):
+    captured = {}
+
+    def fake_query(sql, params=None):
+        captured["sql"] = sql
+        return [{"id": 7}]
+
+    monkeypatch.setattr(signature.db, "query", fake_query)
+    assert signature.signable_lv_ids(5) == [7]
+    assert "EXISTS (SELECT 1 FROM bon.tours t" in captured["sql"]

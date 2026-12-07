@@ -1,13 +1,13 @@
 /**
  * Ligne de lettre (carte) : case de sélection si signable, zone qui ouvre la
- * lettre, badge de statut. Actions Signer / PDF / Corbeille :
+ * lettre, badge de statut. Actions Signer / PDF / Annuler :
  * - tactile : glisser la ligne vers la gauche (motion, seuil 40 %, retour
  *   élastique 0,35, aucune action automatique, une ligne ouverte à la fois,
  *   pas de geste depuis la case) + menu « Actions » ;
  * - ordinateur : petites icônes révélées au survol ou au focus.
  */
 import { animate, motion, useMotionValue } from "motion/react";
-import { EllipsisVertical, FileDown, PenLine, Trash2 } from "lucide-react";
+import { EllipsisVertical, FileDown, PenLine, Ban } from "lucide-react";
 import { useEffect, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -24,8 +24,8 @@ import type { LettreVoiture } from "@/lib/api/types";
 export const SWIPE_ACTION_WIDTH = 84;
 export const SWIPE_OPEN_RATIO = 0.4;
 
-const ICONS = { signer: PenLine, pdf: FileDown, corbeille: Trash2 } as const;
-const LABELS = { signer: "Signer", pdf: "PDF", corbeille: "Corbeille" } as const;
+const ICONS = { signer: PenLine, pdf: FileDown, annuler: Ban } as const;
+const LABELS = { signer: "Signer", pdf: "PDF", annuler: "Annuler" } as const;
 
 /**
  * Statut d'une lettre en simple texte gris italique, sans couleur ni cadre
@@ -79,7 +79,7 @@ export function LvRow({ lv, title, lines, signable, selected, onSelect, onOpen, 
                 style={{ width: SWIPE_ACTION_WIDTH }}
                 className={cn(
                   "flex flex-col items-center justify-center gap-1 text-xs font-medium",
-                  a.key === "corbeille" ? "bg-status-expired-bg text-status-expired" : a.key === "signer" ? "bg-brand text-brand-foreground" : "bg-muted text-foreground",
+                  a.key === "annuler" ? "bg-status-expired-bg text-status-expired" : a.key === "signer" ? "bg-brand text-brand-foreground" : "bg-muted text-foreground",
                 )}
                 onClick={() => {
                   onSwipeOpenChange(false);
@@ -159,7 +159,7 @@ export function LvRow({ lv, title, lines, signable, selected, onSelect, onOpen, 
                 variant="ghost"
                 size="icon"
                 aria-label={`${LABELS[a.key]} ${lv.numero ?? ""}`.trim()}
-                className={a.key === "corbeille" ? "text-destructive" : undefined}
+                className={a.key === "annuler" ? "text-destructive" : undefined}
                 onClick={() => onAction(a.key)}
               >
                 <Icon />
@@ -183,8 +183,8 @@ export function LvRow({ lv, title, lines, signable, selected, onSelect, onOpen, 
                   key={a.key}
                   index={i}
                   icon={ICONS[a.key]}
-                  label={a.key === "corbeille" ? "Supprimer" : a.key === "pdf" ? "Exporter en PDF" : "Signer"}
-                  destructive={a.key === "corbeille"}
+                  label={a.key === "annuler" ? "Annuler la lettre" : a.key === "pdf" ? "Exporter en PDF" : "Signer"}
+                  destructive={a.key === "annuler"}
                   onSelect={() => onAction(a.key)}
                 />
               ))}

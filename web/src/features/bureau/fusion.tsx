@@ -6,7 +6,7 @@
  * bandeau « Doublons possibles (N) » (8 paires max) ; jamais automatique.
  */
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Merge } from "lucide-react";
+import { ChevronRight, EyeOff, Merge, RotateCcw } from "lucide-react";
 import { useState } from "react";
 import { BrandButton } from "@/components/app/brand-button";
 import { nativeControlClass } from "@/components/app/form-field";
@@ -100,6 +100,37 @@ export function useFusion<T extends Row>({
     },
   });
 
+  const type = kind === "clients" ? "client" : "site";
+  const ecartees = useQuery({
+    queryKey: ["bureau", "doublons-ecartes", kind],
+    queryFn: async () => (await loadData()).listDoublonsEcartes(type),
+  });
+  const [voirEcartees, setVoirEcartees] = useState(false);
+  const rafraichirDoublons = () =>
+    Promise.all([
+      qc.invalidateQueries({ queryKey: ["bureau", "doublons", kind] }),
+      qc.invalidateQueries({ queryKey: ["bureau", "doublons-ecartes", kind] }),
+    ]);
+  /** « Pas un doublon » (bureau) : la paire sort des alertes, rétablissable. */
+  const ecarter = async (a: string | number, b: string | number) => {
+    try {
+      await (await loadData()).rpcDoublonEcarter(type, a, b);
+      await rafraichirDoublons();
+      notifyInfo("Paire écartée : elle ne sera plus proposée.");
+    } catch {
+      notifyError("Impossible d'écarter cette paire (réservé au bureau).");
+    }
+  };
+  const retablir = async (a: string | number, b: string | number) => {
+    try {
+      await (await loadData()).rpcDoublonRetablir(type, a, b);
+      await rafraichirDoublons();
+      notifyInfo("Paire rétablie : elle redevient un doublon possible.");
+    } catch {
+      notifyError("Impossible de rétablir cette paire.");
+    }
+  };
+
   const start = (pre: (string | number)[] = []) => {
     const ids = pre.map(String);
     setChecked(new Set(ids));
@@ -173,7 +204,7 @@ export function useFusion<T extends Row>({
       </div>
     );
   };
-  const banner = pairs.length ? (
+  const alertes = pairs.length ? (
     <section aria-labelledby={`doublons-${kind}`} className="flex flex-col gap-3 rounded-xl border border-status-soon/40 bg-status-soon-bg p-3 md:p-4">
       <div className="flex flex-col gap-1">
         <h2 id={`doublons-${kind}`} className="text-base font-semibold text-status-soon">
@@ -197,15 +228,58 @@ export function useFusion<T extends Row>({
                   <span className="font-semibold">Rapprochées car : </span>
                   {raisons.length ? raisons.join(", ") : "raison non transmise par le serveur"}.{contexte && ` ${contexte}`}
                 </p>
-                <Button variant="secondary" leadingIcon={Merge} onClick={() => start([p.id_a, p.id_b])}>
-                  Fusionner
-                </Button>
+                <span className="flex flex-wrap gap-2">
+                  <Button variant="secondary" leadingIcon={EyeOff} onClick={() => void ecarter(p.id_a, p.id_b)}>
+                    Pas un doublon
+                  </Button>
+                  <Button variant="secondary" leadingIcon={Merge} onClick={() => start([p.id_a, p.id_b])}>
+                    Fusionner
+                  </Button>
+                </span>
               </div>
             </li>
           );
         })}
       </ul>
     </section>
+  ) : null;
+
+  // Paires écartées (« Pas un doublon », 0042) : repliées, chacune rétablissable.
+  const liste = ecartees.data ?? [];
+  const blocEcartees = liste.length ? (
+    <section aria-labelledby={`ecartees-${kind}`} className="flex flex-col gap-2">
+      <h2 id={`ecartees-${kind}`}>
+        <button
+          type="button"
+          aria-expanded={voirEcartees}
+          onClick={() => setVoirEcartees((v) => !v)}
+          className="flex min-h-12 items-center gap-2 rounded-lg text-sm font-semibold text-muted-foreground outline-none hover:text-foreground focus-visible:ring-1 focus-visible:ring-[color:var(--focus-ring)]"
+        >
+          <ChevronRight aria-hidden="true" className={voirEcartees ? "size-4 rotate-90 transition-transform" : "size-4 transition-transform"} />
+          Paires écartées ({liste.length})
+        </button>
+      </h2>
+      {voirEcartees && (
+        <ul className="flex flex-col gap-2" aria-label="Paires écartées">
+          {liste.map((e) => (
+            <li key={`${e.id_min}-${e.id_max}`} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border bg-card px-3 py-2">
+              <span className="min-w-0 text-sm break-words">
+                {e.nom_min ?? `#${e.id_min}`} · {e.nom_max ?? `#${e.id_max}`}
+              </span>
+              <Button variant="secondary" leadingIcon={RotateCcw} onClick={() => void retablir(e.id_min, e.id_max)}>
+                Rétablir
+              </Button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  ) : null;
+  const banner = alertes || blocEcartees ? (
+    <>
+      {alertes}
+      {blocEcartees}
+    </>
   ) : null;
 
   const sheet = (

@@ -37,16 +37,16 @@ describe("status-labels", () => {
     for (const code of ENUM) expect(code in STATUT_LV_LABELS, `absent de la table: ${code}`).toBe(true);
   });
 
-  it("lvBadge : une lettre SANS numéro est toujours « Brouillon » (bug Clôturée)", () => {
+  it("lvBadge : une lettre SANS numéro (bon local, hors ligne) affiche « Numéro à venir », jamais « Clôturée »", () => {
     // Quel que soit le statut en base (y compris 'cloturee' posé à tort), un
-    // brouillon (numero null) affiche « Brouillon », jamais « Clôturée ».
+    // bon sans numéro (0039 : seulement hors ligne) affiche « Numéro à venir ».
     for (const statut of ["en_cours", "preparee", "cloturee", "a_signer"]) {
       const b = lvBadge({ numero: null, statut });
-      expect(b.label, `statut ${statut}`).toBe("Brouillon");
+      expect(b.label, `statut ${statut}`).toBe("Numéro à venir");
       expect(b.cls).toBe("brouillon");
     }
-    expect(lvBadge({ numero: "", statut: "cloturee" }).label).toBe("Brouillon");
-    expect(lvBadge(null).label).toBe("Brouillon");
+    expect(lvBadge({ numero: "", statut: "cloturee" }).label).toBe("Numéro à venir");
+    expect(lvBadge(null).label).toBe("Numéro à venir");
   });
 
   it("lvBadge : une lettre numérotée garde son statut", () => {

@@ -254,6 +254,8 @@ def signable_lv_ids(limit: int = 50) -> list[int]:
         "SELECT id FROM bon.lettres_voiture "
         "WHERE statut IN ('en_cours', 'a_signer') AND deleted_at IS NULL "
         "AND contact_id IS NOT NULL "
+        # 0039 : les bons vierges (numérotés, sans tour) ne sont pas préchauffés.
+        "AND EXISTS (SELECT 1 FROM bon.tours t WHERE t.lv_id = lettres_voiture.id AND t.deleted_at IS NULL) "
         "ORDER BY date_etablissement DESC, id DESC LIMIT %s",
         (limit,),
     )

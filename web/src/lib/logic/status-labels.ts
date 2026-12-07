@@ -39,7 +39,9 @@ export interface LvBadge {
  * n'affiche jamais « Clôturée » / « Préparée »… sur un brouillon. Le numéro
  * n'étant attribué qu'au premier tour, l'absence de numéro = brouillon. */
 export function lvBadge(lv: BadgeLv | null | undefined): LvBadge {
-  if (!lv || !lv.numero) return { label: "Brouillon", cls: "brouillon" };
+  // 0039 : toute lettre est numérotée à sa création ; sans numéro = bon local
+  // (hors ligne) en attente de rattachement.
+  if (!lv || !lv.numero) return { label: "Numéro à venir", cls: "brouillon" };
   // beta.33 : états de signature sur place / mail (hors lettres déjà signées).
   if (lv.statut !== "signee") {
     if (lv.signature_job_state === "recording") return { label: "Signée - enregistrement…", cls: "a_signer" };

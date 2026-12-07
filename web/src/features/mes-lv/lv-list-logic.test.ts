@@ -5,12 +5,12 @@ import { deletionDoneText, describeSelectionDeletion, isSignable, lvRowTitle, pl
 const lv = (o: Record<string, unknown>) => ({ id: 1, numero: null, statut: "en_cours", date_etablissement: "2026-12-03", ...o }) as never;
 
 describe("Mes lettres : règles de front/", () => {
-  it("titre : numéro, sinon « Brouillon du JJ/MM - client »", () => {
+  it("titre : numéro ; sans numéro (bon hors ligne) « Bon du JJ/MM - client », jamais « Brouillon »", () => {
     expect(lvRowTitle(lv({ numero: "KER-00042" }))).toBe("KER-00042");
-    expect(lvRowTitle(lv({ expediteur: "Syneos" }))).toBe("Brouillon du 03/12 - Syneos");
-    expect(lvRowTitle(lv({ date_etablissement: null }))).toBe("Brouillon");
+    expect(lvRowTitle(lv({ expediteur: "Syneos" }))).toBe("Bon du 03/12 - Syneos");
+    expect(lvRowTitle(lv({ date_etablissement: null }))).toBe("Bon en attente de numéro");
     const refs = { projets: [{ id: 9, client_id: 4 }], clients: [{ id: 4, raison_sociale: "Veolia" }] };
-    expect(lvRowTitle(lv({ projet_id: 9, expediteur: "x" }), refs)).toBe("Brouillon du 03/12 - Veolia");
+    expect(lvRowTitle(lv({ projet_id: 9, expediteur: "x" }), refs)).toBe("Bon du 03/12 - Veolia");
   });
   it("signable / signature en cours", () => {
     expect(isSignable(lv({ statut: "signee" }))).toBe(false);
@@ -21,14 +21,15 @@ describe("Mes lettres : règles de front/", () => {
     expect(signatureManageState(lv({ statut: "envoyee", signature_mode: "par_mail" }))).toBe("mail");
     expect(signatureManageState(lv({}))).toBeNull();
   });
-  it("plan de suppression : corbeille / annulée / signée intouchée, accords", () => {
+  it("plan d'annulation (0041) : toute non signée annulée, signée intouchée, accords", () => {
     const p = describeSelectionDeletion([lv({ id: 1 }), lv({ id: 2, numero: "KER-1" }), lv({ id: 3, numero: "KER-2", statut: "signee" })]);
-    expect(p.text).toBe("1 brouillon → corbeille, 1 lettre → annulée (1 lettre signée non modifiée)");
+    expect(p.text).toBe("2 lettres seront annulées : numéro conservé, visible dans « Annulées ». (1 lettre signée non modifiée)");
     expect(p.needsMotif).toBe(true);
     expect(describeSelectionDeletion([lv({ statut: "signee", numero: "K" })]).actionable).toBe(false);
-    expect(describeSelectionDeletion([lv({ numero: "A" }), lv({ numero: "B" })]).text).toBe("2 lettres → annulées");
-    expect(deletionDoneText({ corbeille: 2, annulee: 1 })).toBe("2 brouillons mis à la corbeille, 1 lettre annulée.");
-    expect(deletionDoneText({})).toBe("Rien à supprimer.");
+    expect(describeSelectionDeletion([lv({ statut: "annulee", numero: "K" })]).actionable).toBe(false);
+    expect(describeSelectionDeletion([lv({ numero: "A" })]).text).toBe("1 lettre sera annulée : numéro conservé, visible dans « Annulées ».");
+    expect(deletionDoneText({ annulee: 1, ignore_signee: 2 })).toBe("1 lettre annulée, 2 lettres signées non modifiées.");
+    expect(deletionDoneText({})).toBe("Rien à annuler.");
     expect(plur(1, "lettre", "lettres")).toBe("1 lettre");
   });
   it("filtres : non signées par défaut, signées à part, annulées masquées, 60 max", () => {

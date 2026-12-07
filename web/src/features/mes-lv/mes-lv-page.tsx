@@ -1,29 +1,29 @@
 /**
  * « Mes lettres de voiture » (accueil du chauffeur, port de front/ loadMesLv,
- * sélection, barre de sélection, glisser, suppression / annulation, corbeille).
- * Filtres en onglets segmentés (À signer / Signées / Corbeille, point L3).
+ * sélection, barre de sélection, glisser, annulation avec motif).
+ * Filtres en onglets segmentés (À signer / Signées / Annulées ; 0041 : plus de corbeille).
  */
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { FileDown, PenLine, RotateCcw, Trash2 } from "lucide-react";
+import { Ban, FileDown, PenLine } from "lucide-react";
 import { lazy, Suspense, useMemo, useState } from "react";
 import { useNavigate } from "react-router";
 import { BrandButton, BrandOutlineButton } from "@/components/app/brand-button";
 import { EmptyState, ErrorState, LoadingState, PageHeader } from "@/components/app/page-state";
-import { Sheet } from "@/components/app/sheet";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Tabs, TabsItem } from "@/components/ui/tabs";
 import { formatDateFr } from "@/lib/format";
 import { filterLettresForView } from "@/lib/logic/lv-visibility";
-import { notifyDeleted, notifyError, notifySuccess } from "@/lib/notify";
-import { loadData, queryKeys, useChauffeurQuery, useClientsQuery, useCorbeilleQuery, useLettresQuery, useCamionsQuery } from "@/lib/api/queries";
+import { notifySuccess } from "@/lib/notify";
+import { loadData, queryKeys, useChauffeurQuery, useClientsQuery, useAnnuleesQuery, useLettresQuery, useCamionsQuery } from "@/lib/api/queries";
 import type { LettreVoiture } from "@/lib/api/types";
 import { COARSE_QUERY, useMediaQuery } from "@/lib/use-media-query";
 import { useProfile } from "@/app/session";
 import { useViewMode } from "@/app/view-mode";
 import { exportLvPdf } from "@/features/pdf/lv-pdf";
 import { startSignature } from "@/features/signature/sign-launcher";
-import { deletionDoneText, describeSelectionDeletion, isSignable, lvClientName, lvRowTitle, plur, rowsForFilter, signatureManageState, type MesLvFilter } from "./lv-list-logic";
+import { deletionDoneText, isSignable, lvClientName, lvRowTitle, plur, rowsForFilter, signatureManageState, type MesLvFilter } from "./lv-list-logic";
+import { AnnulationSheet, motifLabel } from "./annulation-sheet";
 import { LvRow, LvStatusText } from "./lv-row";
 import { useCollapsibleSearch } from "@/components/app/collapsible-search";
 import { TABLE_QUERY } from "./lv-tone";
@@ -37,14 +37,9 @@ import { normalizeText } from "@/features/today/today-logic";
 const FILTERS: Array<{ id: MesLvFilter; label: string }> = [
   { id: "a-signer", label: "À signer" },
   { id: "signees", label: "Signées" },
-  { id: "corbeille", label: "Corbeille" },
+  { id: "annulees", label: "Annulées" },
 ];
 
-const MOTIFS = [
-  { value: "doublon", label: "Doublon" },
-  { value: "erreur", label: "Erreur" },
-  { value: "autre", label: "Autre" },
-];
 
 /** `bureau` : écran « Lettres de voiture » de la vue Bureau (toutes les lettres, recherche). */
 export function MesLvPage({ bureau = false }: { bureau?: boolean } = {}) {
@@ -56,8 +51,6 @@ export function MesLvPage({ bureau = false }: { bureau?: boolean } = {}) {
   const [selection, setSelection] = useState<Map<LettreVoiture["id"], LettreVoiture>>(new Map());
   const [openSwipe, setOpenSwipe] = useState<LettreVoiture["id"] | null>(null);
   const [deletion, setDeletion] = useState<LettreVoiture[] | null>(null);
-  const [motif, setMotif] = useState("doublon");
-  const [busy, setBusy] = useState(false);
   const coarse = useMediaQuery(COARSE_QUERY);
   const wide = useMediaQuery(TABLE_QUERY);
   const camions = useCamionsQuery();
@@ -67,7 +60,7 @@ export function MesLvPage({ bureau = false }: { bureau?: boolean } = {}) {
   const camionImmat = (lv: LettreVoiture) => camions.data?.find((c) => String(c.id) === String(lv.camion_id))?.immatriculation ?? "";
 
   const lettres = useLettresQuery();
-  const corbeille = useCorbeilleQuery(filter === "corbeille");
+  const annulees = useAnnuleesQuery(filter === "annulees");
   const clients = useClientsQuery();
   const chauffeur = useChauffeurQuery(profile?.email);
 
@@ -79,11 +72,25 @@ export function MesLvPage({ bureau = false }: { bureau?: boolean } = {}) {
   const search = useCollapsibleSearch({ value: q, onChange: setQ, label: "Rechercher une lettre", placeholder: "Numéro, client…", className: "max-w-xs" });
   const refsForSearch = { clients: clients.data ?? [] };
   const nq = normalizeText(q);
-  const rows = (filter === "corbeille" ? [] : rowsForFilter(visible, filter)).filter((lv) => !nq || normalizeText(`${lvRowTitle(lv, refsForSearch)} ${lv.numero ?? ""}`).includes(nq));
-  const trash = useMemo(
-    () => filterLettresForView(corbeille.data ?? [], { mode, email: profile?.email ?? null }),
-    [corbeille.data, mode, profile?.email],
+  const rows = (filter === "annulees" ? [] : rowsForFilter(visible, filter)).filter((lv) => !nq || normalizeText(`${lvRowTitle(lv, refsForSearch)} ${lv.numero ?? ""}`).includes(nq));
+  const annuleesVues = useMemo(
+    () => filterLettresForView(annulees.data ?? [], { mode, email: profile?.email ?? null }),
+    [annulees.data, mode, profile?.email],
   );
+  // « Nouvelle lettre » seulement si le bon en cours a au moins un tour (0039 :
+  // un seul bon vierge par chauffeur). On vérifie les tours des seules lettres
+  // « en cours » non préparées du chauffeur (peu nombreuses).
+  const enCours = bureau ? [] : visible.filter((lv) => lv.statut === "en_cours" && !lv.preparee && String(lv.chauffeur_id) === String(chauffeur.data?.id ?? ""));
+  const bonVierge = useQuery({
+    queryKey: ["bon-vierge", enCours.map((lv) => lv.id).join(",")],
+    queryFn: async () => {
+      const d = await loadData();
+      for (const lv of enCours) if ((await d.getTours(lv.id)).length === 0) return true;
+      return false;
+    },
+    enabled: !bureau && enCours.length > 0,
+  });
+  const vierge = !bureau && enCours.length > 0 && bonVierge.data === true;
   const refs = { clients: clients.data ?? [] };
   const signables = rows.filter(isSignable);
   const allChecked = signables.length > 0 && signables.every((lv) => selection.has(lv.id));
@@ -102,65 +109,25 @@ export function MesLvPage({ bureau = false }: { bureau?: boolean } = {}) {
       return next;
     });
 
-  const refresh = () => qc.invalidateQueries({ queryKey: queryKeys.lettres }).then(() => qc.invalidateQueries({ queryKey: queryKeys.corbeille }));
+  const refresh = () => qc.invalidateQueries({ queryKey: queryKeys.lettres });
 
   const sign = (lvs: LettreVoiture[]) => {
     startSignature(lvs);
   };
 
-  const onAction = (lv: LettreVoiture, key: "signer" | "pdf" | "corbeille") => {
+  const onAction = (lv: LettreVoiture, key: "signer" | "pdf" | "annuler") => {
     if (key === "pdf") void exportLvPdf(lv, chauffeur.data?.id ?? null);
     else if (key === "signer") sign([lv]);
     else openDeletion([lv]);
   };
 
-  const openDeletion = (lvs: LettreVoiture[]) => {
-    setMotif("doublon");
-    setDeletion(lvs);
-  };
+  const openDeletion = (lvs: LettreVoiture[]) => setDeletion(lvs);
 
-  const plan = deletion ? describeSelectionDeletion(deletion) : null;
-
-  const confirmDeletion = async () => {
-    if (!deletion || !plan?.actionable) return setDeletion(null);
-    setBusy(true);
-    try {
-      const data = await loadData();
-      const ids = deletion.map((lv) => lv.id);
-      const res = await data.rpcLvSupprimerLot(ids, plan.needsMotif ? motif : null, null);
-      setDeletion(null);
-      setSelection(new Map());
-      await refresh();
-      const text = deletionDoneText(res);
-      const restorable = plan.corbeille.map((lv) => lv.id);
-      if (restorable.length && !plan.annulee.length) {
-        // Brouillons seulement : annulation possible (restauration depuis la corbeille).
-        notifyDeleted(text, async () => {
-          try {
-            for (const id of restorable) await data.rpcLvRestaurer(id);
-            await refresh();
-          } catch {
-            notifyError("Restauration impossible. Réessayez depuis la corbeille.");
-          }
-        });
-      } else {
-        notifySuccess(text);
-      }
-    } catch {
-      notifyError("Suppression impossible. Vérifiez le réseau puis réessayez.");
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const restore = async (lv: LettreVoiture) => {
-    try {
-      await (await loadData()).rpcLvRestaurer(lv.id);
-      await refresh();
-      notifySuccess("Brouillon restauré.");
-    } catch {
-      notifyError("Restauration impossible. Vérifiez le réseau puis réessayez.");
-    }
+  const annulationFaite = async (res: { annulee?: number; ignore_signee?: number }) => {
+    setDeletion(null);
+    setSelection(new Map());
+    await refresh();
+    notifySuccess(deletionDoneText(res));
   };
 
   const selected = [...selection.values()];
@@ -172,9 +139,11 @@ export function MesLvPage({ bureau = false }: { bureau?: boolean } = {}) {
         title={bureau ? "Lettres de voiture" : "Mes lettres de voiture"}
         titleId="page-title"
         actions={
-          <BrandOutlineButton onClick={() => navigate("/today", { state: { nouvelle: true } })}>
-            Nouvelle lettre de voiture
-          </BrandOutlineButton>
+          vierge ? undefined : (
+            <BrandOutlineButton onClick={() => navigate("/today", { state: { nouvelle: true } })}>
+              Nouvelle lettre de voiture
+            </BrandOutlineButton>
+          )
         }
       />
 
@@ -184,7 +153,7 @@ export function MesLvPage({ bureau = false }: { bureau?: boolean } = {}) {
             <TabsItem key={f.id} index={i} label={f.label} />
           ))}
         </Tabs>
-        {bureau && filter !== "corbeille" && wide && search.trigger}
+        {bureau && filter !== "annulees" && wide && search.trigger}
         {filter === "a-signer" && signables.length > 0 && !(bureau && wide) && (
           <label className="flex items-center gap-2 text-sm">
             <Checkbox
@@ -195,28 +164,36 @@ export function MesLvPage({ bureau = false }: { bureau?: boolean } = {}) {
             Tout sélectionner
           </label>
         )}
-        {bureau && filter !== "corbeille" && !wide && search.trigger}
+        {bureau && filter !== "annulees" && !wide && search.trigger}
       </div>
-      {bureau && filter !== "corbeille" && search.panel}
+      {bureau && filter !== "annulees" && search.panel}
 
-      {filter === "corbeille" ? (
-        corbeille.isPending ? (
+      {filter === "annulees" ? (
+        annulees.isPending ? (
           <LoadingState rows={2} />
-        ) : corbeille.isError ? (
-          <ErrorState title="Impossible de charger la corbeille" onRetry={() => void corbeille.refetch()} />
-        ) : trash.length === 0 ? (
-          <EmptyState icon={Trash2} title="Corbeille vide" description="Les brouillons supprimés restent restaurables 30 jours." />
+        ) : annulees.isError ? (
+          <ErrorState title="Impossible de charger les lettres annulées" onRetry={() => void annulees.refetch()} />
+        ) : annuleesVues.length === 0 ? (
+          <EmptyState icon={Ban} title="Aucune lettre annulée" description="Une lettre annulée garde son numéro et reste consultable ici." />
         ) : (
-          <ul className="flex flex-col gap-2" aria-label="Corbeille">
-            {trash.map((lv) => (
-              <li key={lv.id} className="flex items-center justify-between gap-3 rounded-xl border bg-card px-4 py-3">
-                <span className="min-w-0">
-                  <span className="block truncate font-medium">{lvRowTitle(lv, refs)}</span>
-                  <span className="text-sm text-muted-foreground">{formatDateFr(lv.date_etablissement)}</span>
-                </span>
-                <Button variant="secondary" leadingIcon={RotateCcw} onClick={() => void restore(lv)}>
-                  Restaurer
-                </Button>
+          <ul className="flex flex-col gap-2" aria-label="Lettres annulées">
+            {annuleesVues.map((lv) => (
+              <li key={lv.id}>
+                <button
+                  type="button"
+                  onClick={() => navigate("/today", { state: { lvId: lv.id } })}
+                  className="flex min-h-12 w-full flex-col gap-0.5 rounded-xl border bg-card px-4 py-3 text-left outline-none hover:bg-hover focus-visible:ring-1 focus-visible:ring-[color:var(--focus-ring)]"
+                >
+                  <span className="flex w-full items-baseline justify-between gap-3">
+                    <span className="font-medium">{lv.numero ?? lvRowTitle(lv, refs)}</span>
+                    <span className="text-sm text-muted-foreground tabular-nums">{formatDateFr(lv.date_etablissement)}</span>
+                  </span>
+                  <span className="text-sm">{lvClientName(lv, refs)}</span>
+                  <span className="text-sm text-muted-foreground italic">
+                    Annulée{lv.annulation_categorie ? ` - ${motifLabel(lv.annulation_categorie)}` : ""}
+                    {lv.annulation_motif ? ` : ${lv.annulation_motif}` : ""}
+                  </span>
+                </button>
               </li>
             ))}
           </ul>
@@ -253,7 +230,7 @@ export function MesLvPage({ bureau = false }: { bureau?: boolean } = {}) {
             actions={[
               { label: "Signer", icon: PenLine, onSelect: (lv) => onAction(lv, "signer"), hidden: (lv) => !(filter === "a-signer" && isSignable(lv)) && !signatureManageState(lv) },
               { label: "Exporter en PDF", icon: FileDown, onSelect: (lv) => onAction(lv, "pdf") },
-              { label: "Supprimer", icon: Trash2, destructive: true, onSelect: (lv) => onAction(lv, "corbeille"), hidden: (lv) => lv.statut === "signee" },
+              { label: "Annuler la lettre", icon: Ban, destructive: true, onSelect: (lv) => onAction(lv, "annuler"), hidden: (lv) => lv.statut === "signee" },
             ]}
             emptyTitle="Aucune lettre de voiture."
           />
@@ -293,44 +270,15 @@ export function MesLvPage({ bureau = false }: { bureau?: boolean } = {}) {
                 <FileDown />
               </Button>
             )}
-            <Button variant="ghost" size="icon" aria-label="Supprimer la sélection" className="text-destructive" onClick={() => openDeletion(selected)}>
-              <Trash2 />
+            <Button variant="ghost" size="icon" aria-label="Annuler la sélection" title="Annuler la sélection" className="text-destructive" onClick={() => openDeletion(selected)}>
+              <Ban />
             </Button>
             <BrandButton onClick={() => sign(selected)}>Signer</BrandButton>
           </span>
         </div>
       )}
 
-      <Sheet
-        open={deletion !== null}
-        onOpenChange={(o) => !o && setDeletion(null)}
-        title={plan && plan.annulee.length && !plan.corbeille.length ? "Annuler la lettre" : "Supprimer"}
-        description={plan?.text}
-        footer={
-          <>
-            <Button variant="secondary" onClick={() => setDeletion(null)}>
-              Garder
-            </Button>
-            <Button variant="destructive" className="text-destructive" disabled={!plan?.actionable} loading={busy} onClick={() => void confirmDeletion()}>
-              {plan?.needsMotif ? "Annuler la lettre" : "Supprimer"}
-            </Button>
-          </>
-        }
-      >
-        {plan?.needsMotif && (
-          <fieldset className="flex flex-col gap-2">
-            <legend className="mb-1 text-sm font-medium">Motif de l'annulation</legend>
-            <p className="text-sm text-muted-foreground">Une lettre numérotée n'est jamais effacée : elle est annulée et reste tracée.</p>
-            <div className="flex flex-wrap gap-2">
-              {MOTIFS.map((m) => (
-                <Button key={m.value} variant={motif === m.value ? "primary" : "secondary"} aria-pressed={motif === m.value} onClick={() => setMotif(m.value)}>
-                  {m.label}
-                </Button>
-              ))}
-            </div>
-          </fieldset>
-        )}
-      </Sheet>
+      <AnnulationSheet lvs={deletion} onClose={() => setDeletion(null)} onDone={annulationFaite} />
     </div>
   );
 }

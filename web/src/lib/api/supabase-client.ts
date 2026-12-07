@@ -42,6 +42,9 @@ import type {
   Fusion,
   IdLike,
   JsonObject,
+  BonOuvert,
+  DoublonEcarte,
+  DerniereMesure,
   LettreVoiture,
   LignePhoto,
   ListFusionsOptions,
@@ -955,4 +958,39 @@ export function todayIso(): string {
   const d = new Date();
   const pad = (n: number) => String(n).padStart(2, "0");
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+}
+
+/* ---------------------------------------------- Chantier numérotation (0039-0043) */
+export async function rpcOuvrirBon(chauffeurId: IdLike | null, nouvelle = false): Promise<BonOuvert> {
+  const { data, error } = await requireClient().rpc("ouvrir_bon", { p_chauffeur_id: chauffeurId, p_nouvelle: nouvelle });
+  if (error) throw error;
+  return data as BonOuvert;
+}
+export async function rpcLvTerminer(lvId: IdLike): Promise<JsonObject> {
+  const { data, error } = await requireClient().rpc("lv_terminer", { p_lv_id: lvId });
+  if (error) throw error;
+  return data as JsonObject;
+}
+export async function rpcLvRouvrir(lvId: IdLike): Promise<JsonObject> {
+  const { data, error } = await requireClient().rpc("lv_rouvrir", { p_lv_id: lvId });
+  if (error) throw error;
+  return data as JsonObject;
+}
+export async function rpcDoublonEcarter(type: "client" | "site", idA: IdLike, idB: IdLike): Promise<void> {
+  const { error } = await requireClient().rpc("doublon_ecarter", { p_type: type, p_id_a: idA, p_id_b: idB });
+  if (error) throw error;
+}
+export async function rpcDoublonRetablir(type: "client" | "site", idA: IdLike, idB: IdLike): Promise<void> {
+  const { error } = await requireClient().rpc("doublon_retablir", { p_type: type, p_id_a: idA, p_id_b: idB });
+  if (error) throw error;
+}
+export async function listDoublonsEcartes(type: "client" | "site"): Promise<DoublonEcarte[]> {
+  const { data, error } = await requireClient().from("doublons_ecartes").select("*").eq("type", type).order("created_at", { ascending: false });
+  if (error) throw error;
+  return (data || []) as DoublonEcarte[];
+}
+export async function rpcDernieresMesures(chauffeurId: IdLike): Promise<DerniereMesure[]> {
+  const { data, error } = await requireClient().rpc("dernieres_mesures", { p_chauffeur_id: chauffeurId });
+  if (error) throw error;
+  return (data || []) as DerniereMesure[];
 }
