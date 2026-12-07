@@ -585,8 +585,9 @@ bas utilise déjà la même animation du registre.
   nouveau nom et la nouvelle adresse s'affichent dans les tours et sont repris
   par le prochain PDF (`pdf.py` : `COALESCE(t.chargement_adresse, sc.adresse)`
   via la jointure sur le site). Une modification de site ne déclenche PAS de
-  régénération des PDF (la file `pdf_dirty` ne suit que tours, prestations et
-  projets liés) : le PDF déjà produit d'une lettre signée reste tel quel.
+  régénération des PDF (la file `lv_pdf_dirty`, migrations 0029 / 0033, ne
+  suit que la lettre et ses tables enfants : tours, lignes, prestations,
+  projets liés, photos ; rien sur `sites` ni `projets`) : le PDF déjà produit d'une lettre signée reste tel quel.
 - Lieu choisi parmi les PROJETS (ou adresse / chantier) : l'adresse est COPIÉE
   dans le tour (`chargement_adresse`, lat / lon, `projet_id` noté). Modifier
   ensuite le projet ne change pas les tours déjà renseignés (il faut choisir à
