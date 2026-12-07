@@ -1,8 +1,9 @@
-"""Suppression / annulation des lettres NON signées (0017) + mémoire des créneaux.
+"""Annulation des lettres NON signées + mémoire des créneaux.
 
-Règles : brouillon sans numéro -> corbeille (deleted_at, restaurable 30 j) ;
-lettre numérotée non signée -> statut « annulée » + motif, numéro conservé ;
-lettre signée -> jamais supprimable ; chauffeur limité à SES lettres.
+Règles depuis 0041 (décision Manu 07/12/2026) : plus de brouillon ni de
+corbeille ; « supprimer » une lettre non signée = l'ANNULER avec motif (numéro
+conservé) ; lettre signée -> jamais ; chauffeur limité à SES lettres ; la
+restauration depuis la corbeille est refusée.
 """
 
 import psycopg
@@ -21,20 +22,19 @@ def _insert_lv(conn, actors, *, numero=None, statut="en_cours", owner=None):
         return cur.fetchone()[0]
 
 
-def test_brouillon_va_en_corbeille(conn, actors):
-    lv_id = _insert_lv(conn, actors, numero=None)
+def test_lettre_sans_numero_ancienne_est_annulee(conn, actors):
+    # Lettre d'avant 0039 (sans numéro) : annulée elle aussi, jamais en corbeille.
+    lv_id = _insert_lv(conn, actors)
+    as_postgres(conn)
+    with conn.cursor() as cur:
+        cur.execute("UPDATE bon.lettres_voiture SET numero = NULL WHERE id = %s", (lv_id,))
     as_user(conn, actors["chauffeur"])
     with conn.cursor() as cur:
-        cur.execute("SELECT api.lv_supprimer(%s, NULL, NULL)", (lv_id,))
-        res = cur.fetchone()[0]
-        assert res["mode"] == "corbeille"
-        # Mis à la corbeille : visible dans api.lv_corbeille, absent des listes.
-        cur.execute("SELECT deleted_at, deleted_par FROM bon.lettres_voiture WHERE id = %s", (lv_id,))
-        deleted_at, deleted_par = cur.fetchone()
-        assert deleted_at is not None
-        assert deleted_par == actors["chauffeur"]
-        cur.execute("SELECT count(*) FROM api.lv_corbeille WHERE id = %s", (lv_id,))
-        assert cur.fetchone()[0] == 1
+        cur.execute("SELECT api.lv_supprimer(%s, 'erreur', 'essai')", (lv_id,))
+        assert cur.fetchone()[0]["mode"] == "annulee"
+        cur.execute("SELECT statut, deleted_at FROM bon.lettres_voiture WHERE id = %s", (lv_id,))
+        statut, deleted_at = cur.fetchone()
+        assert statut == "annulee" and deleted_at is None
 
 
 def test_lettre_numerotee_est_annulee(conn, actors):
@@ -79,18 +79,26 @@ def test_bureau_supprime_toute_lettre(conn, actors):
     as_user(conn, actors["bureau"])
     with conn.cursor() as cur:
         cur.execute("SELECT api.lv_supprimer(%s, NULL, NULL)", (lv_id,))
-        assert cur.fetchone()[0]["mode"] == "corbeille"
+        assert cur.fetchone()[0]["mode"] == "annulee"
 
 
-def test_restauration_depuis_corbeille(conn, actors):
-    lv_id = _insert_lv(conn, actors, numero=None)
+def test_restauration_refusee_plus_de_corbeille(conn, actors):
+    lv_id = _insert_lv(conn, actors)
+    as_user(conn, actors["chauffeur"])
+    with pytest.raises(psycopg.errors.RaiseException):
+        with conn.cursor() as cur:
+            cur.execute("SELECT api.lv_restaurer(%s)", (lv_id,))
+
+
+def test_annuler_deux_fois_est_sans_effet(conn, actors):
+    lv_id = _insert_lv(conn, actors)
     as_user(conn, actors["chauffeur"])
     with conn.cursor() as cur:
-        cur.execute("SELECT api.lv_supprimer(%s, NULL, NULL)", (lv_id,))
-        cur.execute("SELECT api.lv_restaurer(%s)", (lv_id,))
-        assert cur.fetchone()[0]["restored"] is True
-        cur.execute("SELECT deleted_at FROM bon.lettres_voiture WHERE id = %s", (lv_id,))
-        assert cur.fetchone()[0] is None
+        cur.execute("SELECT api.lv_supprimer(%s, 'doublon', 'premier motif')", (lv_id,))
+        cur.execute("SELECT api.lv_supprimer(%s, 'autre', 'second motif')", (lv_id,))
+        assert cur.fetchone()[0]["deja"] is True
+        cur.execute("SELECT annulation_motif FROM bon.lettres_voiture WHERE id = %s", (lv_id,))
+        assert cur.fetchone()[0] == "premier motif"
 
 
 def test_dernieres_heures_reprend_les_creneaux(conn, actors):
