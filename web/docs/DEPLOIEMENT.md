@@ -166,3 +166,11 @@ l'ancien dossier.
   - en dernier recours : `docker exec -i bon-db pg_restore -U postgres -d postgres
     --clean --if-exists < /opt/bon-kerlam/backups/20261207-145621/bon-db.dump`
     (perd toute saisie postérieure à 14 h 56).
+
+## Nouvelle version /react/ - suppression des lignes à droite (07/12/2026, 19 h 15)
+
+- Commit fe8e5ee. Dossier `/opt/bon-kerlam/react-releases/20261207-191454/`
+  (56 fichiers, empreintes identiques au build local), lien basculé. nginx,
+  base et services non touchés.
+- Retour arrière :
+  `ln -sfn /opt/bon-kerlam/react-releases/20261207-175143 /opt/bon-kerlam/react`
