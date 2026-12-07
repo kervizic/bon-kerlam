@@ -129,3 +129,12 @@ l'ancien dossier.
   connexion sans erreur console.
 - Retour arrière :
   `ln -sfn /opt/bon-kerlam/react-releases/20261207-075055 /opt/bon-kerlam/react`
+
+## Nouvelle version /react/ - projets au changement de client, retour prérempli (07/12/2026)
+
+- Dossier `/opt/bon-kerlam/react-releases/20261207-090934/` (0 fichier `._*`, empreintes
+  identiques). Lien basculé ; dossiers précédents conservés ; nginx et
+  services non touchés. Vérifié : `index-DqzQf1F1.js` = 200, bêta = 200 et beta.38.2,
+  connexion sans erreur console.
+- Retour arrière :
+  `ln -sfn /opt/bon-kerlam/react-releases/20261207-083102 /opt/bon-kerlam/react`
