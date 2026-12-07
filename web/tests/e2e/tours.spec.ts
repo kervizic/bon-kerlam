@@ -282,3 +282,22 @@ test.describe("Suppression des lignes : toujours à droite, 48 px (retour Manu 0
     expect(Math.max(...droites) - Math.min(...droites)).toBeLessThanOrEqual(1);
   });
 });
+
+test.describe("Prestation : quantité 1 par défaut (Manu 07/12/2026)", () => {
+  test("1 au choix, jamais sur une saisie, effacé si la prestation est retirée", async ({ page }) => {
+    await page.goto("?demo=1#/mes-lv");
+    await page.getByRole("button", { name: "Nouvelle lettre de voiture" }).click();
+    await page.getByRole("button", { name: "Ajouter une prestation" }).click();
+    const ligne = page.getByRole("list", { name: "Prestations de la lettre" }).getByRole("listitem").last();
+    const qte = ligne.getByLabel(/^Quantité de la prestation/);
+    await expect(qte).toHaveValue("");
+    await ligne.getByLabel(/^Prestation \d/).selectOption({ index: 1 });
+    await expect(qte).toHaveValue("1");
+    await ligne.getByLabel(/^Prestation \d/).selectOption({ value: "" });
+    await expect(qte).toHaveValue("");
+    await qte.fill("2,5");
+    await qte.blur();
+    await ligne.getByLabel(/^Prestation \d/).selectOption({ index: 2 });
+    await expect(qte).toHaveValue("2,5");
+  });
+});

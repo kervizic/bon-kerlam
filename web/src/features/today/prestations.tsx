@@ -30,6 +30,23 @@ export const UNITES_PRESTATION = [
 
 type Pending = Pick<LvPrestation, "prestation_id" | "quantite" | "unite" | "materiel_id">;
 
+/**
+ * Quantité automatique d'une prestation (Manu 07/12/2026, même règle que les
+ * lignes d'articles) : une prestation choisie sans quantité reçoit 1, enregistré
+ * avec elle ; une valeur saisie n'est jamais écrasée ; le 1 automatique s'efface
+ * si la prestation est retirée. Renvoie null quand rien ne change. La dernière
+ * prestation (prérempli) garde sa quantité, prioritaire.
+ */
+export function quantiteAuChoix(
+  prestationId: number | null,
+  quantite: number | null,
+  auto: boolean,
+): { quantite: number | null; auto: boolean } | null {
+  if (prestationId != null && quantite == null) return { quantite: 1, auto: true };
+  if (prestationId == null && auto) return { quantite: null, auto: false };
+  return null;
+}
+
 /** Matériel par défaut : celui du camion de la lettre (sinon du prefill). */
 export function defaultMateriel(camionId: Camion["id"] | null | undefined, camions: Pick<Camion, "id" | "materiel_id">[]): Materiel["id"] | null {
   if (camionId == null) return null;
@@ -71,7 +88,8 @@ export function Prestations({ lv, camionId, chauffeurId, readOnly, ensureLv, pre
     if (prefill && (prefill.prestation_id != null || prefill.unite)) {
       setPending({
         prestation_id: prefill.prestation_id ?? null,
-        quantite: prefill.quantite ?? null,
+        // Dernière quantité prioritaire ; sinon 1 si la prestation est déjà choisie.
+        quantite: prefill.quantite ?? (prefill.prestation_id != null ? 1 : null),
         unite: prefill.unite ?? null,
         materiel_id: prefill.materiel_id ?? defaultMateriel(camionId, camions),
       });
@@ -209,6 +227,8 @@ function PrestationRow({
   onDelete: () => void;
 }) {
   const [qte, setQte] = useState(frQty(value.quantite));
+  // « 1 » posé automatiquement au choix de la prestation (jamais une saisie).
+  const [autoQty, setAutoQty] = useState(false);
   const n = index + 1;
   const toId = (v: string) => (v === "" ? null : Number(v));
   const libelle = prestations.find((p) => p.id === value.prestation_id)?.libelle;
@@ -216,7 +236,14 @@ function PrestationRow({
     // Suppression toujours à droite : rangée 1, dernière colonne (en mobile, sur la
     // rangée du nom de la prestation, plus entre l'unité et le matériel).
     <li className="grid grid-cols-[minmax(0,1fr)_5.5rem_6rem_3rem] items-center gap-2 max-[480px]:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_3rem]">
-      <select aria-label={`Prestation ${n}`} className={`${nativeControlClass} max-[480px]:col-span-2`} disabled={readOnly} value={value.prestation_id != null ? String(value.prestation_id) : ""} onChange={(e) => onChange({ prestation_id: toId(e.target.value) })}>
+      <select aria-label={`Prestation ${n}`} className={`${nativeControlClass} max-[480px]:col-span-2`} disabled={readOnly} value={value.prestation_id != null ? String(value.prestation_id) : ""} onChange={(e) => {
+          const prestation_id = toId(e.target.value);
+          const q = quantiteAuChoix(prestation_id, parseFrFloat(qte), autoQty);
+          if (!q) return onChange({ prestation_id });
+          setAutoQty(q.auto);
+          setQte(frQty(q.quantite));
+          onChange({ prestation_id, quantite: q.quantite });
+        }}>
         <option value="">Prestation…</option>
         {prestations.filter((p) => p.actif !== false).map((p) => (
           <option key={p.id} value={String(p.id)}>
@@ -224,7 +251,7 @@ function PrestationRow({
           </option>
         ))}
       </select>
-      <input aria-label={`Quantité de la prestation ${n}`} inputMode="decimal" placeholder="Quantité" className={`${nativeControlClass} max-[480px]:col-start-1`} disabled={readOnly} value={qte} onChange={(e) => setQte(e.target.value)} onBlur={() => onChange({ quantite: parseFrFloat(qte) })} />
+      <input aria-label={`Quantité de la prestation ${n}`} inputMode="decimal" placeholder="Quantité" className={`${nativeControlClass} max-[480px]:col-start-1`} disabled={readOnly} value={qte} onChange={(e) => { setAutoQty(false); setQte(e.target.value); }} onBlur={() => onChange({ quantite: parseFrFloat(qte) })} />
       <select aria-label={`Unité de la prestation ${n}`} className={nativeControlClass} disabled={readOnly} value={value.unite ?? "jour"} onChange={(e) => onChange({ unite: e.target.value })}>
         {UNITES_PRESTATION.map((u) => (
           <option key={u.value} value={u.value}>

@@ -11,6 +11,7 @@ import { ViewModeProvider } from "../view-mode";
 import { AppSidebar } from "./app-sidebar";
 import { BottomBar } from "./bottom-bar";
 import { TopBar } from "./top-bar";
+import { useSoftKeyboardFlag } from "@/lib/soft-keyboard";
 
 /** Sous ce seuil (px) : barre du bas + menu en tiroir ; au-dessus : menu latéral. */
 export const MOBILE_BREAKPOINT = 768;
@@ -24,6 +25,8 @@ export function AppShell() {
     writeStorage(STORAGE.local.sidebarOpen, next ? "1" : "0");
   }, []);
 
+  // Clavier logiciel ouvert (mobile) : barres fixes du bas masquées (lib/soft-keyboard).
+  useSoftKeyboardFlag(`(max-width: ${MOBILE_BREAKPOINT - 0.02}px)`);
   // File d'écritures hors ligne : rejeu au retour du réseau et toutes les 30 s.
   useEffect(() => outbox.start(), []);
   // File des photos (port de front/ linePhotos.init) : envoi des photos en attente.

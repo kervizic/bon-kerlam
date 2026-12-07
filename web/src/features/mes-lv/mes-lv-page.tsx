@@ -261,7 +261,7 @@ export function MesLvPage({ bureau = false }: { bureau?: boolean } = {}) {
         <div
           role="region"
           aria-label="Sélection"
-          className="fixed inset-x-0 bottom-0 z-[35] flex items-center gap-2 border-t bg-surface-3 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] md:sticky md:bottom-4 md:rounded-xl md:border md:shadow-lg"
+          className="fixed inset-x-0 bottom-0 z-[35] flex items-center gap-2 border-t bg-surface-3 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] md:sticky md:bottom-4 md:rounded-xl md:border md:shadow-lg in-data-[clavier=ouvert]:hidden"
         >
           <span className="text-sm text-muted-foreground">{plur(selected.length, "lettre sélectionnée", "lettres sélectionnées")}</span>
           <span className="ml-auto flex items-center gap-1">

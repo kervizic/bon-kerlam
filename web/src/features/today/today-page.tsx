@@ -707,7 +707,7 @@ export function TodayPage() {
         <div
           role="region"
           aria-label="Action principale"
-          className="fixed inset-x-0 bottom-[var(--bottom-bar-h)] z-[var(--z-sticky,30)] flex justify-end border-t bg-surface-3 px-4 py-2 md:sticky md:bottom-4 md:border-0 md:bg-transparent md:p-0"
+          className="fixed inset-x-0 bottom-[var(--bottom-bar-h)] z-[var(--z-sticky,30)] flex justify-end border-t bg-surface-3 px-4 py-2 md:sticky md:bottom-4 md:border-0 md:bg-transparent md:p-0 in-data-[clavier=ouvert]:hidden"
         >
           <div className={cn("grid w-full gap-2 md:flex md:w-auto", peutTerminer && "grid-cols-2")}>
             {peutTerminer && (

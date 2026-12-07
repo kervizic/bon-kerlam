@@ -46,6 +46,7 @@ export default defineConfig({
         "lieu-modifier.spec.ts",
         "captures-numerotation.spec.ts",
         "captures-prestations.spec.ts",
+        "clavier.spec.ts",
       ],
     },
   ],

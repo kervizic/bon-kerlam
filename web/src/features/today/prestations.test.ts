@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it } from "vitest";
-import { defaultMateriel, UNITES_PRESTATION } from "./prestations";
+import { defaultMateriel, quantiteAuChoix, UNITES_PRESTATION } from "./prestations";
 import { frQty, parseFrFloat } from "./tours";
 
 describe("prestations (front/)", () => {
@@ -16,5 +16,12 @@ describe("prestations (front/)", () => {
     expect(parseFrFloat("3,5")).toBe(3.5);
     expect(parseFrFloat(" ")).toBeNull();
     expect(parseFrFloat("abc")).toBeNull();
+  });
+  it("quantité 1 au choix d'une prestation, jamais sur une saisie, effacée si la prestation est retirée", () => {
+    expect(quantiteAuChoix(4, null, false)).toEqual({ quantite: 1, auto: true });
+    expect(quantiteAuChoix(4, 2.5, false)).toBeNull(); // saisie (ou dernière mesure) gardée
+    expect(quantiteAuChoix(5, 1, true)).toBeNull(); // autre prestation : le 1 reste
+    expect(quantiteAuChoix(null, 1, true)).toEqual({ quantite: null, auto: false });
+    expect(quantiteAuChoix(null, 3, false)).toBeNull(); // valeur saisie jamais effacée
   });
 });

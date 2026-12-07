@@ -767,3 +767,22 @@ l'unité et le matériel. Désormais (`components/app/row-delete-button.tsx`) :
   sur les lignes, rouge seulement pour le tour entier ;
 - nom accessible : « Supprimer la prestation 1 (Jour de régie …) »,
   « Supprimer la ligne 1 (Terre végétale) ». Comportement inchangé.
+
+## Clavier ouvert : barres du bas masquées (07/12/2026, retour Manu)
+
+« Signer remonte au-dessus du clavier » : sur iPhone, le clavier réduit la zone
+visible (visualViewport) sans réduire la fenêtre ; les barres `position: fixed`
+restent collées au bas de la fenêtre, donc au milieu de l'écran. Désormais
+(`lib/soft-keyboard.ts`, monté dans la coquille) : sur mobile, focus dans un
+champ de la page (hors tiroir) => `<html data-clavier="ouvert">` et les barres
+fixes (navigation, action principale, sélection de Mes lettres) sont masquées ;
+elles reviennent à la sortie du champ, ou si la zone visible retrouve sa hauteur
+alors que le focus reste (clavier refermé). Place réservée conservée : aucun
+saut. Rien sur ordinateur. Testé en simulant focus et visualViewport ; la
+vérification réelle se fait sur iPhone.
+
+## Prestation : quantité 1 par défaut (07/12/2026, Manu)
+
+Même règle que les lignes d'articles : 1 enregistré au choix d'une prestation
+sans quantité ; jamais d'écrasement d'une saisie ; le 1 automatique s'efface si
+la prestation est retirée ; la dernière prestation préremplie garde sa quantité.
