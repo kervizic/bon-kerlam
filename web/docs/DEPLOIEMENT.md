@@ -186,3 +186,15 @@ l'ancien dossier.
 - Retour arrière :
   `ln -sfn /opt/bon-kerlam/react-releases/20261207-192910 /opt/bon-kerlam/react`
   (avant la fiche repliable) ou `.../20261207-191454` (avant les deux).
+
+## Mise en ligne du 08/12/2026 (10 h 31) - retours Manu
+
+- Sauvegarde : `/opt/bon-kerlam/backups/20261208-103124/bon-db.dump` (978 Ko,
+  600, 68 tables lues par pg_restore --list).
+- Migration 0044_terminer_sans_tour appliquée (apply.py, conteneur éphémère) :
+  26 lettres / 31 tours / 33 lignes inchangés, compteur 3018, API rechargée
+  par NOTIFY (RPC sans jeton = 401).
+- /react/ : `20261208-103152` (commit fdbee3a), 56 fichiers, empreintes OK.
+- Retour arrière : lien vers `20261207-202025` ; base : `supabase/down/0044_down.sql`
+  puis `DELETE FROM meta.schema_migrations WHERE version = '0044_terminer_sans_tour'` ;
+  dernier recours : pg_restore de la sauvegarde ci-dessus.
