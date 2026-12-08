@@ -173,3 +173,11 @@ Les numéros de ligne renvoient à `front/` au commit e9229c5 (beta.38.2).
   (même bouton que le chauffeur, droits du worker).
 - [x] Fiche chauffeur (admin) : « Voir » ouvre le document dans la visionneuse
   unique (URL signée lue en mémoire, jamais ouverte). Test : e2e visionneuse.spec.
+
+## Navigation bureau après les retouches du 08/12/2026
+
+- [x] Barre du bas bureau inchangée : Tableau, Lettres, Planning + « Plus » (menu complet) - Test : coquille.spec « barre du bas bureau »
+- Libellés devenus incohérents, NON renommés (à arbitrer par Manu) : cartes du
+  tableau de bord « Lettre de voiture du jour / Ouvrir la lettre de voiture
+  d'aujourd'hui » (mène à la page « Bon ») et « Mes lettres de voiture » (mène à
+  la page « Liste ») ; onglet bureau « Lettres » vs page chauffeur « Liste ».

@@ -27,7 +27,7 @@ const SHOTS: Shot[] = [
     name: "menu-plus",
     url: "#/clients",
     prepare: async (page, isMobile) => {
-      if (isMobile) await page.getByRole("tab", { name: "Plus" }).click();
+      if (isMobile) await page.getByRole("button", { name: "Plus", exact: true }).click();
     },
   },
   { name: "connexion-choix", url: "&screen=connexion&faceid=1" },

@@ -178,7 +178,7 @@ export function PhotoStrip({ ligneId }: { ligneId: string | number | null }) {
         if (!group.length) return null;
         return (
           <div key={type} className="flex items-center gap-2">
-            <span className="w-12 shrink-0 text-xs font-medium text-muted-foreground">{typeLabel(type)}</span>
+            <span className="w-12 shrink-0 text-sm font-medium text-muted-foreground">{typeLabel(type)}</span>
             <div className="flex flex-wrap gap-1.5">
               {group.map((p) => (
                 <button

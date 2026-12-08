@@ -11,8 +11,10 @@ export function TopBar() {
       </div>
       <Logo className="text-2xl md:hidden" />
       <div className="ml-auto flex items-center gap-2">
-        {/* Mobile : bascule Chauffeur / Bureau en haut à droite (ordinateur : menu de gauche). */}
-        <ModeSwitch className="md:hidden" />
+        {/* Mobile : bascule Chauffeur / Bureau en haut à droite (ordinateur : menu de gauche).
+            Manu + impeccable 08/12/2026 : plus de pastille grise, même fond que la barre,
+            comme la barre du bas ; vue active = icône + libellé orange, l'autre = icône grise. */}
+        <ModeSwitch className="md:hidden [&_.bg-active]:!bg-transparent [&_[role=tab][aria-selected=true]_*]:!text-[color:var(--brand-outline)] [&_[role=tab][aria-selected=true]]:font-semibold" />
       </div>
     </header>
   );

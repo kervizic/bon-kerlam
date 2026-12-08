@@ -319,7 +319,7 @@ export function Viewer({ open, items, startId, title, noun, zipName, onClose, on
           <div className="flex min-w-0 flex-1 flex-col pl-1">
             {/* « ‹ n / N › » à côté : titre sur 2 lignes au plus (n° de poteau lisible), seul le titre se tronque, jamais les boutons */}
             <DialogPrimitive.Title className={cn("min-w-0 pr-0 text-base font-semibold text-white", many ? "line-clamp-2 leading-snug break-words" : "truncate")} title={heading}>{heading}</DialogPrimitive.Title>
-            {noun === "document" && item ? <span className="min-w-0 truncate text-xs text-white/75" data-testid="viewer-filename" title={item.name}>{item.name}</span> : null}
+            {noun === "document" && item ? <span className="min-w-0 truncate text-sm text-white/75" data-testid="viewer-filename" title={item.name}>{item.name}</span> : null}
           </div>
           {many ? (
             // Partout (lot 15 bis) : « ‹ 2 / 5 › » dans l'en-tête, cibles de 44 px ; ESPACE de 20 px (mr-4 + gap-1)

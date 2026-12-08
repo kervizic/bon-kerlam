@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 import { expectNoAxeViolations } from "./helpers/axe";
 
 test.describe("Réglages (mode démo)", () => {
-  test("appli de navigation mémorisée, lien Mes documents, liens utiles", async ({ page }) => {
+  test("appli de navigation mémorisée, plus de lien Mes documents (onglet de la barre), liens utiles", async ({ page }) => {
     await page.goto("?demo=1#/reglages");
     await page.getByRole("radio", { name: "Waze" }).click();
     await page.reload();
@@ -10,8 +10,8 @@ test.describe("Réglages (mode démo)", () => {
     for (const name of ["Guide d'installation", "Confidentialité", "Conditions", "Licences"]) {
       await expect(page.getByRole("link", { name })).toBeVisible();
     }
-    await page.locator("main").getByRole("link", { name: /Mes documents/ }).click();
-    await expect(page).toHaveURL(/#\/mes-documents$/);
+    // Manu 08/12/2026 : les documents ne sont plus qu'à un endroit, l'onglet « Documents ».
+    await expect(page.locator("main").getByRole("link", { name: /documents/i })).toHaveCount(0);
   });
 
   test("déconnexion confirmée (Annuler garde la session)", async ({ page }) => {

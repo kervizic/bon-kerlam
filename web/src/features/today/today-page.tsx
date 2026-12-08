@@ -477,7 +477,7 @@ export function TodayPage() {
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <h1 id="page-title" className={TYPO.titrePage}>
-            Aujourd'hui
+            Bon
           </h1>
           <p className="mt-0.5 text-sm text-muted-foreground">
             {/* 0039 : le numéro existe dès l'ouverture ; sans lui, bon local hors ligne. */}

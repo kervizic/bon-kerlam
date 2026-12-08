@@ -69,7 +69,7 @@ export function RecapCard({ letter, recap }: { letter: RecapLv; recap: LvRecap |
       })}
       {(recap?.tours ?? []).map((t, i) => (
         <div key={`t${i}`} className={cn("flex flex-col gap-1 rounded-lg border-l-4 bg-muted/60 px-3 py-2 text-sm", t.sens_aff === "Retour" ? "border-l-brand" : "border-l-ker")}>
-          {t.sens_aff && <span className="text-xs font-medium text-muted-foreground">{t.sens_aff}</span>}
+          {t.sens_aff && <span className="text-sm font-medium text-muted-foreground">{t.sens_aff}</span>}
           <span className="flex flex-wrap items-center gap-1">
             {join(t.chargement_nom, t.chargement_adresse) || "-"}
             <ArrowRight className="size-3.5 shrink-0" aria-label="vers" />

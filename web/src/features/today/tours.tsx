@@ -583,11 +583,11 @@ function TourCard({
       aria-label={`Tour n°${numero}`}
       className={cn(
         "flex scroll-mt-20 flex-col rounded-xl border bg-card",
-        // Replié : UNE ligne (titre + résumé), environ 56 px (passe impeccable).
+        // Replié : titre puis résumé complet en dessous (plus de troncature).
         collapsed && tour ? "px-4 py-1 md:px-5" : "gap-4 p-4 md:p-5",
       )}
     >
-      <div className="flex min-w-0 items-center justify-between gap-2">
+      <div className="flex min-w-0 items-start justify-between gap-2">
         {/* Titre de carte au même niveau que les titres de section (passe impeccable). */}
         <h3 className={`min-w-0 flex-1 ${TYPO.titreCarte}`}>
           {tour ? (
@@ -596,7 +596,10 @@ function TourCard({
               aria-expanded={!collapsed}
               aria-label={`Tour n°${numero} : replier ou déplier`}
               onClick={() => setCollapsed((c) => !c)}
-              className="-ml-1 flex min-h-12 w-full min-w-0 items-center gap-1 rounded-md px-1 text-left outline-none focus-visible:ring-1 focus-visible:ring-ring"
+              className={cn(
+                "-ml-1 flex min-h-12 w-full min-w-0 flex-wrap items-center gap-x-1 rounded-md px-1 text-left outline-none focus-visible:ring-1 focus-visible:ring-ring",
+                collapsed && "py-2",
+              )}
             >
               <ChevronDown
                 aria-hidden="true"
@@ -606,11 +609,10 @@ function TourCard({
                 )}
               />
               <span className="shrink-0">Tour n°{numero}</span>
+              {/* Replié (Manu 08/12/2026, « Enrobé … » tronqué sur iPhone) : le résumé
+                  passe SOUS le titre, en entier, sur autant de lignes qu'il faut. */}
               {collapsed && (
-                <>
-                  <span aria-hidden="true" className="shrink-0 font-normal text-muted-foreground"> ·</span>
-                  <span className="min-w-0 truncate text-sm font-normal text-muted-foreground">{summary}</span>
-                </>
+                <span className="basis-full pl-5 text-sm font-normal text-pretty text-muted-foreground">{summary}</span>
               )}
             </button>
           ) : (

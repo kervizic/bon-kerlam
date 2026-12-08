@@ -94,7 +94,7 @@ export function LvRow({ lv, title, lines, signable, aCompleter, selected, onSele
                 tabIndex={isOpen ? 0 : -1}
                 style={{ width: SWIPE_ACTION_WIDTH }}
                 className={cn(
-                  "flex flex-col items-center justify-center gap-1 text-xs font-medium",
+                  "flex flex-col items-center justify-center gap-1 text-sm font-medium",
                   a.key === "annuler" ? "bg-status-expired-bg text-status-expired" : a.key === "signer" ? "bg-brand text-brand-foreground" : "bg-muted text-foreground",
                 )}
                 onClick={() => {

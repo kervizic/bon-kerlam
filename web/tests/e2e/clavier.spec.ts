@@ -24,7 +24,7 @@ test.beforeEach(async ({ page }) => {
 async function ouvrir(page: import("@playwright/test").Page) {
   await page.goto("?demo=1#/mes-lv");
   await page.getByRole("button", { name: "Nouvelle lettre de voiture" }).click();
-  await page.getByRole("heading", { level: 1, name: "Aujourd'hui" }).waitFor();
+  await page.getByRole("heading", { level: 1, name: "Bon", exact: true }).waitFor();
 }
 
 test("mobile : barre de navigation masquée pendant la saisie, de retour ensuite", async ({ page, isMobile }) => {

@@ -1093,3 +1093,33 @@ Source : kertec-cc-worktrees/ui-refonte-pro/app/src/features/viewer (lecture seu
   signée lue en mémoire), PDF des lettres (remplace l'ancienne fenêtre).
 - CSP /react/ inchangée : img-src blob: OK ; connect-src sans blob: -> une photo
   en attente d'envoi est lue dans la file, jamais par fetch d'URL d'objet.
+
+## Retouches du 08/12/2026 au soir (retours iPhone de Manu)
+
+- Page « Aujourd'hui » renommée « Bon » (le titre mentait quand la date du bon
+  n'est pas celle du jour), numéro dessous ; le BOUTON « Aujourd'hui » du champ
+  Date reste (c'est une action). « Mes lettres de voiture » devient « Liste ».
+- Barre du bas chauffeur : Bon, Liste, Documents, Réglages. Onglet « … » supprimé
+  côté chauffeur (il ne contenait que ces 4 pages + « Se déconnecter », déjà dans
+  Réglages > Compte). Les documents ne sont plus qu'à un endroit (l'onglet) : le
+  lien est retiré de Réglages. Bureau : inchangé (3 raccourcis + « Plus », menu
+  des 12 sections, seul accès mobile à Projets, Clients, Mes documents…).
+- Barre du bas (impeccable) : liens de navigation (aria-current) et non onglets ;
+  libellé sous CHAQUE icône, 14 px (plancher du texte secondaire, pas 16 : la
+  barre est un repère, elle doit rester plus calme que le contenu), icônes 24 px,
+  cibles 56 px ; actif = orange + semi-gras, sans pastille.
+- Bascule Chauffeur / Bureau de l'en-tête (mobile) : plus de pastille grise ;
+  vue active = icône + libellé orange semi-gras, l'autre = icône grise seule.
+- Anneau de focus : clavier SEULEMENT. Après un toucher, WebKit et Chromium
+  laissaient l'onglet touché focalisé et :focus-visible (anneau orange
+  « intermittent »). html[data-saisie] (lib/input-modality.ts) passe à
+  « clavier » sur Tab / flèches hors champ, à « pointeur » sur tout toucher ou
+  clic ; l'anneau est transparent en mode pointeur sauf dans les champs. Couleur
+  = couleur du texte, 2 px (l'orange est réservé au contour des boutons
+  principaux). Test : focus-toucher.spec.
+- Tour replié : le résumé passe sous « Tour n°x », en entier (plus de « … »).
+- Plus aucun texte utile sous 14 px : pastilles de liste, actions de glisser,
+  « Avant / Après » des photos, sens du récapitulatif, nom de fichier de la
+  visionneuse. Restent sous 14 px : le compteur de photos (pastille de 16 px,
+  masqué aux lecteurs d'écran), la mention « PDF » de la miniature (10 px, sous
+  l'icône) et les touches de raccourci clavier (ordinateur).

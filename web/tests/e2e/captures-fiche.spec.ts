@@ -6,7 +6,7 @@ const DIR = process.env.FICHE_DIR;
 async function nouveauBon(page: Page, theme: string) {
   await page.goto(`?demo=1&theme=${theme}#/mes-lv`);
   await page.getByRole("button", { name: "Nouvelle lettre de voiture" }).click();
-  await page.getByRole("heading", { level: 1, name: "Aujourd'hui" }).locator("xpath=following-sibling::*[1]").filter({ hasText: /KER-/ }).waitFor();
+  await page.getByRole("heading", { level: 1, name: "Bon", exact: true }).locator("xpath=following-sibling::*[1]").filter({ hasText: /KER-/ }).waitFor();
   await page.getByRole("region", { name: "En-tête de la lettre" }).waitFor();
   await page.waitForTimeout(500);
 }

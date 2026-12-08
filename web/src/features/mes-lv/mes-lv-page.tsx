@@ -154,7 +154,7 @@ export function MesLvPage({ bureau = false }: { bureau?: boolean } = {}) {
   return (
     <div className={`mx-auto flex flex-col gap-4 ${bureau ? "max-w-6xl" : "max-w-3xl"}`}>
       <PageHeader
-        title={bureau ? "Lettres de voiture" : "Mes lettres de voiture"}
+        title={bureau ? "Lettres de voiture" : "Liste"}
         titleId="page-title"
         actions={
           vierge ? undefined : (

@@ -9,7 +9,7 @@ test.describe("Aujourd'hui : en-tête de lettre (mode démo)", () => {
     await expect(list.getByRole("listitem").first()).toBeVisible();
     const before = await list.getByRole("listitem").count();
     await page.getByRole("button", { name: "Nouvelle lettre de voiture" }).click();
-    const sousTitre = page.getByRole("heading", { level: 1, name: "Aujourd'hui" }).locator("xpath=following-sibling::*[1]");
+    const sousTitre = page.getByRole("heading", { level: 1, name: "Bon", exact: true }).locator("xpath=following-sibling::*[1]");
     await expect(sousTitre).toHaveText(/^KER-\d+$/);
     const numero = await sousTitre.textContent();
     await expect(page.getByText("Brouillon", { exact: true })).toHaveCount(0);
@@ -43,7 +43,7 @@ test.describe("Aujourd'hui : en-tête de lettre (mode démo)", () => {
   test("Terminer le bon : à signer, rien envoyé, nouveau bon ; Rouvrir pour corriger (0040)", async ({ page }) => {
     await page.goto("?demo=1#/mes-lv");
     await page.getByRole("button", { name: "Nouvelle lettre de voiture" }).click();
-    const sousTitre = page.getByRole("heading", { level: 1, name: "Aujourd'hui" }).locator("xpath=following-sibling::*[1]");
+    const sousTitre = page.getByRole("heading", { level: 1, name: "Bon", exact: true }).locator("xpath=following-sibling::*[1]");
     await expect(sousTitre).toHaveText(/^KER-\d+$/);
     const numero = (await sousTitre.textContent()) ?? "";
     // Sans tour : « Terminer le bon » présent (0044, journée en régie).

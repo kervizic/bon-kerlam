@@ -5,7 +5,7 @@ import { expectNoAxeViolations } from "./helpers/axe";
 async function newLetter(page: import("@playwright/test").Page) {
   await page.goto("?demo=1#/mes-lv");
   await page.getByRole("button", { name: "Nouvelle lettre de voiture" }).click();
-  await expect(page.getByRole("heading", { level: 1, name: "Aujourd'hui" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Bon", exact: true })).toBeVisible();
 }
 
 test.describe("Aujourd'hui : tours aller / retour et lignes (mode démo)", () => {
@@ -113,9 +113,11 @@ test.describe("Aujourd'hui : tours aller / retour et lignes (mode démo)", () =>
     // Ancien tour replié d'office en une ligne « A → B · quantité unité » (Manu 07/12/2026).
     const toggle = tour.getByRole("button", { name: "Tour n°1 : replier ou déplier" });
     await expect(toggle).toHaveAttribute("aria-expanded", "false");
-    // Une seule ligne (passe impeccable) : lieux · article quantité.
-    await expect(tour.getByText(/^Site Nord Valoris → 12 rue du Port · \S.* 7 /)).toBeVisible();
-    expect((await tour.boundingBox())!.height).toBeLessThanOrEqual(66);
+    // Résumé SOUS le titre, en entier (Manu 08/12/2026 : « Enrobé … » tronqué) : lieux · article quantité.
+    const resume = tour.getByText(/^Site Nord Valoris → 12 rue du Port · \S.* 7 /);
+    await expect(resume).toBeVisible();
+    expect(await resume.evaluate((el) => el.scrollWidth <= el.clientWidth && getComputedStyle(el).textOverflow !== "ellipsis")).toBe(true);
+    expect((await tour.boundingBox())!.height).toBeLessThanOrEqual(130);
     await expect(tour.getByLabel("Quantité de la ligne 1")).toHaveCount(0);
     await expect(t2.getByRole("button", { name: "Tour n°2 : replier ou déplier" })).toHaveAttribute("aria-expanded", "true");
     // Un toucher sur le résumé déplie l'ancien tour.

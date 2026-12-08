@@ -5,9 +5,8 @@
  * déconnexion confirmée, liens utiles. Les réglages bureau arrivent à l'étape 2b
  * (« Documenso » y deviendra « Signature électronique »).
  */
-import { ChevronRight, FileText, KeyRound, LogOut } from "lucide-react";
+import { KeyRound, LogOut } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
-import { Link } from "react-router";
 import { confirm } from "@/components/app/confirm";
 import { PageHeader } from "@/components/app/page-state";
 import { Button } from "@/components/ui/button";
@@ -137,20 +136,7 @@ export function SettingsPage() {
     <div className="mx-auto flex max-w-2xl flex-col gap-4">
       <PageHeader title="Réglages" titleId="page-title" />
 
-      <Link
-        to="/mes-documents"
-        className="flex items-center gap-3 rounded-xl border bg-card p-4 outline-none transition-colors hover:bg-hover focus-visible:ring-1 focus-visible:ring-[color:var(--focus-ring)]"
-      >
-        <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground" aria-hidden="true">
-          <FileText className="size-5" strokeWidth={1.75} />
-        </span>
-        <span className="min-w-0 flex-1">
-          <span className="block font-medium">Mes documents</span>
-          <span className="block text-sm text-muted-foreground">Permis, carte conducteur, carte CQC, CACES, AIPR…</span>
-        </span>
-        <ChevronRight className="size-5 text-muted-foreground" aria-hidden="true" />
-      </Link>
-
+      {/* Documents : onglet de la barre du bas (Manu 08/12/2026), plus ici. */}
       <Section id="reglages-theme" title="Thème" description="« Auto » suit le réglage clair / sombre du téléphone.">
         <RadioGroup aria-labelledby="reglages-theme" value={preference} onValueChange={(v) => setPreference(v as typeof preference)}>
           {THEME_OPTIONS.map((o, i) => (

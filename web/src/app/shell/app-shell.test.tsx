@@ -25,9 +25,9 @@ describe("coquille (mode démo)", () => {
   it("accueil chauffeur par défaut (#/mes-lv), menu chauffeur", async () => {
     boot("/react/?demo=1");
     await waitFor(() => expect(window.location.hash).toBe("#/mes-lv"));
-    expect(await screen.findByRole("heading", { level: 1, name: "Mes lettres de voiture" }, { timeout: 5000 })).toBeTruthy();
+    expect(await screen.findByRole("heading", { level: 1, name: "Liste" }, { timeout: 5000 })).toBeTruthy();
     const nav = screen.getByRole("navigation", { name: "Sections chauffeur" });
-    expect(within(nav).getByRole("link", { name: "Aujourd'hui" })).toBeTruthy();
+    expect(within(nav).getByRole("link", { name: "Bon" })).toBeTruthy();
     expect(within(nav).queryByRole("link", { name: "Clients" })).toBeNull();
     // une seule entrée active
     expect(within(nav).getAllByRole("link").filter((a) => a.getAttribute("aria-current") === "page")).toHaveLength(1);

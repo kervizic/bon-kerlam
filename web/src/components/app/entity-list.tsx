@@ -86,7 +86,7 @@ export const TONE_CLASS: Record<Tone, string> = {
 
 export function PillBadge({ pill }: { pill: Pill }) {
   return (
-    <span title={pill.title} className={cn("inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium whitespace-nowrap", TONE_CLASS[pill.tone])}>
+    <span title={pill.title} className={cn("inline-flex items-center rounded-full px-2 py-0.5 text-sm font-medium whitespace-nowrap", TONE_CLASS[pill.tone])}>
       {pill.label}
     </span>
   );

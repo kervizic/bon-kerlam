@@ -265,3 +265,29 @@ html:root {
     --selected: #51514e;
   }
 }
+
+/* Anneau de focus (Manu + impeccable 08/12/2026). Couleur du texte (et non plus
+ * l'orange de la charte : contour orange = bouton principal dans cette appli),
+ * 2 px, visible UNIQUEMENT en navigation au clavier : html[data-saisie] est tenu
+ * par lib/input-modality.ts. Après un toucher ou un clic, aucun anneau, sauf dans
+ * les champs de saisie (on doit voir où l'on écrit). Hors @layer : l'emporte sur
+ * les utilitaires focus-visible:ring-* et sur l'anneau des onglets @fluid. */
+html:root {
+  --focus-ring-clavier: var(--foreground);
+  --focus-ring: var(--focus-ring-clavier);
+}
+html[data-saisie="pointeur"] {
+  --focus-ring: transparent;
+}
+html[data-saisie="pointeur"] :is(input, textarea, select, [contenteditable="true"]) {
+  --focus-ring: var(--focus-ring-clavier);
+}
+:focus-visible:not(input, textarea, select, [contenteditable="true"]) {
+  --tw-ring-color: var(--focus-ring);
+  outline-color: var(--focus-ring);
+  outline-width: 2px;
+}
+/* Anneau glissant des onglets @fluid (src/components/ui/tabs.tsx, non modifiable). */
+[role="tablist"] > div.pointer-events-none.z-20 {
+  border-width: 2px;
+}

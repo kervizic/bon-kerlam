@@ -36,8 +36,10 @@ export interface AppRoute {
 }
 
 export const ROUTES = [
-  { id: "today", label: "Aujourd'hui", icon: Truck, scope: "chauffeur" },
-  { id: "mes-lv", label: "Mes lettres de voiture", shortLabel: "Lettres", icon: List, scope: "chauffeur" },
+  // Manu 08/12/2026 : « Aujourd'hui » trompait quand la date du bon n'est pas celle du
+  // jour -> la page s'appelle « Bon » ; « Mes lettres » devient « Liste ».
+  { id: "today", label: "Bon", icon: Truck, scope: "chauffeur" },
+  { id: "mes-lv", label: "Liste", icon: List, scope: "chauffeur" },
   { id: "dashboard", label: "Tableau de bord", shortLabel: "Tableau", icon: LayoutDashboard, scope: "bureau" },
   { id: "lv", label: "Lettres de voiture", shortLabel: "Lettres", icon: ClipboardList, scope: "bureau" },
   { id: "planning", label: "Planning", icon: CalendarDays, scope: "bureau" },
@@ -49,7 +51,7 @@ export const ROUTES = [
   { id: "articles", label: "Articles", icon: Package, scope: "bureau" },
   { id: "prestations", label: "Prestations", icon: Wrench, scope: "bureau" },
   { id: "utilisateurs", label: "Utilisateurs", icon: Users, scope: "bureau" },
-  { id: "mes-documents", label: "Mes documents", icon: FileText, scope: "shared" },
+  { id: "mes-documents", label: "Mes documents", shortLabel: "Documents", icon: FileText, scope: "shared" },
   { id: "reglages", label: "Réglages", icon: Settings, scope: "shared" },
 ] as const satisfies ReadonlyArray<AppRoute>;
 
@@ -70,11 +72,19 @@ export function routesForMode(mode: ViewMode): AppRoute[] {
   return ROUTES.filter((r) => r.scope === mode || r.scope === "shared");
 }
 
-/** Barre du bas (mobile) : 3 raccourcis par mode, le reste est dans « Plus ». */
+/**
+ * Barre du bas (mobile). Chauffeur (Manu 08/12/2026) : 4 onglets, plus de « … » :
+ * tout ce que contenait ce menu est dans la barre (Bon, Liste, Documents,
+ * Réglages) et la déconnexion dans Réglages. Bureau : 3 raccourcis + « Plus »
+ * (le menu reste utile : 12 sections).
+ */
 export const BOTTOM_BAR: Record<ViewMode, RouteId[]> = {
-  chauffeur: ["today", "mes-lv", "reglages"],
+  chauffeur: ["today", "mes-lv", "mes-documents", "reglages"],
   bureau: ["dashboard", "lv", "planning"],
 };
+
+/** Le mode a-t-il un onglet « Plus » (menu complet) dans la barre du bas ? */
+export const BOTTOM_BAR_MORE: Record<ViewMode, boolean> = { chauffeur: false, bureau: true };
 
 /** Accueil : chauffeur = liste des lettres non signées ; bureau = tableau de bord. */
 export function defaultRouteForMode(mode: ViewMode): RouteId {

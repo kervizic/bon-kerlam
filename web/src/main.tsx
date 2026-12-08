@@ -6,9 +6,11 @@ import { AppUpdateSourceContext } from "./components/app/app-update-prompt";
 import { usePwaUpdateSource } from "./app/pwa-update";
 import { startRegistryLabelsFr } from "./lib/registry-labels-fr";
 import { initTheme } from "./lib/theme";
+import { startInputModality } from "./lib/input-modality";
 import "./index.css";
 
 initTheme();
+startInputModality();
 startRegistryLabelsFr();
 
 const root = document.getElementById("root");

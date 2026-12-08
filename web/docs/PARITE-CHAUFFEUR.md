@@ -1562,3 +1562,10 @@ barre du bas. La version React (validée par Manu, « ok » aux 4 choix) :
 - [x] Visionneuse unique (reprise de kertec.fr) : documents (recto / verso),
   photos des lignes, PDF des lettres ; partage / téléchargement de l'original,
   jamais d'onglet. Test : e2e visionneuse.spec, documents.spec, photos.spec, mes-lv.spec.
+
+## Écart voulu - navigation chauffeur (Manu 08/12/2026)
+
+- [x] Barre du bas : Bon, Liste, Documents, Réglages ; plus de « … » - Test : coquille.spec « barre du bas : mobile seulement ; chauffeur = … »
+- [x] Page « Bon » (ex-« Aujourd'hui »), page « Liste » (ex-« Mes lettres de voiture ») - Test : coquille.spec, today.spec
+- [x] Documents seulement dans l'onglet (retirés de Réglages) - Test : reglages.spec
+- [x] Anneau de focus au clavier seulement - Test : focus-toucher.spec
