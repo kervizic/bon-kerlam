@@ -15,5 +15,5 @@ export async function ouvrirFiche(page: Page) {
 
 /** « Signer » : section « Fin du bon » en fin de page (Manu 08/12/2026), même sans tour. */
 export async function signerLeBon(page: Page) {
-  await page.getByRole("region", { name: "Fin du bon" }).getByRole("button", { name: "Signer" }).click();
+  await page.getByRole("group", { name: "Fin du bon" }).getByRole("button", { name: "Signer" }).click();
 }

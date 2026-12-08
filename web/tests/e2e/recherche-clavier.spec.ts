@@ -96,7 +96,7 @@ test("Aujourd'hui : en bas de page, « Signer » n'est pas caché par la barre d
   await page.getByRole("article", { name: "Tour n°1" }).waitFor();
   await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
   await page.waitForTimeout(300);
-  const signer = (await page.getByRole("region", { name: "Fin du bon" }).getByRole("button", { name: /Signer/ }).boundingBox())!;
+  const signer = (await page.getByRole("group", { name: "Fin du bon" }).getByRole("button", { name: /Signer/ }).boundingBox())!;
   const barre = (await page.getByRole("navigation", { name: "Navigation rapide" }).boundingBox())!;
   expect(signer.y + signer.height).toBeLessThanOrEqual(barre.y);
 });

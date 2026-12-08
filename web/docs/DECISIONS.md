@@ -910,3 +910,12 @@ a le focus clavier, invisible sinon ; accessibilité).
   message qui la nomme, les autres partent. Avant : aucune vérification dans la
   signature depuis la liste.
 
+## Fin du bon côte à côte (Manu 08/12/2026 : « Le titre fin du bon est nécessaire ? »)
+
+Plus de titre « Fin du bon » ni de filet : en fin de page après les tours, UNE
+ligne, mobile compris : « Terminer le bon » (secondaire, à gauche) et « Signer »
+(contour orange, à droite) ; bon terminé : « Rouvrir pour corriger » + « Signer ».
+Le libellé secondaire n'est jamais tronqué, « Signer » prend la place restante
+(vérifié à 393, 360 et 320 px, e2e fiche.spec). Nom de groupe invisible
+(role="group", aria-label « Fin du bon »).
+

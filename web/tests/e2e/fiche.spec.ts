@@ -116,7 +116,7 @@ test.describe("Fiche du bon repliable (mobile)", () => {
     await expect(page.getByText("Lettre signée : elle n'est plus modifiable.")).toBeVisible();
     await expect(boutonFiche(page)).toHaveText("Détails");
     await expect(page.getByRole("button", { name: "Autres actions" })).toHaveCount(0);
-    await expect(page.getByRole("region", { name: "Fin du bon" })).toHaveCount(0);
+    await expect(page.getByRole("group", { name: "Fin du bon" })).toHaveCount(0);
     await ouvrirFiche(page);
     await expect(page.locator("#f-date")).toBeDisabled();
   });
@@ -125,7 +125,7 @@ test.describe("Fiche du bon repliable (mobile)", () => {
 test.describe("Bon sans tour, prestations dans la fiche (Manu 08/12/2026)", () => {
   test("bon sans tour : « Terminer le bon » et « Signer » dans la barre ; terminer ouvre un bon neuf", async ({ page }) => {
     await nouveauBon(page);
-    const bar = page.getByRole("region", { name: "Fin du bon" });
+    const bar = page.getByRole("group", { name: "Fin du bon" });
     await expect(bar.getByRole("button", { name: "Terminer le bon" })).toBeVisible();
     await expect(bar.getByRole("button", { name: "Signer" })).toBeVisible();
     await expect(bar.getByRole("button", { name: "Ajouter un tour" })).toHaveCount(0);
@@ -192,4 +192,28 @@ test("ordinateur : deux colonnes, fiche toujours dépliée, « Ajouter un tour �
     expect(Math.abs(tours.y - fiche.y)).toBeLessThan(40);
   }
   await expectNoAxeViolations(page);
+});
+
+test.describe("Fin du bon : deux boutons côte à côte, sans titre (Manu 08/12/2026)", () => {
+  for (const largeur of [393, 360, 320]) {
+    test(`${largeur} px : une ligne, 48 px, libellés entiers`, async ({ page, isMobile }) => {
+      test.skip(!isMobile, "mobile");
+      await page.setViewportSize({ width: largeur, height: 800 });
+      await nouveauBon(page);
+      await expect(page.getByRole("heading", { name: "Fin du bon" })).toHaveCount(0);
+      const groupe = page.getByRole("group", { name: "Fin du bon" });
+      const terminer = groupe.getByRole("button", { name: "Terminer le bon" });
+      const signer = groupe.getByRole("button", { name: "Signer" });
+      const t = (await terminer.boundingBox())!;
+      const s = (await signer.boundingBox())!;
+      expect(Math.abs(t.y - s.y)).toBeLessThan(1); // même ligne
+      expect(t.x).toBeLessThan(s.x); // « Terminer » à gauche, « Signer » à droite
+      expect(Math.round(t.height)).toBeGreaterThanOrEqual(48);
+      expect(Math.round(s.height)).toBeGreaterThanOrEqual(48);
+      for (const b of [terminer, signer]) {
+        const tronque = await b.evaluate((el) => el.scrollWidth > el.clientWidth + 1);
+        expect(tronque).toBe(false);
+      }
+    });
+  }
 });

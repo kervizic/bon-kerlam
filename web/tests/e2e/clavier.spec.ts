@@ -36,7 +36,7 @@ test("mobile : barre de navigation masquée pendant la saisie, de retour ensuite
   await champ.focus();
   await expect(nav).toBeHidden();
   // « Fin du bon » est dans la page : jamais masquée.
-  await expect(page.getByRole("region", { name: "Fin du bon" })).toBeAttached();
+  await expect(page.getByRole("group", { name: "Fin du bon" })).toBeAttached();
   // Clavier ouvert (zone visible réduite) : toujours masquées, focus conservé.
   await page.evaluate(() => (window as unknown as { __vv: (h: number) => void }).__vv(window.innerHeight - 320));
   await expect(nav).toBeHidden();
@@ -56,7 +56,7 @@ test("tiroir ouvert : rien ne change ; ordinateur : jamais masquées", async ({ 
   await ouvrir(page);
   if (!isMobile) {
     await page.getByLabel("Début du créneau 1").focus();
-    await expect(page.getByRole("region", { name: "Fin du bon" })).toBeVisible();
+    await expect(page.getByRole("group", { name: "Fin du bon" })).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.dataset.clavier ?? null)).toBeNull();
     return;
   }

@@ -849,30 +849,26 @@ export function TodayPage() {
       />
 
       {lv && (!readOnly || termine) && (
-        // « Fin du bon » DANS la page, après les Tours (Manu 08/12/2026 : rien de
-        // flottant). Toujours sur un bon en cours, même sans tour ; bon terminé :
-        // « Signer » + « Rouvrir pour corriger ». Mobile : empilés pleine largeur,
-        // « Signer » d'abord ; ordinateur : côte à côte, à droite.
-        <section aria-labelledby="fin-title" className="flex flex-col gap-3 border-t pt-4">
-          <h2 id="fin-title" className="text-base font-semibold">
-            Fin du bon
-          </h2>
-          <div className="flex flex-col gap-2 md:flex-row-reverse md:justify-start">
-            <BrandButton leadingIcon={PenLine} className="w-full md:w-auto" onClick={sign}>
-              Signer
-            </BrandButton>
-            {peutTerminer && (
-              <Button variant="secondary" leadingIcon={CheckCheck} className="w-full md:w-auto" onClick={demanderFin}>
-                Terminer le bon
-              </Button>
-            )}
-            {termine && (
-              <Button variant="secondary" leadingIcon={RotateCcw} loading={action} className="w-full md:w-auto" onClick={() => void rouvrir()}>
-                Rouvrir pour corriger
-              </Button>
-            )}
-          </div>
-        </section>
+        // Fin du bon DANS la page, après les Tours (Manu 08/12/2026 : rien de
+        // flottant ; ni titre ni filet). Une seule ligne, mobile compris :
+        // action secondaire à gauche (« Terminer le bon » ou « Rouvrir pour
+        // corriger »), « Signer » à droite. Le libellé secondaire n'est jamais
+        // tronqué : c'est « Signer » qui se rétrécit. Nom de groupe invisible.
+        <div role="group" aria-label="Fin du bon" className="mt-2 flex items-center gap-2 md:justify-end">
+          {peutTerminer && (
+            <Button variant="secondary" leadingIcon={CheckCheck} className="shrink-0 md:shadow-none" onClick={demanderFin}>
+              Terminer le bon
+            </Button>
+          )}
+          {termine && (
+            <Button variant="secondary" leadingIcon={RotateCcw} loading={action} className="shrink-0" onClick={() => void rouvrir()}>
+              Rouvrir pour corriger
+            </Button>
+          )}
+          <BrandButton leadingIcon={PenLine} className="min-w-0 flex-1 md:flex-none" onClick={sign}>
+            Signer
+          </BrandButton>
+        </div>
       )}
 
       </div>

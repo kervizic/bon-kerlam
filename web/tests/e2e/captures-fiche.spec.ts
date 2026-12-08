@@ -37,3 +37,61 @@ test.describe("captures v3", () => {
     });
   }
 });
+
+/** v4 (côte à côte) et captures de la critique impeccable : CRIT_DIR=/chemin. */
+const CRIT = process.env.CRIT_DIR;
+test.describe("captures v4 et critique", () => {
+  test.skip(!DIR, "FICHE_DIR non défini");
+  for (const theme of ["clair", "sombre"] as const) {
+    test(`v4 ${theme}`, async ({ page, isMobile }) => {
+      test.skip(!isMobile, "mobile");
+      await nouveauBon(page, theme);
+      for (const n of [1, 2]) {
+        await page.getByRole("button", { name: "Ajouter un tour" }).click();
+        await page.getByRole("article", { name: `Tour n°${n}` }).getByLabel("Article de la ligne 1").selectOption({ index: 3 + n });
+      }
+      await finDePage(page);
+      await page.screenshot({ path: `${DIR}/v4-fin-de-page-cote-a-cote-${theme}.png` });
+    });
+  }
+  test("critique", async ({ page, isMobile }) => {
+    test.skip(!isMobile || !CRIT, "mobile + CRIT_DIR");
+    await nouveauBon(page, "clair");
+    const fiche = page.getByRole("region", { name: "En-tête de la lettre" });
+    await fiche.getByRole("button", { name: "Ajouter une prestation" }).click();
+    await fiche.getByRole("list", { name: "Prestations de la lettre" }).getByRole("listitem").last().getByLabel(/^Prestation \d/).selectOption({ index: 1 });
+    await page.getByText("Enregistré").first().waitFor();
+    await page.screenshot({ path: `${CRIT}/b-fiche-depliee.png`, fullPage: true });
+    for (const n of [1, 2]) {
+      await page.getByRole("button", { name: "Ajouter un tour" }).click();
+      await page.getByRole("article", { name: `Tour n°${n}` }).getByLabel("Article de la ligne 1").selectOption({ index: 3 + n });
+    }
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await page.waitForTimeout(400);
+    await page.screenshot({ path: `${CRIT}/a-fiche-repliee-2-tours.png` });
+    await finDePage(page);
+    await page.screenshot({ path: `${CRIT}/c-fin-de-page.png` });
+    for (const n of [3, 4, 5, 6]) {
+      await page.getByRole("button", { name: "Ajouter un tour" }).click();
+      await page.getByRole("article", { name: `Tour n°${n}` }).getByLabel("Article de la ligne 1").selectOption({ index: 2 + n });
+    }
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await page.waitForTimeout(400);
+    await page.screenshot({ path: `${CRIT}/f-six-tours.png`, fullPage: true });
+    // d : bon sans tour, date pas du jour.
+    await nouveauBon(page, "clair");
+    await page.locator("#f-date").fill("2026-12-05");
+    await page.locator("#f-date").blur();
+    await page.waitForTimeout(500);
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await page.screenshot({ path: `${CRIT}/d-sans-tour-date-decalee.png`, fullPage: true });
+    // e : Mes lettres, sélection vide puis une lettre cochée.
+    await page.goto(`?demo=1&theme=clair#/mes-lv`);
+    await page.getByRole("region", { name: "Sélection" }).waitFor();
+    await page.waitForTimeout(400);
+    await page.screenshot({ path: `${CRIT}/e1-mes-lettres-aucune.png` });
+    await page.getByRole("checkbox", { name: /^Sélectionner/ }).nth(1).click();
+    await page.waitForTimeout(400);
+    await page.screenshot({ path: `${CRIT}/e2-mes-lettres-une.png` });
+  });
+});
