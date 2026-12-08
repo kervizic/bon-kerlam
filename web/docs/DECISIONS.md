@@ -930,3 +930,40 @@ inchangé). Deux moitiés exactement égales (grille 2 colonnes, 48 px) :
 accessible « Rouvrir pour corriger », le libellé complet ne tient pas dans une
 moitié à 320 px) et « Signer ». Ordinateur : même paire, 22rem, à droite.
 Test : largeurs égales à 1 px près à 393, 360 et 320 px (e2e fiche.spec).
+
+## « Ajouter un tour » en texte orange (Manu 08/12/2026)
+
+En-tête de la section Tours : « + Ajouter un tour » en texte et icône
+--brand-outline (orange de « Signer » : #A25001 clair, #FD8008 sombre ;
+≥ 4,5:1 sur le fond de page dans les deux thèmes, test contrast.test), sans
+contour ni fond au repos ; fond très léger seulement à l'appui ; 48 px. Les
+autres boutons « ajouter » ne changent pas (critique impeccable en attente).
+
+## Lettre envoyée en signature (incident bêta du 08/12/2026, KER-03016)
+
+Sur la bêta, une lettre envoyée par e-mail restait modifiable et « Signer »
+restait proposé : un retour de 12 t a été ajouté après l'envoi. Version React :
+- la lettre ouverte est RELUE dès l'envoi (signal `onSignatureChange` du
+  lanceur de signature, aussi après signature sur place et annulation) ;
+- signature engagée (statut « envoyée », document créé, enregistrement sur
+  place) = lecture seule (use-lv-editor : `enSignature`), comme une signée ;
+- à la place de « Terminer » / « Signer » : état dans la page « Envoyée en
+  signature le JJ/MM à HH:MM à <contact> (<e-mail>) », bouton « Relancer ou
+  annuler » (feuille existante « Signature déjà en cours » : renvoyer le lien,
+  annuler et recommencer) ;
+- un double toucher sur « Envoyer par mail » n'envoie qu'une fois (garde
+  pendant l'envoi + rien si la feuille est déjà fermée) ;
+- Mes lettres : une lettre envoyée n'est pas cochable (déjà le cas) ;
+  Aujourd'hui rouvert : bon neuf (déjà le cas, ouvrir_bon ne reprend que
+  « en cours »).
+- Démo fidèle au worker : envoi => « envoyée » + heure + document ; annulation
+  => « à signer ».
+Garde-fous SERVEUR manquants (à décider par Manu, rien de modifié) :
+1. worker `signature.par_mail` : refuser (409) une lettre déjà « envoyée » ou
+   avec un document Documenso, après `SELECT … FOR UPDATE` ;
+2. migration 0045 : étendre le verrou de 0027 (lettre signée immuable) aux
+   lettres « envoyée » / en enregistrement : refus d'INSERT / UPDATE / DELETE
+   sur bon.tours, bon.tour_lignes, bon.lv_prestations, bon.ligne_photos et sur
+   les champs de saisie de bon.lettres_voiture (le worker garde la main sur les
+   colonnes de signature).
+

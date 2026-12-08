@@ -1543,4 +1543,8 @@ barre du bas. La version React (validée par Manu, « ok » aux 4 choix) :
   lettres (lettre incomplète écartée et signalée « à compléter », comme le
   bandeau de front/) ; bon terminé incomplet : « Rouvrir pour corriger » dans
   le bandeau. Test : e2e fiche.spec, completeness.test.
+- [x] Lettre envoyée en signature : relue tout de suite, lecture seule, état
+  « Envoyée en signature le … à … », « Relancer ou annuler » ; un seul envoi
+  par double toucher. CORRIGE un défaut de front/ (incident KER-03016 du
+  08/12/2026). Test : e2e envoi-signature.spec.
 

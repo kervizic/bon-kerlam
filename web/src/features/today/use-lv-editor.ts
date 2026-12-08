@@ -109,7 +109,11 @@ export function useLvEditor({ chauffeurId, ownerEmail, request }: { chauffeurId:
 
   // Bon terminé (0040) : « à signer » sans signature engagée ; rouvrable.
   const termine = lv?.statut === "a_signer" && lv.documenso_document_id == null && !lv.signature_job_state;
-  const readOnly = lv?.statut === "signee" || lv?.statut === "annulee" || termine;
+  // Signature engagée (envoyée au client, document créé, enregistrement sur
+  // place en cours) : plus rien de modifiable, comme une lettre signée
+  // (incident bêta du 08/12/2026 : retour ajouté APRÈS l'envoi au client).
+  const enSignature = !!lv && lv.statut !== "signee" && (lv.statut === "envoyee" || lv.documenso_document_id != null || lv.signature_job_state === "recording");
+  const readOnly = lv?.statut === "signee" || lv?.statut === "annulee" || termine || enSignature;
 
   /** Crée la lettre à la première saisie utile (une seule création concurrente). */
   const ensureLv = useCallback(
@@ -209,5 +213,5 @@ export function useLvEditor({ chauffeurId, ownerEmail, request }: { chauffeurId:
     return () => window.removeEventListener("online", rattacher);
   }, [enAttente, ensureLv]);
 
-  return { loading, error, reload: load, lv, draft, readOnly, termine, enAttente, source, save, ensureLv: () => ensureLv(draft), setLv };
+  return { loading, error, reload: load, lv, draft, readOnly, termine, enSignature, enAttente, source, save, ensureLv: () => ensureLv(draft), setLv };
 }

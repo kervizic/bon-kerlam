@@ -95,3 +95,29 @@ test.describe("captures v4 et critique", () => {
     await page.screenshot({ path: `${CRIT}/e2-mes-lettres-une.png` });
   });
 });
+
+test.describe("captures v6", () => {
+  test.skip(!DIR, "FICHE_DIR non défini");
+  for (const theme of ["clair", "sombre"] as const) {
+    test(`v6 ${theme}`, async ({ page, isMobile }) => {
+      test.skip(!isMobile, "mobile");
+      await nouveauBon(page, theme);
+      await page.getByRole("button", { name: "Ajouter un tour" }).click();
+      await page.getByRole("article", { name: "Tour n°1" }).waitFor();
+      await page.getByRole("region", { name: "Tours" }).scrollIntoViewIfNeeded();
+      await page.evaluate(() => window.scrollBy(0, -80));
+      await page.waitForTimeout(400);
+      await page.screenshot({ path: `${DIR}/v6-entete-tours-orange-${theme}.png` });
+      await page.getByRole("group", { name: "Fin du bon" }).getByRole("button", { name: "Signer" }).click();
+      const sheet = page.getByRole("dialog", { name: "Signer" });
+      await sheet.getByRole("tab", { name: "Par mail" }).click();
+      await sheet.getByRole("checkbox").first().check();
+      await sheet.getByRole("button", { name: "Envoyer par mail" }).click();
+      await page.getByRole("status").filter({ hasText: "Envoyée en signature" }).waitFor();
+      await page.waitForTimeout(4500); // messages temporaires refermés
+      await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+      await page.waitForTimeout(400);
+      await page.screenshot({ path: `${DIR}/v6-lettre-envoyee-${theme}.png` });
+    });
+  }
+});

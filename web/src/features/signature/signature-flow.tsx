@@ -26,7 +26,7 @@ import { groupBySignataire, signatureBatches, type SignataireGroup } from "@/lib
 import { exportLayout, strokesBBox } from "@/lib/logic/signature-pad";
 import { notifyError, notifySuccess } from "@/lib/notify";
 import { plur, signatureManageState } from "@/features/mes-lv/lv-list-logic";
-import { setSignHandler } from "./sign-launcher";
+import { setSignHandler, signalSignatureChange } from "./sign-launcher";
 import { RecapCards } from "./recap-cards";
 
 type Mode = "sur_place" | "par_mail";
@@ -59,6 +59,9 @@ export function SignatureFlow() {
   const [pad, setPad] = useState<{ lvIds: number[]; signerName: string; lvs: LettreVoiture[] } | null>(null);
   const [progress, setProgress] = useState<LettreVoiture | null>(null);
   const [busy, setBusy] = useState<false | "preparing" | "finalizing">(false);
+  // Un seul envoi à la fois : un double toucher ne part pas deux fois (incident bêta 08/12/2026).
+  const envoiEnCours = useRef(false);
+  const [envoi, setEnvoi] = useState(false);
 
   const openChoice = async (selection: LettreVoiture[]) => {
     const contacts = (await (await loadData()).listContacts().catch(() => [] as Contact[])) as Contact[];
@@ -83,6 +86,9 @@ export function SignatureFlow() {
   const refresh = () => qc.invalidateQueries({ queryKey: queryKeys.lettres });
 
   const confirmSigner = async () => {
+    // Envoi en cours, ou feuille déjà fermée (second toucher sur la feuille qui
+    // se referme) : rien.
+    if (envoiEnCours.current || lvs === null) return;
     const plan = signatureBatches(groups, mode, checked);
     if (!plan.ok || !plan.batches) return notifyError(plan.reason ?? "Choisissez au moins un signataire.");
     const selection = lvs ?? [];
@@ -93,18 +99,28 @@ export function SignatureFlow() {
       setPad({ lvIds: batch.lvIds, signerName: group?.nom ?? "", lvs: selection.filter((lv) => batch.lvIds.includes(Number(lv.id))) });
       return;
     }
+    envoiEnCours.current = true;
+    setEnvoi(true);
     const d = await loadData();
     const done: string[] = [];
-    for (const batch of plan.batches) {
-      try {
-        await d.workerSignatureParMail(batch.lvIds);
-        done.push(`${batch.email} (${plur(batch.lvIds.length, "lettre", "lettres")})`);
-      } catch (err) {
-        const msg = String((err as Error)?.message ?? "");
-        notifyError(/\b409\b/.test(msg) ? "Lettre déjà signée." : `Envoi impossible à ${batch.email}. Réessayez dans un instant.`);
+    const envoyees: number[] = [];
+    try {
+      for (const batch of plan.batches) {
+        try {
+          await d.workerSignatureParMail(batch.lvIds);
+          done.push(`${batch.email} (${plur(batch.lvIds.length, "lettre", "lettres")})`);
+          envoyees.push(...batch.lvIds.map(Number));
+        } catch (err) {
+          const msg = String((err as Error)?.message ?? "");
+          notifyError(/\b409\b/.test(msg) ? "Lettre déjà signée." : `Envoi impossible à ${batch.email}. Réessayez dans un instant.`);
+        }
       }
+      await refresh();
+      if (envoyees.length) signalSignatureChange(envoyees);
+    } finally {
+      envoiEnCours.current = false;
+      setEnvoi(false);
     }
-    await refresh();
     if (done.length) notifySuccess(`${plur(done.length, "lot envoyé", "lots envoyés")} : ${done.join(" · ")}.`);
   };
 
@@ -117,7 +133,7 @@ export function SignatureFlow() {
         title="Signer"
         description={singleMode ? "Choisissez UN signataire : signature sur ce téléphone." : "Choisissez un ou plusieurs signataires : un envoi par signataire."}
         footer={
-          <BrandButton leadingIcon={singleMode ? Smartphone : Mail} onClick={() => void confirmSigner()}>
+          <BrandButton leadingIcon={singleMode ? Smartphone : Mail} loading={envoi} disabled={envoi} onClick={() => void confirmSigner()}>
             {singleMode ? "Signer sur ce téléphone" : "Envoyer par mail"}
           </BrandButton>
         }
@@ -166,6 +182,7 @@ export function SignatureFlow() {
               await (await loadData()).workerSignatureSurPlace(pad.lvIds, png);
               setBusy("finalizing");
               await refresh();
+              signalSignatureChange(pad.lvIds);
               setPad(null);
               notifySuccess("Signature enregistrée.");
             } catch {
@@ -214,6 +231,7 @@ export function SignatureFlow() {
                   await (await loadData()).workerSignatureCancel([lv.id]);
                   setProgress(null);
                   await refresh();
+                  signalSignatureChange([lv.id]);
                   await openChoice([{ ...lv, statut: "en_cours", signature_job_state: null, signature_mode: null } as LettreVoiture]);
                 } catch {
                   notifyError("Annulation impossible. Réessayez dans un instant.");

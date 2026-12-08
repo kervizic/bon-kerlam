@@ -44,7 +44,7 @@ import { useProfile } from "@/app/session";
 import { schedulePdfCacheRefresh } from "@/features/pdf/lv-pdf";
 import { getSyncSnapshot, subscribeSync } from "@/lib/sync-status";
 import { exportLvPdf } from "@/features/pdf/lv-pdf";
-import { startSignature } from "@/features/signature/sign-launcher";
+import { onSignatureChange, startSignature } from "@/features/signature/sign-launcher";
 import { signatureManageState } from "@/features/mes-lv/lv-list-logic";
 import { todayLocalIso } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -103,7 +103,7 @@ export function TodayPage() {
     ownerEmail: profile?.email ?? null,
     request,
   });
-  const { lv, draft, readOnly, save, termine, enAttente } = editor;
+  const { lv, draft, readOnly, save, termine, enSignature, enAttente } = editor;
   // Nombre de tours enregistrés ; null tant que les tours du bon ne sont pas chargés.
   const [nbTours, setNbTours] = useState<number | null>(null);
   const deuxColonnes = useMediaQuery(DEUX_COLONNES_QUERY);
@@ -127,6 +127,21 @@ export function TodayPage() {
     setCountKey(blocks.key);
     setNbTours(null);
   }
+  // Signature envoyée / enregistrée / annulée pour la lettre ouverte : relue
+  // AUSSITÔT (statut, envoi) => lecture seule et état « Envoyée » (incident bêta
+  // du 08/12/2026, KER-03016 : retour ajouté après l'envoi au client).
+  const lvIdOuverte = lv?.id ?? null;
+  const setLvEditeur = editor.setLv;
+  useEffect(() => {
+    if (lvIdOuverte == null) return;
+    return onSignatureChange((ids) => {
+      if (!ids.includes(Number(lvIdOuverte))) return;
+      void loadData()
+        .then((d) => d.getLv(lvIdOuverte))
+        .then((frais) => frais && setLvEditeur(frais))
+        .catch(() => undefined);
+    });
+  }, [lvIdOuverte, setLvEditeur]);
   // PDF hors ligne de la lettre ouverte régénéré après chaque enregistrement.
   const chauffeurIdForPdf = (lv?.chauffeur_id as number | null | undefined) ?? null;
   useEffect(() => {
@@ -362,6 +377,17 @@ export function TodayPage() {
 
   // Manu 08/12/2026 : un bon SANS tour se termine et se signe (journée en régie).
   const peutTerminer = !!lv && !readOnly && (lv.statut === "en_cours" || lv.statut === "preparee");
+
+  /** « Envoyée en signature le 08/12 à 11:35 à Claire Fontaine (claire@…). Plus rien n'est modifiable. » */
+  const etatSignature = () => {
+    if (!lv) return "";
+    if (lv.statut !== "envoyee") return "Signature en cours d'enregistrement. Plus rien n'est modifiable sur cette lettre.";
+    const quand = lv.signature_sent_at ? new Date(lv.signature_sent_at) : null;
+    const date = quand ? ` le ${quand.toLocaleDateString("fr-FR", { day: "2-digit", month: "2-digit" })} à ${quand.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })}` : "";
+    const contact = (contacts.data ?? []).find((c) => String(c.id) === String(lv.contact_id));
+    const qui = contact ? ` à ${contact.nom}${contact.email ? ` (${contact.email})` : ""}` : "";
+    return `Envoyée en signature${date}${qui}. Plus rien n'est modifiable : le client signe la version envoyée.`;
+  };
 
   /** Résumé de la fiche repliée : Client, Camion, Contact, Date · horaires (+ manques). */
   const resumeFiche = (): LigneResume[] => {
@@ -848,7 +874,24 @@ export function TodayPage() {
         projets={[...linked, ...clientProjets.filter((p) => !linkedIds.has(String(p.id)))]}
       />
 
-      {lv && (!readOnly || termine) && (
+      {lv && enSignature && (
+        // Signature engagée : un état clair DANS la page, à la place de
+        // « Terminer » / « Signer » ; seules actions existantes : relancer ou
+        // annuler et recommencer (feuille « Signature déjà en cours »).
+        <div role="status" className="mt-2 flex flex-col gap-3 rounded-xl border bg-card px-4 py-3 md:flex-row md:items-center md:justify-between">
+          <p className="flex items-start gap-2 text-sm">
+            <Lock className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+            <span>{etatSignature()}</span>
+          </p>
+          {lv.statut === "envoyee" && (
+            <Button variant="secondary" className="w-full md:w-auto" onClick={() => startSignature([lv])}>
+              Relancer ou annuler
+            </Button>
+          )}
+        </div>
+      )}
+
+      {lv && !enSignature && (!readOnly || termine) && (
         // Fin du bon DANS la page, après les Tours (Manu 08/12/2026 : rien de
         // flottant ; ni titre ni filet). Une seule ligne, mobile compris :
         // action secondaire à gauche (« Terminer le bon » ou « Rouvrir pour

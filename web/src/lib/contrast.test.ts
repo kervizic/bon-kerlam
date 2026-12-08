@@ -12,3 +12,10 @@ describe("contrastRatio", () => {
     expect(contrastRatio("#ffffff", "#fd8008")).toBeLessThan(4.5);
   });
 });
+
+describe("« Ajouter un tour » en texte orange sur le fond de page (Manu 08/12/2026)", () => {
+  it("--brand-outline ≥ 4,5:1 sur --background, clair et sombre", () => {
+    expect(contrastRatio("#a25001", "#f4f4f2")).toBeGreaterThanOrEqual(4.5);
+    expect(contrastRatio("#fd8008", "#1b1b1a")).toBeGreaterThanOrEqual(4.5);
+  });
+});

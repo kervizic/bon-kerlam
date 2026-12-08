@@ -18,3 +18,21 @@ export function startSignature(lvs: LettreVoiture[]): boolean {
   handler(lvs);
   return true;
 }
+
+/**
+ * Lettres dont l'état de signature vient de changer (envoi par e-mail, signature
+ * sur place, annulation) : l'écran qui les affiche les RELIT aussitôt (incident
+ * bêta du 08/12/2026 : lettre envoyée restée modifiable à l'écran).
+ */
+type Listener = (lvIds: number[]) => void;
+const listeners = new Set<Listener>();
+
+export function onSignatureChange(l: Listener): () => void {
+  listeners.add(l);
+  return () => listeners.delete(l);
+}
+
+export function signalSignatureChange(lvIds: Array<number | string>): void {
+  const ids = lvIds.map(Number);
+  for (const l of listeners) l(ids);
+}

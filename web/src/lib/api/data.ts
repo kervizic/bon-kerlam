@@ -998,8 +998,21 @@ export async function workerLvRecap(lvId: IdLike): Promise<JsonObject> {
   }
   return live.workerLvRecap(lvId);
 }
+/** Démo : NOUVEL objet (le cache de requêtes ne voit pas une modification en place). */
+function remplacerLvDemo(id: IdLike, f: (lv: LettreVoiture) => LettreVoiture): void {
+  const list = db().lettres_voiture;
+  const i = list.findIndex((x) => String(x.id) === String(id));
+  if (i >= 0) list[i] = f(list[i] as LettreVoiture);
+}
+
 export async function workerSignatureCancel(lvIds: IdLike[]): Promise<JsonObject> {
-  if (DEMO) return { cancelled: lvIds };
+  if (DEMO) {
+    // Comme le worker (signature.py) : retour à « à signer », envoi effacé.
+    for (const id of lvIds) {
+      remplacerLvDemo(id, (lv) => (lv.statut === "signee" ? lv : { ...lv, statut: "a_signer", signature_mode: null, signature_sent_at: null, documenso_document_id: null, signature_job_state: null }));
+    }
+    return { cancelled: lvIds };
+  }
   return live.workerSignatureCancel(lvIds);
 }
 export async function workerSignatureResend(lvIds: IdLike[]): Promise<JsonObject> {
@@ -1009,6 +1022,11 @@ export async function workerSignatureResend(lvIds: IdLike[]): Promise<JsonObject
 export async function workerSignatureParMail(lvIds: IdLike[]): Promise<JsonObject> {
   if (DEMO) {
     const first: Partial<LettreVoiture> = byId(db().lettres_voiture, lvIds[0]) || {};
+    // Comme le worker : statut « envoyée », mode e-mail, document créé, heure d'envoi.
+    const now = new Date().toISOString();
+    for (const id of lvIds) {
+      remplacerLvDemo(id, (lv) => ({ ...lv, statut: "envoyee", signature_mode: "par_mail", signature_sent_at: now, documenso_document_id: 1234 }));
+    }
     return { mode: "par_mail", document_id: 1234, contact_email: "contact@demo.test", lv_ids: lvIds, _demo: first };
   }
   return live.workerSignatureParMail(lvIds);

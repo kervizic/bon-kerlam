@@ -376,9 +376,13 @@ export function Tours({
         </h2>
         {/* Manu 08/12/2026 : « on a déjà le + » : l'ajout reste ici, mobile compris. */}
         {!readOnly && (
+          // Manu 08/12/2026 : texte orange du bouton « Signer » (--brand-outline,
+          // ≥ 4,5:1 sur le fond dans les deux thèmes), ni contour ni fond au repos ;
+          // fond très léger seulement à l'appui ; zone tactile 48 px.
           <Button
-            variant="secondary"
+            variant="ghost"
             leadingIcon={Plus}
+            className="min-h-12 -mr-2 px-3 font-medium text-[color:var(--brand-outline)] hover:bg-transparent hover:text-[color:var(--brand-outline)] active:bg-[color-mix(in_oklab,var(--brand-outline)_10%,transparent)] [&_svg]:text-[color:var(--brand-outline)]"
             onClick={() => void addTour()}
           >
             Ajouter un tour
