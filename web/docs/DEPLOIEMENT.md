@@ -305,3 +305,10 @@ l'ancien dossier.
   `ssh kerlam 'rm -r /opt/bon-kerlam/react-releases/20261208-220229'`.
 - Retour arrière :
   `ln -sfn /opt/bon-kerlam/react-releases/20261208-220247 /opt/bon-kerlam/react`
+
+## Barre du bas, titres, icônes (08/12/2026, 23 h 38)
+
+- Commit 3931307. Dossier `/opt/bon-kerlam/react-releases/20261208-233825/`
+  (66 fichiers, empreintes OK, sans fichiers parasites), lien basculé.
+- Retour arrière :
+  `ln -sfn /opt/bon-kerlam/react-releases/20261208-224554 /opt/bon-kerlam/react`
