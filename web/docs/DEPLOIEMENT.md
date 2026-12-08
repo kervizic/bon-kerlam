@@ -252,3 +252,11 @@ l'ancien dossier.
   - base : `supabase/down/0046_down.sql` puis `0045_down.sql` (et effacer leurs
     lignes de meta.schema_migrations) ; dernier recours : pg_restore de la sauvegarde ;
   - site : lien vers `20261208-122524`.
+
+## Nouvelle version /react/ - passe impeccable (08/12/2026, 14 h 08)
+
+- Commit 5a68979. Dossier `/opt/bon-kerlam/react-releases/20261208-140858/`
+  (55 fichiers, empreintes OK), lien basculé. Worker sain depuis 48 min, aucune
+  erreur ; KER-03016 inchangée.
+- Retour arrière :
+  `ln -sfn /opt/bon-kerlam/react-releases/20261208-133609 /opt/bon-kerlam/react`
