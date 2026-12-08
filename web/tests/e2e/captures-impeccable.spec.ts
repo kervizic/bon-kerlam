@@ -8,7 +8,7 @@ const shot = (page: Page, nom: string, fullPage = false) => page.screenshot({ pa
 async function nouveauBon(page: Page) {
   await page.goto("?demo=1#/mes-lv");
   await page.getByRole("button", { name: "Nouvelle lettre de voiture" }).click();
-  await page.getByRole("heading", { level: 1, name: "Bon", exact: true }).locator("xpath=following-sibling::*[1]").filter({ hasText: /KER-/ }).waitFor();
+  await page.locator("#page-title > span:not(.sr-only)").filter({ hasText: /KER-/ }).waitFor();
   await page.getByRole("region", { name: "En-tête de la lettre" }).waitFor();
   await page.waitForTimeout(400);
 }

@@ -10,14 +10,14 @@ import {
   CalendarDays,
   ClipboardList,
   Container,
-  FileText,
   FolderKanban,
+  IdCard,
   LayoutDashboard,
   List,
   MapPin,
+  NotebookPen,
   Package,
   Settings,
-  Truck,
   UserRound,
   Users,
   Wrench,
@@ -38,7 +38,8 @@ export interface AppRoute {
 export const ROUTES = [
   // Manu 08/12/2026 : « Aujourd'hui » trompait quand la date du bon n'est pas celle du
   // jour -> la page s'appelle « Bon » ; « Mes lettres » devient « Liste ».
-  { id: "today", label: "Bon", icon: Truck, scope: "chauffeur" },
+  // Icônes choisies par Manu (08/12/2026) : notebook-pen (le camion est pris par « Chauffeur »).
+  { id: "today", label: "Bon", icon: NotebookPen, scope: "chauffeur" },
   { id: "mes-lv", label: "Liste", icon: List, scope: "chauffeur" },
   { id: "dashboard", label: "Tableau de bord", shortLabel: "Tableau", icon: LayoutDashboard, scope: "bureau" },
   { id: "lv", label: "Lettres de voiture", shortLabel: "Lettres", icon: ClipboardList, scope: "bureau" },
@@ -51,7 +52,8 @@ export const ROUTES = [
   { id: "articles", label: "Articles", icon: Package, scope: "bureau" },
   { id: "prestations", label: "Prestations", icon: Wrench, scope: "bureau" },
   { id: "utilisateurs", label: "Utilisateurs", icon: Users, scope: "bureau" },
-  { id: "mes-documents", label: "Documents", icon: FileText, scope: "shared" },
+  // id-card : une carte, « ça coupe avec les bons » (Manu).
+  { id: "mes-documents", label: "Documents", icon: IdCard, scope: "shared" },
   { id: "reglages", label: "Réglages", icon: Settings, scope: "shared" },
 ] as const satisfies ReadonlyArray<AppRoute>;
 

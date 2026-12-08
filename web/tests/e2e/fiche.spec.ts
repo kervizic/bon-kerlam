@@ -81,7 +81,7 @@ test.describe("Fiche du bon repliable (mobile)", () => {
 
   test("bon terminé incomplet : Signer propose « Rouvrir pour corriger » ; groupé, il est écarté", async ({ page }) => {
     await nouveauBon(page);
-    const numero = (await page.getByRole("heading", { level: 1, name: "Bon", exact: true }).locator("xpath=following-sibling::*[1]").textContent()) ?? "";
+    const numero = (await page.locator("#page-title > span:not(.sr-only)").textContent()) ?? "";
     await page.locator("#f-dest-mode").selectOption("autre_client");
     await page.locator("#f-dest-mode").blur();
     await page.getByRole("button", { name: "Terminer le bon" }).click();
@@ -133,7 +133,7 @@ test.describe("Bon sans tour, prestations dans la fiche (Manu 08/12/2026)", () =
     await expect(bar.getByRole("button", { name: "Signer" })).toBeVisible();
     await expect(bar.getByRole("button", { name: "Ajouter un tour" })).toHaveCount(0);
     await expect(page.getByRole("region", { name: "Tours" }).getByRole("button", { name: "Ajouter un tour" })).toBeVisible();
-    const numero = await page.getByRole("heading", { level: 1, name: "Bon", exact: true }).locator("xpath=following-sibling::*[1]").textContent();
+    const numero = await page.locator("#page-title > span:not(.sr-only)").textContent();
     await bar.getByRole("button", { name: "Terminer le bon" }).click();
     await page.getByRole("dialog").getByRole("button", { name: "Terminer", exact: true }).click();
     await expect(page.getByText(`${numero} terminé : à signer quand vous voulez.`)).toBeVisible();
@@ -229,7 +229,7 @@ test("bon terminé : « Rouvrir » et « Signer » de même largeur à 320 px", 
   test.skip(!isMobile, "mobile");
   await page.setViewportSize({ width: 320, height: 800 });
   await nouveauBon(page);
-  const numero = (await page.getByRole("heading", { level: 1, name: "Bon", exact: true }).locator("xpath=following-sibling::*[1]").textContent()) ?? "";
+  const numero = (await page.locator("#page-title > span:not(.sr-only)").textContent()) ?? "";
   await page.getByRole("group", { name: "Fin du bon" }).getByRole("button", { name: "Terminer le bon" }).click();
   await page.getByRole("dialog").getByRole("button", { name: "Terminer", exact: true }).click();
   await expect(page.getByText(`${numero} terminé : à signer quand vous voulez.`)).toBeVisible();

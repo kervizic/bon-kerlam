@@ -3,7 +3,7 @@
  * Planning (loadPlanning, app.js 3961-4032).
  */
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { ClipboardList, Send, Truck } from "lucide-react";
+import { ClipboardList, NotebookPen, Send } from "lucide-react";
 import { useState } from "react";
 import { Link } from "react-router";
 import { useProfile } from "@/app/session";
@@ -53,7 +53,7 @@ export function DashboardPage() {
       {roles.includes("chauffeur") && (
         <div className="grid gap-3 md:grid-cols-2">
           {[
-            { to: "/today", icon: Truck, title: "Lettre de voiture du jour", text: "Ouvrir la lettre de voiture d'aujourd'hui" },
+            { to: "/today", icon: NotebookPen, title: "Lettre de voiture du jour", text: "Ouvrir la lettre de voiture d'aujourd'hui" },
             { to: "/mes-lv", icon: ClipboardList, title: "Mes lettres de voiture", text: "Historique de mes lettres de voiture" },
           ].map((c) => (
             <Link key={c.to} to={c.to} className="flex items-start gap-3 rounded-xl border bg-card p-4 outline-none hover:bg-muted/50 focus-visible:ring-1 focus-visible:ring-ring">

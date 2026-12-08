@@ -60,6 +60,7 @@ export default defineConfig({
         "focus-toucher.spec.ts",
         "captures-retouches.spec.ts",
         "captures-documents.spec.ts",
+        "captures-barre-titres.spec.ts",
       ],
     },
   ],

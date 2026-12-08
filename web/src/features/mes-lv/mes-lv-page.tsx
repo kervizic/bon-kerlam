@@ -157,6 +157,7 @@ export function MesLvPage({ bureau = false }: { bureau?: boolean } = {}) {
       <PageHeader
         title={bureau ? "Lettres de voiture" : "Liste"}
         titleId="page-title"
+        hideTitle={!bureau}
         actions={
           vierge ? undefined : (
             <BrandOutlineButton onClick={() => navigate("/today", { state: { nouvelle: true } })}>

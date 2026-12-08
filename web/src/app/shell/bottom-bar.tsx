@@ -1,87 +1,61 @@
-import { Ellipsis, type LucideIcon } from "lucide-react";
-import { useState, type ComponentPropsWithoutRef } from "react";
-import { Link, useLocation } from "react-router";
+import { Ellipsis } from "lucide-react";
+import { useState } from "react";
+import { useLocation, useNavigate } from "react-router";
+import { Tabs, TabsItem } from "@/components/ui/tabs";
+import { ONGLETS_SANS_PASTILLE, ONGLETS_TAILLES } from "@/lib/tabs-style";
+import { cn } from "@/lib/utils";
 import { MoreDrawer } from "./more-drawer";
 import { BOTTOM_BAR, BOTTOM_BAR_MORE, getRoute } from "../routes";
 import { useViewMode } from "../view-mode";
-import { cn } from "@/lib/utils";
 
 /**
- * Barre du bas (mobile, < 768 px). Retouches Manu + impeccable du 08/12/2026 :
- * - libellé SOUS chaque icône (pas seulement l'actif) : avec 4 onglets il y a la
- *   place, et une icône seule (liste, roue dentée) se devine mal ;
- * - libellés à 14 px (rôle « caption », plancher du texte secondaire), icônes
- *   24 px ; pas 16 : la barre est un repère, pas du texte à lire, elle doit
- *   rester plus calme que le contenu ;
- * - pas de pastille : actif = icône + libellé orange (--brand-outline) ET
- *   semi-gras (second repère, pas la couleur seule) ; inactif = gris lisible.
- * Liens de navigation (aria-current), et non onglets : chaque entrée change de page.
- * Chauffeur : Bon, Liste, Documents, Réglages. Bureau : 3 raccourcis + « Plus ».
+ * Barre du bas (mobile, < 768 px), modèle de Manu (rétabli le 08/12/2026, nuit,
+ * après la variante « libellé sous chaque icône » non demandée) : onglets @fluid,
+ * onglet ACTIF = icône + libellé sur la même ligne, en orange, semi-gras, sans
+ * pastille ; onglets INACTIFS = icône seule, grise (nom accessible conservé).
+ * Tailles partagées avec la bascule Chauffeur / Bureau (ONGLETS_TAILLES) : icône
+ * 24 px, libellé 16 px. Chauffeur : Bon, Liste, Documents, Réglages ; bureau :
+ * 3 raccourcis + « Plus » (menu complet).
  */
 export function BottomBar() {
   const { mode } = useViewMode();
   const { pathname } = useLocation();
+  const navigate = useNavigate();
   const [moreOpen, setMoreOpen] = useState(false);
   const items = BOTTOM_BAR[mode];
   const withMore = BOTTOM_BAR_MORE[mode];
   const current = pathname.replace(/^\//, "");
-  const inBar = items.some((id) => id === current);
+  const found = items.findIndex((id) => id === current);
+  const moreIndex = items.length;
 
   return (
     <nav
       aria-label="Navigation rapide"
-      className="fixed inset-x-0 bottom-0 z-[var(--z-sticky,30)] border-t bg-surface-3 px-1 pb-[max(0.25rem,env(safe-area-inset-bottom))] md:hidden in-data-[clavier=ouvert]:hidden"
+      className={cn(
+        "fixed inset-x-0 bottom-0 z-[var(--z-sticky,30)] border-t bg-surface-3 px-2 pt-1.5 pb-[max(0.375rem,env(safe-area-inset-bottom))] md:hidden in-data-[clavier=ouvert]:hidden",
+        ONGLETS_SANS_PASTILLE,
+        ONGLETS_TAILLES,
+      )}
     >
-      <ul className="flex">
-        {items.map((id) => {
+      <Tabs
+        activeLabel
+        aria-label="Sections"
+        className="w-full justify-between"
+        selectedIndex={found === -1 ? (withMore ? moreIndex : -1) : found}
+        onSelect={(i) => {
+          const id = items[i];
+          if (id) void navigate(`/${id}`);
+        }}
+      >
+        {items.map((id, i) => {
           const r = getRoute(id);
-          return (
-            <li key={id} className="min-w-0 flex-1">
-              <BarItem to={`/${id}`} icon={r.icon} label={r.shortLabel ?? r.label} active={current === id} />
-            </li>
-          );
+          return <TabsItem key={id} index={i} icon={r.icon} label={r.shortLabel ?? r.label} />;
         })}
-        {withMore && (
-          <li className="min-w-0 flex-1">
-            {/* Actif sur les sections du menu ; un 2e appui rouvre quand même le menu. */}
-            <BarItem as="button" icon={Ellipsis} label="Plus" active={!inBar} aria-haspopup="dialog" onClick={() => setMoreOpen(true)} />
-          </li>
-        )}
-      </ul>
+        {/* onClick (et non onSelect) : « Plus » reste sélectionné sur les sections
+            du menu, un 2e appui doit quand même rouvrir le menu. */}
+        {withMore && <TabsItem index={moreIndex} icon={Ellipsis} label="Plus" aria-haspopup="dialog" onClick={() => setMoreOpen(true)} />}
+      </Tabs>
       {withMore && <MoreDrawer open={moreOpen} onOpenChange={setMoreOpen} />}
     </nav>
-  );
-}
-
-const ITEM =
-  "flex min-h-14 w-full flex-col items-center justify-center gap-0.5 rounded-lg px-1 pt-1.5 pb-1 outline-none transition-colors [-webkit-tap-highlight-color:transparent] focus-visible:ring-2 focus-visible:ring-[color:var(--focus-ring)]";
-
-type BarItemProps = { icon: LucideIcon; label: string; active: boolean } & (
-  | ({ as?: "link"; to: string } & Omit<ComponentPropsWithoutRef<typeof Link>, "to" | "className">)
-  | ({ as: "button" } & Omit<ComponentPropsWithoutRef<"button">, "className">)
-);
-
-function BarItem(props: BarItemProps) {
-  const { icon: Icon, label, active } = props;
-  const look = cn(ITEM, active ? "font-semibold text-[color:var(--brand-outline)]" : "text-muted-foreground");
-  const content = (
-    <>
-      <Icon className="size-6 shrink-0" strokeWidth={active ? 2.25 : 1.75} aria-hidden="true" />
-      <span className="max-w-full truncate text-[length:var(--fs-caption,14px)] leading-[18px]">{label}</span>
-    </>
-  );
-  if (props.as === "button") {
-    const { as: _as, icon: _i, label: _l, active: _a, ...rest } = props;
-    return (
-      <button type="button" {...rest} className={look}>
-        {content}
-      </button>
-    );
-  }
-  const { as: _as, icon: _i, label: _l, active: _a, to, ...rest } = props;
-  return (
-    <Link to={to} {...rest} aria-current={active ? "page" : undefined} className={look}>
-      {content}
-    </Link>
   );
 }

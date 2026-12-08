@@ -5,7 +5,7 @@ import { expectNoAxeViolations } from "./helpers/axe";
 async function newLetter(page: import("@playwright/test").Page) {
   await page.goto("?demo=1#/mes-lv");
   await page.getByRole("button", { name: "Nouvelle lettre de voiture" }).click();
-  await expect(page.getByRole("heading", { level: 1, name: "Bon", exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: /^Bon\b/ })).toBeVisible();
 }
 
 test.describe("Aujourd'hui : tours aller / retour et lignes (mode démo)", () => {

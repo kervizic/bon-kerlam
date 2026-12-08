@@ -1,5 +1,5 @@
 import { Logo } from "@/components/app/logo";
-import { ONGLETS_SANS_PASTILLE } from "@/lib/tabs-style";
+import { ONGLETS_SANS_PASTILLE, ONGLETS_TAILLES } from "@/lib/tabs-style";
 import { SidebarTrigger } from "@/components/ui/sidebar";
 import { ModeSwitch } from "./mode-switch";
 
@@ -15,7 +15,7 @@ export function TopBar() {
         {/* Mobile : bascule Chauffeur / Bureau en haut à droite (ordinateur : menu de gauche).
             Manu + impeccable 08/12/2026 : plus de pastille grise, même fond que la barre,
             comme la barre du bas ; vue active = icône + libellé orange, l'autre = icône grise. */}
-        <ModeSwitch className={`md:hidden ${ONGLETS_SANS_PASTILLE}`} />
+        <ModeSwitch className={`md:hidden ${ONGLETS_SANS_PASTILLE} ${ONGLETS_TAILLES}`} />
       </div>
     </header>
   );

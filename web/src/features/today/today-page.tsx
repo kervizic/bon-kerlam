@@ -6,7 +6,7 @@
  * manquants en rouge, blocage seulement à la signature, lettre signée immuable.
  */
 import { useQueryClient } from "@tanstack/react-query";
-import { Ban, CalendarCheck, CheckCheck, ChevronDown, ChevronUp, Clock, Ellipsis, Pencil, FileDown, Lock, PenLine, RotateCcw, X } from "lucide-react";
+import { Ban, CalendarCheck, CheckCheck, ChevronDown, ChevronUp, Clock, Pencil, FileDown, Lock, PenLine, RotateCcw, X } from "lucide-react";
 import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router";
 import { BrandButton } from "@/components/app/brand-button";
@@ -19,8 +19,6 @@ import { Sheet } from "@/components/app/sheet";
 import { AnnulationSheet, motifLabel } from "@/features/mes-lv/annulation-sheet";
 import { SyncBadge } from "@/components/app/sync-badge";
 import { Button } from "@/components/ui/button";
-import { DropdownContent, DropdownMenu, DropdownTrigger } from "@/components/ui/dropdown";
-import { MenuItem } from "@/components/ui/menu-item";
 import { DisclosurePanel } from "@/components/app/disclosure-panel";
 import { useMediaQuery } from "@/lib/use-media-query";
 import { lvCompleteness, phraseManquePourSigner } from "@/lib/logic/completeness";
@@ -474,41 +472,34 @@ export function TodayPage() {
 
   return (
     <div className="mx-auto flex max-w-2xl flex-col gap-4 lg:max-w-6xl">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="min-w-0">
-          <h1 id="page-title" className={TYPO.titrePage}>
-            Bon
-          </h1>
-          <p className="mt-0.5 text-sm text-muted-foreground">
+      <div className="flex flex-wrap items-start justify-between gap-3 max-[379px]:gap-x-1">
+        <div className="min-w-0 self-center">
+          {/* Manu 08/12/2026 : plus de titre « Bon » visible (l'onglet actif le dit) ;
+              le NUMÉRO est la tête de page. Titre complet pour les lecteurs d'écran. */}
+          <h1 id="page-title" className={`${TYPO.titrePage} tabular-nums max-[379px]:text-[length:20px]`}>
+            <span className="sr-only">Bon </span>
             {/* 0039 : le numéro existe dès l'ouverture ; sans lui, bon local hors ligne. */}
             {lv?.numero ? (
-              <span className="font-medium text-foreground">{lv.numero}</span>
-            ) : enAttente ? (
-              "Numéro attribué à la connexion"
+              <span>{lv.numero}</span>
             ) : (
-              "Numéro attribué au premier enregistrement"
+              <span className="text-sm font-normal text-muted-foreground">
+                {enAttente ? "Numéro attribué à la connexion" : "Numéro attribué au premier enregistrement"}
+              </span>
             )}
-          </p>
+          </h1>
         </div>
-        <div className="flex items-center gap-1">
+        <div className="flex items-center gap-1 max-[379px]:gap-0">
           <SyncBadge />
           <Button variant="ghost" size="icon" aria-label="Exporter en PDF" disabled={!lv} onClick={() => void exportLvPdf(lv, (chauffeur.data?.id as number | undefined) ?? null)}>
             <FileDown />
           </Button>
           {lv && !readOnly && (
-            // Action rare et destructive : « Annuler la lettre ».
-            <DropdownMenu>
-              <DropdownTrigger
-                render={
-                  <Button variant="ghost" size="icon" aria-label="Autres actions" title="Autres actions">
-                    <Ellipsis />
-                  </Button>
-                }
-              />
-              <DropdownContent align="end">
-                <MenuItem index={0} icon={Ban} label="Annuler la lettre" destructive onSelect={() => setDeleteOpen(true)} />
-              </DropdownContent>
-            </DropdownMenu>
+            // Manu 08/12/2026 : le menu « … » n'avait qu'« Annuler la lettre » dans tous les
+            // états : action directe (même dessin que dans la liste), annulation avec motif
+            // confirmée ; masquée quand l'annulation n'est pas permise (lecture seule).
+            <Button variant="ghost" size="icon" aria-label="Annuler la lettre" title="Annuler la lettre" className="text-destructive" onClick={() => setDeleteOpen(true)}>
+              <Ban />
+            </Button>
           )}
         </div>
       </div>

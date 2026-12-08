@@ -11,8 +11,8 @@ import { expectNoAxeViolations } from "./helpers/axe";
 async function envoyerDepuisAujourdhui(page: Page) {
   await page.goto("?demo=1#/mes-lv");
   await page.getByRole("button", { name: "Nouvelle lettre de voiture" }).click();
-  await page.getByRole("heading", { level: 1, name: "Bon", exact: true }).locator("xpath=following-sibling::*[1]").filter({ hasText: /KER-/ }).waitFor();
-  const numero = (await page.getByRole("heading", { level: 1, name: "Bon", exact: true }).locator("xpath=following-sibling::*[1]").textContent()) ?? "";
+  await page.locator("#page-title > span:not(.sr-only)").filter({ hasText: /KER-/ }).waitFor();
+  const numero = (await page.locator("#page-title > span:not(.sr-only)").textContent()) ?? "";
   await page.getByRole("button", { name: "Ajouter un tour" }).click();
   await page.getByRole("article", { name: "Tour n°1" }).waitFor();
   await page.getByRole("group", { name: "Fin du bon" }).getByRole("button", { name: "Signer" }).click();
@@ -56,7 +56,7 @@ test.describe("Envoi en signature par e-mail (incident bêta du 08/12/2026)", ()
     const ligne = page.getByRole("list", { name: "Lettres à signer" }).getByRole("listitem").filter({ hasText: numero });
     await expect(ligne.getByRole("checkbox")).toHaveCount(0);
     await page.evaluate(() => (window.location.hash = "#/today"));
-    const sousTitre = page.getByRole("heading", { level: 1, name: "Bon", exact: true }).locator("xpath=following-sibling::*[1]");
+    const sousTitre = page.locator("#page-title > span:not(.sr-only)");
     await expect(sousTitre).toHaveText(/^KER-\d+$/);
     await expect(sousTitre).not.toHaveText(numero);
     // Revenir sur la lettre envoyée : toujours en lecture seule, pas de second envoi.
@@ -103,7 +103,7 @@ test.describe("Envoi en signature par e-mail (incident bêta du 08/12/2026)", ()
     const numero = await envoyerDepuisAujourdhui(page);
     await page.getByRole("status").filter({ hasText: "Envoyée en signature" }).waitFor();
     await page.getByRole("group", { name: "Fin du bon" }).getByRole("button", { name: /^Terminer/ }).click();
-    const sousTitre = page.getByRole("heading", { level: 1, name: "Bon", exact: true }).locator("xpath=following-sibling::*[1]");
+    const sousTitre = page.locator("#page-title > span:not(.sr-only)");
     await expect(sousTitre).toHaveText(/^KER-\d+$/);
     await expect(sousTitre).not.toHaveText(numero);
     await page.evaluate(() => (window.location.hash = "#/mes-lv"));

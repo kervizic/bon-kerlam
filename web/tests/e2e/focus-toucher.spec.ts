@@ -35,7 +35,7 @@ test.describe("anneau de focus : clavier seulement", () => {
     const bar = page.getByRole("navigation", { name: "Navigation rapide" });
     await bar.waitFor();
     for (const name of ["Bon", "Liste", "Documents", "Réglages", "Liste"]) {
-      await toucher(page, bar.getByRole("link", { name, exact: true }));
+      await toucher(page, bar.getByRole("tab", { name, exact: true }));
       expect(await anneauVisible(page), `après toucher sur ${name}`).toBe(false);
     }
     for (const name of ["Signées", "Annulées", "À signer"]) {
@@ -52,20 +52,20 @@ test.describe("anneau de focus : clavier seulement", () => {
   test("au clavier (Tab), l'anneau est visible et n'est pas orange", async ({ page, isMobile, browserName }) => {
     test.skip(!isMobile, "même barre que le test au toucher");
     // Safari ne parcourt pas les liens avec Tab par défaut (réglage « Tab met en évidence ») : Chromium.
-    test.skip(browserName === "webkit", "Tab sur liens : Chromium");
+    test.skip(browserName === "webkit", "clavier : Chromium");
     await page.goto("?demo=1#/mes-lv");
     const bar = page.getByRole("navigation", { name: "Navigation rapide" });
-    await toucher(page, bar.getByRole("link", { name: "Liste", exact: true }));
+    await toucher(page, bar.getByRole("tab", { name: "Liste", exact: true }));
     expect(await anneauVisible(page)).toBe(false);
-    // Tab depuis le lien touché : passage en mode clavier, l'anneau apparaît.
-    await bar.getByRole("link", { name: "Liste", exact: true }).focus();
-    await page.keyboard.press("Tab");
-    await expect(bar.getByRole("link", { name: "Documents", exact: true })).toBeFocused();
+    // Flèche depuis l'onglet touché : passage en mode clavier, l'anneau apparaît.
+    await bar.getByRole("tab", { name: "Liste", exact: true }).focus();
+    await page.keyboard.press("ArrowRight");
+    await expect(bar.getByRole("tab", { name: "Documents", exact: true })).toBeFocused();
     expect(await anneauVisible(page)).toBe(true);
-    const couleur = await page.evaluate(() => getComputedStyle(document.activeElement!).boxShadow);
+    const couleur = await page.evaluate(() => getComputedStyle(document.querySelector('[role="tablist"] > div.pointer-events-none.z-20')!).borderTopColor);
     expect(couleur).not.toMatch(/rgb\((253, 128, 8|154, 74, 0|162, 80, 1)\)/);
     // Un toucher fait disparaître l'anneau.
-    await toucher(page, bar.getByRole("link", { name: "Réglages", exact: true }));
+    await toucher(page, bar.getByRole("tab", { name: "Réglages", exact: true }));
     expect(await anneauVisible(page)).toBe(false);
   });
 });

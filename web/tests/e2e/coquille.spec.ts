@@ -17,7 +17,7 @@ test.describe("coquille (mode démo)", () => {
   test("navigation vers chaque section bureau", async ({ page, isMobile }) => {
     await page.goto(`${DEMO}#/dashboard`);
     for (const name of ["Planning", "Clients", "Réglages"]) {
-      if (isMobile) await page.getByRole("button", { name: "Plus", exact: true }).click();
+      if (isMobile) await page.getByRole("tab", { name: "Plus", exact: true }).click();
       await page.getByRole("link", { name, exact: true }).click();
       await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
       // Une seule entrée active dans le menu (la barre du bas a son propre repère).
@@ -34,21 +34,38 @@ test.describe("coquille (mode démo)", () => {
     }
     await expect(bar).toBeVisible();
     // Manu 08/12/2026 : plus d'onglet « … » côté chauffeur, Documents dans la barre.
-    await expect(bar.getByRole("link")).toHaveText(["Bon", "Liste", "Documents", "Réglages"]);
-    await expect(bar.getByRole("button")).toHaveCount(0);
+    const onglets = bar.getByRole("tab");
+    await expect(onglets).toHaveCount(4);
+    for (const n of ["Bon", "Liste", "Documents", "Réglages"]) await expect(bar.getByRole("tab", { name: n, exact: true })).toHaveCount(1);
+    await expect(bar.getByRole("tab", { name: "Plus" })).toHaveCount(0);
     for (const [name, url, titre] of [
       ["Liste", "mes-lv", "Liste"],
       ["Documents", "mes-documents", "Documents"],
       ["Réglages", "reglages", "Réglages"],
-      ["Bon", "today", "Bon"],
+      ["Bon", "today", /^Bon\b/],
     ] as const) {
-      await bar.getByRole("link", { name, exact: true }).click();
+      await bar.getByRole("tab", { name, exact: true }).click();
       await expect(page).toHaveURL(new RegExp(`#/${url}$`));
-      await expect(page.getByRole("heading", { level: 1, name: titre, exact: true })).toBeVisible();
-      await expect(bar.locator('[aria-current="page"]')).toHaveText(name);
+      // Titre gardé pour les lecteurs d'écran, masqué à l'œil (Manu 08/12/2026).
+      await expect(page.getByRole("heading", { level: 1, name: titre })).toHaveCount(1);
+      // Modèle de Manu : actif = icône + libellé sur une ligne ; inactifs = icône seule.
+      const actif = bar.getByRole("tab", { selected: true });
+      await expect(actif).toContainText(name);
+      await expect(bar.getByRole("tab", { selected: false }).filter({ hasText: /\S/ })).toHaveCount(0);
     }
-    // Plus de page appelée « Aujourd'hui » (le bouton de date « Aujourd'hui » reste).
-    await expect(page.getByRole("heading", { name: /Aujourd'hui/ })).toHaveCount(0);
+    // Icône plus grande que le texte ; texte du bas = texte de « Chauffeur » en haut.
+    const tailles = await page.evaluate(() => {
+      const t = document.querySelector('nav[aria-label="Navigation rapide"] [role="tab"][aria-selected="true"]')!;
+      const h = document.querySelector('header [data-mode-switch] [role="tab"][aria-selected="true"]')!;
+      const px = (el: Element | null) => (el ? getComputedStyle(el).fontSize : "");
+      return {
+        iconeBas: t.querySelector("svg")!.getBoundingClientRect().width,
+        iconeHaut: h.querySelector("svg")!.getBoundingClientRect().width,
+        texteBas: px(t.querySelector("span span:last-child")),
+        texteHaut: px(h.querySelector("span span:last-child")),
+      };
+    });
+    expect(tailles).toEqual({ iconeBas: 24, iconeHaut: 24, texteBas: "16px", texteHaut: "16px" });
     await expect(bar.getByText(/Aujourd'hui|Mes lettres|Plus/)).toHaveCount(0);
   });
 
@@ -56,15 +73,15 @@ test.describe("coquille (mode démo)", () => {
     test.skip(!isMobile, "mobile");
     await page.goto(`${DEMO}#/dashboard`);
     const bar = page.getByRole("navigation", { name: "Navigation rapide" });
-    await expect(bar.getByRole("link")).toHaveText(["Tableau", "Lettres", "Planning"]);
-    await bar.getByRole("link", { name: "Lettres", exact: true }).click();
+    for (const n of ["Tableau", "Lettres", "Planning", "Plus"]) await expect(bar.getByRole("tab", { name: n, exact: true })).toHaveCount(1);
+    await bar.getByRole("tab", { name: "Lettres", exact: true }).click();
     await expect(page).toHaveURL(/#\/lv$/);
-    await bar.getByRole("button", { name: "Plus", exact: true }).click();
+    await bar.getByRole("tab", { name: "Plus", exact: true }).click();
     const menu = page.getByRole("navigation", { name: "Toutes les sections" });
     await menu.getByRole("link", { name: "Documents" }).click();
     await expect(page).toHaveURL(/#\/mes-documents$/);
-    // Section du menu : « Plus » marqué actif (aucun lien de la barre ne l'est).
-    await expect(bar.locator('[aria-current="page"]')).toHaveCount(0);
+    // Section du menu : « Plus » marqué actif.
+    await expect(bar.getByRole("tab", { name: "Plus" })).toHaveAttribute("aria-selected", "true");
   });
 
   test("thème Auto / Clair / Sombre (Réglages) : appliqué, mémorisé, suit le système", async ({ page }) => {
@@ -116,7 +133,7 @@ test.describe("menu « Plus » (mobile)", () => {
     test(`Drawer : une seule entrée active, déconnexion, axe (${theme})`, async ({ page, isMobile }) => {
       test.skip(!isMobile, "menu mobile");
       await page.goto(`?demo=1&theme=${theme}#/clients`);
-      await page.getByRole("button", { name: "Plus", exact: true }).click();
+      await page.getByRole("tab", { name: "Plus", exact: true }).click();
       const menu = page.getByRole("navigation", { name: "Toutes les sections" });
       await expect(menu).toBeVisible();
       await expect(menu.locator('[aria-current="page"]')).toHaveCount(1);

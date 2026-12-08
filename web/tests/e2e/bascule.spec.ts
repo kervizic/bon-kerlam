@@ -17,9 +17,9 @@ test.describe("bascule Chauffeur / Bureau", () => {
     await expect(page).toHaveURL(/#\/mes-lv$/);
     await expect(sw.getByRole("tab", { name: "Chauffeur" })).toHaveAttribute("aria-selected", "true");
     // Chauffeur : plus de menu « … » (Manu 08/12/2026) ; bureau : le menu ne contient pas la bascule.
-    await expect(page.getByRole("button", { name: "Plus", exact: true })).toHaveCount(0);
+    await expect(page.getByRole("tab", { name: "Plus", exact: true })).toHaveCount(0);
     await sw.getByRole("tab", { name: "Bureau" }).click();
-    await page.getByRole("button", { name: "Plus", exact: true }).click();
+    await page.getByRole("tab", { name: "Plus", exact: true }).click();
     await expect(page.getByRole("dialog").getByRole("tablist", { name: "Changer de vue" })).toHaveCount(0);
   });
 

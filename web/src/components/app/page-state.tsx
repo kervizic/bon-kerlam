@@ -96,12 +96,25 @@ export function PageHeader({
   titleId,
   description,
   actions,
+  hideTitle = false,
 }: {
   title: string;
   titleId?: string;
   description?: ReactNode;
   actions?: ReactNode;
+  /** Titre masqué à l'œil (lecteurs d'écran seulement) : pages du chauffeur dont
+   *  l'onglet actif de la barre du bas dit déjà le nom (Manu 08/12/2026). */
+  hideTitle?: boolean;
 }) {
+  if (hideTitle)
+    return (
+      <>
+        <h1 id={titleId} className="sr-only">
+          {title}
+        </h1>
+        {actions && <div className="flex items-center gap-2 max-[899px]:[&:has(.btn-create)]:w-full">{actions}</div>}
+      </>
+    );
   return (
     <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
       <div className="min-w-0">

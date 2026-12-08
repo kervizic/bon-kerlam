@@ -226,17 +226,14 @@ export function DocumentsPage() {
 
   return (
     <div className="mx-auto flex max-w-2xl flex-col gap-4">
-      <div className="flex flex-col gap-1">
-        <div className="flex items-center justify-between gap-2">
-          <h1 id="page-title" className={TYPO.titrePage}>
-            Documents
-          </h1>
-          <AddTextButton className="-mr-3" onClick={() => open("nouveau")}>
-            Ajouter un document
-          </AddTextButton>
-        </div>
-        <p className="text-sm text-muted-foreground">À montrer lors d'un contrôle, même sans réseau.</p>
-      </div>
+      {/* Manu 08/12/2026 : plus de titre ni de sous-titre visibles (l'onglet actif dit
+          « Documents ») ; « Ajouter un document » en tête, puis la liste. */}
+      <h1 id="page-title" className="sr-only">
+        Documents
+      </h1>
+      <AddTextButton className="-ml-3 self-start" onClick={() => open("nouveau")}>
+        Ajouter un document
+      </AddTextButton>
       {docs.length === 0 ? (
         <EmptyState icon={FileText} title="Aucun document." description="Ajoutez votre permis, votre carte conducteur… Ils restent consultables hors ligne." />
       ) : (

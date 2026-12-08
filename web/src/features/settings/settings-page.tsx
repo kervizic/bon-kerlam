@@ -134,7 +134,7 @@ export function SettingsPage() {
 
   return (
     <div className="mx-auto flex max-w-2xl flex-col gap-4">
-      <PageHeader title="Réglages" titleId="page-title" />
+      <PageHeader title="Réglages" titleId="page-title" hideTitle />
 
       {/* Documents : onglet de la barre du bas (Manu 08/12/2026), plus ici. */}
       <Section id="reglages-theme" title="Thème" description="« Auto » suit le réglage clair / sombre du téléphone.">

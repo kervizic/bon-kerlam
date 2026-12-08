@@ -1145,3 +1145,20 @@ Source : kertec-cc-worktrees/ui-refonte-pro/app/src/features/viewer (lecture seu
 - Onglets @fluid sans pastille partout (lib/tabs-style.ts) : actif orange et
   semi-gras. Page « Documents » (plus « Mes documents »).
 - Démo : spécimens de chaque type pour le profil de démonstration.
+
+## Barre du bas, titres, icônes (Manu 08/12/2026, nuit)
+
+- Barre du bas rétablie sur le modèle de Manu (onglets @fluid) : onglet actif =
+  icône + libellé sur une ligne, orange, semi-gras, sans pastille ; inactifs =
+  icône seule (nom accessible). La variante « libellé sous chaque icône » (non
+  demandée) est retirée.
+- Jetons communs barre du bas / bascule Chauffeur-Bureau (styles/brand.css,
+  lib/tabs-style.ts ONGLETS_TAILLES) : --onglet-icone 24 px, --onglet-texte 16 px.
+- Plus de titre de page visible sur Bon, Liste, Documents, Réglages (h1 réservé
+  aux lecteurs d'écran, PageHeader hideTitle) ; sur le bon, le numéro est le h1
+  visible (« Bon » masqué devant), 24 px (20 px sous 380 px de large) ; sans
+  numéro : « Numéro attribué… ». Bureau : titres inchangés.
+- Page du bon : le menu « … » (une seule entrée, « Annuler la lettre », dans tous
+  les états modifiables) devient une icône directe (rond barré, comme dans la
+  liste), masquée en lecture seule.
+- Icônes : Bon = notebook-pen (aussi sur la carte du tableau de bord), Documents = id-card.
