@@ -14,6 +14,7 @@
  *   automatique, état d'envoi lisible ; suppression confirmée.
  * Données : cache hors ligne + file d'envoi (docs-store), inchangés.
  */
+import { useViewMode } from "@/app/view-mode";
 import { ArrowLeft, Clock, FileText, Pencil, Trash2 } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useSearchParams } from "react-router";
@@ -181,6 +182,8 @@ export function DocumentsPage() {
   const [showing, setShowing] = useState<{ doc: DocLike; side: "recto" | "verso" } | null>(null);
   const [openSwipe, setOpenSwipe] = useState<string | null>(null);
   const coarse = useMediaQuery("(pointer: coarse)");
+  // Titre visible retiré côté chauffeur seulement ; bureau (accès par « Plus ») : gardé.
+  const { mode } = useViewMode();
   // Identifiant du propriétaire : profil (id) en ligne ; en démo, la fiche chauffeur.
   const userId = profile?.id ?? chauffeur.data?.id ?? null;
 
@@ -228,7 +231,7 @@ export function DocumentsPage() {
     <div className="mx-auto flex max-w-2xl flex-col gap-4">
       {/* Manu 08/12/2026 : plus de titre ni de sous-titre visibles (l'onglet actif dit
           « Documents ») ; « Ajouter un document » en tête, puis la liste. */}
-      <h1 id="page-title" className="sr-only">
+      <h1 id="page-title" className={mode === "chauffeur" ? "sr-only" : TYPO.titrePage}>
         Documents
       </h1>
       <AddTextButton className="-ml-3 self-start" onClick={() => open("nouveau")}>

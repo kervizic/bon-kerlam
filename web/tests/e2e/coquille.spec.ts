@@ -69,6 +69,16 @@ test.describe("coquille (mode démo)", () => {
     await expect(bar.getByText(/Aujourd'hui|Mes lettres|Plus/)).toHaveCount(0);
   });
 
+  test("vue Bureau : Réglages et Documents (par « Plus ») gardent leur titre visible", async ({ page }) => {
+    await page.goto(`${DEMO}#/dashboard`);
+    for (const [url, titre] of [["reglages", "Réglages"], ["mes-documents", "Documents"]] as const) {
+      await page.goto(`${DEMO}#/${url}`);
+      const h1 = page.getByRole("heading", { level: 1, name: titre });
+      await expect(h1).toBeVisible();
+      expect((await h1.boundingBox())!.width).toBeGreaterThan(40);
+    }
+  });
+
   test("barre du bas bureau : 3 raccourcis + « Plus » (menu complet conservé)", async ({ page, isMobile }) => {
     test.skip(!isMobile, "mobile");
     await page.goto(`${DEMO}#/dashboard`);
