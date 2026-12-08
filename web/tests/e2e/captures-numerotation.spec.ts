@@ -2,7 +2,7 @@ import { test, type Page } from "@playwright/test";
 
 /** Captures du chantier numérotation : NUM_DIR=/chemin npx playwright test captures-numerotation --project=iphone */
 const DIR = process.env.NUM_DIR;
-const HIDE = 'header{position:static!important}.fixed.inset-x-0.bottom-0,[aria-label="Action principale"]{display:none!important}';
+const HIDE = 'header{position:static!important}.fixed.inset-x-0.bottom-0,[aria-label="Fin du bon"]{display:none!important}';
 
 async function nouveauBon(page: Page, theme: string) {
   await page.goto(`?demo=1&theme=${theme}#/mes-lv`);

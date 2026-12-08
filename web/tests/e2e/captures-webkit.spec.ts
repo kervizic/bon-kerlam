@@ -30,7 +30,7 @@ test.describe("captures WebKit", () => {
       await bloc.waitFor();
       await bloc.getByRole("button", { name: "Ajouter un créneau" }).click();
       await page.waitForTimeout(300);
-      await bloc.screenshot({ path: `${DIR}/horaires-mobile-${theme}.png`, style: 'header{position:static!important}.fixed.inset-x-0.bottom-0,[aria-label="Action principale"]{display:none!important}' });
+      await bloc.screenshot({ path: `${DIR}/horaires-mobile-${theme}.png`, style: 'header{position:static!important}.fixed.inset-x-0.bottom-0,[aria-label="Fin du bon"]{display:none!important}' });
       await page.getByRole("article", { name: "Tour n°1" }).getByRole("button", { name: /Lieu de chargement/ }).click();
       await page.getByRole("searchbox", { name: "Rechercher un lieu" }).waitFor();
       await page.waitForTimeout(450);

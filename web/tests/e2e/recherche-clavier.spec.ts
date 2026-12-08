@@ -89,12 +89,14 @@ test.describe("fiche de lieu avec clavier ouvert (zone visible 390 × 400)", () 
   });
 });
 
-test("Aujourd'hui : le bouton Signer n'est pas rogné par la barre du bas", async ({ page, isMobile }) => {
+test("Aujourd'hui : en bas de page, « Signer » n'est pas caché par la barre du bas", async ({ page, isMobile }) => {
   test.skip(!isMobile, "barre du bas mobile");
   await page.goto("?demo=1#/mes-lv");
   await page.getByRole("listitem").filter({ hasText: "KER-03042" }).getByRole("button", { name: /^KER-03042/ }).click();
   await page.getByRole("article", { name: "Tour n°1" }).waitFor();
-  const signer = (await page.getByRole("region", { name: "Action principale" }).getByRole("button", { name: /Signer/ }).boundingBox())!;
+  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+  await page.waitForTimeout(300);
+  const signer = (await page.getByRole("region", { name: "Fin du bon" }).getByRole("button", { name: /Signer/ }).boundingBox())!;
   const barre = (await page.getByRole("navigation", { name: "Navigation rapide" }).boundingBox())!;
   expect(signer.y + signer.height).toBeLessThanOrEqual(barre.y);
 });

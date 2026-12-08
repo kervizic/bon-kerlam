@@ -1,26 +1,20 @@
 import { useEffect } from "react";
 
 /**
- * Clavier logiciel ouvert (mobile) : les barres fixes du bas (navigation et
- * action principale) sont MASQUÉES (retour Manu 07/12/2026 : « Signer remonte
- * au-dessus du clavier »).
+ * Clavier logiciel ouvert (mobile) : la barre de NAVIGATION du bas est masquée
+ * (retour Manu 07/12/2026). Depuis le 08/12/2026, c'est le seul élément fixe en
+ * bas d'écran (« rien par-dessus tout ») : les actions sont dans la page.
  *
  * Cause : sur iPhone, le clavier réduit la zone VISIBLE (window.visualViewport)
- * sans réduire la fenêtre de mise en page ; Safari fait défiler celle-ci, et un
- * élément `position: fixed; bottom: 0` reste collé au bas de la FENÊTRE, donc se
- * retrouve au milieu de l'écran, avec de la page dessous puis le clavier.
+ * sans réduire la fenêtre ; une barre `position: fixed; bottom: 0` reste collée
+ * au bas de la FENÊTRE et se retrouve au milieu de l'écran.
  *
- * Détection : focus dans un champ éditable de la page (hors tiroir / fiche :
- * `[role=dialog]`), sur mobile seulement. Le focus suffit (masquage immédiat,
- * avant même l'animation du clavier) ; si la zone visible a rétréci puis
- * retrouvé sa hauteur alors que le focus reste (clavier fermé par Android ou
- * un clavier physique), les barres reviennent. Les barres gardent leur place
- * réservée en bas de page : aucun saut de mise en page, aucun focus déplacé.
- * Retour des barres différé de 350 ms (sinon Safari avale le toucher sur un
- * bouton, voir plus bas) ; champ retiré du DOM avec le focus : vérifié toutes
- * les 500 ms tant que les barres sont masquées.
- * Signal posé sur <html data-clavier="ouvert"> ; les barres ont
- * `in-data-[clavier=ouvert]:hidden`.
+ * Détection : focus dans un champ éditable de la page (hors tiroir), sur mobile
+ * seulement ; si la zone visible a rétréci puis retrouvé sa hauteur alors que le
+ * focus reste (clavier refermé), la barre revient. Retour différé de 350 ms
+ * (sinon Safari avale le toucher sur un bouton, voir plus bas) ; champ retiré du
+ * DOM avec le focus : vérifié toutes les 500 ms tant que la barre est masquée.
+ * Signal : <html data-clavier="ouvert"> ; la barre a `in-data-[clavier=ouvert]:hidden`.
  */
 
 /** Rétrécissement de la zone visible (px) au-delà duquel le clavier est ouvert. */

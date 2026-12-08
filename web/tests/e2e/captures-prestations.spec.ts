@@ -4,7 +4,7 @@ import { test, type Page } from "@playwright/test";
  *  NUM_DIR=/chemin PHASE=avant|apres npx playwright test captures-prestations --project=iphone */
 const DIR = process.env.NUM_DIR;
 const PHASE = process.env.PHASE ?? "apres";
-const HIDE = 'header{position:static!important}.fixed.inset-x-0.bottom-0,[aria-label="Action principale"]{display:none!important}';
+const HIDE = 'header{position:static!important}.fixed.inset-x-0.bottom-0,[aria-label="Fin du bon"]{display:none!important}';
 
 async function bonAvecLignes(page: Page, theme: string) {
   await page.goto(`?demo=1&theme=${theme}#/mes-lv`);

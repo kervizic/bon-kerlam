@@ -168,6 +168,26 @@ export function MesLvPage({ bureau = false }: { bureau?: boolean } = {}) {
       </div>
       {bureau && filter !== "annulees" && search.panel}
 
+      {filter === "a-signer" && signables.length > 0 && (
+        // Sélection DANS la page, au-dessus de la liste (Manu 08/12/2026 : rien de
+        // flottant). Toujours présente quand on peut signer : cocher une lettre ne
+        // fait pas bouger la liste sous le doigt ; actions inactives sans sélection.
+        <div role="region" aria-label="Sélection" className="flex min-h-12 items-center gap-2 rounded-xl border bg-card px-4 py-1.5">
+          <span className="text-sm text-muted-foreground">{selected.length ? plur(selected.length, "lettre sélectionnée", "lettres sélectionnées") : "Aucune lettre sélectionnée"}</span>
+          <span className="ml-auto flex items-center gap-1">
+            {selected.length === 1 && (
+              <Button variant="ghost" size="icon" aria-label="Exporter en PDF" onClick={() => void exportLvPdf(selected[0]!, chauffeur.data?.id ?? null)}>
+                <FileDown />
+              </Button>
+            )}
+            <Button variant="ghost" size="icon" aria-label="Annuler la sélection" title="Annuler la sélection" className="text-destructive" disabled={!hasSelection} onClick={() => openDeletion(selected)}>
+              <Ban />
+            </Button>
+            <BrandButton disabled={!hasSelection} onClick={() => sign(selected)}>Signer</BrandButton>
+          </span>
+        </div>
+      )}
+
       {filter === "annulees" ? (
         annulees.isPending ? (
           <LoadingState rows={2} />
@@ -209,7 +229,7 @@ export function MesLvPage({ bureau = false }: { bureau?: boolean } = {}) {
         />
       ) : bureau && wide ? (
         // Vue Bureau sur ordinateur : tableau (décision Manu), mêmes actions que les cartes.
-        <div className={hasSelection ? "pb-24 md:pb-0" : undefined}>
+        <div>
           <Suspense fallback={<LoadingState />}>
           <EntityList<LettreVoiture>
             label={filter === "signees" ? "Lettres signées" : "Lettres à signer"}
@@ -237,7 +257,7 @@ export function MesLvPage({ bureau = false }: { bureau?: boolean } = {}) {
           </Suspense>
         </div>
       ) : (
-        <ul className={hasSelection ? "flex flex-col gap-2 pb-24 md:pb-0" : "flex flex-col gap-2"} aria-label={filter === "signees" ? "Lettres signées" : "Lettres à signer"}>
+        <ul className="flex flex-col gap-2" aria-label={filter === "signees" ? "Lettres signées" : "Lettres à signer"}>
           {rows.map((lv) => (
             <LvRow
               key={lv.id}
@@ -255,27 +275,6 @@ export function MesLvPage({ bureau = false }: { bureau?: boolean } = {}) {
             />
           ))}
         </ul>
-      )}
-
-      {hasSelection && (
-        <div
-          role="region"
-          aria-label="Sélection"
-          className="fixed inset-x-0 bottom-0 z-[35] flex items-center gap-2 border-t bg-surface-3 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] md:sticky md:bottom-4 md:rounded-xl md:border md:shadow-lg in-data-[clavier=ouvert]:hidden"
-        >
-          <span className="text-sm text-muted-foreground">{plur(selected.length, "lettre sélectionnée", "lettres sélectionnées")}</span>
-          <span className="ml-auto flex items-center gap-1">
-            {selected.length === 1 && (
-              <Button variant="ghost" size="icon" aria-label="Exporter en PDF" onClick={() => void exportLvPdf(selected[0]!, chauffeur.data?.id ?? null)}>
-                <FileDown />
-              </Button>
-            )}
-            <Button variant="ghost" size="icon" aria-label="Annuler la sélection" title="Annuler la sélection" className="text-destructive" onClick={() => openDeletion(selected)}>
-              <Ban />
-            </Button>
-            <BrandButton onClick={() => sign(selected)}>Signer</BrandButton>
-          </span>
-        </div>
       )}
 
       <AnnulationSheet lvs={deletion} onClose={() => setDeletion(null)} onDone={annulationFaite} />

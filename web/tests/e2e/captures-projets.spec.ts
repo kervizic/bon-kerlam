@@ -2,7 +2,7 @@ import { test, type Page } from "@playwright/test";
 
 /** Captures projets- / contact- : PROJETS_DIR=/chemin npx playwright test captures-projets --project=iphone */
 const DIR = process.env.PROJETS_DIR;
-const HIDE = 'header{position:static!important}.fixed.inset-x-0.bottom-0,[aria-label="Action principale"]{display:none!important}';
+const HIDE = 'header{position:static!important}.fixed.inset-x-0.bottom-0,[aria-label="Fin du bon"]{display:none!important}';
 
 async function pickClient(page: Page, nom: string) {
   const input = page.locator("#f_client_search, #f-client").first();

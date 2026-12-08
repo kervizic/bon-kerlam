@@ -58,7 +58,7 @@ export function AppShell() {
         <AppSidebar />
         <SidebarInset id="main" tabIndex={-1} className="min-h-svh outline-none">
           <TopBar />
-          <div className="mx-auto w-full max-w-6xl flex-1 px-4 pt-6 pb-28 md:px-8 md:pb-10">
+          <div className="mx-auto w-full max-w-6xl flex-1 px-4 pt-6 pb-[calc(var(--bottom-bar-h)+1.5rem)] md:px-8 md:pb-10">
             <Outlet />
           </div>
         </SidebarInset>

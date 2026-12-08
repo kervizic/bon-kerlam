@@ -64,10 +64,13 @@ export function EntityDataTable<T>({
   const table = useDataTable<T>({
     data: rows,
     columns: defs,
+    // Manu 08/12/2026 : rien de collant hors bandeau et navigation : pas de
+    // colonnes épinglées (cases et menu de ligne défilent avec le tableau).
+    enableColumnPinning: false,
     getRowId: (r) => String(rowKey(r)),
     pageSize: Math.max(rows.length, 10),
-    // Aucune colonne figée (tableaux de 4 à 7 colonnes) ; le menu de ligne reste à droite.
-    initialState: { columnPinning: { left: [], right: ["actions"] } },
+    // Aucune colonne figée ; le menu de ligne est la dernière colonne, dans le flux.
+    initialState: { columnPinning: { left: [], right: [] } },
     enableRowSelection: select ? (row) => select.can(row.original) : false,
     state: { rowSelection },
     onRowSelectionChange: (updater) => {

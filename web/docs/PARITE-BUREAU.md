@@ -160,3 +160,12 @@ Les numéros de ligne renvoient à `front/` au commit e9229c5 (beta.38.2).
 - [x] Plus de corbeille : « Annuler » avec motif et précision, onglet « Annulées » - Test : mes-lv.spec « annuler une lettre »
 - [x] Dernière mesure (unité + quantité) au choix de l'article - Test : tours.spec « Dernière mesure »
 - [x] Doublons : « Pas un doublon » et paires écartées rétablissables (bureau) - Test : bureau-clients-sites.spec « Pas un doublon »
+
+## Écart assumé - rien de flottant (Manu 08/12/2026)
+
+- [x] Aucune barre d'action collante sur les écrans bureau : bandeau du
+  planning du tableau de bord dans le flux ; tableaux sans colonnes épinglées ;
+  barre de sélection des lettres dans la page, au-dessus de la liste. Seuls le
+  bandeau du haut et le menu de gauche restent fixes. Test : e2e
+  rien-de-flottant.spec.
+

@@ -1533,3 +1533,7 @@ barre du bas. La version React (validée par Manu, « ok » aux 4 choix) :
 - [x] Ordinateur (≥ 1024 px) : deux colonnes, fiche toujours dépliée à gauche,
   tours puis prestations à droite, « Ajouter un tour » en tête des Tours. Test :
   e2e fiche.spec « ordinateur ».
+- [x] Rien de flottant (Manu 08/12/2026) : « Terminer le bon » / « Signer » en
+  fin de page (section « Fin du bon ») ; sélection de Mes lettres au-dessus de
+  la liste. Écart assumé avec front/ (barres fixes). Test : e2e
+  rien-de-flottant.spec, fiche.spec, mes-lv.spec.

@@ -861,3 +861,36 @@ barres sont masquées.
    signature disent la même chose), jamais sur un bon en lecture seule ni
    par-dessus une valeur saisie.
 
+## Rien de flottant (Manu 08/12/2026 : « tout reste dans la page, rien par-dessus tout »)
+
+RÈGLE : sur mobile, les SEULS éléments fixes sont le bandeau du haut (logo +
+bascule Chauffeur / Bureau) et la barre de navigation du bas ; sur ordinateur,
+le bandeau du haut et le menu de gauche (navigation). Plus AUCUNE barre
+d'action flottante ou collante, sur aucune page (chauffeur ET bureau) : tous
+les boutons d'action sont dans le flux de la page. Tiroirs, menus, boîtes de
+confirmation et messages temporaires ne sont pas concernés. Garde :
+e2e `rien-de-flottant.spec.ts` (tous les écrans principaux, Chromium + WebKit).
+
+Éléments remis dans le flux :
+- Aujourd'hui : barre « Terminer le bon » + « Signer » (fixe en bas sur
+  mobile, collante sur ordinateur) -> section « Fin du bon » en fin de page,
+  après les Tours (mobile : empilés pleine largeur, « Signer » d'abord ;
+  ordinateur : côte à côte à droite, colonne des Tours). Bon terminé :
+  « Signer » + « Rouvrir pour corriger » au même endroit (le bandeau du haut
+  garde seulement le message). Réserve de bas de page de l'ancienne barre
+  retirée (la coquille ne réserve plus que la hauteur de la navigation).
+- Mes lettres : barre de sélection (fixe en bas, par-dessus la navigation, ou
+  collante sur ordinateur) -> bandeau dans la page, sous les onglets, au-dessus
+  de la liste ; toujours présent dès qu'une lettre est signable (« Aucune
+  lettre sélectionnée », actions inactives) pour que cocher ne fasse pas bouger
+  la liste sous le doigt.
+- Tableau de bord (bureau) : bandeau du planning collant sous l'en-tête -> dans
+  le flux.
+- Tableaux du bureau (EntityList / DataTable) : colonnes épinglées (cases et
+  menu de ligne collants au défilement horizontal) -> plus d'épinglage
+  (réglage de `entity-data-table.tsx`, composant ui inchangé).
+- Clavier iPhone : seule la barre de navigation est encore masquée (délai de
+  350 ms et contrôle du champ disparu conservés).
+Conservé : le lien d'évitement « Aller au contenu » (fixe seulement quand il
+a le focus clavier, invisible sinon ; accessibilité).
+

@@ -49,6 +49,7 @@ export default defineConfig({
         "clavier.spec.ts",
         "captures-fiche.spec.ts",
         "fiche.spec.ts",
+        "rien-de-flottant.spec.ts",
       ],
     },
   ],

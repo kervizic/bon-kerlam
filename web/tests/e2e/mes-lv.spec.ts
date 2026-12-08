@@ -28,7 +28,10 @@ test.describe("Mes lettres (mode démo)", () => {
     await expect(bar).toContainText(/lettres sélectionnées/);
     await expect(bar.getByRole("button", { name: "Exporter en PDF" })).toBeHidden();
     await page.getByRole("checkbox", { name: "Tout sélectionner" }).click();
-    await expect(bar).toBeHidden();
+    // Barre DANS la page, toujours présente (rien de flottant, Manu 08/12/2026) : actions inactives.
+    await expect(bar).toContainText("Aucune lettre sélectionnée");
+    await expect(bar.getByRole("button", { name: "Signer" })).toBeDisabled();
+    await expect(bar.getByRole("button", { name: "Annuler la sélection" })).toBeDisabled();
   });
 
   test("annuler une lettre : motif + précision, puis visible dans « Annulées » (jamais effacée)", async ({ page }) => {

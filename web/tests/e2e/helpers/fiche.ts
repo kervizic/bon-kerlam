@@ -13,7 +13,7 @@ export async function ouvrirFiche(page: Page) {
   await expect(page.locator("#fiche-contenu")).toBeVisible();
 }
 
-/** « Signer » : bouton de la barre d'action (Manu 08/12/2026), même sans tour. */
+/** « Signer » : section « Fin du bon » en fin de page (Manu 08/12/2026), même sans tour. */
 export async function signerLeBon(page: Page) {
-  await page.getByRole("region", { name: "Action principale" }).getByRole("button", { name: "Signer" }).click();
+  await page.getByRole("region", { name: "Fin du bon" }).getByRole("button", { name: "Signer" }).click();
 }

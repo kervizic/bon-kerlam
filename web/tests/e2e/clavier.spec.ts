@@ -27,17 +27,16 @@ async function ouvrir(page: import("@playwright/test").Page) {
   await page.getByRole("heading", { level: 1, name: "Aujourd'hui" }).waitFor();
 }
 
-test("mobile : barres du bas masquées pendant la saisie, de retour ensuite", async ({ page, isMobile }) => {
+test("mobile : barre de navigation masquée pendant la saisie, de retour ensuite", async ({ page, isMobile }) => {
   test.skip(!isMobile, "mobile seulement");
   await ouvrir(page);
   const nav = page.getByRole("navigation", { name: "Navigation rapide" });
-  const action = page.getByRole("region", { name: "Action principale" });
   await expect(nav).toBeVisible();
-  await expect(action).toBeVisible();
   const champ = page.getByLabel("Début du créneau 1");
   await champ.focus();
   await expect(nav).toBeHidden();
-  await expect(action).toBeHidden();
+  // « Fin du bon » est dans la page : jamais masquée.
+  await expect(page.getByRole("region", { name: "Fin du bon" })).toBeAttached();
   // Clavier ouvert (zone visible réduite) : toujours masquées, focus conservé.
   await page.evaluate(() => (window as unknown as { __vv: (h: number) => void }).__vv(window.innerHeight - 320));
   await expect(nav).toBeHidden();
@@ -51,17 +50,13 @@ test("mobile : barres du bas masquées pendant la saisie, de retour ensuite", as
   await champ.focus();
   await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
   await expect(nav).toBeVisible();
-  await expect(action).toBeVisible();
 });
 
 test("tiroir ouvert : rien ne change ; ordinateur : jamais masquées", async ({ page, isMobile }) => {
   await ouvrir(page);
   if (!isMobile) {
-    // Ordinateur : la barre porte « Terminer le bon » dès qu'il y a un tour.
-    await page.getByRole("button", { name: "Ajouter un tour" }).click();
-    await page.getByRole("article", { name: "Tour n°1" }).waitFor();
     await page.getByLabel("Début du créneau 1").focus();
-    await expect(page.getByRole("region", { name: "Action principale" })).toBeVisible();
+    await expect(page.getByRole("region", { name: "Fin du bon" })).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.dataset.clavier ?? null)).toBeNull();
     return;
   }

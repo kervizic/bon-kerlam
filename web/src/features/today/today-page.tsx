@@ -422,7 +422,7 @@ export function TodayPage() {
   };
 
   return (
-    <div className="mx-auto flex max-w-2xl flex-col gap-4 pb-20 md:pb-6 lg:max-w-6xl">
+    <div className="mx-auto flex max-w-2xl flex-col gap-4 lg:max-w-6xl">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <h1 id="page-title" className="text-2xl font-semibold">
@@ -483,9 +483,6 @@ export function TodayPage() {
             <CheckCheck className="size-4 shrink-0 text-brand-text" aria-hidden="true" />
             Bon terminé, à signer. Rien n'a été envoyé au client.
           </p>
-          <Button variant="secondary" leadingIcon={RotateCcw} loading={action} onClick={() => void rouvrir()}>
-            Rouvrir pour corriger
-          </Button>
         </div>
       )}
 
@@ -833,32 +830,35 @@ export function TodayPage() {
         projets={[...linked, ...clientProjets.filter((p) => !linkedIds.has(String(p.id)))]}
       />
 
-      </div>
-      </div>
-
       {lv && (!readOnly || termine) && (
-        // Barre d'action : « Terminer le bon » + « Signer », TOUJOURS sur un bon en
-        // cours, même sans tour (Manu 08/12/2026 : journée en régie) ; sur un bon
-        // terminé, « Signer » (« Rouvrir pour corriger » est dans le bandeau).
-        // « Ajouter un tour » est dans l'en-tête des Tours. Masquée pendant la
-        // saisie au clavier (lib/soft-keyboard).
-        <div
-          role="region"
-          aria-label="Action principale"
-          className="fixed inset-x-0 bottom-[var(--bottom-bar-h)] z-[var(--z-sticky,30)] flex justify-end border-t bg-surface-3 px-4 py-2 md:sticky md:bottom-4 md:border-0 md:bg-transparent md:p-0 in-data-[clavier=ouvert]:hidden"
-        >
-          <div className={cn("grid w-full gap-2 md:flex md:w-auto", peutTerminer && "grid-cols-2")}>
+        // « Fin du bon » DANS la page, après les Tours (Manu 08/12/2026 : rien de
+        // flottant). Toujours sur un bon en cours, même sans tour ; bon terminé :
+        // « Signer » + « Rouvrir pour corriger ». Mobile : empilés pleine largeur,
+        // « Signer » d'abord ; ordinateur : côte à côte, à droite.
+        <section aria-labelledby="fin-title" className="flex flex-col gap-3 border-t pt-4">
+          <h2 id="fin-title" className="text-base font-semibold">
+            Fin du bon
+          </h2>
+          <div className="flex flex-col gap-2 md:flex-row-reverse md:justify-start">
+            <BrandButton leadingIcon={PenLine} className="w-full md:w-auto" onClick={sign}>
+              Signer
+            </BrandButton>
             {peutTerminer && (
-              <Button variant="secondary" leadingIcon={CheckCheck} className="w-full md:w-auto md:shadow-lg" onClick={demanderFin}>
+              <Button variant="secondary" leadingIcon={CheckCheck} className="w-full md:w-auto" onClick={demanderFin}>
                 Terminer le bon
               </Button>
             )}
-            <BrandButton leadingIcon={PenLine} className="w-full md:w-auto md:shadow-lg" onClick={sign}>
-              Signer
-            </BrandButton>
+            {termine && (
+              <Button variant="secondary" leadingIcon={RotateCcw} loading={action} className="w-full md:w-auto" onClick={() => void rouvrir()}>
+                Rouvrir pour corriger
+              </Button>
+            )}
           </div>
-        </div>
+        </section>
       )}
+
+      </div>
+      </div>
 
       <AnnulationSheet
         lvs={deleteOpen && lv ? [lv] : null}
