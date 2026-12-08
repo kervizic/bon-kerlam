@@ -134,3 +134,14 @@ describe("doc-store", () => {
     expect((legacy.blob as Blob).type).toBe("image/jpeg");
   });
 });
+
+describe("AIPR (Manu 08/12/2026)", () => {
+  it("type proposé, titre, aide et rang après le CACES", async () => {
+    const { DOC_TYPES, TYPE_HINTS, docTitle, sortDocs } = await import("./doc-store");
+    expect(DOC_TYPES.map((t) => t.value)).toContain("aipr");
+    expect(docTitle({ type: "aipr" })).toBe("AIPR");
+    expect(TYPE_HINTS.aipr).toMatch(/5 ans/);
+    expect(sortDocs([{ type: "autre", libelle: "Z" }, { type: "aipr" }, { type: "caces" }]).map((d) => d.type)).toStrictEqual(["caces", "aipr", "autre"]);
+  });
+});
+

@@ -327,3 +327,39 @@ def test_down_executable(conn):
         cur.execute("SELECT count(*) FROM pg_trigger WHERE tgname = 'trg_zz_admin_guard'")
         assert cur.fetchone()[0] == 0
     conn.rollback()
+
+
+# --- 0046 : type AIPR (Manu 08/12/2026) ------------------------------------------
+
+def test_aipr_depose_par_le_proprietaire_lu_par_l_admin(conn, actors, ids):
+    as_user(conn, actors["chauffeur"])
+    with conn.cursor() as cur:
+        d = _insert(cur, ids["chauffeur"], typ="aipr", expiration="2031-12-08")
+        assert _visible(cur) == {d}
+    as_user(conn, actors["chauffeur2"])
+    with conn.cursor() as cur:
+        assert d not in _visible(cur)
+    as_user(conn, ADMIN)
+    with conn.cursor() as cur:
+        cur.execute("SELECT type, expiration::text FROM api.documents_chauffeur WHERE id = %s", (d,))
+        assert cur.fetchone() == ("aipr", "2031-12-08")
+
+
+def test_type_inconnu_toujours_refuse(conn, actors, ids):
+    as_user(conn, actors["chauffeur"])
+    with conn.cursor() as cur:
+        cur.execute("SAVEPOINT s")
+        with pytest.raises(psycopg.errors.CheckViolation):
+            _insert(cur, ids["chauffeur"], typ="aipr2")
+        cur.execute("ROLLBACK TO s")
+
+
+def test_script_inverse_0046_garde_les_aipr_en_autre(conn, actors, ids):
+    as_user(conn, actors["chauffeur"])
+    with conn.cursor() as cur:
+        d = _insert(cur, ids["chauffeur"], typ="aipr")
+    as_postgres(conn)
+    with conn.cursor() as cur:
+        cur.execute((Path(__file__).resolve().parents[1] / "down" / "0046_down.sql").read_text())
+        cur.execute("SELECT type, libelle FROM bon.documents_chauffeur WHERE id = %s", (d,))
+        assert cur.fetchone() == ("autre", "AIPR")

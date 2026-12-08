@@ -46,7 +46,7 @@ export type AppNav = "google_maps" | "waze" | "apple_plans";
 export type ThemeChauffeur = "auto" | "clair" | "sombre";
 export type SensLigne = "aller" | "retour";
 export type TypePhoto = "avant" | "apres";
-export type TypeDocument = "permis" | "carte_conducteur" | "fco_fimo" | "caces" | "autre";
+export type TypeDocument = "permis" | "carte_conducteur" | "fco_fimo" | "caces" | "aipr" | "autre";
 export type TypeFusion = "client" | "site" | "site_societe";
 
 /* ------------------------------------------------------------------ Entités */

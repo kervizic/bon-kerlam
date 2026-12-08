@@ -113,6 +113,7 @@ export function ChauffeurDocuments({ chauffeur }: { chauffeur: Chauffeur }) {
         <>
           <p className="text-sm text-muted-foreground">
             Carte CQC : {exp("fco_fimo") ? `Exp. ${formatDateFr(exp("fco_fimo"))}` : "-"} · Carte conducteur : {exp("carte_conducteur") ? `Exp. ${formatDateFr(exp("carte_conducteur"))}` : "-"}
+            {exp("aipr") ? ` · AIPR : Exp. ${formatDateFr(exp("aipr"))}` : ""}
           </p>
           {list.length === 0 ? (
             <p className="text-sm text-muted-foreground">Aucun document.</p>

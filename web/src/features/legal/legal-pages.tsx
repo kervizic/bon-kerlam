@@ -77,7 +77,7 @@ const ROWS: [string, string, string][] = [
   ["Connexion aux applications", "Nom, adresse e-mail, identifiant de compte Google si la connexion Google est utilisée, codes de connexion envoyés par e-mail", "Exécution du contrat de travail ; intérêt légitime (sécurité)"],
   ["Lettres de voiture et transports", "Chauffeur, véhicule, dates et heures, lieux de chargement et de déchargement, nature et quantité des marchandises, heure et position GPS au départ de chaque tour", "Obligation légale (arrêté du 9 novembre 1999 relatif aux documents de transport) ; exécution des contrats clients"],
   ["Signature des lettres de voiture", "Nom et adresse e-mail du signataire client, signature, date et heure", "Exécution des contrats clients"],
-  ["Conformité des conducteurs", "Permis de conduire, carte de qualification, carte conducteur, CACES, dates de validité et copies", "Obligations légales du transporteur"],
+  ["Conformité des conducteurs", "Permis de conduire, carte de qualification, carte conducteur, CACES, AIPR, dates de validité et copies", "Obligations légales du transporteur"],
   ["Traçabilité", "Journal des modifications (qui, quoi, quand)", "Intérêt légitime (preuve, sécurité)"],
 ];
 

@@ -139,7 +139,7 @@ export function DocumentsPage() {
       <PageHeader
         title="Mes documents"
         titleId="page-title"
-        description="Permis, carte conducteur, carte CQC, CACES… à montrer lors d'un contrôle, même sans réseau."
+        description="Permis, carte conducteur, carte CQC, CACES, AIPR… à montrer lors d'un contrôle, même sans réseau."
         actions={
           <BrandButton leadingIcon={Plus} onClick={() => setEditing("new")}>
             Ajouter un document

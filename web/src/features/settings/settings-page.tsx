@@ -145,7 +145,7 @@ export function SettingsPage() {
         </span>
         <span className="min-w-0 flex-1">
           <span className="block font-medium">Mes documents</span>
-          <span className="block text-sm text-muted-foreground">Permis, carte conducteur, carte CQC, CACES…</span>
+          <span className="block text-sm text-muted-foreground">Permis, carte conducteur, carte CQC, CACES, AIPR…</span>
         </span>
         <ChevronRight className="size-5 text-muted-foreground" aria-hidden="true" />
       </Link>

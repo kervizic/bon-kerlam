@@ -117,7 +117,9 @@ def _claim(ids: list[int], etat: str) -> None:
     if pris != set(ids):
         if pris:
             _release(sorted(pris), etat)
-        raise SignatureConflict("Déjà en cours de signature : cette lettre vient d'être envoyée ou est en cours d'envoi.")
+        raise SignatureConflict(
+            "Déjà en cours de signature : cette lettre vient d'être envoyée ou est en cours d'envoi."
+        )
 
 
 def _release(ids: list[int], etat: str) -> None:

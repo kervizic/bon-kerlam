@@ -45,7 +45,8 @@ ECRITURES = [
     ("ajout d'un projet", "INSERT INTO bon.lv_projets (lv_id, projet_id) VALUES (%(lv)s, %(projet)s)"),
     ("champ de la lettre", "UPDATE bon.lettres_voiture SET heures_regie = '9' WHERE id = %(lv)s"),
     ("retour au statut modifiable",
-     "UPDATE bon.lettres_voiture SET statut = CASE WHEN statut = 'en_cours' THEN 'preparee' ELSE 'en_cours' END "
+     "UPDATE bon.lettres_voiture "
+     "SET statut = (CASE WHEN statut = 'en_cours' THEN 'preparee' ELSE 'en_cours' END)::bon.statut_lv "
      "WHERE id = %(lv)s"),
 ]
 
@@ -82,14 +83,13 @@ def test_message_exact_et_reecriture_identique_acceptee(conn, actors):
         cur.execute("ROLLBACK TO SAVEPOINT s")
 
 
-def test_bon_signe_refuse_au_bureau_avec_message(conn, actors):
+def test_bon_signe_reste_fige_par_la_rls_existante(conn, actors):
+    """Lettre signée : comportement de 0004 / 0027 inchangé (écriture sans effet)."""
     ids = _lv(conn, actors, statut="signee", documenso_document_id=43)
     as_user(conn, actors["bureau"])
     with conn.cursor() as cur:
-        cur.execute("SAVEPOINT s")
-        with pytest.raises(psycopg.errors.CheckViolation, match="signé"):
-            cur.execute("UPDATE bon.tour_lignes SET quantite = 1 WHERE id = %s", (ids["ligne"],))
-        cur.execute("ROLLBACK TO SAVEPOINT s")
+        cur.execute("UPDATE bon.tour_lignes SET quantite = 1 WHERE id = %s", (ids["ligne"],))
+        assert cur.rowcount == 0
 
 
 def test_bon_en_cours_reste_modifiable(conn, actors):
@@ -136,3 +136,25 @@ def test_script_inverse_0045(conn, actors):
     as_user(conn, actors["chauffeur"])
     with conn.cursor() as cur:
         cur.execute("UPDATE bon.tour_lignes SET quantite = 31 WHERE id = %s", (ids["ligne"],))
+
+
+def test_photos_ajout_permis_suppression_refusee(conn, actors):
+    """Comme sur une lettre signée (beta.35) : une photo s'ajoute (hors document
+    signé), mais ne se supprime pas tant que le bon est en signature."""
+    import uuid
+
+    ids = _lv(conn, actors, statut="envoyee", documenso_document_id=42)
+    as_user(conn, actors["chauffeur"])
+    with conn.cursor() as cur:
+        path = f"lv/{ids['lv']}/ligne/{ids['ligne']}/{uuid.uuid4()}.jpg"
+        cur.execute(
+            "INSERT INTO bon.ligne_photos (ligne_id, lv_id, tour_id, type, storage_path) "
+            "VALUES (%s,%s,%s,'avant',%s) RETURNING id",
+            (ids["ligne"], ids["lv"], ids["tour"], path),
+        )
+        photo = cur.fetchone()[0]
+        cur.execute("SAVEPOINT s")
+        with pytest.raises(psycopg.errors.CheckViolation, match="parti en signature"):
+            cur.execute("DELETE FROM bon.ligne_photos WHERE id = %s", (photo,))
+        cur.execute("ROLLBACK TO SAVEPOINT s")
+

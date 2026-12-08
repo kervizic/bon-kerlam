@@ -28,6 +28,7 @@ export const DOC_TYPES: readonly DocType[] = [
   { value: "carte_conducteur", label: "Carte conducteur (chronotachygraphe)" },
   { value: "fco_fimo", label: "Carte CQC (FCO/FIMO)" },
   { value: "caces", label: "CACES" },
+  { value: "aipr", label: "AIPR" },
   { value: "autre", label: "Autre" },
 ];
 
@@ -37,6 +38,7 @@ export const TYPE_HINTS: Readonly<Record<string, string>> = {
   carte_conducteur: "Carte à puce du chronotachygraphe (temps de conduite).",
   fco_fimo: "Carte de qualification conducteur (CQC), délivrée après la FIMO / FCO.",
   caces: "Certificat de conduite d'engin (grue, chariot…) : précisez la catégorie.",
+  aipr: "Autorisation d'intervention à proximité des réseaux : valable 5 ans, indiquez la date de fin de validité.",
   autre: "Autre document (visite médicale…) : précisez un libellé.",
 };
 
