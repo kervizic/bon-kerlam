@@ -85,7 +85,7 @@ test.describe("Fiche du bon repliable (mobile)", () => {
     await page.locator("#f-dest-mode").selectOption("autre_client");
     await page.locator("#f-dest-mode").blur();
     await page.getByRole("button", { name: "Terminer le bon" }).click();
-    await page.getByRole("dialog").getByRole("button", { name: "Terminer le bon" }).click();
+    await page.getByRole("dialog").getByRole("button", { name: "Terminer", exact: true }).click();
     await expect(page.getByText(`${numero} terminé : à signer quand vous voulez.`)).toBeVisible();
     // Mes lettres : marquée « à compléter » ; signée avec une lettre complète, elle est écartée.
     await page.evaluate(() => (window.location.hash = "#/mes-lv"));
@@ -132,7 +132,7 @@ test.describe("Bon sans tour, prestations dans la fiche (Manu 08/12/2026)", () =
     await expect(page.getByRole("region", { name: "Tours" }).getByRole("button", { name: "Ajouter un tour" })).toBeVisible();
     const numero = await page.getByRole("heading", { level: 1, name: "Aujourd'hui" }).locator("xpath=following-sibling::*[1]").textContent();
     await bar.getByRole("button", { name: "Terminer le bon" }).click();
-    await page.getByRole("dialog").getByRole("button", { name: "Terminer le bon" }).click();
+    await page.getByRole("dialog").getByRole("button", { name: "Terminer", exact: true }).click();
     await expect(page.getByText(`${numero} terminé : à signer quand vous voulez.`)).toBeVisible();
   });
 
@@ -204,10 +204,14 @@ test.describe("Fin du bon : deux boutons côte à côte, sans titre (Manu 08/12/
       const groupe = page.getByRole("group", { name: "Fin du bon" });
       const terminer = groupe.getByRole("button", { name: "Terminer le bon" });
       const signer = groupe.getByRole("button", { name: "Signer" });
+      await terminer.scrollIntoViewIfNeeded();
+      await page.waitForTimeout(400); // fin du rendu (enregistrement, polices)
       const t = (await terminer.boundingBox())!;
       const s = (await signer.boundingBox())!;
       expect(Math.abs(t.y - s.y)).toBeLessThan(1); // même ligne
       expect(t.x).toBeLessThan(s.x); // « Terminer » à gauche, « Signer » à droite
+      expect(Math.abs(t.width - s.width)).toBeLessThanOrEqual(1); // moitié / moitié (Manu 08/12/2026)
+      await expect(terminer).toHaveText("Terminer");
       expect(Math.round(t.height)).toBeGreaterThanOrEqual(48);
       expect(Math.round(s.height)).toBeGreaterThanOrEqual(48);
       for (const b of [terminer, signer]) {
@@ -217,3 +221,24 @@ test.describe("Fin du bon : deux boutons côte à côte, sans titre (Manu 08/12/
     });
   }
 });
+
+test("bon terminé : « Rouvrir » et « Signer » de même largeur à 320 px", async ({ page, isMobile }) => {
+  test.skip(!isMobile, "mobile");
+  await page.setViewportSize({ width: 320, height: 800 });
+  await nouveauBon(page);
+  const numero = (await page.getByRole("heading", { level: 1, name: "Aujourd'hui" }).locator("xpath=following-sibling::*[1]").textContent()) ?? "";
+  await page.getByRole("group", { name: "Fin du bon" }).getByRole("button", { name: "Terminer le bon" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Terminer", exact: true }).click();
+  await expect(page.getByText(`${numero} terminé : à signer quand vous voulez.`)).toBeVisible();
+  await page.evaluate(() => (window.location.hash = "#/mes-lv"));
+  await page.getByRole("list", { name: "Lettres à signer" }).getByRole("listitem").filter({ hasText: numero }).getByRole("button", { name: new RegExp(`^${numero}`) }).click();
+  const groupe = page.getByRole("group", { name: "Fin du bon" });
+  await groupe.scrollIntoViewIfNeeded();
+  await page.waitForTimeout(400);
+  const r = (await groupe.getByRole("button", { name: "Rouvrir pour corriger" }).boundingBox())!;
+  const s = (await groupe.getByRole("button", { name: "Signer" }).boundingBox())!;
+  expect(Math.abs(r.width - s.width)).toBeLessThanOrEqual(1);
+  expect(Math.abs(r.y - s.y)).toBeLessThan(1);
+  await expect(groupe.getByRole("button", { name: "Rouvrir pour corriger" })).toHaveText("Rouvrir");
+});
+

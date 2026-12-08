@@ -51,7 +51,7 @@ test.describe("captures v4 et critique", () => {
         await page.getByRole("article", { name: `Tour n°${n}` }).getByLabel("Article de la ligne 1").selectOption({ index: 3 + n });
       }
       await finDePage(page);
-      await page.screenshot({ path: `${DIR}/v4-fin-de-page-cote-a-cote-${theme}.png` });
+      await page.screenshot({ path: `${DIR}/v5-fin-de-page-egale-${theme}.png` });
     });
   }
   test("critique", async ({ page, isMobile }) => {

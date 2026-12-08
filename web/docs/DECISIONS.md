@@ -919,3 +919,14 @@ Le libellé secondaire n'est jamais tronqué, « Signer » prend la place restan
 (vérifié à 393, 360 et 320 px, e2e fiche.spec). Nom de groupe invisible
 (role="group", aria-label « Fin du bon »).
 
+
+## Fin du bon : « Terminer » et « Signer » à parts égales (Manu 08/12/2026)
+
+« Pourquoi pas uniquement Terminer ? pourquoi de tailles différentes ? » : le
+bouton s'appelle « Terminer » (nom accessible « Terminer le bon »), comme le
+bouton de validation de la confirmation (titre « Terminer KER-xxxxx ? »
+inchangé). Deux moitiés exactement égales (grille 2 colonnes, 48 px) :
+« Terminer » à gauche, « Signer » à droite ; bon terminé : « Rouvrir » (nom
+accessible « Rouvrir pour corriger », le libellé complet ne tient pas dans une
+moitié à 320 px) et « Signer ». Ordinateur : même paire, 22rem, à droite.
+Test : largeurs égales à 1 px près à 393, 360 et 320 px (e2e fiche.spec).

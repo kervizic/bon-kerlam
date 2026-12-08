@@ -55,7 +55,7 @@ test.describe("Aujourd'hui : en-tête de lettre (mode démo)", () => {
     const fiche = page.getByRole("dialog", { name: `Terminer ${numero} ?` });
     await expect(fiche).toContainText("rien n'est envoyé au client");
     await expectNoAxeViolations(page);
-    await fiche.getByRole("button", { name: "Terminer le bon" }).click();
+    await fiche.getByRole("button", { name: "Terminer", exact: true }).click();
     await expect(page.getByText(`${numero} terminé : à signer quand vous voulez.`)).toBeVisible();
     // Bon suivant : un autre numéro.
     await expect(sousTitre).toHaveText(/^KER-\d+$/);

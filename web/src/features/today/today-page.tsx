@@ -854,18 +854,20 @@ export function TodayPage() {
         // action secondaire à gauche (« Terminer le bon » ou « Rouvrir pour
         // corriger »), « Signer » à droite. Le libellé secondaire n'est jamais
         // tronqué : c'est « Signer » qui se rétrécit. Nom de groupe invisible.
-        <div role="group" aria-label="Fin du bon" className="mt-2 flex items-center gap-2 md:justify-end">
+        // Deux moitiés EXACTEMENT égales (Manu 08/12/2026 : « pourquoi de tailles
+        // différentes ? »), libellés courts ; noms accessibles complets.
+        <div role="group" aria-label="Fin du bon" className="mt-2 grid grid-cols-2 gap-2 md:ml-auto md:w-[22rem]">
           {peutTerminer && (
-            <Button variant="secondary" leadingIcon={CheckCheck} className="shrink-0 md:shadow-none" onClick={demanderFin}>
-              Terminer le bon
+            <Button variant="secondary" leadingIcon={CheckCheck} aria-label="Terminer le bon" className="w-full" onClick={demanderFin}>
+              Terminer
             </Button>
           )}
           {termine && (
-            <Button variant="secondary" leadingIcon={RotateCcw} loading={action} className="shrink-0" onClick={() => void rouvrir()}>
-              Rouvrir pour corriger
+            <Button variant="secondary" leadingIcon={RotateCcw} aria-label="Rouvrir pour corriger" loading={action} className="w-full" onClick={() => void rouvrir()}>
+              Rouvrir
             </Button>
           )}
-          <BrandButton leadingIcon={PenLine} className="min-w-0 flex-1 md:flex-none" onClick={sign}>
+          <BrandButton leadingIcon={PenLine} className={cn("w-full", !peutTerminer && !termine && "col-span-2")} onClick={sign}>
             Signer
           </BrandButton>
         </div>
@@ -898,7 +900,7 @@ export function TodayPage() {
               Continuer la saisie
             </Button>
             <BrandButton leadingIcon={CheckCheck} loading={action} onClick={() => void terminer()}>
-              Terminer le bon
+              Terminer
             </BrandButton>
           </>
         }
