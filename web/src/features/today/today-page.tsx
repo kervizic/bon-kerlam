@@ -139,12 +139,12 @@ export function TodayPage() {
   }, [lv, chauffeurIdForPdf]);
 
   const [creneaux, setCreneaux] = useState<Creneau[]>([]);
+  // Résumé des prestations (ligne « Prestations » de la fiche repliée).
+  const [prestaResume, setPrestaResume] = useState<string | null>(null);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [projetSaisie, setProjetSaisie] = useState(0);
   const [showMissing, setShowMissing] = useState(false);
   const creneauTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  // « Ajouter un tour » de la barre du bas : même fonction que l'en-tête des Tours.
-  const ajouterTour = useRef<(() => Promise<void>) | null>(null);
 
   // Créneaux repris à l'ouverture d'une lettre (puis édités localement).
   const openedKey = editor.loading ? null : String(lv?.id ?? "nouvelle");
@@ -207,19 +207,32 @@ export function TodayPage() {
    * ensuite seulement par l'utilisateur. Ordinateur : toujours dépliée.
    */
   const decalee = !!draft.date_etablissement && draft.date_etablissement !== aujourdhui;
+  // Retour au premier plan (appli rouverte depuis l'écran d'accueil le lendemain,
+  // retour 08/12) : c'est une NOUVELLE ouverture, la règle de pliage est
+  // réappliquée (date décalée ou champ manquant => dépliée).
+  const [reprise, setReprise] = useState(0);
+  useEffect(() => {
+    const onVisible = () => document.visibilityState === "visible" && setReprise((n) => n + 1);
+    document.addEventListener("visibilitychange", onVisible);
+    return () => document.removeEventListener("visibilitychange", onVisible);
+  }, []);
+  const ficheKey = `${blocks.key}#${reprise}`;
+  // Autre bon dans ce même rendu : nombre de tours inconnu (jamais celui du bon précédent).
+  const nbToursConnu = countKey === blocks.key ? nbTours : null;
   const [fiche, setFiche] = useState<{ key: string; ouverte: boolean; n: number } | null>(null);
-  if (nbTours !== null && !editor.loading) {
-    if (fiche?.key !== blocks.key) {
+  if (nbToursConnu !== null && !editor.loading) {
+    const nbTours = nbToursConnu;
+    if (fiche?.key !== ficheKey) {
       // Lecture seule (terminé, signé, annulé) : ni la date ni un manque ne se corrigent ici.
-      setFiche({ key: blocks.key, ouverte: ficheOuverteALouverture({ nbTours, decalee: decalee && !readOnly, incomplete: missing.length > 0 && !readOnly }), n: nbTours });
+      setFiche({ key: ficheKey, ouverte: ficheOuverteALouverture({ nbTours, decalee: decalee && !readOnly, incomplete: missing.length > 0 && !readOnly }), n: nbTours });
     } else if (fiche.n !== nbTours) {
       const saisieDansFiche = typeof document !== "undefined" && !!document.getElementById("fiche-contenu")?.contains(document.activeElement);
       const replier = replierAuPremierTour({ avant: fiche.n, apres: nbTours, decalee, saisieDansFiche });
       setFiche({ ...fiche, n: nbTours, ouverte: fiche.ouverte && !replier });
     }
   }
-  const ficheOuverte = deuxColonnes || (fiche?.key === blocks.key ? fiche.ouverte : !readOnly && (decalee || missing.length > 0));
-  const setFicheOuverte = (ouverte: boolean) => setFiche((f) => ({ key: blocks.key, n: f?.n ?? nbTours ?? 0, ouverte }));
+  const ficheOuverte = deuxColonnes || (fiche?.key === ficheKey ? fiche.ouverte : !readOnly && (decalee || missing.length > 0));
+  const setFicheOuverte = (ouverte: boolean) => setFiche((f) => ({ key: ficheKey, n: f?.n ?? nbToursConnu ?? 0, ouverte }));
 
   /** Manque signalé (signature ou fin) : la fiche se déplie, défile jusqu'au champ et lui donne le focus. */
   const montrerManque = (code?: string) => {
@@ -341,7 +354,8 @@ export function TodayPage() {
     }
   };
 
-  const peutTerminer = !!lv && !readOnly && (nbTours ?? 0) > 0 && (lv.statut === "en_cours" || lv.statut === "preparee");
+  // Manu 08/12/2026 : un bon SANS tour se termine et se signe (journée en régie).
+  const peutTerminer = !!lv && !readOnly && (lv.statut === "en_cours" || lv.statut === "preparee");
 
   /** Résumé de la fiche repliée : Client, Camion, Contact, Date · horaires (+ manques). */
   const resumeFiche = (): LigneResume[] => {
@@ -364,6 +378,8 @@ export function TodayPage() {
       },
     ];
     if (manque("destinataire") && missing.some((m) => m.code === "destinataire")) lignes.push({ terme: "Destinataire", valeur: null, requis: true });
+    // Facultatives : « aucune » en gris, jamais une alerte.
+    lignes.push({ terme: "Prestations", valeur: prestaResume, requis: false, vide: "aucune" });
     return lignes;
   };
 
@@ -429,7 +445,7 @@ export function TodayPage() {
             <FileDown />
           </Button>
           {lv && !readOnly && (
-            // Actions rares (piste D) : signer sans passer par « Terminer », annuler.
+            // Action rare et destructive : « Annuler la lettre ».
             <DropdownMenu>
               <DropdownTrigger
                 render={
@@ -439,8 +455,7 @@ export function TodayPage() {
                 }
               />
               <DropdownContent align="end">
-                <MenuItem index={0} icon={PenLine} label="Signer" onSelect={sign} />
-                <MenuItem index={1} icon={Ban} label="Annuler la lettre" destructive onSelect={() => setDeleteOpen(true)} />
+                <MenuItem index={0} icon={Ban} label="Annuler la lettre" destructive onSelect={() => setDeleteOpen(true)} />
               </DropdownContent>
             </DropdownMenu>
           )}
@@ -786,6 +801,20 @@ export function TodayPage() {
           ))}
         </ul>
       </section>
+
+      <Prestations
+        key={`p-${blocks.key}`}
+        lv={lv}
+        camionId={draft.camion_id}
+        chauffeurId={(chauffeur.data?.id as number | undefined) ?? null}
+        readOnly={readOnly}
+        ensureLv={editor.ensureLv}
+        prestations={prestationsRef.data ?? []}
+        materiels={materiels.data ?? []}
+        camions={camions.data ?? []}
+        embedded
+        onResume={setPrestaResume}
+      />
         </div>
         </DisclosurePanel>
       </section>
@@ -802,53 +831,32 @@ export function TodayPage() {
         articles={articles.data ?? []}
         sites={sites.data ?? []}
         projets={[...linked, ...clientProjets.filter((p) => !linkedIds.has(String(p.id)))]}
-        addRef={ajouterTour}
       />
 
-      <Prestations
-        key={`p-${blocks.key}`}
-        lv={lv}
-        camionId={draft.camion_id}
-        chauffeurId={(chauffeur.data?.id as number | undefined) ?? null}
-        readOnly={readOnly}
-        ensureLv={editor.ensureLv}
-        prestations={prestationsRef.data ?? []}
-        materiels={materiels.data ?? []}
-        camions={camions.data ?? []}
-      />
       </div>
       </div>
 
-      {(!readOnly || (termine && lv)) && (
-        // Barre d'action (piste D) : au pouce sur mobile, le geste fréquent
-        // (« Ajouter un tour », principal) et la fin du bon (secondaire) ; sur un
-        // bon terminé, « Signer ». Ordinateur : « Ajouter un tour » est en tête
-        // de la colonne Tours, la barre garde la fin / la signature, collée en bas.
-        // Masquée pendant la saisie au clavier (lib/soft-keyboard).
+      {lv && (!readOnly || termine) && (
+        // Barre d'action : « Terminer le bon » + « Signer », TOUJOURS sur un bon en
+        // cours, même sans tour (Manu 08/12/2026 : journée en régie) ; sur un bon
+        // terminé, « Signer » (« Rouvrir pour corriger » est dans le bandeau).
+        // « Ajouter un tour » est dans l'en-tête des Tours. Masquée pendant la
+        // saisie au clavier (lib/soft-keyboard).
         <div
           role="region"
           aria-label="Action principale"
-          className={cn(
-            "fixed inset-x-0 bottom-[var(--bottom-bar-h)] z-[var(--z-sticky,30)] flex justify-end border-t bg-surface-3 px-4 py-2 md:sticky md:bottom-4 md:border-0 md:bg-transparent md:p-0 in-data-[clavier=ouvert]:hidden",
-            !termine && !peutTerminer && "md:hidden",
-          )}
+          className="fixed inset-x-0 bottom-[var(--bottom-bar-h)] z-[var(--z-sticky,30)] flex justify-end border-t bg-surface-3 px-4 py-2 md:sticky md:bottom-4 md:border-0 md:bg-transparent md:p-0 in-data-[clavier=ouvert]:hidden"
         >
-          {termine ? (
+          <div className={cn("grid w-full gap-2 md:flex md:w-auto", peutTerminer && "grid-cols-2")}>
+            {peutTerminer && (
+              <Button variant="secondary" leadingIcon={CheckCheck} className="w-full md:w-auto md:shadow-lg" onClick={demanderFin}>
+                Terminer le bon
+              </Button>
+            )}
             <BrandButton leadingIcon={PenLine} className="w-full md:w-auto md:shadow-lg" onClick={sign}>
               Signer
             </BrandButton>
-          ) : (
-            <div className={cn("grid w-full gap-2 md:flex md:w-auto", peutTerminer && "grid-cols-2")}>
-              <BrandButton leadingIcon={Plus} className="w-full md:hidden" onClick={() => void ajouterTour.current?.()}>
-                Ajouter un tour
-              </BrandButton>
-              {peutTerminer && (
-                <Button variant="secondary" leadingIcon={CheckCheck} className="w-full md:w-auto md:shadow-lg" onClick={demanderFin}>
-                  Terminer le bon
-                </Button>
-              )}
-            </div>
-          )}
+          </div>
         </div>
       )}
 
@@ -891,6 +899,8 @@ interface LigneResume {
   detail?: string;
   /** Date qui n'est pas celle du jour. */
   orange?: boolean;
+  /** Libellé d'une valeur facultative absente (« aucun » par défaut). */
+  vide?: string;
   /** Affichage en blocs insécables : « date · créneau, créneau ». */
   morceaux?: string[];
 }
@@ -921,7 +931,7 @@ function FicheResume({ lignes, rouge, onOpen }: { lignes: LigneResume[]; rouge: 
                 </Fragment>
               ))
             ) : l.valeur ?? (
-              <span className={cn("font-normal italic", l.requis && rouge ? "text-destructive" : "text-muted-foreground")}>{l.requis ? "à renseigner" : "aucun"}</span>
+              <span className={cn("font-normal italic", l.requis && rouge ? "text-destructive" : "text-muted-foreground")}>{l.requis ? "à renseigner" : (l.vide ?? "aucun")}</span>
             )}
             {l.detail && <span className={cn("font-normal italic", rouge ? "text-destructive" : "text-muted-foreground")}> · {l.detail}</span>}
           </dd>

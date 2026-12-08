@@ -1269,7 +1269,7 @@ export async function rpcLvTerminer(lvId: IdLike): Promise<JsonObject> {
     const lv = byId(db().lettres_voiture, lvId);
     if (!lv) throw new Error("Lettre introuvable");
     if (lv.statut !== "en_cours" && lv.statut !== "preparee") throw new Error("Seule une lettre en cours peut être terminée");
-    if (!demoAvecTours(lvId)) throw new Error("Une lettre sans tour ne peut pas être terminée");
+    // 0044 (Manu 08/12/2026) : un bon sans tour se termine aussi (journée en régie).
     lv.statut = "a_signer";
     return { lv_id: lvId, numero: lv.numero, statut: "a_signer" };
   }

@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { signerDepuisMenu } from "./helpers/fiche";
+import { signerLeBon } from "./helpers/fiche";
 import { expectNoAxeViolations } from "./helpers/axe";
 
 test.describe("Aujourd'hui : en-tête de lettre (mode démo)", () => {
@@ -46,8 +46,8 @@ test.describe("Aujourd'hui : en-tête de lettre (mode démo)", () => {
     const sousTitre = page.getByRole("heading", { level: 1, name: "Aujourd'hui" }).locator("xpath=following-sibling::*[1]");
     await expect(sousTitre).toHaveText(/^KER-\d+$/);
     const numero = (await sousTitre.textContent()) ?? "";
-    // Sans tour : pas de « Terminer le bon ».
-    await expect(page.getByRole("button", { name: "Terminer le bon" })).toHaveCount(0);
+    // Sans tour : « Terminer le bon » présent (0044, journée en régie).
+    await expect(page.getByRole("button", { name: "Terminer le bon" })).toBeVisible();
     const tour = page.getByRole("article", { name: "Tour n°1" });
     await tour.getByRole("button", { name: /Lieu de chargement/ }).click();
     await page.getByRole("dialog").getByRole("listitem").first().getByRole("button").first().click();
@@ -77,7 +77,7 @@ test.describe("Aujourd'hui : en-tête de lettre (mode démo)", () => {
     await page.getByRole("button", { name: "Nouvelle lettre de voiture" }).click();
     // « Autre destinataire » sans choisir de client : le destinataire manque
     await page.locator("#f-dest-mode").selectOption("autre_client");
-    await signerDepuisMenu(page);
+    await signerLeBon(page);
     const box = page.getByRole("alert").filter({ hasText: "À compléter" });
     await expect(box).toContainText("Destinataire : à renseigner");
   });

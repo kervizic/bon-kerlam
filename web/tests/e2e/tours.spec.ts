@@ -254,12 +254,12 @@ test.describe("Suppression des lignes : toujours à droite, 48 px (retour Manu 0
     await tour.getByLabel("Article de la ligne 2").selectOption({ index: 3 });
     await expect(tour.getByRole("button", { name: /^Supprimer la ligne 1/ })).toBeVisible();
 
+    await ouvrirFiche(page); // le premier tour a replié la fiche (mobile)
     const del = presta.getByRole("button", { name: /^Supprimer la prestation \d+ \(.+\)$/ });
     const nom = await presta.getByLabel(/^Prestation \d/).boundingBox();
     const box = await del.boundingBox();
-    const sect = await page.getByRole("region", { name: "Prestations" }).boundingBox();
-    expect(box && nom && sect).toBeTruthy();
-    if (!box || !nom || !sect) return;
+    expect(box && nom).toBeTruthy();
+    if (!box || !nom) return;
     // 48 px, sur la rangée du nom (jamais entre deux champs), à droite de tous les champs.
     expect(Math.round(box.width)).toBe(48);
     expect(Math.round(box.height)).toBe(48);
@@ -268,25 +268,18 @@ test.describe("Suppression des lignes : toujours à droite, 48 px (retour Manu 0
       const b = await presta.getByLabel(champ).boundingBox();
       expect(b && b.x + b.width).toBeLessThanOrEqual(box.x + 1);
     }
-
-    // Même bord droit pour toutes les suppressions de lignes de la page et pour le tour.
-    await ouvrirFiche(page); // le premier tour a replié la fiche (mobile)
-    const droites: number[] = [];
-    // Ordinateur (deux colonnes) : les créneaux sont dans la fiche, colonne de gauche.
-    const deuxColonnes = (page.viewportSize()?.width ?? 0) >= 1024;
-    for (const loc of [
-      del,
-      tour.getByRole("button", { name: /^Supprimer la ligne 1/ }),
-      ...(deuxColonnes ? [] : [page.getByRole("button", { name: /^Supprimer le créneau 1/ })]),
-    ]) {
+    const droite = async (loc: import("@playwright/test").Locator) => {
       const b = await loc.boundingBox();
       expect(b).toBeTruthy();
-      if (b) droites.push(Math.round(b.x + b.width));
-    }
-    const trTour = await tour.getByRole("button", { name: /^Supprimer le tour/ }).boundingBox();
-    expect(trTour).toBeTruthy();
-    if (trTour) expect(Math.abs(droites[1] - Math.round(trTour.x + trTour.width))).toBeLessThanOrEqual(1);
-    expect(Math.max(...droites) - Math.min(...droites)).toBeLessThanOrEqual(1);
+      return Math.round((b?.x ?? 0) + (b?.width ?? 0));
+    };
+    // Fiche (prestations, créneaux) : même bord droit ; tours (lignes, tour) : même bord droit.
+    const fiche = [await droite(del), await droite(page.getByRole("button", { name: /^Supprimer le créneau 1/ }))];
+    const tours = [await droite(tour.getByRole("button", { name: /^Supprimer la ligne 1/ })), await droite(tour.getByRole("button", { name: /^Supprimer le tour/ }))];
+    expect(Math.abs(fiche[0] - fiche[1])).toBeLessThanOrEqual(1);
+    expect(Math.abs(tours[0] - tours[1])).toBeLessThanOrEqual(1);
+    // Une seule colonne (mobile) : toutes les suppressions sur le même bord droit.
+    if ((page.viewportSize()?.width ?? 0) < 1024) expect(Math.abs(fiche[0] - tours[0])).toBeLessThanOrEqual(1);
   });
 });
 

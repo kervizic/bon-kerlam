@@ -828,3 +828,36 @@ immédiat, retour toujours différé de 350 ms (au-delà de la surveillance des
 minuteurs de Safari, ~250 ms) et vérification toutes les 500 ms tant que les
 barres sont masquées.
 
+## Retours Manu du 08/12/2026 - REMPLACENT les choix 1 et 2 du 07/12
+
+1. Prestations DANS la fiche du bon (après les horaires) : « la prestation fait
+   partie du bon ». Résumé replié : ligne « Prestations » (« Jour de régie avec
+   chauffeur · 1 jour », « 2 prestations », « aucune » en gris, jamais une
+   alerte : facultatives). Heures supplémentaires en fin de journée :
+   « Modifier » puis Prestations ; la fiche ne se replie qu'au premier tour,
+   jamais pendant la saisie.
+2. « Ajouter un tour » revient dans l'en-tête de la section Tours, mobile
+   compris (« on a déjà le + ») ; il sort de la barre fixe. Anciens tours
+   toujours repliés en une ligne.
+3. Barre du bas : « Terminer le bon » (secondaire) + « Signer » (principal),
+   TOUJOURS sur un bon en cours, même SANS tour (spec de départ : journée en
+   régie). Migration 0044 : bon.lv_terminer n'exige plus de tour. Menu « ⋯ » :
+   « Annuler la lettre » seulement. Bon terminé : « Signer » + « Rouvrir pour
+   corriger » (bandeau).
+   - Champs obligatoires pour « Signer » = ceux de la bêta (front/assets/
+     completeness.js, porté tel quel dans lib/logic/completeness.ts) : client,
+     date, contact signataire ET son e-mail, destinataire (si « autre
+     destinataire ») et l'adresse du destinataire (ou du client si identique).
+     Les tours ne bloquent jamais (beta.21.1).
+   - « Terminer le bon » refuse avec la MÊME liste (fiche dépliée sur le champ) :
+     à trancher par Manu.
+4. Défauts corrigés : (a) fiche repliée malgré une date décalée et un contact
+   manquant : la règle n'était appliquée qu'à l'ouverture de l'écran ; une
+   appli iPhone restée ouverte puis reprise le lendemain gardait l'état de la
+   veille. Désormais le retour au premier plan est une nouvelle ouverture
+   (règle réappliquée) ; le nombre de tours d'un bon précédent n'est plus
+   jamais lu pour un autre bon. (b) Prestation sans quantité : affichée à 1 et
+   ENREGISTRÉE à 1 dès l'ouverture d'un bon modifiable (l'écran, le PDF et la
+   signature disent la même chose), jamais sur un bon en lecture seule ni
+   par-dessus une valeur saisie.
+

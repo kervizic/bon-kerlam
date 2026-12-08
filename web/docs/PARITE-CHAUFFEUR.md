@@ -1517,16 +1517,17 @@ barre du bas. La version React (validée par Manu, « ok » aux 4 choix) :
   n'est pas celle du jour ou s'il manque un champ ; repliée au premier tour
   (jamais pendant la saisie) ; repliée à la réouverture si complète avec un tour.
   Lecture seule : « Détails ». Test : e2e fiche.spec, today-logic.test.
-- [x] Horaires DANS la fiche ; Prestations APRÈS les tours (section à part).
+- [x] Horaires ET Prestations dans la fiche (Manu 08/12/2026 ; ligne
+  « Prestations » dans le résumé replié). Test : e2e fiche.spec.
 - [x] Champ obligatoire manquant : « à renseigner » dans le résumé, rouge après
   une tentative de signature ou de fin ; l'action déplie la fiche, fait défiler
   et donne le focus au champ (les liens du bandeau « À compléter » aussi ; leurs
   ancres de front/ ne correspondaient plus aux champs). « Terminer le bon » est
   désormais refusé tant qu'un champ obligatoire manque. Test : e2e fiche.spec.
-- [x] Barre du bas (mobile) : « Ajouter un tour » (principal) + « Terminer le
-  bon » (secondaire) ; « Signer » sur un bon terminé, et dans le menu « ⋯ »
-  (« Autres actions ») de l'en-tête avec « Annuler la lettre ». Test : e2e
-  today.spec, fiche.spec.
+- [x] Barre du bas : « Terminer le bon » + « Signer », même SANS tour (comme
+  front/ : les tours ne bloquent jamais la signature ; 0044 pour terminer) ;
+  « Ajouter un tour » dans l'en-tête des Tours ; « Annuler la lettre » dans le
+  menu « ⋯ ». Test : e2e fiche.spec « bon sans tour », today.spec.
 - [x] Anciens tours repliés en une ligne (« A → B · quantité »), seul le dernier
   ouvert ; un toucher déplie. Test : e2e tours.spec « reprise… ».
 - [x] Ordinateur (≥ 1024 px) : deux colonnes, fiche toujours dépliée à gauche,

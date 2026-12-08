@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { expectNoAxeViolations } from "./helpers/axe";
-import { boutonFiche, ouvrirFiche } from "./helpers/fiche";
+import { boutonFiche, ouvrirFiche, signerLeBon } from "./helpers/fiche";
 
 /** Fiche du bon repliable (piste D, validée par Manu le 07/12/2026). */
 async function nouveauBon(page: Page) {
@@ -25,7 +25,9 @@ test.describe("Fiche du bon repliable (mobile)", () => {
     await expect(btn).toHaveAttribute("aria-expanded", "false");
     await expect(btn).toHaveText("Modifier");
     await expect(page.locator("#fiche-contenu")).toBeHidden();
-    for (const terme of ["Client", "Camion", "Contact", "Date"]) await expect(resume(page).getByText(terme, { exact: true })).toBeVisible();
+    for (const terme of ["Client", "Camion", "Contact", "Date", "Prestations"]) await expect(resume(page).getByText(terme, { exact: true })).toBeVisible();
+    // Prestations facultatives : « aucune » en gris, jamais une alerte.
+    await expect(resume(page).getByText("aucune", { exact: true })).not.toHaveClass(/text-destructive/);
     await expect(resume(page)).toContainText(/\d{2}:\d{2}/); // horaires dans la ligne Date
     // « Modifier » déplie ; tous les champs restent atteignables.
     await ouvrirFiche(page);
@@ -80,6 +82,61 @@ test.describe("Fiche du bon repliable (mobile)", () => {
     await expect(page.getByRole("region", { name: "Action principale" })).toHaveCount(0);
     await ouvrirFiche(page);
     await expect(page.locator("#f-date")).toBeDisabled();
+  });
+});
+
+test.describe("Bon sans tour, prestations dans la fiche (Manu 08/12/2026)", () => {
+  test("bon sans tour : « Terminer le bon » et « Signer » dans la barre ; terminer ouvre un bon neuf", async ({ page }) => {
+    await nouveauBon(page);
+    const bar = page.getByRole("region", { name: "Action principale" });
+    await expect(bar.getByRole("button", { name: "Terminer le bon" })).toBeVisible();
+    await expect(bar.getByRole("button", { name: "Signer" })).toBeVisible();
+    await expect(bar.getByRole("button", { name: "Ajouter un tour" })).toHaveCount(0);
+    await expect(page.getByRole("region", { name: "Tours" }).getByRole("button", { name: "Ajouter un tour" })).toBeVisible();
+    const numero = await page.getByRole("heading", { level: 1, name: "Aujourd'hui" }).locator("xpath=following-sibling::*[1]").textContent();
+    await bar.getByRole("button", { name: "Terminer le bon" }).click();
+    await page.getByRole("dialog").getByRole("button", { name: "Terminer le bon" }).click();
+    await expect(page.getByText(`${numero} terminé : à signer quand vous voulez.`)).toBeVisible();
+  });
+
+  test("bon sans tour : « Signer » ouvre le choix de signature", async ({ page }) => {
+    await nouveauBon(page);
+    await signerLeBon(page);
+    await expect(page.getByRole("dialog", { name: /Signer/ })).toBeVisible();
+  });
+
+  test("prestations dans la fiche : ligne du résumé, quantité 1, pas de repli pendant la saisie", async ({ page, isMobile }) => {
+    await nouveauBon(page);
+    const fiche = page.getByRole("region", { name: "En-tête de la lettre" });
+    await expect(fiche.getByRole("region", { name: "Prestations" })).toBeAttached();
+    await page.getByRole("button", { name: "Ajouter un tour" }).click();
+    await page.getByRole("article", { name: "Tour n°1" }).waitFor();
+    await ouvrirFiche(page); // heures supplémentaires en fin de journée : « Modifier » puis Prestations
+    await fiche.getByRole("button", { name: "Ajouter une prestation" }).click();
+    const ligne = fiche.getByRole("list", { name: "Prestations de la lettre" }).getByRole("listitem").last();
+    await ligne.getByLabel(/^Prestation \d/).selectOption({ index: 1 });
+    await expect(ligne.getByLabel(/^Quantité de la prestation/)).toHaveValue("1");
+    await ligne.getByLabel(/^Quantité de la prestation/).fill("2");
+    await ligne.getByLabel(/^Quantité de la prestation/).blur();
+    if (!isMobile) return;
+    await expect(boutonFiche(page)).toHaveAttribute("aria-expanded", "true"); // jamais replié pendant la saisie
+    await boutonFiche(page).click();
+    await expect(resume(page)).toContainText(/Prestations.*· 2 /);
+  });
+
+  test("appli rouverte (retour au premier plan) : date décalée => fiche dépliée", async ({ page, isMobile }) => {
+    test.skip(!isMobile, "mobile");
+    await nouveauBon(page);
+    await page.getByRole("button", { name: "Ajouter un tour" }).click();
+    await expect(boutonFiche(page)).toHaveAttribute("aria-expanded", "false");
+    await ouvrirFiche(page);
+    await page.locator("#f-date").fill("2026-12-02");
+    await page.locator("#f-date").blur();
+    await boutonFiche(page).click(); // replié à la main…
+    await expect(boutonFiche(page)).toHaveAttribute("aria-expanded", "false");
+    // … puis l'appli revient au premier plan (lendemain) : nouvelle ouverture.
+    await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+    await expect(boutonFiche(page)).toHaveAttribute("aria-expanded", "true");
   });
 });
 

@@ -13,8 +13,7 @@ export async function ouvrirFiche(page: Page) {
   await expect(page.locator("#fiche-contenu")).toBeVisible();
 }
 
-/** « Signer » sans terminer : menu « Autres actions » de l'en-tête. */
-export async function signerDepuisMenu(page: Page) {
-  await page.getByRole("button", { name: "Autres actions" }).click();
-  await page.getByRole("menuitem", { name: "Signer" }).click();
+/** « Signer » : bouton de la barre d'action (Manu 08/12/2026), même sans tour. */
+export async function signerLeBon(page: Page) {
+  await page.getByRole("region", { name: "Action principale" }).getByRole("button", { name: "Signer" }).click();
 }

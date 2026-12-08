@@ -62,9 +62,34 @@ interface Props {
   prestations: Prestation[];
   materiels: Materiel[];
   camions: Camion[];
+  /** Dans la fiche du bon (sans carte propre, séparée par un filet). */
+  embedded?: boolean;
+  /** Résumé pour la fiche repliée (null : aucune prestation). */
+  onResume?: (resume: string | null) => void;
 }
 
-export function Prestations({ lv, camionId, chauffeurId, readOnly, ensureLv, prestations, materiels, camions }: Props) {
+/** Résumé d'une liste de prestations : « Jour de régie · 1 jour », « 2 prestations », ou null. */
+export function resumePrestations(rows: Pick<LvPrestation, "prestation_id" | "quantite" | "unite">[], catalogue: Pick<Prestation, "id" | "libelle">[]): string | null {
+  const choisies = rows.filter((r) => r.prestation_id != null);
+  if (choisies.length === 0) return null;
+  if (choisies.length > 1) return `${choisies.length} prestations`;
+  const r = choisies[0];
+  const libelle = catalogue.find((p) => String(p.id) === String(r.prestation_id))?.libelle ?? "Prestation";
+  const unite = UNITES_PRESTATION.find((u) => u.value === r.unite)?.label ?? r.unite ?? "";
+  return r.quantite != null ? `${libelle} · ${frQty(r.quantite)} ${unite}`.trim() : libelle;
+}
+
+/**
+ * Prestation affichée sans quantité (créée avant la règle du 1, Manu 08/12/2026) :
+ * elle reçoit 1, ENREGISTRÉ dès l'ouverture d'un bon modifiable (l'écran, le PDF
+ * et la signature disent la même chose) ; jamais sur un bon en lecture seule,
+ * jamais par-dessus une valeur saisie. Renvoie les lignes à compléter.
+ */
+export function prestationsSansQuantite<T extends Pick<LvPrestation, "prestation_id" | "quantite">>(rows: T[]): T[] {
+  return rows.filter((r) => r.prestation_id != null && r.quantite == null);
+}
+
+export function Prestations({ lv, camionId, chauffeurId, readOnly, ensureLv, prestations, materiels, camions, embedded, onResume }: Props) {
   const [rows, setRows] = useState<LvPrestation[]>([]);
   const [pending, setPending] = useState<Pending | null>(null);
   const lvId = lv?.id ?? null;
@@ -77,7 +102,11 @@ export function Prestations({ lv, camionId, chauffeurId, readOnly, ensureLv, pre
     const d = await loadData();
     if (lvId != null) {
       const list = await d.getPrestationsLv(lvId).catch(() => null);
-      if (list && mine === seq.current) setRows(list);
+      if (list && mine === seq.current) {
+        const aCompleter = readOnly ? [] : prestationsSansQuantite(list);
+        for (const r of aCompleter) void patchRemote("lv_prestations", r.id, { quantite: 1 }).catch(() => undefined);
+        setRows(aCompleter.length ? list.map((r) => (aCompleter.includes(r) ? { ...r, quantite: 1 } : r)) : list);
+      }
       return;
     }
     setRows([]);
@@ -96,7 +125,13 @@ export function Prestations({ lv, camionId, chauffeurId, readOnly, ensureLv, pre
     }
     // camionId / camions : seulement à l'ouverture
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [lvId, chauffeurId]);
+  }, [lvId, chauffeurId, readOnly]);
+
+  // Résumé remonté à la fiche du bon (ligne « Prestations » quand elle est repliée).
+  const resume = resumePrestations(rows, prestations);
+  useEffect(() => {
+    onResume?.(resume);
+  }, [resume, onResume]);
 
   useEffect(() => {
     // Chargement à l'ouverture de la lettre.
@@ -156,7 +191,7 @@ export function Prestations({ lv, camionId, chauffeurId, readOnly, ensureLv, pre
   const uniteFor = (prestationId: string, current: string | null) => prestations.find((p) => String(p.id) === prestationId)?.unite_defaut ?? current;
 
   return (
-    <section aria-labelledby="prestations-title" className="flex flex-col gap-3 rounded-xl border bg-card p-4 md:p-5">
+    <section aria-labelledby="prestations-title" className={embedded ? "flex flex-col gap-3 border-t pt-4" : "flex flex-col gap-3 rounded-xl border bg-card p-4 md:p-5"}>
       <div className="flex items-center justify-between">
         <h2 id="prestations-title" className="flex items-center gap-2 text-base font-semibold">
           Prestations

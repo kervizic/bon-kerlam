@@ -27,8 +27,7 @@ import {
   Trash2,
   Undo2,
 } from "lucide-react";
-import { useCallback, useEffect, useMemo, useRef, useState, type MutableRefObject, type ReactNode } from "react";
-import { BrandButton } from "@/components/app/brand-button";
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { confirm } from "@/components/app/confirm";
 import { nativeControlClass } from "@/components/app/form-field";
 import { RowDeleteButton } from "@/components/app/row-delete-button";
@@ -117,8 +116,6 @@ interface ToursProps {
   articles: Article[];
   sites: Site[];
   projets: Projet[];
-  /** Reçoit « ajouter un tour » (barre d'action du bas, mobile). */
-  addRef?: MutableRefObject<(() => Promise<void>) | null>;
 }
 
 export function Tours({
@@ -131,19 +128,10 @@ export function Tours({
   articles,
   sites,
   projets,
-  addRef,
 }: ToursProps) {
   const qc = useQueryClient();
   const [entries, setEntries] = useState<Entry[] | null>(null);
-  // Dernière version de « ajouter un tour » (définie après le chargement).
-  const ajouter = useRef<(() => Promise<void>) | null>(null);
-  useEffect(() => {
-    if (!addRef) return;
-    addRef.current = () => ajouter.current?.() ?? Promise.resolve();
-    return () => {
-      addRef.current = null;
-    };
-  }, [addRef]);
+
   useEffect(() => {
     if (entries) onCountChange?.(entries.length);
   }, [entries, onCountChange]);
@@ -220,15 +208,6 @@ export function Tours({
         "Impossible de créer le tour pour le moment (hors ligne ?). La création nécessite le réseau.",
       );
     }
-  };
-
-  // Depuis la barre du bas : le nouveau tour (en tête de liste) est amené à l'écran.
-  // Motif « dernière version » : lue seulement au toucher, jamais pendant le rendu.
-  // eslint-disable-next-line react-hooks/refs
-  ajouter.current = async () => {
-    const n = entries.length + 1;
-    await addTour();
-    requestAnimationFrame(() => document.querySelector(`[aria-label="Tour n°${n}"]`)?.scrollIntoView({ block: "start", behavior: "smooth" }));
   };
 
   const updateTour = async (index: number, patch: Partial<Tour>) => {
@@ -395,15 +374,15 @@ export function Tours({
           Tours
           <InfoPopover label="Tours">{HELP.tours}</InfoPopover>
         </h2>
-        {/* Mobile : « Ajouter un tour » est au pouce, dans la barre d'action. */}
+        {/* Manu 08/12/2026 : « on a déjà le + » : l'ajout reste ici, mobile compris. */}
         {!readOnly && (
-          <BrandButton
+          <Button
+            variant="secondary"
             leadingIcon={Plus}
-            className="max-md:hidden"
             onClick={() => void addTour()}
           >
             Ajouter un tour
-          </BrandButton>
+          </Button>
         )}
       </div>
 
