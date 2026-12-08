@@ -294,3 +294,14 @@ l'ancien dossier.
   `COPYFILE_DISABLE=1 tar --no-xattrs` et comparer les empreintes triées en `LC_ALL=C`.
 - Retour arrière :
   `ln -sfn /opt/bon-kerlam/react-releases/20261208-213502 /opt/bon-kerlam/react`
+
+## Listes sans « ⋮ » et onglet Documents refait (08/12/2026, 22 h 45)
+
+- Commit fd40dea. Dossier `/opt/bon-kerlam/react-releases/20261208-224554/`
+  (66 fichiers, empreintes OK, aucun fichier `._*` ni `.DS_Store`), lien basculé.
+  Base, worker, nginx non touchés.
+- `20261208-220229/` (parasite, jamais servi) : toujours en place, suppression
+  récursive soumise à la validation de Manu :
+  `ssh kerlam 'rm -r /opt/bon-kerlam/react-releases/20261208-220229'`.
+- Retour arrière :
+  `ln -sfn /opt/bon-kerlam/react-releases/20261208-220247 /opt/bon-kerlam/react`
