@@ -277,3 +277,20 @@ l'ancien dossier.
   pdf.worker.min.mjs (1,27 Mo).
 - Retour arrière :
   `ln -sfn /opt/bon-kerlam/react-releases/20261208-190729 /opt/bon-kerlam/react`
+
+## Correctif /react/ - menus « ⋮ » (08/12/2026, 21 h 35)
+
+- Commit b4dfc55. Dossier `/opt/bon-kerlam/react-releases/20261208-213502/`
+  (64 fichiers, empreintes OK), lien basculé. Base, worker, nginx non touchés.
+- Retour arrière :
+  `ln -sfn /opt/bon-kerlam/react-releases/20261208-211755 /opt/bon-kerlam/react`
+
+## Retouches /react/ - barre chauffeur, focus, tour replié (08/12/2026, 22 h 02)
+
+- Commit 17cb4b5. Dossier `/opt/bon-kerlam/react-releases/20261208-220247/`
+  (64 fichiers, empreintes OK), lien basculé. Base, worker, nginx non touchés.
+- `20261208-220229/` : envoi raté (fichiers macOS `._*` copiés), jamais servi,
+  laissé en place ; à supprimer par Manu s'il le souhaite. Envoyer désormais avec
+  `COPYFILE_DISABLE=1 tar --no-xattrs` et comparer les empreintes triées en `LC_ALL=C`.
+- Retour arrière :
+  `ln -sfn /opt/bon-kerlam/react-releases/20261208-213502 /opt/bon-kerlam/react`
