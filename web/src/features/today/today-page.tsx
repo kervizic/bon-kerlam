@@ -74,6 +74,7 @@ import { QC_SPECS } from "./quick-create";
 import { openQuickCreate } from "./quick-create-host";
 import { linePhotos } from "@/features/photos/line-photos-store";
 import { useLvEditor, type OpenRequest } from "./use-lv-editor";
+import { TYPO } from "@/lib/typo";
 
 const idStr = (v: unknown) => (v == null ? "" : String(v));
 const toId = (v: string) => (v === "" ? null : Number(v));
@@ -430,6 +431,12 @@ export function TodayPage() {
    */
   const demanderFin = () => setTerminerOpen(true);
 
+  /** Bon suivant sans rien modifier (bon envoyé ou signé) : la règle du bon en cours le fournit. */
+  const ouvrirBonSuivant = () => {
+    if (request.lvId != null || request.nouvelle) navigate("/today", { replace: true, state: {} });
+    else void editor.reload();
+  };
+
   /** « Terminer le bon » (0040) : statut « à signer », rien envoyé ; puis bon suivant. */
   const terminer = async () => {
     if (!lv) return;
@@ -469,7 +476,7 @@ export function TodayPage() {
     <div className="mx-auto flex max-w-2xl flex-col gap-4 lg:max-w-6xl">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
-          <h1 id="page-title" className="text-2xl font-semibold">
+          <h1 id="page-title" className={TYPO.titrePage}>
             Aujourd'hui
           </h1>
           <p className="mt-0.5 text-sm text-muted-foreground">
@@ -556,7 +563,7 @@ export function TodayPage() {
       <div className="flex flex-col gap-4 lg:grid lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:items-start lg:gap-6">
       <section aria-label="En-tête de la lettre" className="flex flex-col gap-3 rounded-xl border bg-card p-4 md:p-5">
         <div className="-my-1 flex min-h-12 items-center justify-between gap-2">
-          <h2 id="fiche-title" className="text-base font-semibold">
+          <h2 id="fiche-title" className={TYPO.titreSection}>
             Fiche du bon
           </h2>
           {!deuxColonnes && (
@@ -840,7 +847,7 @@ export function TodayPage() {
 
       <section aria-labelledby="horaires-title" className="flex flex-col gap-3 border-t pt-4">
         <div className="flex items-center justify-between">
-          <h3 id="horaires-title" className="flex items-center gap-2 text-base font-semibold">
+          <h3 id="horaires-title" className={`flex items-center gap-2 ${TYPO.titreCarte}`}>
             <Clock className="size-4 text-muted-foreground" aria-hidden="true" />
             Horaires
             <InfoPopover label="Horaires">{HELP.heures}</InfoPopover>
@@ -921,21 +928,31 @@ export function TodayPage() {
         // Signature engagée : un état clair DANS la page, à la place de
         // « Terminer » / « Signer » ; seules actions existantes : relancer ou
         // annuler et recommencer (feuille « Signature déjà en cours »).
-        <div role="status" className="mt-2 flex flex-col gap-3 rounded-xl border bg-card px-4 py-3 md:flex-row md:items-center md:justify-between">
+        <div role="status" className="mt-2 flex flex-col gap-3 rounded-xl border bg-card px-4 py-3">
           <p className="flex items-start gap-2 text-sm">
             <Lock className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
             <span className="min-w-0">{etatSignature()}</span>
           </p>
+        </div>
+      )}
+
+      {lv && (enSignature || lv.statut === "signee") && (
+        // Bon parti en signature (Manu 08/12/2026) : même place, mêmes couleurs que
+        // « Terminer » / « Signer ». « Terminer » ne modifie RIEN : il ouvre le bon
+        // suivant. Signé : « Terminer » seul.
+        <div role="group" aria-label="Fin du bon" className={cn("mt-2 grid gap-2 md:ml-auto md:w-[22rem]", lv.statut !== "signee" && "grid-cols-2")}>
+          <Button variant="secondary" leadingIcon={CheckCheck} aria-label="Terminer : ouvrir le bon suivant" className="w-full" onClick={ouvrirBonSuivant}>
+            Terminer
+          </Button>
           {lv.statut === "envoyee" ? (
-            <Button variant="secondary" className="w-full md:w-auto" onClick={() => startSignature([lv])}>
+            <BrandButton className="w-full" onClick={() => startSignature([lv])}>
               Relancer ou annuler
-            </Button>
-          ) : (
-            // Enregistrement sur place ou envoi resté en suspens : sortie directe.
-            <Button variant="secondary" className="w-full md:w-auto" onClick={() => void annulerDemandeSignature([lv.id])}>
+            </BrandButton>
+          ) : lv.statut !== "signee" ? (
+            <BrandButton className="w-full" onClick={() => void annulerDemandeSignature([lv.id])}>
               Annuler la demande
-            </Button>
-          )}
+            </BrandButton>
+          ) : null}
         </div>
       )}
 
@@ -1027,11 +1044,11 @@ function detailManque(m: { label: string } | undefined): string | undefined {
  */
 function FicheResume({ lignes, rouge, onOpen }: { lignes: LigneResume[]; rouge: boolean; onOpen: () => void }) {
   return (
-    <dl onClick={onOpen} className="grid cursor-pointer grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1.5 text-sm">
+    <dl onClick={onOpen} className="grid cursor-pointer grid-cols-[auto_minmax(0,1fr)] items-baseline gap-x-4 gap-y-1.5">
       {lignes.map((l) => (
         <Fragment key={l.terme}>
-          <dt className="text-muted-foreground">{l.terme}</dt>
-          <dd className={cn("min-w-0 font-medium break-words text-pretty", l.orange && "text-brand-text", l.terme === "Client" && "text-base font-semibold")}>
+          <dt className={TYPO.secondaire}>{l.terme}</dt>
+          <dd className={cn("min-w-0 font-medium break-words text-pretty", l.orange && "text-brand-text", l.terme === "Client" && "font-semibold")}>
             {l.morceaux ? (
               l.morceaux.map((m, i) => (
                 <Fragment key={i}>

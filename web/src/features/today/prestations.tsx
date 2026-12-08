@@ -20,6 +20,7 @@ import { patchRemote } from "@/lib/offline/sync";
 import { frQty, parseFrFloat } from "./tours";
 import { InfoPopover } from "@/components/app/info-popover";
 import { HELP } from "@/lib/help-texts";
+import { TYPO } from "@/lib/typo";
 
 export const UNITES_PRESTATION = [
   { value: "jour", label: "jour" },
@@ -192,7 +193,7 @@ export function Prestations({ lv, camionId, chauffeurId, readOnly, ensureLv, pre
   return (
     <section aria-labelledby="prestations-title" className={embedded ? "flex flex-col gap-3 border-t pt-4" : "flex flex-col gap-3 rounded-xl border bg-card p-4 md:p-5"}>
       <div className="flex items-center justify-between">
-        <h2 id="prestations-title" className="flex items-center gap-2 text-base font-semibold">
+        <h2 id="prestations-title" className={`flex items-center gap-2 ${TYPO.titreCarte}`}>
           Prestations
           <InfoPopover label="Prestations">{HELP.prestations}</InfoPopover>
         </h2>
@@ -269,7 +270,7 @@ function PrestationRow({
   return (
     // Suppression toujours à droite : rangée 1, dernière colonne (en mobile, sur la
     // rangée du nom de la prestation, plus entre l'unité et le matériel).
-    <li className="grid grid-cols-[minmax(0,1fr)_5.5rem_6rem_3rem] items-center gap-2 max-[480px]:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_3rem]">
+    <li className="grid grid-cols-[minmax(0,1fr)_5.5rem_7rem_3rem] items-center gap-2 max-[480px]:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_3rem]">
       <select aria-label={`Prestation ${n}`} className={`${nativeControlClass} max-[480px]:col-span-2`} disabled={readOnly} value={value.prestation_id != null ? String(value.prestation_id) : ""} onChange={(e) => {
           const prestation_id = toId(e.target.value);
           const q = quantiteAuChoix(prestation_id, parseFrFloat(qte), autoQty);

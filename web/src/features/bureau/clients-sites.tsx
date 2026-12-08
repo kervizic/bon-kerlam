@@ -19,6 +19,7 @@ import { clientDisplayName } from "@/features/today/today-logic";
 import { formatDistance, haversine } from "@/features/today/lieu-sheet";
 import { EntityScreen, toId, type EntitySpec } from "./entity-screen";
 import { useFusion } from "./fusion";
+import { TYPO } from "@/lib/typo";
 
 const data = loadData;
 const errorText = (e: unknown) => (e instanceof Error ? e.message : String(e));
@@ -37,7 +38,7 @@ function ContactsSection({ client }: { client: Client }) {
   return (
     <section aria-labelledby={`contacts-${client.id}`} className="flex flex-col gap-3 border-t pt-4">
       <div>
-        <h3 id={`contacts-${client.id}`} className="text-sm font-semibold">
+        <h3 id={`contacts-${client.id}`} className={TYPO.titreCarte}>
           Contacts signataires
         </h3>
         <p className="text-sm text-muted-foreground">Signe les lettres de voiture.</p>
@@ -99,7 +100,7 @@ function AdressesSection({ client }: { client: Client }) {
   const save = (a: ClientAdresse, patch: Partial<ClientAdresse>) => (async () => (await data()).updateClientAdresse(a.id, patch))().then(reload);
   return (
     <section aria-labelledby={`adresses-${client.id}`} className="flex flex-col gap-3 border-t pt-4">
-      <h3 id={`adresses-${client.id}`} className="text-sm font-semibold">
+      <h3 id={`adresses-${client.id}`} className={TYPO.titreCarte}>
         Adresses de la société
       </h3>
       {adresses.data?.length === 0 && <p className="text-sm text-muted-foreground">Une seule adresse : celle de la fiche.</p>}

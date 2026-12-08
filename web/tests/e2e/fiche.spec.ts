@@ -116,7 +116,10 @@ test.describe("Fiche du bon repliable (mobile)", () => {
     await expect(page.getByText("Lettre signée : elle n'est plus modifiable.")).toBeVisible();
     await expect(boutonFiche(page)).toHaveText("Détails");
     await expect(page.getByRole("button", { name: "Autres actions" })).toHaveCount(0);
-    await expect(page.getByRole("group", { name: "Fin du bon" })).toHaveCount(0);
+    // Signée : « Terminer » seul (ouvre le bon suivant), jamais « Signer » (Manu 08/12/2026).
+    const fin = page.getByRole("group", { name: "Fin du bon" });
+    await expect(fin.getByRole("button")).toHaveCount(1);
+    await expect(fin.getByRole("button", { name: /^Terminer/ })).toBeVisible();
     await ouvrirFiche(page);
     await expect(page.locator("#f-date")).toBeDisabled();
   });

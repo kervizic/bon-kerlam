@@ -65,6 +65,7 @@ import { HELP } from "@/lib/help-texts";
 import { openQuickCreate } from "./quick-create-host";
 import { GeoHelpSheet, PhotoButton, PhotoStrip } from "@/features/photos/line-photos";
 import { linePhotos, useLinePhotos } from "@/features/photos/line-photos-store";
+import { TYPO } from "@/lib/typo";
 
 const NEW_ARTICLE = "__nouvel_article__";
 
@@ -369,7 +370,7 @@ export function Tours({
       <div className="flex items-center justify-between">
         <h2
           id="tours-title"
-          className="flex items-center gap-2 text-base font-semibold"
+          className={`flex items-center gap-2 ${TYPO.titreSection}`}
         >
           Tours
           <InfoPopover label="Tours">{HELP.tours}</InfoPopover>
@@ -588,7 +589,7 @@ function TourCard({
     >
       <div className="flex min-w-0 items-center justify-between gap-2">
         {/* Titre de carte au même niveau que les titres de section (passe impeccable). */}
-        <h3 className="min-w-0 flex-1 text-base font-semibold">
+        <h3 className={`min-w-0 flex-1 ${TYPO.titreCarte}`}>
           {tour ? (
             <button
               type="button"
@@ -634,7 +635,7 @@ function TourCard({
         <>
           <div className="flex flex-col gap-3">
             <div className="flex min-h-12 items-center justify-between gap-2">
-              <h4 className="flex items-center gap-2 text-base font-semibold">
+              <h4 className={`flex items-center gap-2 ${TYPO.titreCarte}`}>
                 <ArrowRight className="size-5 text-brand-text" aria-hidden="true" />
                 Aller
               </h4>
@@ -707,7 +708,7 @@ function TourCard({
             // identique. Plus de fond gris plein : il se lisait « désactivé » en clair.
             <div className="-mx-4 flex flex-col gap-3 border-t border-border px-4 pt-5 md:-mx-5 md:px-5">
               <div className="flex min-h-12 items-center justify-between gap-2">
-                <h4 className="flex items-center gap-2 text-base font-semibold">
+                <h4 className={`flex items-center gap-2 ${TYPO.titreCarte}`}>
                   <Undo2 className="size-5 text-brand-text" aria-hidden="true" />
                   Retour
                 </h4>
@@ -796,7 +797,7 @@ function Etape({
         />
       )}
       <div className="flex min-w-0 flex-col gap-1">
-        <span className="text-[15px] leading-6 font-semibold text-foreground">
+        <span className="text-base leading-6 font-semibold text-foreground">
           {which === "chargement" ? "Chargement" : "Déchargement"}
         </span>
         {children}
@@ -1003,7 +1004,7 @@ function LigneRow({
   const articleNom = options.find((a) => String(a.id) === articleId)?.nom;
   return (
     <li className="flex flex-col gap-2">
-      <div className="grid grid-cols-[minmax(0,1fr)_5.5rem_5.5rem_3rem_3rem] items-center gap-2 max-[420px]:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_3rem] max-[420px]:[&>select:first-child]:col-span-2">
+      <div className="grid grid-cols-[minmax(0,1fr)_5.5rem_7rem_3rem_3rem] items-center gap-2 max-[420px]:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_3rem] max-[420px]:[&>select:first-child]:col-span-2">
         <select
           aria-label={`Article de la ligne ${n}`}
           className={nativeControlClass}

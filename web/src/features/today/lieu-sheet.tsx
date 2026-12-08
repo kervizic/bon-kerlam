@@ -29,6 +29,7 @@ import { getGps } from "@/lib/logic/photo-watermark";
 import { notifyError, notifySuccess } from "@/lib/notify";
 import { projetLabel } from "./today-logic";
 import { openQuickCreate } from "./quick-create-host";
+import { TYPO } from "@/lib/typo";
 
 /** Distance à vol d'oiseau (haversine, R = 6 371 000 m). */
 export function haversine(a: { lat: number; lon: number }, b: { lat: number; lon: number }): number {
@@ -361,7 +362,7 @@ export function LieuSheet({ open, which, projets, sites, clientId, current, nume
 function LieuGroup({ title, children }: { title: string; children: ReactNode }) {
   return (
     <div className="flex flex-col gap-1">
-      <h3 className="px-3 pt-1 text-sm font-semibold text-foreground">{title}</h3>
+      <h3 className={`px-3 pt-1 text-foreground ${TYPO.intertitreListe}`}>{title}</h3>
       <ul className="flex flex-col">{children}</ul>
     </div>
   );

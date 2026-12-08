@@ -5,6 +5,7 @@ import { useLocation, useNavigate } from "react-router";
 import { Tabs, TabsItem } from "@/components/ui/tabs";
 import { BOTTOM_BAR, getRoute } from "../routes";
 import { useViewMode } from "../view-mode";
+import { cn } from "@/lib/utils";
 
 /**
  * Barre du bas (mobile, < 768 px) - PROVISOIRE : simple composant d'onglets @fluid
@@ -24,7 +25,16 @@ export function BottomBar() {
   return (
     <nav
       aria-label="Navigation rapide"
-      className="fixed inset-x-0 bottom-0 z-[var(--z-sticky,30)] border-t bg-surface-3 px-2 pt-1.5 pb-[max(0.375rem,env(safe-area-inset-bottom))] md:hidden in-data-[clavier=ouvert]:hidden"
+      className={cn(
+        "fixed inset-x-0 bottom-0 z-[var(--z-sticky,30)] border-t bg-surface-3 px-2 pt-1.5 pb-[max(0.375rem,env(safe-area-inset-bottom))] md:hidden in-data-[clavier=ouvert]:hidden",
+        // Impeccable (Manu 08/12/2026) : plus de pastille derrière l'onglet actif,
+        // même fond que la barre ; actif = icône + libellé orange (--brand-outline),
+        // libellé visible en semi-gras (second repère, pas la couleur seule) ;
+        // libellés à 12 px (rôle « micro » de l'échelle).
+        "[--fs-body:var(--fs-micro,12px)] [--lh-body:var(--lh-micro,16px)]",
+        "[&_.bg-active]:!bg-transparent",
+        "[&_[role=tab][aria-selected=true]_*]:!text-[color:var(--brand-outline)]",
+      )}
     >
       <Tabs
         activeLabel

@@ -1555,4 +1555,8 @@ barre du bas. La version React (validée par Manu, « ok » aux 4 choix) :
 - [x] Passe impeccable : tours repliés sur une ligne, « Modifier » client /
   contact sur la ligne du libellé, ajouts en texte orange, « Tout sélectionner »
   dans la barre. Test : e2e tours.spec, projets-contact.spec, mes-lv.spec.
+- [x] Bon envoyé : « Terminer » (bon suivant, rien modifié) + « Relancer ou
+  annuler » à la place de « Terminer » / « Signer ». Test : e2e envoi-signature.
+- [x] Échelle typographique unique (impeccable) et barre du bas sans pastille.
+  Test : inventaire-polices (relevé), captures-polices.
 

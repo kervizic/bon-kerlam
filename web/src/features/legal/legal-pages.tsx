@@ -6,6 +6,7 @@
 import { ArrowLeft } from "lucide-react";
 import type { ReactNode } from "react";
 import { Logo } from "@/components/app/logo";
+import { TYPO } from "@/lib/typo";
 
 export type LegalPageId = "conditions" | "confidentialite";
 
@@ -25,7 +26,7 @@ function Shell({ title, children, other }: { title: string; children: ReactNode;
       </a>
       <Logo className="self-start text-3xl" />
       <article className="legal-doc flex flex-col gap-3 rounded-xl border bg-card p-5 text-sm leading-relaxed md:p-8 md:text-base [&_a]:underline [&_a]:underline-offset-4 [&_h2]:mt-4 [&_h2]:text-base [&_h2]:font-semibold [&_li]:ml-5 [&_li]:list-disc [&_td]:border [&_td]:p-2 [&_td]:align-top [&_th]:border [&_th]:p-2 [&_th]:text-left">
-        <h1 className="text-2xl font-semibold">{title}</h1>
+        <h1 className={TYPO.titrePage}>{title}</h1>
         <p className="text-muted-foreground">Applications KERLAM (bon.kerlam.fr et services associés) - mise à jour le 11 novembre 2026</p>
         {children}
       </article>

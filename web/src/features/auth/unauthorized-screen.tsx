@@ -3,6 +3,7 @@ import { LogOut, ShieldAlert } from "lucide-react";
 import { Logo } from "@/components/app/logo";
 import { Button } from "@/components/ui/button";
 import { useSession } from "@/app/session";
+import { TYPO } from "@/lib/typo";
 
 export function UnauthorizedScreen() {
   const { email, logout } = useSession();
@@ -13,7 +14,7 @@ export function UnauthorizedScreen() {
         <span className="flex size-12 items-center justify-center rounded-full bg-status-expired-bg text-status-expired" aria-hidden="true">
           <ShieldAlert className="size-6" strokeWidth={1.75} />
         </span>
-        <h1 className="text-lg font-semibold">Accès non autorisé</h1>
+        <h1 className={TYPO.titrePage}>Accès non autorisé</h1>
         <p className="text-sm text-muted-foreground">
           Votre compte n'est pas (encore) activé pour les lettres de voiture KERLAM. Contactez le bureau.
         </p>

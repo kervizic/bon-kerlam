@@ -17,6 +17,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { loadData } from "@/lib/api/queries";
 import { notifyDeleted, notifyError, notifyInfo } from "@/lib/notify";
 import { normalizeText } from "@/features/today/today-logic";
+import { TYPO } from "@/lib/typo";
 
 export type FusionKind = "clients" | "sites";
 
@@ -207,7 +208,7 @@ export function useFusion<T extends Row>({
   const alertes = pairs.length ? (
     <section aria-labelledby={`doublons-${kind}`} className="flex flex-col gap-3 rounded-xl border border-status-soon/40 bg-status-soon-bg p-3 md:p-4">
       <div className="flex flex-col gap-1">
-        <h2 id={`doublons-${kind}`} className="text-base font-semibold text-status-soon">
+        <h2 id={`doublons-${kind}`} className={`${TYPO.titreSection} text-status-soon`}>
           Doublons possibles ({pairs.length})
         </h2>
         <p className="text-sm text-foreground">
@@ -306,7 +307,7 @@ export function useFusion<T extends Row>({
                 <Checkbox checked={on} onCheckedChange={(c) => toggle(id, c === true)} aria-label={`Sélectionner ${label(r)}`} />
                 <span className="flex min-w-0 flex-col">
                   <b className="font-medium break-words">{label(r)}</b>
-                  <small className="text-xs break-words text-muted-foreground">{sub(r)}</small>
+                  <small className="text-sm break-words text-muted-foreground">{sub(r)}</small>
                 </span>
               </label>
               <label className="flex shrink-0 items-center gap-1 text-sm">

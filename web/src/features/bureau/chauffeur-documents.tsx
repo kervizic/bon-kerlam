@@ -21,6 +21,7 @@ import { PillBadge, type Pill } from "@/components/app/entity-list";
 import { loadData } from "@/lib/api/queries";
 import type { Chauffeur } from "@/lib/api/types";
 import { docTitle, expiryStatus, formatDateFr, sortDocs } from "@/lib/logic/doc-store";
+import { TYPO } from "@/lib/typo";
 
 const pillOf = (iso: string | null | undefined): Pill | null => {
   const s = expiryStatus(iso);
@@ -102,7 +103,7 @@ export function ChauffeurDocuments({ chauffeur }: { chauffeur: Chauffeur }) {
   const exp = (type: string) => list.find((d) => d.type === type)?.expiration ?? null;
   return (
     <section aria-labelledby={`docs-${chauffeur.id}`} className="flex flex-col gap-2">
-      <h3 id={`docs-${chauffeur.id}`} className="text-sm font-medium">
+      <h3 id={`docs-${chauffeur.id}`} className={TYPO.titreCarte}>
         Documents
       </h3>
       {docs.isPending ? (

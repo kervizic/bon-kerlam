@@ -19,6 +19,7 @@ import { patchRemote } from "@/lib/offline/sync";
 import { cn } from "@/lib/utils";
 import { alerteJours, dashboardAlertes } from "./bureau-logic";
 import { useReglages } from "./use-reglages";
+import { TYPO } from "@/lib/typo";
 
 const data = loadData;
 const todayIso = () => {
@@ -68,7 +69,7 @@ export function DashboardPage() {
       {bureau && (
         <>
           <section aria-labelledby="dash-synthese" className="flex flex-col gap-3">
-            <h2 id="dash-synthese" className="text-base font-semibold">
+            <h2 id="dash-synthese" className={TYPO.titreSection}>
               Synthèse
             </h2>
             {/* Mobile : trois tuiles compactes côte à côte (au lieu de trois cartes hautes empilées). */}
@@ -76,13 +77,13 @@ export function DashboardPage() {
               {tiles.map((t) => (
                 <div key={t.label} className="flex flex-col gap-1 rounded-xl border bg-card p-3 sm:p-4">
                   <strong className="text-2xl font-semibold tabular-nums sm:text-3xl">{t.n ?? "…"}</strong>
-                  <span className="text-xs leading-snug text-muted-foreground sm:text-sm">{t.label}</span>
+                  <span className="text-sm leading-snug text-muted-foreground">{t.label}</span>
                 </div>
               ))}
             </div>
           </section>
           <section aria-labelledby="dash-alertes" className="flex flex-col gap-3">
-            <h2 id="dash-alertes" className="text-base font-semibold">
+            <h2 id="dash-alertes" className={TYPO.titreSection}>
               Alertes échéances
             </h2>
             {camions.isPending || chauffeurs.isPending ? (
@@ -182,7 +183,7 @@ export function PlanningPage() {
               <li key={id} className="flex flex-col gap-3 rounded-xl border bg-card p-4">
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <div className="flex flex-col">
-                    <h2 className="font-semibold">{title}</h2>
+                    <h2 className={TYPO.titreCarte}>{title}</h2>
                     <span className="text-sm text-muted-foreground">{clientOf(lv) || "Client non défini"}</span>
                   </div>
                   <label className="flex min-h-12 items-center gap-2 text-sm">

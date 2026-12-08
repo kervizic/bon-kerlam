@@ -7,6 +7,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useProfile } from "@/app/session";
 import { AutoField } from "@/components/app/auto-field";
 import { loadData } from "@/lib/api/queries";
+import { TYPO } from "@/lib/typo";
 
 export function ReglagesBureau() {
   const qc = useQueryClient();
@@ -20,7 +21,7 @@ export function ReglagesBureau() {
   };
   return (
     <section aria-labelledby="reglages-bureau" className="flex flex-col gap-3 rounded-xl border bg-card p-4 md:p-5">
-      <h2 id="reglages-bureau" className="text-base font-semibold">
+      <h2 id="reglages-bureau" className={TYPO.titreSection}>
         Réglages bureau
       </h2>
       {reglages.isPending ? (

@@ -85,7 +85,8 @@ export function EntityDataTable<T>({
     },
   });
   return (
-    <div role="region" aria-label={label}>
+    // Rôle dense de l'échelle (impeccable) : cellules de tableau à 14 px sur ordinateur.
+    <div role="region" aria-label={label} className="[--fs-body:var(--fs-caption,14px)] [--lh-body:var(--lh-caption,20px)]">
       <DataTable table={table} onRowClick={onOpen ? (row) => onOpen(row.original) : undefined} />
     </div>
   );

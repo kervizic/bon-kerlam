@@ -1041,3 +1041,33 @@ Points de la critique du 08/12 traités :
 (décision de navigation, hors finition) ; pas de second « Ajouter un tour » en
 bas de liste (une action, une place).
 
+
+## Échelle typographique unique (impeccable, Manu 08/12/2026)
+
+« Il doit y avoir une cohérence dans la taille des polices ! » Constat
+(inventaire rendu, iPhone et ordinateur) : boutons de 12 à 16 px, actions
+orange 13 px, libellés 13 / 14 px, titres de section 16 px comme les titres de
+carte, texte de 12 à 16 px. Cause : les jetons --fs-* de src/index.css étaient
+restés aux valeurs du registre (texte 13 px) alors que les pages utilisaient
+text-base / text-sm.
+Échelle retenue par impeccable (mode « Operate », lecture en extérieur) :
+titre de page 24 / 600 ; titre de section 18 / 600 ; titre de carte,
+sous-partie et libellé (« Tour n°1 », « Aller », « Chargement », « Date »)
+16 / 600 ; texte, valeurs, champs, boutons et actions en texte orange 16 /
+400-500 ; intertitre de liste 14 / 600 ; secondaire 14 / 400 ; pastilles et
+barre du bas 12 ; tableaux du bureau (rôle dense) 14. Jetons : src/index.css
+(--fs-*), rôles nommés : lib/typo.ts. « Ajouter un tour » = 16 / 500 orange :
+même taille que « Chargement », plus léger, sous « Tours » (18).
+
+## Barre du bas sans pastille (Manu 08/12/2026, avis d'impeccable)
+
+Plus de pastille derrière l'onglet actif, même fond que la barre ; l'onglet
+actif = icône et libellé orange (--brand-outline) ET libellé affiché en
+semi-gras (second repère : WCAG 1.4.1, pas la couleur seule). Libellés 12 px.
+
+## Bon envoyé : « Terminer » + « Relancer ou annuler » (Manu 08/12/2026)
+
+À la place de « Terminer » / « Signer », même largeur : « Terminer » (gris) ouvre
+le bon suivant sans rien modifier ; « Relancer ou annuler » (contour orange).
+Envoi / enregistrement en suspens : « Annuler la demande » à droite. Signé :
+« Terminer » seul.

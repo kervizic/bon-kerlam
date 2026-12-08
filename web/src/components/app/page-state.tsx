@@ -8,6 +8,7 @@ import type { ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
+import { TYPO } from "@/lib/typo";
 
 export function LoadingState({ label = "Chargement…", rows = 4 }: { label?: string; rows?: number }) {
   return (
@@ -51,7 +52,7 @@ function MessageState({ icon: Icon = Inbox, title, description, action, classNam
       >
         <Icon className="size-6" strokeWidth={1.75} />
       </span>
-      <h2 className="text-lg font-semibold">{title}</h2>
+      <h2 className={TYPO.titreSection}>{title}</h2>
       {description && <div className="max-w-md text-sm text-muted-foreground">{description}</div>}
       {action && <div className="mt-2">{action}</div>}
     </div>
@@ -104,7 +105,7 @@ export function PageHeader({
   return (
     <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
       <div className="min-w-0">
-        <h1 id={titleId} className="text-2xl font-semibold">
+        <h1 id={titleId} className={TYPO.titrePage}>
           {title}
         </h1>
         {description && <p className="mt-1 text-sm text-muted-foreground">{description}</p>}

@@ -55,7 +55,7 @@ export function AppSidebar() {
       </SidebarContent>
       <SidebarFooter className="px-3 pb-4">
         {profile && (
-          <p className="truncate px-1 text-xs text-muted-foreground" title={profile.email}>
+          <p className="truncate px-1 text-sm text-muted-foreground" title={profile.email}>
             {profile.nom ?? profile.email}
           </p>
         )}

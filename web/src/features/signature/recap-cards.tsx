@@ -14,6 +14,7 @@ import { loadData } from "@/lib/api/queries";
 import { cn } from "@/lib/utils";
 import { exportLvPdf } from "@/features/pdf/lv-pdf";
 import type { LettreVoiture } from "@/lib/api/types";
+import { TYPO } from "@/lib/typo";
 
 type RecapLv = Pick<LettreVoiture, "id" | "numero" | "statut" | "chauffeur_id">;
 
@@ -54,7 +55,7 @@ export function RecapCard({ letter, recap }: { letter: RecapLv; recap: LvRecap |
   const projetsLabel = lv.projets_aff?.includes(",") ? "Projets" : "Projet";
   return (
     <article aria-label={`Récapitulatif ${num}`} className="flex flex-col gap-2 rounded-xl border bg-card p-3">
-      <h3 className="font-semibold">
+      <h3 className={TYPO.titreCarte}>
         {num}
         {lv.date ? ` - ${lv.date}` : ""}
       </h3>

@@ -34,14 +34,21 @@ test.describe("Envoi en signature par e-mail (incident bêta du 08/12/2026)", ()
     const etat = page.getByRole("status").filter({ hasText: "Envoyée en signature" });
     await expect(etat).toBeVisible();
     await expect(etat).toContainText(/le \d{2}\/\d{2} à \d{2}:\d{2}/);
-    await expect(page.getByRole("group", { name: "Fin du bon" })).toHaveCount(0);
+    // Manu 08/12/2026 : à la place de « Terminer » / « Signer », même largeur : « Terminer » + « Relancer ou annuler ».
+    const fin = page.getByRole("group", { name: "Fin du bon" });
+    await expect(fin.getByRole("button", { name: "Signer" })).toHaveCount(0);
+    await expect(fin.getByRole("button", { name: /^Terminer/ })).toBeVisible();
+    const tb = (await fin.getByRole("button", { name: /^Terminer/ }).boundingBox())!;
+    const rb = (await fin.getByRole("button", { name: "Relancer ou annuler" }).boundingBox())!;
+    expect(Math.abs(tb.width - rb.width)).toBeLessThanOrEqual(1);
+    expect(tb.x).toBeLessThan(rb.x);
     await expect(page.getByRole("button", { name: "Ajouter un tour" })).toHaveCount(0);
     await expect(page.getByRole("button", { name: /Supprimer le tour/ })).toHaveCount(0);
     await expect(page.getByRole("button", { name: "Ajouter une prestation" })).toHaveCount(0);
     await expect(page.getByRole("article", { name: "Tour n°1" }).getByLabel("Quantité de la ligne 1")).toBeDisabled();
     await expectNoAxeViolations(page);
     // Actions existantes : relancer / annuler et recommencer (feuille dédiée).
-    await etat.getByRole("button", { name: "Relancer ou annuler" }).click();
+    await fin.getByRole("button", { name: "Relancer ou annuler" }).click();
     await expect(page.getByRole("dialog", { name: "Signature déjà en cours" })).toBeVisible();
     await page.keyboard.press("Escape");
     // Mes lettres : pas de sélection pour signer ; Aujourd'hui : bon neuf.
@@ -56,7 +63,7 @@ test.describe("Envoi en signature par e-mail (incident bêta du 08/12/2026)", ()
     await page.evaluate(() => (window.location.hash = "#/mes-lv"));
     await ligne.getByRole("button", { name: new RegExp(`^${numero}`) }).click();
     await expect(page.getByRole("status").filter({ hasText: "Envoyée en signature" })).toBeVisible();
-    await expect(page.getByRole("group", { name: "Fin du bon" })).toHaveCount(0);
+    await expect(page.getByRole("group", { name: "Fin du bon" }).getByRole("button", { name: "Signer" })).toHaveCount(0);
     const details = page.getByRole("region", { name: "En-tête de la lettre" }).getByRole("button", { name: "Détails" });
     if (await details.count()) await details.click();
     await expect(page.locator("#f-date")).toBeDisabled();
@@ -81,8 +88,8 @@ test.describe("Envoi en signature par e-mail (incident bêta du 08/12/2026)", ()
 
   test("« Annuler la demande » : le bon redevient modifiable (Manu : signature plantée)", async ({ page }) => {
     await envoyerDepuisAujourdhui(page);
-    const etat = page.getByRole("status").filter({ hasText: "Envoyée en signature" });
-    await etat.getByRole("button", { name: "Relancer ou annuler" }).click();
+    await expect(page.getByRole("status").filter({ hasText: "Envoyée en signature" })).toBeVisible();
+    await page.getByRole("group", { name: "Fin du bon" }).getByRole("button", { name: "Relancer ou annuler" }).click();
     await page.getByRole("dialog", { name: "Signature déjà en cours" }).getByRole("button", { name: "Annuler la demande" }).click();
     await page.getByRole("alertdialog").getByRole("button", { name: "Annuler la demande" }).click();
     await expect(page.getByText(/Demande annulée : le bon est revenu « à signer »/)).toBeVisible();
@@ -90,6 +97,17 @@ test.describe("Envoi en signature par e-mail (incident bêta du 08/12/2026)", ()
     // Revenu « à signer » : Rouvrir pour corriger, puis modifiable.
     await page.getByRole("group", { name: "Fin du bon" }).getByRole("button", { name: "Rouvrir pour corriger" }).click();
     await expect(page.getByRole("article", { name: "Tour n°1" }).getByLabel("Quantité de la ligne 1")).toBeEnabled();
+  });
+
+  test("bon envoyé : « Terminer » ouvre le bon suivant sans rien modifier", async ({ page }) => {
+    const numero = await envoyerDepuisAujourdhui(page);
+    await page.getByRole("status").filter({ hasText: "Envoyée en signature" }).waitFor();
+    await page.getByRole("group", { name: "Fin du bon" }).getByRole("button", { name: /^Terminer/ }).click();
+    const sousTitre = page.getByRole("heading", { level: 1, name: "Aujourd'hui" }).locator("xpath=following-sibling::*[1]");
+    await expect(sousTitre).toHaveText(/^KER-\d+$/);
+    await expect(sousTitre).not.toHaveText(numero);
+    await page.evaluate(() => (window.location.hash = "#/mes-lv"));
+    await expect(page.getByRole("list", { name: "Lettres à signer" }).getByRole("listitem").filter({ hasText: numero })).toContainText(/En attente du client|Envoyée/);
   });
 });
 

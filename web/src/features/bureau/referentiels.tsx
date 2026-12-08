@@ -27,6 +27,7 @@ const errorText = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
 export { useReglages } from "./use-reglages";
 import { useReglages } from "./use-reglages";
+import { TYPO } from "@/lib/typo";
 
 /* ------------------------------------------------------------------ Projets */
 const PROJET_STATUTS: Record<string, string> = { actif: "Actif", termine: "Terminé", suspendu: "Suspendu" };
@@ -200,7 +201,7 @@ function ArticleFusion({ article }: { article: Article }) {
   const cible = others.find((o) => String(o.id) === target);
   return (
     <div className="flex flex-col gap-2 border-t pt-4">
-      <h3 className="text-sm font-medium">Fusionner avec…</h3>
+      <h3 className={TYPO.titreCarte}>Fusionner avec…</h3>
       {others.length === 0 ? (
         <p className="text-sm text-muted-foreground">Aucun autre article à fusionner.</p>
       ) : (

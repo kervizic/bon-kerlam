@@ -52,6 +52,8 @@ export default defineConfig({
         "rien-de-flottant.spec.ts",
         "envoi-signature.spec.ts",
         "captures-impeccable.spec.ts",
+        "inventaire-polices.spec.ts",
+        "captures-polices.spec.ts",
       ],
     },
   ],

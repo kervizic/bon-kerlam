@@ -18,6 +18,7 @@ import { isDemoMode } from "@/lib/demo";
 import { useSession, type AuthApi } from "@/app/session";
 import { OfflineDocsButton } from "@/features/documents/offline-docs";
 import { OTP_RESEND_SECONDS, otpErrorMessage, passkeyLoginErrorMessage } from "./auth-logic";
+import { TYPO } from "@/lib/typo";
 
 type Step = "choice" | "otp-request" | "otp-verify";
 
@@ -130,7 +131,7 @@ export function LoginScreen() {
         <div className="flex flex-col gap-3 rounded-xl border bg-card p-5">
           {step === "choice" && (
             <>
-              <h2 className="text-base font-semibold">Connexion</h2>
+              <h2 className={TYPO.titreSection}>Connexion</h2>
               <OfflineDocsButton />
               {passkey && (
                 <BrandButton leadingIcon={KeyRound} className="w-full" onClick={passkeyLogin} loading={busy} disabled={!authApi}>
@@ -161,7 +162,7 @@ export function LoginScreen() {
 
           {step === "otp-request" && (
             <form className="flex flex-col gap-4" onSubmit={sendCode} noValidate>
-              <h2 className="text-base font-semibold">Code par mail</h2>
+              <h2 className={TYPO.titreSection}>Code par mail</h2>
               <FormField label="Adresse e-mail" required>
                 {(p) => (
                   <Input
@@ -187,7 +188,7 @@ export function LoginScreen() {
 
           {step === "otp-verify" && (
             <form className="flex flex-col gap-4" onSubmit={verify} noValidate>
-              <h2 className="text-base font-semibold">Saisir le code</h2>
+              <h2 className={TYPO.titreSection}>Saisir le code</h2>
               <p className="text-sm text-muted-foreground">Code envoyé à {email.trim()}</p>
               <FormField label="Code reçu par e-mail" required>
                 {(p) => (

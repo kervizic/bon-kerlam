@@ -20,12 +20,13 @@ import { useSession, type AuthApi } from "@/app/session";
 import { formatDateFr } from "@/lib/format";
 import { InstallSection } from "@/features/install/install-button";
 import { ReglagesBureau } from "./reglages-bureau";
+import { TYPO } from "@/lib/typo";
 
 function Section({ title, id, children, description }: { title: string; id: string; children: ReactNode; description?: string }) {
   return (
     <section aria-labelledby={id} className="flex flex-col gap-3 rounded-xl border bg-card p-4 md:p-5">
       <div>
-        <h2 id={id} className="text-base font-semibold">
+        <h2 id={id} className={TYPO.titreSection}>
           {title}
         </h2>
         {description && <p className="mt-0.5 text-sm text-muted-foreground">{description}</p>}
@@ -100,7 +101,7 @@ function PasskeysSection() {
               <li key={pk.id} className="flex items-center justify-between gap-3 py-2">
                 <span className="min-w-0">
                   <span className="block truncate text-sm font-medium">{label}</span>
-                  {pk.created_at && <span className="text-xs text-muted-foreground">ajoutée le {formatDateFr(pk.created_at)}</span>}
+                  {pk.created_at && <span className="text-sm text-muted-foreground">ajoutée le {formatDateFr(pk.created_at)}</span>}
                 </span>
                 <Button variant="secondary" onClick={() => void remove(pk, label)}>
                   Supprimer

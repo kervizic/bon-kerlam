@@ -14,6 +14,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { MAX_PER_TYPE } from "@/lib/logic/photo-queue";
 import { getGpsDetailed, typeLabel, type GpsPosition, type PhotoOrigin } from "@/lib/logic/photo-watermark";
 import { linePhotos, thumbPathOf, useLinePhotos, type LinePhoto, type PhotoType } from "./line-photos-store";
+import { TYPO } from "@/lib/typo";
 
 const TYPES: PhotoType[] = ["avant", "apres"];
 
@@ -141,18 +142,18 @@ export function PhotoButton({ target, ensure, label }: { target: Target | null; 
       <input ref={gallery} type="file" accept="image/*" hidden onChange={(e) => onFile(e.currentTarget, "import")} data-testid="photo-input-gallery" />
       <Sheet open={open} onOpenChange={setOpen} title="Photo" description="Avant ou après le chargement ?">
         <section aria-labelledby="photo-prendre" className="flex flex-col gap-2">
-          <h3 id="photo-prendre" className="text-sm font-semibold">
+          <h3 id="photo-prendre" className={TYPO.titreCarte}>
             Prendre une photo
           </h3>
           <div className="grid grid-cols-2 gap-2">{typeButtons("camera")}</div>
-          <p className="text-xs text-muted-foreground">La position est demandée pour inscrire le lieu sur la photo, avec la date et l'heure.</p>
+          <p className="text-sm text-muted-foreground">La position est demandée pour inscrire le lieu sur la photo, avec la date et l'heure.</p>
         </section>
         <section aria-labelledby="photo-importer" className="flex flex-col gap-2 pb-2">
-          <h3 id="photo-importer" className="text-sm font-semibold">
+          <h3 id="photo-importer" className={TYPO.titreCarte}>
             Importer
           </h3>
           <div className="grid grid-cols-2 gap-2">{typeButtons("import")}</div>
-          <p className="text-xs text-muted-foreground">Seules la date et la position contenues dans la photo sont inscrites.</p>
+          <p className="text-sm text-muted-foreground">Seules la date et la position contenues dans la photo sont inscrites.</p>
         </section>
       </Sheet>
     </>

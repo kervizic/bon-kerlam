@@ -42,6 +42,7 @@ test("créneaux : heures de même largeur, tiret entre elles, croix à part", as
 test("Aujourd'hui à 360 px : aucun champ ni bouton ne se chevauche", async ({ page, isMobile }) => {
   test.skip(!isMobile, "mise en page mobile");
   await newLetter(page);
+  await page.waitForTimeout(400); // fiche dépliée et polices posées : mesure stable
   const overlaps = await page.evaluate(() => {
     const els = Array.from(document.querySelectorAll<HTMLElement>("main input:not([type=checkbox]):not([type=hidden]), main select, main button, main textarea")).filter((e) => {
       const r = e.getBoundingClientRect();
