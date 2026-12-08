@@ -198,3 +198,10 @@ l'ancien dossier.
 - Retour arrière : lien vers `20261207-202025` ; base : `supabase/down/0044_down.sql`
   puis `DELETE FROM meta.schema_migrations WHERE version = '0044_terminer_sans_tour'` ;
   dernier recours : pg_restore de la sauvegarde ci-dessus.
+
+## Nouvelle version /react/ - rien de flottant (08/12/2026, 10 h 58)
+
+- Commit 8bd6474. Dossier `/opt/bon-kerlam/react-releases/20261208-105837/`
+  (56 fichiers, empreintes OK), lien basculé. Base, nginx et services non touchés.
+- Retour arrière :
+  `ln -sfn /opt/bon-kerlam/react-releases/20261208-103152 /opt/bon-kerlam/react`
