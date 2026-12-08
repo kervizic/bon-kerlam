@@ -260,3 +260,10 @@ l'ancien dossier.
   erreur ; KER-03016 inchangée.
 - Retour arrière :
   `ln -sfn /opt/bon-kerlam/react-releases/20261208-133609 /opt/bon-kerlam/react`
+
+## Nouvelle version /react/ - échelle typographique, barre du bas, bon envoyé (08/12/2026, 19 h 07)
+
+- Commit 15ebb1e. Dossier `/opt/bon-kerlam/react-releases/20261208-190729/`
+  (55 fichiers, empreintes OK), lien basculé.
+- Retour arrière :
+  `ln -sfn /opt/bon-kerlam/react-releases/20261208-140858 /opt/bon-kerlam/react`
