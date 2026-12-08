@@ -28,6 +28,8 @@ export interface FormFieldProps {
   help?: ReactNode;
   /** Contenu de l'infobulle ⓘ à côté du libellé. */
   info?: ReactNode;
+  /** Action discrète à droite du libellé (ex. « Modifier » la fiche choisie). */
+  action?: ReactNode;
   /** Champ requis et vide : libellé, bordure et message en rouge. */
   missing?: boolean;
   /** Message affiché quand `missing` (défaut : « À compléter »). */
@@ -54,6 +56,7 @@ export function FormField({
   children,
   help,
   info,
+  action,
   missing = false,
   missingText = DEFAULT_MISSING_TEXT,
   required = false,
@@ -70,6 +73,7 @@ export function FormField({
           {label}
         </FieldLabel>
         {info && <InfoPopover label={label}>{info}</InfoPopover>}
+        {action && <span className="-my-3 ml-auto">{action}</span>}
       </div>
       {children({
         id: controlId,

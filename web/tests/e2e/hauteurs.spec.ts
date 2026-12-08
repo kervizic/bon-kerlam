@@ -69,10 +69,8 @@ test.describe("lignes de listes et menus à 48 px", () => {
     const lb = (await liste.boundingBox())!;
     expect(lb.y + lb.height).toBeLessThanOrEqual((page.viewportSize()?.height ?? 900) + 0.5);
     await page.keyboard.press("Escape");
-    await page.getByRole("button", { name: "Actions sur le client" }).click();
-    const item = page.getByRole("menuitem", { name: "Modifier le client" });
+    const item = page.getByRole("button", { name: "Modifier le client" });
     expect((await item.boundingBox())!.height).toBeGreaterThanOrEqual(47.5);
-    await page.keyboard.press("Escape");
     // Croix et chevron du Client à l'intérieur de son cadre, à côté du menu ⋮.
     const cadre = page.locator("div:has(> #f_client_search)");
     const c = (await cadre.boundingBox())!;

@@ -113,11 +113,13 @@ test.describe("Aujourd'hui : tours aller / retour et lignes (mode démo)", () =>
     // Ancien tour replié d'office en une ligne « A → B · quantité unité » (Manu 07/12/2026).
     const toggle = tour.getByRole("button", { name: "Tour n°1 : replier ou déplier" });
     await expect(toggle).toHaveAttribute("aria-expanded", "false");
-    await expect(tour.getByText(/^Site Nord Valoris → 12 rue du Port · 7 /)).toBeVisible();
+    // Une seule ligne (passe impeccable) : lieux · article quantité.
+    await expect(tour.getByText(/^Site Nord Valoris → 12 rue du Port · \S.* 7 /)).toBeVisible();
+    expect((await tour.boundingBox())!.height).toBeLessThanOrEqual(66);
     await expect(tour.getByLabel("Quantité de la ligne 1")).toHaveCount(0);
     await expect(t2.getByRole("button", { name: "Tour n°2 : replier ou déplier" })).toHaveAttribute("aria-expanded", "true");
     // Un toucher sur le résumé déplie l'ancien tour.
-    await tour.getByText(/^Site Nord Valoris → 12 rue du Port/).click();
+    await tour.getByText(/^Site Nord Valoris → 12 rue du Port/).click(); // toucher la ligne déplie
     await expect(toggle).toHaveAttribute("aria-expanded", "true");
     await expect(tour.getByLabel("Quantité de la ligne 1")).toHaveValue("7");
     await toggle.click();
@@ -301,3 +303,15 @@ test.describe("Prestation : quantité 1 par défaut (Manu 07/12/2026)", () => {
     await expect(qte).toHaveValue("2,5");
   });
 });
+
+test("tour replié sans lieux : « Lieux à choisir » et l'article, jamais « Choisir… »", async ({ page }) => {
+  await newLetter(page);
+  await page.getByRole("button", { name: /^Ajouter un tour$/ }).click();
+  await page.getByRole("article", { name: "Tour n°1" }).getByLabel("Article de la ligne 1").selectOption({ label: "Enrobé à chaud 0/10" });
+  await page.getByRole("button", { name: /^Ajouter un tour$/ }).click();
+  await page.getByRole("article", { name: "Tour n°2" }).waitFor();
+  const t1 = page.getByRole("article", { name: "Tour n°1" });
+  await expect(t1.getByText(/^Lieux à choisir · Enrobé à chaud 0\/10 1 benne/)).toBeVisible();
+  await expect(t1.getByText(/Choisir…/)).toHaveCount(0);
+});
+

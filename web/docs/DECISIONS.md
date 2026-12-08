@@ -1013,3 +1013,31 @@ Accords : « 1 ok, 2 ok mais il faut prévoir d'annuler une signature qui a plan
 « AIPR » ajouté aux documents du chauffeur (même formulaire : numéro facultatif,
 échéance, recto / verso), aide « valable 5 ans », échéance dans la fiche
 chauffeur du bureau. Bêta : l'affiche « Document » (libellé inconnu), sans casse.
+
+## Passe de finition impeccable (Manu 08/12/2026 : « impeccable, lance sur tout »)
+
+Points de la critique du 08/12 traités :
+1. Tour replié sur UNE ligne (~56 px) : « Tour n°1 · Lieux à choisir · Enrobé à
+   chaud 0/10 1 benne » ; un lieu manquant se dit (« Chargement à choisir »),
+   jamais « Choisir… » ; l'article distingue les tours.
+2. Client (et contact) : « Modifier » sur la ligne du libellé, le menu « ⋮ » à
+   côté du champ disparaît : le nom tient sur toute la largeur.
+3. Titres de tour au même niveau que les titres de section (16 px semi-gras).
+4. Une seule manière d'ajouter (components/app/add-text-button) : texte et « + »
+   orange sans contour ni fond (modèle « Ajouter un tour » choisi par Manu) pour
+   Ajouter un tour, Ajouter une ligne, Ajouter (créneau, nom accessible
+   « Ajouter un créneau ») et Ajouter (prestation, « Ajouter une prestation »).
+5. Fiche : « Modifier » + chevron, sans crayon.
+6. Résumé : client en 16 px semi-gras ; retour à la ligne équilibré (pas de mot
+   isolé) ; créneaux insécables.
+7. Mes lettres : barre de sélection toujours affichée, « Tout sélectionner »
+   rangé dedans (case à gauche), « Signer » grisé de même forme (contour), icône
+   d'annulation grise quand inactive.
+8. « Envoyée en signature » : nom du contact dans la phrase, e-mail sur sa ligne
+   (tronqué proprement).
+9. Autres écrans (bureau : tableau de bord, lettres, clients, sites / doublons,
+   chauffeurs, fiche chauffeur) relus : rien de plus à reprendre en finition.
+Écartées ou laissées à Manu : libellés de la barre de navigation du bas
+(décision de navigation, hors finition) ; pas de second « Ajouter un tour » en
+bas de liste (une action, une place).
+

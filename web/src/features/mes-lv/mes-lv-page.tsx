@@ -172,16 +172,6 @@ export function MesLvPage({ bureau = false }: { bureau?: boolean } = {}) {
           ))}
         </Tabs>
         {bureau && filter !== "annulees" && wide && search.trigger}
-        {filter === "a-signer" && signables.length > 0 && !(bureau && wide) && (
-          <label className="flex items-center gap-2 text-sm">
-            <Checkbox
-              checked={allChecked}
-              indeterminate={!allChecked && selection.size > 0}
-              onCheckedChange={(c) => setSelection(c ? new Map(signables.map((lv) => [lv.id, lv])) : new Map())}
-            />
-            Tout sélectionner
-          </label>
-        )}
         {bureau && filter !== "annulees" && !wide && search.trigger}
       </div>
       {bureau && filter !== "annulees" && search.panel}
@@ -190,18 +180,29 @@ export function MesLvPage({ bureau = false }: { bureau?: boolean } = {}) {
         // Sélection DANS la page, au-dessus de la liste (Manu 08/12/2026 : rien de
         // flottant). Toujours présente quand on peut signer : cocher une lettre ne
         // fait pas bouger la liste sous le doigt ; actions inactives sans sélection.
-        <div role="region" aria-label="Sélection" className="flex min-h-12 items-center gap-2 rounded-xl border bg-card px-4 py-1.5">
-          <span className="text-sm text-muted-foreground">{selected.length ? plur(selected.length, "lettre sélectionnée", "lettres sélectionnées") : "Aucune lettre sélectionnée"}</span>
+        // Passe impeccable : « Tout sélectionner » rangé DANS la barre (une ligne de
+        // moins avant les lettres) ; tableau du bureau : sa propre case d'en-tête.
+        <div role="region" aria-label="Sélection" className="flex min-h-12 items-center gap-2 rounded-xl border bg-card py-1.5 pr-2 pl-4">
+          {!(bureau && wide) && (
+            <Checkbox
+              aria-label="Tout sélectionner"
+              checked={allChecked}
+              indeterminate={!allChecked && selection.size > 0}
+              onCheckedChange={(c) => setSelection(c ? new Map(signables.map((lv) => [lv.id, lv])) : new Map())}
+            />
+          )}
+          <span className="min-w-0 text-sm leading-tight text-muted-foreground">{selected.length ? plur(selected.length, "lettre sélectionnée", "lettres sélectionnées") : "Aucune lettre sélectionnée"}</span>
           <span className="ml-auto flex items-center gap-1">
             {selected.length === 1 && (
               <Button variant="ghost" size="icon" aria-label="Exporter en PDF" onClick={() => void exportLvPdf(selected[0]!, chauffeur.data?.id ?? null)}>
                 <FileDown />
               </Button>
             )}
-            <Button variant="ghost" size="icon" aria-label="Annuler la sélection" title="Annuler la sélection" className="text-destructive" disabled={!hasSelection} onClick={() => openDeletion(selected)}>
+            <Button variant="ghost" size="icon" aria-label="Annuler la sélection" title="Annuler la sélection" className="text-destructive disabled:text-muted-foreground" disabled={!hasSelection} onClick={() => openDeletion(selected)}>
               <Ban />
             </Button>
-            <BrandButton disabled={!hasSelection} onClick={() => sign(selected)}>Signer</BrandButton>
+            {/* Même forme grisée et active : contour, sans fond plein (passe impeccable). */}
+            <BrandButton disabled={!hasSelection} className="disabled:bg-card" onClick={() => sign(selected)}>Signer</BrandButton>
           </span>
         </div>
       )}

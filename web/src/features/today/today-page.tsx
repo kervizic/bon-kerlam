@@ -6,12 +6,13 @@
  * manquants en rouge, blocage seulement à la signature, lettre signée immuable.
  */
 import { useQueryClient } from "@tanstack/react-query";
-import { Ban, CalendarCheck, CheckCheck, ChevronDown, ChevronUp, Clock, Ellipsis, Pencil, FileDown, Lock, PenLine, Plus, RotateCcw, X } from "lucide-react";
+import { Ban, CalendarCheck, CheckCheck, ChevronDown, ChevronUp, Clock, Ellipsis, Pencil, FileDown, Lock, PenLine, RotateCcw, X } from "lucide-react";
 import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router";
 import { BrandButton } from "@/components/app/brand-button";
 import { FormField, nativeControlClass } from "@/components/app/form-field";
 import { RowDeleteButton } from "@/components/app/row-delete-button";
+import { AddTextButton } from "@/components/app/add-text-button";
 import { InfoPopover } from "@/components/app/info-popover";
 import { ErrorState, LoadingState } from "@/components/app/page-state";
 import { Sheet } from "@/components/app/sheet";
@@ -386,8 +387,14 @@ export function TodayPage() {
     const quand = lv.signature_sent_at ? new Date(lv.signature_sent_at) : null;
     const date = quand ? ` le ${quand.toLocaleDateString("fr-FR", { day: "2-digit", month: "2-digit" })} à ${quand.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })}` : "";
     const contact = (contacts.data ?? []).find((c) => String(c.id) === String(lv.contact_id));
-    const qui = contact ? ` à ${contact.nom}${contact.email ? ` (${contact.email})` : ""}` : "";
-    return `Envoyée en signature${date}${qui}. Plus rien n'est modifiable : le client signe la version envoyée.`;
+    return (
+      <>
+        Envoyée en signature{date}
+        {contact ? ` à ${contact.nom}` : ""}.
+        {contact?.email && <span className="block truncate text-muted-foreground">{contact.email}</span>}
+        <span className="block">Plus rien n'est modifiable : le client signe la version envoyée.</span>
+      </>
+    );
   };
 
   /** Résumé de la fiche repliée : Client, Camion, Contact, Date · horaires (+ manques). */
@@ -556,7 +563,6 @@ export function TodayPage() {
             <Button
               variant="ghost"
               trailingIcon={ficheOuverte ? ChevronUp : ChevronDown}
-              leadingIcon={ficheOuverte || readOnly ? undefined : Pencil}
               aria-expanded={ficheOuverte}
               aria-controls="fiche-contenu"
               className="-mr-2"
@@ -603,7 +609,30 @@ export function TodayPage() {
           {(p) => <EntityCombobox recents={recentsKey("camion", driverKey)} id={p.id} options={camionOptions} value={idStr(draft.camion_id)} disabled={readOnly} onChange={(v) => void saveField({ camion_id: toId(v) })} />}
         </FormField>
 
-        <FormField id="f_client_search" label="Client" missing={miss("client")} required info={HELP.client}>
+        <FormField
+          id="f_client_search"
+          label="Client"
+          missing={miss("client")}
+          required
+          info={HELP.client}
+          // Passe impeccable : « Modifier » sur la ligne du libellé, le nom du client
+          // garde toute la largeur du champ (il était tronqué par le menu « ⋮ »).
+          action={
+            clientId != null && !readOnly ? (
+              <Button
+                variant="ghost"
+                aria-label="Modifier le client"
+                className="min-h-12 px-3 text-muted-foreground"
+                onClick={() => {
+                  const c = (clients.data ?? []).find((x) => String(x.id) === String(clientId));
+                  if (c) void openQuickCreate({ entity: "client", edit: { id: c.id, values: { raison_sociale: c.raison_sociale, adresse: c.adresse, siren: c.siren } } });
+                }}
+              >
+                Modifier
+              </Button>
+            ) : undefined
+          }
+        >
           {(p) => (
             <EntityCombobox
               recents={recentsKey("client", driverKey)}
@@ -616,10 +645,6 @@ export function TodayPage() {
               createLabel={(q) => `Créer un client « ${q} »`}
               entityName="le client"
               onCreate={(text) => void openQuickCreate({ entity: "client", text }).then((id) => id != null && onClient(String(id)))}
-              onEdit={() => {
-                const c = (clients.data ?? []).find((x) => String(x.id) === String(clientId));
-                if (c) void openQuickCreate({ entity: "client", edit: { id: c.id, values: { raison_sociale: c.raison_sociale, adresse: c.adresse, siren: c.siren } } });
-              }}
             />
           )}
         </FormField>
@@ -719,7 +744,28 @@ export function TodayPage() {
           )}
         </FormField>
 
-        <FormField id="f_interlocuteur_search" label="Contact" missing={miss("contact")} required info={HELP.contact}>
+        <FormField
+          id="f_interlocuteur_search"
+          label="Contact"
+          missing={miss("contact")}
+          required
+          info={HELP.contact}
+          action={
+            draft.contact_id != null && !readOnly ? (
+              <Button
+                variant="ghost"
+                aria-label="Modifier le contact"
+                className="min-h-12 px-3 text-muted-foreground"
+                onClick={() => {
+                  const c = (contacts.data ?? []).find((x) => String(x.id) === String(draft.contact_id));
+                  if (c) void openQuickCreate({ entity: "contact", edit: { id: c.id, values: { nom: c.nom, email: c.email, tel: c.tel } } });
+                }}
+              >
+                Modifier
+              </Button>
+            ) : undefined
+          }
+        >
           {(p) => (
             <EntityCombobox
               recents={recentsKey("contact", driverKey)}
@@ -735,10 +781,6 @@ export function TodayPage() {
               onCreate={(text) =>
                 void openQuickCreate({ entity: "contact", text, clientId: clientId as number | null }).then((id) => id != null && void saveField({ contact_id: Number(id) }))
               }
-              onEdit={() => {
-                const c = (contacts.data ?? []).find((x) => String(x.id) === String(draft.contact_id));
-                if (c) void openQuickCreate({ entity: "contact", edit: { id: c.id, values: { nom: c.nom, email: c.email, tel: c.tel } } });
-              }}
             />
           )}
         </FormField>
@@ -804,9 +846,9 @@ export function TodayPage() {
             <InfoPopover label="Horaires">{HELP.heures}</InfoPopover>
           </h3>
           {!readOnly && (
-            <Button variant="ghost" size="icon" aria-label="Ajouter un créneau" onClick={() => setCreneaux((r) => [...r, { debut: "", fin: "" }])}>
-              <Plus />
-            </Button>
+            <AddTextButton aria-label="Ajouter un créneau" className="-mr-3" onClick={() => setCreneaux((r) => [...r, { debut: "", fin: "" }])}>
+              Ajouter
+            </AddTextButton>
           )}
         </div>
         <ul className="flex flex-col gap-2">
@@ -882,7 +924,7 @@ export function TodayPage() {
         <div role="status" className="mt-2 flex flex-col gap-3 rounded-xl border bg-card px-4 py-3 md:flex-row md:items-center md:justify-between">
           <p className="flex items-start gap-2 text-sm">
             <Lock className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
-            <span>{etatSignature()}</span>
+            <span className="min-w-0">{etatSignature()}</span>
           </p>
           {lv.statut === "envoyee" ? (
             <Button variant="secondary" className="w-full md:w-auto" onClick={() => startSignature([lv])}>
@@ -989,7 +1031,7 @@ function FicheResume({ lignes, rouge, onOpen }: { lignes: LigneResume[]; rouge: 
       {lignes.map((l) => (
         <Fragment key={l.terme}>
           <dt className="text-muted-foreground">{l.terme}</dt>
-          <dd className={cn("min-w-0 font-medium break-words", l.orange && "text-brand-text")}>
+          <dd className={cn("min-w-0 font-medium break-words text-pretty", l.orange && "text-brand-text", l.terme === "Client" && "text-base font-semibold")}>
             {l.morceaux ? (
               l.morceaux.map((m, i) => (
                 <Fragment key={i}>

@@ -9,11 +9,10 @@
  *   créée ; en cas d'échec, la saisie est conservée ;
  * - chaque champ d'une prestation enregistrée est sauvegardé à la volée.
  */
-import { Plus } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { nativeControlClass } from "@/components/app/form-field";
-import { Button } from "@/components/ui/button";
 import { RowDeleteButton } from "@/components/app/row-delete-button";
+import { AddTextButton } from "@/components/app/add-text-button";
 import { loadData } from "@/lib/api/queries";
 import type { Camion, LettreVoiture, LvPrestation, Materiel, Prestation } from "@/lib/api/types";
 import { notifyDeleted, notifyError } from "@/lib/notify";
@@ -198,9 +197,9 @@ export function Prestations({ lv, camionId, chauffeurId, readOnly, ensureLv, pre
           <InfoPopover label="Prestations">{HELP.prestations}</InfoPopover>
         </h2>
         {!readOnly && (
-          <Button variant="ghost" size="icon" aria-label="Ajouter une prestation" onClick={() => void add()}>
-            <Plus />
-          </Button>
+          <AddTextButton aria-label="Ajouter une prestation" className="-mr-3" onClick={() => void add()}>
+            Ajouter
+          </AddTextButton>
         )}
       </div>
       {rows.length === 0 && !pending && <p className="text-sm text-muted-foreground">Aucune prestation (facultatif).</p>}

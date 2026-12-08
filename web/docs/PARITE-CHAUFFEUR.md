@@ -1547,4 +1547,12 @@ barre du bas. La version React (validée par Manu, « ok » aux 4 choix) :
   « Envoyée en signature le … à … », « Relancer ou annuler » ; un seul envoi
   par double toucher. CORRIGE un défaut de front/ (incident KER-03016 du
   08/12/2026). Test : e2e envoi-signature.spec.
+- [x] Signature plantée : « Annuler la demande » (suivi de signature, bouton
+  direct si envoi / enregistrement en suspens), bon verrouillé en base pendant
+  la signature (0045), un seul envoi (worker). Test : SQL test_verrou_signature,
+  worker test_signature, e2e envoi-signature.
+- [x] Documents : type « AIPR » (0046). Test : SQL test_beta36, Vitest doc-store.
+- [x] Passe impeccable : tours repliés sur une ligne, « Modifier » client /
+  contact sur la ligne du libellé, ajouts en texte orange, « Tout sélectionner »
+  dans la barre. Test : e2e tours.spec, projets-contact.spec, mes-lv.spec.
 

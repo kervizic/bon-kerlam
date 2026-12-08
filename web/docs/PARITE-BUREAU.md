@@ -168,4 +168,7 @@ Les numéros de ligne renvoient à `front/` au commit e9229c5 (beta.38.2).
   barre de sélection des lettres dans la page, au-dessus de la liste. Seuls le
   bandeau du haut et le menu de gauche restent fixes. Test : e2e
   rien-de-flottant.spec.
+- [x] Fiche chauffeur : échéance AIPR à côté de la carte CQC et de la carte
+  conducteur (0046). Annulation d'une demande de signature sur toute lettre
+  (même bouton que le chauffeur, droits du worker).
 

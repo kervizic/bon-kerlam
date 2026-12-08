@@ -23,13 +23,13 @@ import {
   History,
   MapPin,
   Navigation,
-  Plus,
   Trash2,
   Undo2,
 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { confirm } from "@/components/app/confirm";
 import { nativeControlClass } from "@/components/app/form-field";
+import { AddTextButton } from "@/components/app/add-text-button";
 import { RowDeleteButton } from "@/components/app/row-delete-button";
 import { Button } from "@/components/ui/button";
 import { loadData } from "@/lib/api/queries";
@@ -376,17 +376,11 @@ export function Tours({
         </h2>
         {/* Manu 08/12/2026 : « on a déjà le + » : l'ajout reste ici, mobile compris. */}
         {!readOnly && (
-          // Manu 08/12/2026 : texte orange du bouton « Signer » (--brand-outline,
-          // ≥ 4,5:1 sur le fond dans les deux thèmes), ni contour ni fond au repos ;
-          // fond très léger seulement à l'appui ; zone tactile 48 px.
-          <Button
-            variant="ghost"
-            leadingIcon={Plus}
-            className="min-h-12 -mr-2 px-3 font-medium text-[color:var(--brand-outline)] hover:bg-transparent hover:text-[color:var(--brand-outline)] active:bg-[color-mix(in_oklab,var(--brand-outline)_10%,transparent)] [&_svg]:text-[color:var(--brand-outline)]"
-            onClick={() => void addTour()}
-          >
+          // Manu 08/12/2026 : texte orange du bouton « Signer », ni contour ni fond
+          // (modèle commun de tous les « ajouter », components/app/add-text-button).
+          <AddTextButton className="-mr-3" onClick={() => void addTour()}>
             Ajouter un tour
-          </Button>
+          </AddTextButton>
         )}
       </div>
 
@@ -515,17 +509,25 @@ function TourCard({
   const setCollapsed = (f: (c: boolean) => boolean) => setChoix({ dernier: !!dernier, replie: f(collapsed) });
   useLinePhotos(null); // rafraîchit le compteur de photos du résumé
   const photos = tour ? linePhotos.countForTour(tour.id) : 0;
-  const qty = lignes
-    .filter((l) => l.quantite != null)
-    .map((l) => `${frQty(l.quantite)} ${uniteLabel(l.unite, l.quantite)}`)
+  // Passe impeccable (08/12/2026) : un lieu manquant se dit (« Lieux à choisir »,
+  // « Chargement à choisir ») au lieu de « Choisir… », et l'article distingue les tours.
+  const lieu = (which: Which) => (filled(which) ? short(which) : null);
+  const lieux = (() => {
+    const a = lieu("chargement");
+    const b = lieu("dechargement");
+    if (!a && !b) return "Lieux à choisir";
+    const aller = `${a ?? "Chargement à choisir"} → ${b ?? "Déchargement à choisir"}`;
+    return tour?.avec_retour && a ? `${aller} → ${a}` : aller;
+  })();
+  const marchandises = lignes
+    .filter((l) => l.article_id != null || l.quantite != null)
+    .map((l) => {
+      const nom = l.article_id != null ? articles.find((x) => String(x.id) === String(l.article_id))?.nom : null;
+      const q = l.quantite != null ? `${frQty(l.quantite)} ${uniteLabel(l.unite, l.quantite)}` : "";
+      return [nom, q].filter(Boolean).join(" ");
+    })
     .join(", ");
-  const summary = [
-    tour?.avec_retour
-      ? `${short("chargement")} → ${short("dechargement")} → ${short("chargement")}`
-      : `${short("chargement")} → ${short("dechargement")}`,
-    qty,
-    photos ? `${photos} photo${photos > 1 ? "s" : ""}` : "",
-  ]
+  const summary = [lieux, marchandises, photos ? `${photos} photo${photos > 1 ? "s" : ""}` : ""]
     .filter(Boolean)
     .join(" · ");
 
@@ -578,26 +580,37 @@ function TourCard({
   return (
     <article
       aria-label={`Tour n°${numero}`}
-      className="flex scroll-mt-20 flex-col gap-4 rounded-xl border bg-card p-4 md:p-5"
+      className={cn(
+        "flex scroll-mt-20 flex-col rounded-xl border bg-card",
+        // Replié : UNE ligne (titre + résumé), environ 56 px (passe impeccable).
+        collapsed && tour ? "px-4 py-1 md:px-5" : "gap-4 p-4 md:p-5",
+      )}
     >
-      <div className="flex items-center justify-between">
-        <h3 className="text-lg font-semibold">
+      <div className="flex min-w-0 items-center justify-between gap-2">
+        {/* Titre de carte au même niveau que les titres de section (passe impeccable). */}
+        <h3 className="min-w-0 flex-1 text-base font-semibold">
           {tour ? (
             <button
               type="button"
               aria-expanded={!collapsed}
               aria-label={`Tour n°${numero} : replier ou déplier`}
               onClick={() => setCollapsed((c) => !c)}
-              className="-ml-1 flex min-h-12 items-center gap-1 rounded-md px-1 outline-none focus-visible:ring-1 focus-visible:ring-ring"
+              className="-ml-1 flex min-h-12 w-full min-w-0 items-center gap-1 rounded-md px-1 text-left outline-none focus-visible:ring-1 focus-visible:ring-ring"
             >
               <ChevronDown
                 aria-hidden="true"
                 className={cn(
-                  "size-4 transition-transform",
+                  "size-4 shrink-0 transition-transform",
                   collapsed && "-rotate-90",
                 )}
               />
-              Tour n°{numero}
+              <span className="shrink-0">Tour n°{numero}</span>
+              {collapsed && (
+                <>
+                  <span aria-hidden="true" className="shrink-0 font-normal text-muted-foreground"> ·</span>
+                  <span className="min-w-0 truncate text-sm font-normal text-muted-foreground">{summary}</span>
+                </>
+              )}
             </button>
           ) : (
             <>Tour n°{numero}</>
@@ -617,12 +630,7 @@ function TourCard({
         )}
       </div>
 
-      {collapsed && tour ? (
-        // Toucher le résumé déplie le tour (le bouton du titre reste le contrôle accessible).
-        <p onClick={() => setCollapsed(() => false)} className="-mt-2 cursor-pointer text-sm text-muted-foreground">
-          {summary}
-        </p>
-      ) : (
+      {collapsed && tour ? null : (
         <>
           <div className="flex flex-col gap-3">
             <div className="flex min-h-12 items-center justify-between gap-2">
@@ -896,14 +904,9 @@ function Lignes({
         ))}
       </ul>
       {!readOnly && tourId != null && (
-        <Button
-          variant="ghost"
-          leadingIcon={Plus}
-          className="self-start"
-          onClick={() => void add()}
-        >
+        <AddTextButton className="-ml-3 self-start" onClick={() => void add()}>
           Ajouter une ligne
-        </Button>
+        </AddTextButton>
       )}
     </div>
   );

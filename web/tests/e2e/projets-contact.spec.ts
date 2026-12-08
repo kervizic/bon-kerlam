@@ -142,8 +142,8 @@ test.describe("Projets : modifier depuis la pastille", () => {
 
   test("« Modifier le contact » : même fiche rapide (titre, champs 48 px, Fermer)", async ({ page }) => {
     await newLetter(page);
-    await page.getByRole("button", { name: "Actions sur le contact" }).click();
-    await page.getByRole("menuitem", { name: "Modifier le contact" }).click();
+    // Passe impeccable : « Modifier » sur la ligne du libellé (plus de menu ⋮).
+    await page.getByRole("button", { name: "Modifier le contact" }).click();
     const fiche = page.getByRole("dialog", { name: "Modifier le contact signataire" });
     await expect(fiche.getByRole("button", { name: "Fermer" })).toBeVisible();
     for (const h of await fiche.locator("input").evaluateAll((els) => els.map((e) => e.getBoundingClientRect().height))) expect(h).toBeGreaterThanOrEqual(47.5);
@@ -167,13 +167,19 @@ test.describe("Créer depuis une liste (Contact, Client)", () => {
     await expectNoAxeViolations(page);
   });
 
-  test("Client : pas d'entrée permanente ; menu ⋮ « Actions sur le client » / « Modifier le client »", async ({ page }) => {
+  test("Client : pas d'entrée permanente ; « Modifier le client » sur la ligne du libellé, champ pleine largeur", async ({ page }) => {
     await newLetter(page);
     await page.locator("#f_client_search").click();
     await expect(page.getByRole("listbox").getByRole("option", { name: /Nouveau client/ })).toHaveCount(0);
     await page.keyboard.press("Escape");
-    await page.getByRole("button", { name: "Actions sur le client" }).click();
-    await expect(page.getByRole("menuitem", { name: "Modifier le client" })).toBeVisible();
+    const modifier = page.getByRole("button", { name: "Modifier le client" });
+    await expect(modifier).toBeVisible();
+    expect((await modifier.boundingBox())!.height).toBeGreaterThanOrEqual(47.5);
+    await expect(page.getByRole("button", { name: /^Actions sur/ })).toHaveCount(0);
+    // Le champ n'a plus de voisin : il prend toute la largeur de la fiche.
+    const champ = (await page.locator("#f_client_search").locator("xpath=ancestor::*[.//button][1]").boundingBox())!;
+    const date = (await page.locator("#f-date").boundingBox())!;
+    expect(champ.x + champ.width).toBeGreaterThanOrEqual(date.x + date.width - 60);
     await expect(page.locator("#f_client_search").locator("xpath=ancestor::*[.//button][1]").getByRole("button", { name: "Effacer" })).toHaveCount(1);
   });
 });
