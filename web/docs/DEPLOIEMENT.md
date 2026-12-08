@@ -226,3 +226,10 @@ l'ancien dossier.
   (55 fichiers, empreintes OK), lien basculé.
 - Retour arrière :
   `ln -sfn /opt/bon-kerlam/react-releases/20261208-114403 /opt/bon-kerlam/react`
+
+## Nouvelle version /react/ - lettre envoyée + Ajouter un tour orange (08/12/2026, 12 h 25)
+
+- Commit eec6097. Dossier `/opt/bon-kerlam/react-releases/20261208-122524/`
+  (55 fichiers, empreintes OK), lien basculé.
+- Retour arrière :
+  `ln -sfn /opt/bon-kerlam/react-releases/20261208-120703 /opt/bon-kerlam/react`
