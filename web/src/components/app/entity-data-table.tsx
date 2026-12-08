@@ -2,10 +2,10 @@
 import type { ReactNode } from "react";
 import type { Column as TanColumn } from "@tanstack/react-table";
 import { ArrowDown, ArrowUp, ArrowUpDown } from "lucide-react";
-import { DataTable, rowActionsColumn, useDataTable, type ColumnDef } from "@/components/ui/data-table";
+import { DataTable, useDataTable, type ColumnDef } from "@/components/ui/data-table";
 import { Checkbox } from "@/components/ui/checkbox";
 import { cn } from "@/lib/utils";
-import { MenuItem } from "@/components/ui/menu-item";
+import { Button } from "@/components/ui/button";
 import type { Column, EntityListProps, RowAction } from "./entity-list";
 
 /**
@@ -48,15 +48,26 @@ export function EntityDataTable<T>({
         meta: { className: cn(c.className, (c.grow ?? (i === 0 && !columns.some((x) => x.grow))) && "w-full"), entity: { title: c.header, sortable: !!c.sort, render: c.cell, open: i === 0 ? onOpen : undefined, name } } as ColumnDef<T>["meta"],
       }),
     ),
+    // Actions de ligne : icônes DANS la ligne (Manu 08/12/2026 : plus de menu « ⋮ »
+    // flottant dans les listes), nom accessible = libellé de l'action + fiche.
     ...(actions.length
       ? [
-          rowActionsColumn<T>(
-            (row) =>
-              actions
-                .filter((a) => !a.hidden?.(row.original))
-                .map((a, k) => <MenuItem key={a.label} index={k} icon={a.icon} label={a.label} destructive={a.destructive} onSelect={() => a.onSelect(row.original)} />),
-            { label: "Actions" },
-          ),
+          {
+            id: "actions",
+            enableSorting: false,
+            enableHiding: false,
+            header: EntityHeaderCell as ColumnDef<T>["header"],
+            cell: EntityBodyCell as ColumnDef<T>["cell"],
+            meta: {
+              className: "w-0 whitespace-nowrap",
+              entity: {
+                title: <span className="sr-only">Actions</span>,
+                sortable: false,
+                name,
+                render: (row: T) => <InlineRowActions row={row} actions={actions} name={name(row)} />,
+              },
+            },
+          } as ColumnDef<T>,
         ]
       : []),
   ];
@@ -94,7 +105,7 @@ export function EntityDataTable<T>({
 
 interface EntityCellMeta {
   className?: string;
-  entity: { title: string; sortable: boolean; render: (row: never) => ReactNode; open?: (row: never) => void; name: (row: never) => string };
+  entity: { title: ReactNode; sortable: boolean; render: (row: never) => ReactNode; open?: (row: never) => void; name: (row: never) => string };
 }
 
 /** En-tête en français : tri direct au clic (croissant / décroissant), flèche d'état ; aria-sort posé par le tableau. */
@@ -143,5 +154,27 @@ function EntityBodyCell({ row, column }: { row: { original: unknown }; column: T
     <button type="button" className="rounded text-left font-medium outline-none hover:underline focus-visible:ring-1 focus-visible:ring-ring" onClick={() => open(r)} aria-label={`Ouvrir ${m.name(r)}`}>
       {content}
     </button>
+  );
+}
+
+/** Actions d'une ligne du tableau, en icônes visibles (pas de menu). */
+function InlineRowActions<T>({ row, actions, name }: { row: T; actions: RowAction<T>[]; name: string }) {
+  const list = actions.filter((a) => !a.hidden?.(row));
+  return (
+    <span className="flex items-center justify-end gap-1">
+      {list.map((a) => (
+        <Button
+          key={a.label}
+          variant="ghost"
+          size="icon"
+          aria-label={`${a.label} : ${name}`}
+          title={a.label}
+          className={a.destructive ? "text-destructive" : undefined}
+          onClick={() => a.onSelect(row)}
+        >
+          {a.icon ? <a.icon /> : null}
+        </Button>
+      ))}
+    </span>
   );
 }

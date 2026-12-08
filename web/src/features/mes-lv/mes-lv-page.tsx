@@ -3,6 +3,7 @@
  * sélection, barre de sélection, glisser, annulation avec motif).
  * Filtres en onglets segmentés (À signer / Signées / Annulées ; 0041 : plus de corbeille).
  */
+import { ONGLETS_SANS_PASTILLE } from "@/lib/tabs-style";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Ban, FileDown, PenLine } from "lucide-react";
 import { lazy, Suspense, useMemo, useState } from "react";
@@ -166,7 +167,7 @@ export function MesLvPage({ bureau = false }: { bureau?: boolean } = {}) {
       />
 
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <Tabs aria-label="Filtrer les lettres" selectedIndex={FILTERS.findIndex((f) => f.id === filter)} onSelect={(i) => changeFilter(FILTERS[i]!.id)}>
+        <Tabs className={ONGLETS_SANS_PASTILLE} aria-label="Filtrer les lettres" selectedIndex={FILTERS.findIndex((f) => f.id === filter)} onSelect={(i) => changeFilter(FILTERS[i]!.id)}>
           {FILTERS.map((f, i) => (
             <TabsItem key={f.id} index={i} label={f.label} />
           ))}
@@ -277,7 +278,7 @@ export function MesLvPage({ bureau = false }: { bureau?: boolean } = {}) {
         </div>
       ) : (
         <ul className="flex flex-col gap-2" aria-label={filter === "signees" ? "Lettres signées" : "Lettres à signer"}>
-          {rows.map((lv) => (
+          {rows.map((lv, i) => (
             <LvRow
               key={lv.id}
               lv={lv}
@@ -292,6 +293,7 @@ export function MesLvPage({ bureau = false }: { bureau?: boolean } = {}) {
               swipeEnabled={coarse}
               isOpen={openSwipe === lv.id}
               onSwipeOpenChange={(o) => setOpenSwipe(o ? lv.id : null)}
+              hint={i === 0 && coarse ? "lettres" : undefined}
             />
           ))}
         </ul>

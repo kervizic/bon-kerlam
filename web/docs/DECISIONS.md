@@ -1123,3 +1123,25 @@ Source : kertec-cc-worktrees/ui-refonte-pro/app/src/features/viewer (lecture seu
   visionneuse. Restent sous 14 px : le compteur de photos (pastille de 16 px,
   masqué aux lecteurs d'écran), la mention « PDF » de la miniature (10 px, sous
   l'icône) et les touches de raccourci clavier (ordinateur).
+
+## Listes sans « ⋮ », documents refaits (Manu 08/12/2026, nuit)
+
+- Listes (lettres chauffeur, lettres bureau, documents, fiches bureau sur
+  mobile) : plus de bouton « ⋮ » ni de menu flottant. Téléphone : glisser la
+  ligne vers la gauche révèle les actions (composant commun
+  `components/app/swipe-row.tsx` : seuil 40 %, aucune action automatique, une
+  ligne ouverte à la fois, toucher la ligne ouverte la referme). Ordinateur :
+  icônes au survol (cartes) ou visibles dans la ligne (tableaux). Lecteurs
+  d'écran : les mêmes actions en boutons masqués à l'œil. Indice du geste : la
+  première ligne s'écarte une fois par appareil (jamais en mouvement réduit).
+- Documents : ligne = vignettes (recto devant, verso derrière) + type court +
+  échéance « Valable jusqu'au » (orange < 60 j, rouge « Expiré depuis le »,
+  pastille). Toucher = visionneuse ; glisser = Modifier puis Supprimer (rouge).
+- Écran d'un document dans la page (`#/mes-documents?doc=<id>|nouveau`), plus de
+  tiroir : type choisi d'abord puis fixe ; un bouton par face (sélecteur du
+  téléphone, accept="image/*,application/pdf", sans capture) ; vignette =
+  visionneuse ; « Retirer le verso » libellé et confirmé ; échéance avec l'aide
+  du type ; enregistrement automatique et état d'envoi lisible.
+- Onglets @fluid sans pastille partout (lib/tabs-style.ts) : actif orange et
+  semi-gras. Page « Documents » (plus « Mes documents »).
+- Démo : spécimens de chaque type pour le profil de démonstration.

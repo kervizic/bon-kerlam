@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { expectNoAxeViolations } from "./helpers/axe";
+import { glisserAGauche } from "./helpers/glisser";
 
 test.describe("Mes lettres (mode démo)", () => {
   test("liste à signer, filtres, ouverture d'une lettre", async ({ page }) => {
@@ -13,7 +14,7 @@ test.describe("Mes lettres (mode démo)", () => {
     await page.getByRole("tab", { name: "Annulées" }).click();
     await expect(page.getByRole("heading", { name: "Aucune lettre annulée" })).toBeVisible();
     await page.getByRole("tab", { name: "À signer" }).click();
-    await list.getByRole("listitem").first().getByRole("button").filter({ hasText: /KER-|Bon du/ }).click();
+    await list.getByRole("listitem").first().getByRole("button", { name: /^(KER-|Bon du)/ }).click();
     await expect(page).toHaveURL(/#\/today$/);
   });
 
@@ -66,11 +67,12 @@ test.describe("Mes lettres (mode démo)", () => {
     await page.goto("?demo=1#/mes-lv");
     const row = page.getByRole("list", { name: "Lettres à signer" }).getByRole("listitem").first();
     if (isMobile) {
-      await row.getByRole("button", { name: /^Actions/ }).click();
-      await page.getByRole("menuitem", { name: "Exporter en PDF" }).click();
+      // Téléphone : glisser la ligne (plus de « ⋮ », Manu 08/12/2026).
+      await glisserAGauche(page, row);
+      await row.locator('[data-action="pdf"]').click();
     } else {
       await row.hover();
-      await row.getByRole("button", { name: /^PDF/ }).click();
+      await row.getByRole("button", { name: /^Exporter en PDF/ }).click();
     }
     // Visionneuse unique (08/12/2026) : nom du fichier, pages PDF.js, jamais de nouvel onglet.
     await expect(page.getByTestId("viewer-filename")).toContainText("lettre-de-voiture");
@@ -82,14 +84,9 @@ test.describe("Mes lettres (mode démo)", () => {
     test.skip(!isMobile, "geste tactile");
     await page.goto("?demo=1#/mes-lv");
     const row = page.getByRole("list", { name: "Lettres à signer" }).getByRole("listitem").filter({ hasText: /KER-/ }).first();
-    const box = (await row.boundingBox())!;
-    const y = box.y + box.height / 2;
-    await page.mouse.move(box.x + box.width * 0.6, y);
-    await page.mouse.down();
-    await page.mouse.move(box.x + box.width * 0.6 - 180, y, { steps: 12 });
-    await page.mouse.up();
-    await expect(row.getByRole("button", { name: "Annuler", exact: true })).toBeVisible();
-    await row.getByRole("button", { name: "Annuler", exact: true }).click();
+    await glisserAGauche(page, row);
+    await expect(row.locator('[data-action="annuler"]')).toBeVisible();
+    await row.locator('[data-action="annuler"]').click();
     await expect(page.getByRole("dialog")).toContainText("1 lettre sera annulée");
   });
 

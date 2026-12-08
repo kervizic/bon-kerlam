@@ -21,7 +21,7 @@ test.describe("captures retouches", () => {
       await page.getByRole("navigation", { name: "Navigation rapide" }).screenshot({ path: `${DIR}/06-barre-du-bas-${theme}-${PHASE}.png` });
       await page.locator("header").screenshot({ path: `${DIR}/07-en-tete-${theme}-${PHASE}.png` });
       // Première lettre « À signer » : bon rempli, tours repliés.
-      await page.getByRole("list", { name: "Lettres à signer" }).getByRole("listitem").first().getByRole("button").filter({ hasText: /KER-|Bon du/ }).click();
+      await page.getByRole("list", { name: "Lettres à signer" }).getByRole("listitem").first().getByRole("button", { name: /^(KER-|Bon du)/ }).click();
       await page.getByRole("region", { name: "En-tête de la lettre" }).waitFor();
       await page.waitForTimeout(800);
       await shot("01-bon");

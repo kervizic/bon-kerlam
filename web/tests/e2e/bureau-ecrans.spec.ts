@@ -50,9 +50,9 @@ test.describe("bureau : tableau de bord, lettres, planning, réglages (mode dém
     const sel = page.getByRole("region", { name: "Sélection" });
     await expect(sel).toContainText("1 lettre sélectionnée");
     await expect(sel.getByRole("button", { name: "Signer" })).toBeVisible();
-    await row.getByRole("button", { name: "Actions", exact: true }).click();
-    await expect(page.getByRole("menuitem", { name: "Exporter en PDF" })).toBeVisible();
-    await page.keyboard.press("Escape");
+    // Actions DANS la ligne (icônes), plus de menu « ⋮ » flottant (Manu 08/12/2026).
+    await expect(row.getByRole("button", { name: /^Exporter en PDF : / })).toBeVisible();
+    await expect(row.getByRole("button", { name: /^Actions/ })).toHaveCount(0);
     await page.getByRole("searchbox", { name: "Rechercher une lettre" }).fill("KER-03042");
     await expect(table.getByRole("row")).toHaveCount(2); // en-tête + 1 lettre
     await expectNoAxeViolations(page);

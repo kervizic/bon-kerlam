@@ -145,3 +145,14 @@ describe("AIPR (Manu 08/12/2026)", () => {
   });
 });
 
+
+describe("docShortTitle (liste Documents, 08/12/2026)", () => {
+  it("type court, catégorie CACES, libellé libre seulement pour « Autre »", async () => {
+    const { docShortTitle } = await import("./doc-store");
+    expect(docShortTitle({ type: "permis" })).toBe("Permis");
+    expect(docShortTitle({ type: "fco_fimo" })).toBe("FCO / FIMO");
+    expect(docShortTitle({ type: "caces", libelle: "R482 cat. A" })).toBe("CACES R482 cat. A");
+    expect(docShortTitle({ type: "autre", libelle: "Visite médicale" })).toBe("Visite médicale");
+    expect(docShortTitle({ type: "autre" })).toBe("Autre document");
+  });
+});

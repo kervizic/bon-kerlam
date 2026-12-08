@@ -51,7 +51,7 @@ export const ROUTES = [
   { id: "articles", label: "Articles", icon: Package, scope: "bureau" },
   { id: "prestations", label: "Prestations", icon: Wrench, scope: "bureau" },
   { id: "utilisateurs", label: "Utilisateurs", icon: Users, scope: "bureau" },
-  { id: "mes-documents", label: "Mes documents", shortLabel: "Documents", icon: FileText, scope: "shared" },
+  { id: "mes-documents", label: "Documents", icon: FileText, scope: "shared" },
   { id: "reglages", label: "Réglages", icon: Settings, scope: "shared" },
 ] as const satisfies ReadonlyArray<AppRoute>;
 

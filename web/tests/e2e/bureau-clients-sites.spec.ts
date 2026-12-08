@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { activerSansGeste } from "./helpers/glisser";
 import { expectNoAxeViolations } from "./helpers/axe";
 
 test.describe("bureau : clients et sites (mode démo)", () => {
@@ -58,8 +59,7 @@ test("Sites : onglet « Terminés », réouverture d'un site (écart voulu avec 
   const open = page.getByRole("button", { name: /^Ouvrir Centrale à béton Démo Gournay/ });
   await expect(open).toBeVisible();
   const row = page.getByRole("row").filter({ has: open }).or(page.getByRole("listitem").filter({ has: open }));
-  await row.getByRole("button", { name: /^Actions/ }).click();
-  await page.getByRole("menuitem", { name: "Rouvrir le site" }).click();
+  await activerSansGeste(row.getByRole("button", { name: /^Rouvrir le site/ }));
   await expect(page.getByText("Site rouvert : Centrale à béton Démo Gournay")).toBeVisible();
   await expect(page.getByText("Aucun site terminé.")).toBeVisible();
   await page.getByRole("tab", { name: "Actifs" }).click();

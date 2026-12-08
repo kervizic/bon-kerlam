@@ -181,3 +181,6 @@ Les numéros de ligne renvoient à `front/` au commit e9229c5 (beta.38.2).
   tableau de bord « Lettre de voiture du jour / Ouvrir la lettre de voiture
   d'aujourd'hui » (mène à la page « Bon ») et « Mes lettres de voiture » (mène à
   la page « Liste ») ; onglet bureau « Lettres » vs page chauffeur « Liste ».
+
+- [x] Lettres bureau (mobile) : glisser, plus de « ⋮ » ; tableau : icônes dans la ligne - Test : glisser-tactile.spec, bureau-ecrans.spec
+- [x] Sites terminés : « Rouvrir le site » sans menu flottant - Test : bureau-clients-sites.spec

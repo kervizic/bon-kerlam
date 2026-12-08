@@ -1,24 +1,46 @@
 /**
- * « Mes documents » (port de front/ my-documents.js, interface) : cartes avec
- * miniatures recto (+ verso), titre, « Exp. JJ/MM/AAAA », « N° », pastille
- * d'échéance discrète (expiré / bientôt), « en attente d'envoi », « Montrer » ;
- * fiche d'ajout / modification enregistrée sans bouton (type, libellé, n°,
- * expiration, recto obligatoire / verso facultatif par Photo, Galerie ou PDF,
- * image toujours passée par le scanner) ; suppression confirmée ;
- * visionneuse recto + verso ensemble avec zoom ; lecture seule hors ligne.
+ * Onglet « Documents » du chauffeur (port de front/ my-documents.js, refonte
+ * Manu + skill impeccable du 08/12/2026, « usine à gaz » et texte écrasé) :
+ * - LISTE : vignette(s) + type court + échéance bien visible (orange < 60 j,
+ *   rouge dépassée, avec pastille). Toucher la ligne = visionneuse (recto puis
+ *   verso). Glisser vers la gauche = « Modifier » puis « Supprimer » (rouge) ;
+ *   ordinateur : les deux icônes au survol. Ni « Montrer », ni « ⋮ ».
+ * - ÉCRAN D'UN DOCUMENT, dans la page (`#/mes-documents?doc=<id>` ou
+ *   `?doc=nouveau`, retour arrière du téléphone compris), plus de tiroir :
+ *   type choisi à la création puis fixe ; UN bouton par face (« Ajouter le
+ *   recto » puis « Remplacer ») qui ouvre le sélecteur du téléphone (photo,
+ *   photothèque ou fichier) ; vignette touchable = visionneuse ; « Retirer le
+ *   verso » libellé ; échéance avec l'aide du type ; enregistrement
+ *   automatique, état d'envoi lisible ; suppression confirmée.
+ * Données : cache hors ligne + file d'envoi (docs-store), inchangés.
  */
-import { Camera, Clock, Eye, FileText, ImageIcon, Plus, Trash2, X } from "lucide-react";
+import { ArrowLeft, Clock, FileText, Pencil, Trash2 } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { BrandButton } from "@/components/app/brand-button";
+import { useSearchParams } from "react-router";
+import { AddTextButton } from "@/components/app/add-text-button";
 import { confirm } from "@/components/app/confirm";
 import { FormField, nativeControlClass } from "@/components/app/form-field";
-import { EmptyState, PageHeader } from "@/components/app/page-state";
-import { Sheet } from "@/components/app/sheet";
+import { EmptyState } from "@/components/app/page-state";
+import { HoverActions, SwipeRow, type RowAction } from "@/components/app/swipe-row";
 import { Button } from "@/components/ui/button";
-import { DOC_TYPES, TYPE_HINTS, docTitle, expiryStatus, filePath, isPdfPath, sortDocs, thumbOf, typeLabel, type DocRow } from "@/lib/logic/doc-store";
+import {
+  DOC_TYPES,
+  EXPIRY_HINTS,
+  TYPE_HINTS,
+  docShortTitle,
+  docTitle,
+  expiryStatus,
+  filePath,
+  isPdfPath,
+  sortDocs,
+  thumbOf,
+  type DocRow,
+} from "@/lib/logic/doc-store";
 import { formatDateFr } from "@/lib/format";
 import { blobToDataUrl } from "@/lib/logic/photo-watermark";
 import { notifyError } from "@/lib/notify";
+import { TYPO } from "@/lib/typo";
+import { useMediaQuery } from "@/lib/use-media-query";
 import { cn } from "@/lib/utils";
 import { useProfile } from "@/app/session";
 import { onLogout } from "@/app/session";
@@ -30,8 +52,12 @@ import { LazyViewer } from "@/features/viewer/viewer-lazy";
 import { docViewerItems } from "@/features/viewer/sources";
 
 export const MAX_PDF_BYTES = 10 * 1024 * 1024;
+/** Sélecteur du téléphone : iOS propose « Photothèque », « Prendre une photo » et « Choisir le fichier ». */
+export const DOC_FILE_ACCEPT = "image/*,application/pdf";
 
 onLogout(() => docsStore.purge());
+
+type DocLike = DocRow & { files: Record<string, Blob> };
 
 function useBlobUrl(blob: Blob | null | undefined): string | null {
   const [url, setUrl] = useState<string | null>(null);
@@ -46,73 +72,103 @@ function useBlobUrl(blob: Blob | null | undefined): string | null {
   return blob ? url : null;
 }
 
-function Thumb({ doc, side }: { doc: Doc | (DocRow & { files: Record<string, Blob> }); side: "recto" | "verso" }) {
+/** Vignette d'une face, format carte (64 × 44). */
+function Thumb({ doc, side, className }: { doc: DocLike; side: "recto" | "verso"; className?: string }) {
   const p = doc[`${side}_path`] ?? null;
-  const src = useBlobUrl(p ? (doc.files[thumbOf(p) ?? ""] ?? doc.files[p]) : null);
+  const src = useBlobUrl(p && !isPdfPath(p) ? (doc.files[thumbOf(p) ?? ""] ?? doc.files[p]) : null);
+  const box = cn("h-11 w-16 shrink-0 rounded-md border bg-muted", className);
   if (isPdfPath(p))
     return (
-      <span className="flex size-14 flex-col items-center justify-center rounded-md border bg-muted text-[10px] text-muted-foreground">
+      <span className={cn(box, "flex items-center justify-center text-muted-foreground")}>
         <FileText className="size-5" aria-hidden="true" />
-        PDF
+        <span className="sr-only">PDF</span>
       </span>
     );
-  return src ? (
-    <img alt="" src={src} className="size-14 rounded-md border object-cover" />
-  ) : (
-    <span className="flex size-14 items-center justify-center rounded-md border bg-muted text-muted-foreground">
-      <FileText className="size-5" aria-hidden="true" />
+  return src ? <img alt="" src={src} className={cn(box, "object-cover")} /> : <span className={cn(box, "flex items-center justify-center text-muted-foreground")}><FileText className="size-5" aria-hidden="true" /></span>;
+}
+
+/** Recto devant, verso décalé derrière : une seule place, les deux faces se devinent. */
+function ThumbStack({ doc }: { doc: DocLike }) {
+  return (
+    <span className="relative h-12 w-[72px] shrink-0" aria-hidden="true">
+      {doc.verso_path && <Thumb doc={doc} side="verso" className="absolute top-0 right-0 opacity-90" />}
+      <Thumb doc={doc} side="recto" className={cn("absolute bottom-0 left-0 shadow-sm", !doc.verso_path && "top-0.5")} />
     </span>
   );
 }
 
-function Expiry({ doc }: { doc: DocRow }) {
-  if (!doc.expiration) return null;
+/** Échéance : « Valable jusqu'au … » ; orange + pastille si < 60 j ; rouge si dépassée. */
+export function Expiry({ doc }: { doc: DocRow }) {
+  if (!doc.expiration) return <span className="text-muted-foreground">Sans date de fin</span>;
   const st = expiryStatus(doc.expiration);
+  const date = formatDateFr(doc.expiration);
   return (
-    <span className="inline-flex items-center gap-1.5" data-status={st ?? ""}>
-      {(st === "expired" || st === "soon") && (
-        <span aria-hidden="true" className={cn("size-2 rounded-full", st === "expired" ? "bg-status-expired" : "bg-brand")} />
-      )}
-      <span className={st === "expired" ? "text-status-expired" : st === "soon" ? "text-status-soon" : undefined}>Exp. {formatDateFr(doc.expiration)}</span>
-      {st === "expired" && <span className="sr-only"> (expiré)</span>}
+    <span className={cn("inline-flex items-center gap-1.5 font-medium tabular-nums", st === "expired" ? "text-status-expired" : st === "soon" ? "text-status-soon" : "text-foreground")} data-status={st ?? ""}>
+      {(st === "expired" || st === "soon") && <span aria-hidden="true" className={cn("size-2 shrink-0 rounded-full", st === "expired" ? "bg-status-expired" : "bg-brand")} />}
+      {st === "expired" ? `Expiré depuis le ${date}` : `Valable jusqu'au ${date}`}
       {st === "soon" && <span className="sr-only"> (expire bientôt)</span>}
     </span>
   );
 }
 
-export function DocCard({ doc, onEdit, onShow, onDelete }: { doc: Doc; onEdit?: () => void; onShow: () => void; onDelete?: () => void }) {
-  const Main = onEdit ? "button" : "div";
+/** Ligne de la liste (aussi en lecture seule sur l'écran de connexion hors ligne). */
+export function DocLine({
+  doc,
+  onShow,
+  actions = [],
+  onAction,
+  swipe,
+}: {
+  doc: Doc;
+  onShow: () => void;
+  actions?: RowAction[];
+  onAction?: (key: string) => void;
+  swipe?: { enabled: boolean; isOpen: boolean; onOpenChange: (o: boolean) => void; hint?: string };
+}) {
+  const titre = docShortTitle(doc);
   return (
-    <li className={cn("group flex items-center gap-3 rounded-xl border bg-card p-3", doc.pending && "border-dashed")} data-doc-id={doc.id}>
-      <Main {...(onEdit ? { type: "button" as const, onClick: onEdit } : {})} className="flex min-w-0 flex-1 items-center gap-3 rounded-md text-left outline-none focus-visible:ring-1 focus-visible:ring-[color:var(--focus-ring)]">
-        <span className="flex shrink-0 gap-1">
-          <Thumb doc={doc} side="recto" />
-          {doc.verso_path && <Thumb doc={doc} side="verso" />}
-        </span>
-        <span className="min-w-0">
-          <span className="line-clamp-2 block font-medium">{docTitle(doc)}</span>
-          <span className="flex flex-wrap items-center gap-x-3 text-sm text-muted-foreground">
-            <Expiry doc={doc} />
-            {doc.numero && <span>N° {doc.numero}</span>}
-            {doc.pending && (
-              <span className="inline-flex items-center gap-1" title="En attente d'envoi">
-                <Clock className="size-3.5" aria-hidden="true" />
-                <span className="sr-only">En attente d'envoi</span>
+    <SwipeRow
+      actions={actions}
+      onAction={(k) => onAction?.(k)}
+      enabled={!!swipe?.enabled && actions.length > 0}
+      isOpen={!!swipe?.isOpen}
+      onOpenChange={(o) => swipe?.onOpenChange(o)}
+      hint={swipe?.hint}
+      className={cn(doc.pending && "border-dashed")}
+    >
+      {({ consumeDrag }) => (
+        <div className="flex items-center gap-2 pr-2" data-doc-id={doc.id}>
+          <button
+            type="button"
+            onClick={() => {
+              if (consumeDrag()) return;
+              if (swipe?.isOpen) return swipe.onOpenChange(false);
+              onShow();
+            }}
+            className="flex min-h-[72px] min-w-0 flex-1 items-center gap-3 rounded-xl py-2.5 pl-3 text-left outline-none focus-visible:ring-1 focus-visible:ring-[color:var(--focus-ring)]"
+          >
+            <ThumbStack doc={doc} />
+            <span className="flex min-w-0 flex-col gap-0.5">
+              {/* Nom accessible = « Voir » + texte visible (WCAG 2.5.3). */}
+              <span className="truncate font-medium">
+                <span className="sr-only">Voir </span>
+                {titre}
               </span>
-            )}
-          </span>
-        </span>
-      </Main>
-      {onDelete && (
-        // Corbeille au survol sur ordinateur ; sur téléphone, suppression depuis la fiche.
-        <Button variant="ghost" size="icon" aria-label={`Supprimer : ${docTitle(doc)}`} className="hidden text-destructive pointer-fine:inline-flex" onClick={onDelete}>
-          <Trash2 />
-        </Button>
+              <span className="text-sm">
+                <Expiry doc={doc} />
+              </span>
+              {doc.pending && (
+                <span className="inline-flex items-center gap-1 text-sm text-muted-foreground">
+                  <Clock className="size-3.5" aria-hidden="true" />
+                  Envoi en attente du réseau
+                </span>
+              )}
+            </span>
+          </button>
+          {actions.length > 0 && onAction && <HoverActions actions={actions} onAction={onAction} />}
+        </div>
       )}
-      <Button variant="secondary" leadingIcon={Eye} onClick={onShow} className="shrink-0">
-        Montrer
-      </Button>
-    </li>
+    </SwipeRow>
   );
 }
 
@@ -120,8 +176,11 @@ export function DocumentsPage() {
   const profile = useProfile();
   const chauffeur = useChauffeurQuery(profile?.email);
   const docs = sortDocs(useDocs());
-  const [editing, setEditing] = useState<Doc | "new" | null>(null);
-  const [showing, setShowing] = useState<Doc | null>(null);
+  const [params, setParams] = useSearchParams();
+  const editId = params.get("doc");
+  const [showing, setShowing] = useState<{ doc: DocLike; side: "recto" | "verso" } | null>(null);
+  const [openSwipe, setOpenSwipe] = useState<string | null>(null);
+  const coarse = useMediaQuery("(pointer: coarse)");
   // Identifiant du propriétaire : profil (id) en ligne ; en démo, la fiche chauffeur.
   const userId = profile?.id ?? chauffeur.data?.id ?? null;
 
@@ -130,55 +189,105 @@ export function DocumentsPage() {
     void docsStore.load();
   }, [profile?.email, userId]);
 
+  const open = (id: string | null) => {
+    window.scrollTo({ top: 0 });
+    // Entrée d'historique : le retour du téléphone revient à la liste.
+    setParams(id ? { doc: id } : {}, { replace: false });
+  };
+
   const remove = async (doc: Doc) => {
-    if (!(await confirm({ title: "Supprimer ce document ?", confirmLabel: "Supprimer", destructive: true }))) return;
+    if (!(await confirm({ title: `Supprimer : ${docShortTitle(doc)} ?`, description: "Le document et ses fichiers seront supprimés.", confirmLabel: "Supprimer", destructive: true }))) return;
     await docsStore.remove(doc.id!);
   };
 
+  const viewer = <DocViewer doc={showing?.doc ?? null} side={showing?.side} onClose={() => setShowing(null)} />;
+
+  if (editId) {
+    const doc = editId === "nouveau" ? null : (docs.find((d) => d.id === editId) ?? null);
+    if (editId !== "nouveau" && !doc)
+      return (
+        <div className="mx-auto flex max-w-2xl flex-col gap-4">
+          <BackToList onBack={() => open(null)} />
+          <EmptyState icon={FileText} title="Document introuvable." description="Il a peut-être été supprimé." />
+        </div>
+      );
+    return (
+      <>
+        <DocEditor key={editId} doc={doc} userId={userId} onDone={() => open(null)} onShow={(d, side) => setShowing({ doc: d, side })} />
+        {viewer}
+      </>
+    );
+  }
+
+  const actionsOf = (d: Doc): RowAction[] => [
+    { key: "modifier", label: "Modifier", ariaLabel: `Modifier : ${docShortTitle(d)}`, icon: Pencil, tone: "neutre" },
+    { key: "supprimer", label: "Supprimer", ariaLabel: `Supprimer : ${docShortTitle(d)}`, icon: Trash2, tone: "danger" },
+  ];
+
   return (
     <div className="mx-auto flex max-w-2xl flex-col gap-4">
-      <PageHeader
-        title="Mes documents"
-        titleId="page-title"
-        description="Permis, carte conducteur, carte CQC, CACES, AIPR… à montrer lors d'un contrôle, même sans réseau."
-        actions={
-          <BrandButton leadingIcon={Plus} onClick={() => setEditing("new")}>
+      <div className="flex flex-col gap-1">
+        <div className="flex items-center justify-between gap-2">
+          <h1 id="page-title" className={TYPO.titrePage}>
+            Documents
+          </h1>
+          <AddTextButton className="-mr-3" onClick={() => open("nouveau")}>
             Ajouter un document
-          </BrandButton>
-        }
-      />
+          </AddTextButton>
+        </div>
+        <p className="text-sm text-muted-foreground">À montrer lors d'un contrôle, même sans réseau.</p>
+      </div>
       {docs.length === 0 ? (
         <EmptyState icon={FileText} title="Aucun document." description="Ajoutez votre permis, votre carte conducteur… Ils restent consultables hors ligne." />
       ) : (
-        <ul className="flex flex-col gap-2" aria-label="Mes documents">
-          {docs.map((d) => (
-            <DocCard key={d.id} doc={d} onEdit={() => setEditing(d)} onShow={() => setShowing(d)} onDelete={() => void remove(d)} />
+        <ul className="flex flex-col gap-2" aria-label="Documents">
+          {docs.map((d, i) => (
+            <DocLine
+              key={d.id}
+              doc={d}
+              onShow={() => setShowing({ doc: d, side: d.recto_path ? "recto" : "verso" })}
+              actions={actionsOf(d)}
+              onAction={(k) => (k === "modifier" ? open(d.id!) : void remove(d))}
+              swipe={{ enabled: coarse, isOpen: openSwipe === d.id, onOpenChange: (o) => setOpenSwipe(o ? d.id! : null), hint: i === 0 ? "documents" : undefined }}
+            />
           ))}
         </ul>
       )}
-      {editing && <DocSheet doc={editing === "new" ? null : editing} userId={userId} onClose={() => setEditing(null)} />}
-      <DocViewer doc={showing} onClose={() => setShowing(null)} />
+      {viewer}
     </div>
+  );
+}
+
+function BackToList({ onBack }: { onBack: () => void }) {
+  return (
+    <Button variant="ghost" leadingIcon={ArrowLeft} className="-ml-3 min-h-12 self-start" onClick={onBack}>
+      Documents
+    </Button>
   );
 }
 
 type Draft = DocRow & { id: string; files: Record<string, Blob> };
 
-function DocSheet({ doc, userId, onClose }: { doc: Doc | null; userId: string | number | null; onClose: () => void }) {
+function DocEditor({
+  doc,
+  userId,
+  onDone,
+  onShow,
+}: {
+  doc: Doc | null;
+  userId: string | number | null;
+  onDone: () => void;
+  onShow: (d: DocLike, side: "recto" | "verso") => void;
+}) {
   const [draft, setDraft] = useState<Draft>(() =>
-    doc
-      ? { ...doc, id: doc.id!, files: { ...doc.files } }
-      : { id: crypto.randomUUID(), type: "permis", libelle: null, numero: null, expiration: null, recto_path: null, verso_path: null, files: {} },
+    doc ? { ...doc, id: doc.id!, files: { ...doc.files } } : { id: crypto.randomUUID(), type: null, libelle: null, numero: null, expiration: null, recto_path: null, verso_path: null, files: {} },
   );
   const [exists, setExists] = useState(!!doc);
-  const [typeUnlocked, setTypeUnlocked] = useState(!doc);
-  const [state, setState] = useState("");
+  const [state, setState] = useState(doc?.pending ? "Enregistré sur le téléphone, envoi au retour du réseau." : "");
   const [scan, setScan] = useState<{ file: File; side: "recto" | "verso" } | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const side = useRef<"recto" | "verso">("recto");
-  const photoInput = useRef<HTMLInputElement>(null);
-  const galerieInput = useRef<HTMLInputElement>(null);
-  const pdfInput = useRef<HTMLInputElement>(null);
+  const fileInput = useRef<HTMLInputElement>(null);
 
   /** Enregistre (file d'envoi) dès qu'il y a un recto. */
   const persist = async (d: Draft, files: Record<string, Blob> = {}) => {
@@ -186,7 +295,7 @@ function DocSheet({ doc, userId, onClose }: { doc: Doc | null; userId: string | 
     setExists(true);
     setState("Enregistrement…");
     await docsStore.upsert(d, files);
-    setState(navigator.onLine === false ? "Enregistré (envoi en attente)" : "Enregistré");
+    setState(navigator.onLine === false ? "Enregistré sur le téléphone, envoi au retour du réseau." : "Enregistré.");
   };
 
   const change = (patch: Partial<Draft>, immediate: boolean) => {
@@ -205,155 +314,207 @@ function DocSheet({ doc, userId, onClose }: { doc: Doc | null; userId: string | 
     if (thumb) files[thumbOf(path)!] = thumb;
     const next: Draft = { ...draft, [`${s}_path`]: path, files: { ...draft.files, ...files } };
     setDraft(next);
-    if (!next.recto_path) return; // verso seul : envoyé avec le recto
+    if (!next.recto_path) {
+      setState("Le verso sera enregistré avec le recto.");
+      return;
+    }
     const extra: Record<string, Blob> = {};
     if (s === "recto" && next.verso_path && !exists) for (const p of [next.verso_path, thumbOf(next.verso_path)]) if (p && next.files[p]) extra[p] = next.files[p]!;
     await persist(next, { ...extra, ...files });
   };
 
-  const onFile = async (file: File | undefined, kind: "photo" | "galerie" | "pdf") => {
+  const onFile = async (file: File | undefined) => {
     if (!file) return;
-    if (kind === "pdf" || file.type === "application/pdf") {
+    if (file.type === "application/pdf" || /\.pdf$/i.test(file.name)) {
       if (file.size > MAX_PDF_BYTES) return notifyError("PDF trop volumineux (10 Mo maximum).");
       await setFace(side.current, new Blob([await file.arrayBuffer()], { type: "application/pdf" }), null, "pdf");
       return;
     }
-    setScan({ file, side: side.current }); // une image passe toujours par le scanner
+    setScan({ file, side: side.current }); // une image passe toujours par le recadrage
   };
 
-  const pick = (s: "recto" | "verso", kind: "photo" | "galerie" | "pdf") => {
+  const pick = (s: "recto" | "verso") => {
     side.current = s;
-    const input = (kind === "photo" ? photoInput : kind === "galerie" ? galerieInput : pdfInput).current;
+    const input = fileInput.current;
     if (!input) return;
     input.value = "";
     input.click(); // dans le geste utilisateur (iOS)
   };
 
-  const close = () => {
+  const back = () => {
     if (timer.current) {
       clearTimeout(timer.current);
       void persist(draft);
     }
-    onClose();
+    onDone();
   };
 
-  const locked = !typeUnlocked;
-  const face = (s: "recto" | "verso", title: ReactNode) => (
-    <div className="flex flex-col gap-2">
-      <span className="text-sm font-medium">{title}</span>
-      <div className="flex items-center gap-2">
-        {draft[`${s}_path`] ? <Thumb doc={draft} side={s} /> : <span className="flex size-14 items-center justify-center rounded-md border border-dashed text-muted-foreground"><Plus className="size-5" aria-hidden="true" /></span>}
-        <div className="flex flex-wrap gap-1">
-          <Button variant="secondary" leadingIcon={Camera} aria-label={`${s === "recto" ? "Recto" : "Verso"} : photo`} onClick={() => pick(s, "photo")}>Photo</Button>
-          <Button variant="secondary" leadingIcon={ImageIcon} aria-label={`${s === "recto" ? "Recto" : "Verso"} : galerie`} onClick={() => pick(s, "galerie")}>Galerie</Button>
-          <Button variant="secondary" leadingIcon={FileText} aria-label={`${s === "recto" ? "Recto" : "Verso"} : PDF`} onClick={() => pick(s, "pdf")}>PDF</Button>
-          {s === "verso" && draft.verso_path && (
-            <Button variant="ghost" size="icon" aria-label="Retirer le verso" onClick={() => change({ verso_path: null }, true)}>
-              <X />
-            </Button>
-          )}
-        </div>
-      </div>
-    </div>
-  );
+  const type = draft.type ?? null;
+  const titre = exists || type ? docShortTitle({ ...draft, libelle: type === "autre" ? draft.libelle : null }) : "Nouveau document";
 
   return (
-    <>
-      <Sheet open onOpenChange={(o) => !o && close()} title={exists && doc ? docTitle(draft) : `Nouveau document : ${typeLabel(draft.type)}`} description={state || undefined} size="lg">
-        <div className="flex max-h-[65dvh] flex-col gap-4 overflow-y-auto pb-2">
-          {locked ? (
-            <p className="flex flex-wrap items-center gap-2 text-sm">
-              Type : <strong>{typeLabel(draft.type)}</strong>
-              <Button
-                variant="ghost"
-               
-                onClick={async () => {
-                  if (await confirm({ title: "Changer le type de ce document ?", confirmLabel: "Changer" })) setTypeUnlocked(true);
-                }}
-              >
+    <div className="mx-auto flex max-w-2xl flex-col gap-5">
+      <div className="flex flex-col gap-1">
+        <BackToList onBack={back} />
+        <h1 id="page-title" className={TYPO.titrePage}>
+          {exists && type === "autre" ? docShortTitle(draft) : titre}
+        </h1>
+        <p className="min-h-5 text-sm text-muted-foreground" role="status" aria-live="polite">
+          {state}
+        </p>
+      </div>
+
+      {!type ? (
+        // Création : le type d'abord (une décision à la fois), fixé ensuite.
+        <fieldset className="flex flex-col gap-2">
+          <legend className={cn("mb-2", TYPO.titreSection)}>Quel document ?</legend>
+          {DOC_TYPES.map((t) => (
+            <button
+              key={t.value}
+              type="button"
+              onClick={() => change({ type: t.value }, false)}
+              className="flex min-h-14 flex-col items-start justify-center gap-0.5 rounded-xl border bg-card px-4 py-3 text-left outline-none hover:bg-hover focus-visible:ring-1 focus-visible:ring-[color:var(--focus-ring)]"
+            >
+              <span className="font-medium">{t.label}</span>
+              <span className="text-sm text-muted-foreground">{TYPE_HINTS[t.value]}</span>
+            </button>
+          ))}
+        </fieldset>
+      ) : (
+        <>
+          {!exists && (
+            <p className="-mt-3 flex flex-wrap items-center gap-x-2 text-sm text-muted-foreground">
+              {TYPE_HINTS[type]}
+              <Button variant="ghost" className="-ml-3 min-h-12" onClick={() => change({ type: null }, false)}>
                 Changer de type
               </Button>
             </p>
-          ) : (
-            <fieldset className="flex flex-col gap-2">
-              <legend className="mb-1 text-sm font-medium">Type de document</legend>
-              <div className="flex flex-wrap gap-1.5">
-                {DOC_TYPES.map((t) => (
-                  <Button key={t.value} variant={draft.type === t.value ? "primary" : "secondary"} aria-pressed={draft.type === t.value} onClick={() => change({ type: t.value }, true)}>
-                    {t.label}
-                  </Button>
-                ))}
-              </div>
-              <p className="text-sm text-muted-foreground">{TYPE_HINTS[draft.type ?? "permis"]}</p>
-            </fieldset>
           )}
-          {(draft.type === "caces" || draft.type === "autre") && (
-            <FormField label={draft.type === "caces" ? "Catégorie (ex. R482 cat. A)" : "Libellé"}>
+
+          {(type === "caces" || type === "autre") && (
+            <FormField label={type === "caces" ? "Catégorie (ex. R482 cat. A)" : "Nom du document"}>
               {(p) => <input {...p} maxLength={80} className={nativeControlClass} value={draft.libelle ?? ""} onChange={(e) => change({ libelle: e.target.value || null }, false)} />}
             </FormField>
           )}
-          {face("recto", "Recto")}
-          {face("verso", "Verso (facultatif)")}
-          <div className="grid grid-cols-2 gap-3 max-[420px]:grid-cols-1">
-            <FormField label="Expiration (facultatif)">
-              {(p) => <input {...p} type="date" className={nativeControlClass} value={draft.expiration ?? ""} onChange={(e) => change({ expiration: e.target.value || null }, true)} />}
-            </FormField>
-            <FormField label="N° (facultatif)">
-              {(p) => <input {...p} maxLength={60} className={nativeControlClass} value={draft.numero ?? ""} onChange={(e) => change({ numero: e.target.value || null }, false)} />}
-            </FormField>
-          </div>
+
+          <section aria-labelledby="doc-fichiers" className="flex flex-col gap-3">
+            <h2 id="doc-fichiers" className={TYPO.titreSection}>
+              Fichiers
+            </h2>
+            <Face draft={draft} side="recto" titre="Recto" onPick={() => pick("recto")} onShow={() => onShow(draft, "recto")} />
+            <Face
+              draft={draft}
+              side="verso"
+              titre="Verso (facultatif)"
+              onPick={() => pick("verso")}
+              onShow={() => onShow(draft, "verso")}
+              onRemove={async () => {
+                if (await confirm({ title: "Retirer le verso ?", confirmLabel: "Retirer", destructive: true })) change({ verso_path: null }, true);
+              }}
+            />
+          </section>
+
+          <FormField label="Valable jusqu'au" help={EXPIRY_HINTS[type]}>
+            {(p) => <input {...p} type="date" className={cn(nativeControlClass, "max-w-xs")} value={draft.expiration ?? ""} onChange={(e) => change({ expiration: e.target.value || null }, true)} />}
+          </FormField>
+          <FormField label="Numéro (facultatif)">
+            {(p) => <input {...p} maxLength={60} className={cn(nativeControlClass, "max-w-xs")} value={draft.numero ?? ""} onChange={(e) => change({ numero: e.target.value || null }, false)} />}
+          </FormField>
+
           {exists && (
             <Button
               variant="destructive"
               className="self-start text-destructive"
               leadingIcon={Trash2}
               onClick={async () => {
-                if (!(await confirm({ title: "Supprimer ce document ?", confirmLabel: "Supprimer", destructive: true }))) return;
+                if (!(await confirm({ title: `Supprimer : ${docShortTitle(draft)} ?`, description: "Le document et ses fichiers seront supprimés.", confirmLabel: "Supprimer", destructive: true }))) return;
                 if (timer.current) clearTimeout(timer.current);
                 await docsStore.remove(draft.id, true);
-                onClose();
+                onDone();
               }}
             >
-              Supprimer
+              Supprimer ce document
             </Button>
           )}
-        </div>
-        <input ref={photoInput} type="file" accept="image/*" capture="environment" hidden data-testid="doc-input-photo" onChange={(e) => void onFile(e.currentTarget.files?.[0], "photo")} />
-        <input ref={galerieInput} type="file" accept="image/*" hidden data-testid="doc-input-galerie" onChange={(e) => void onFile(e.currentTarget.files?.[0], "galerie")} />
-        <input ref={pdfInput} type="file" accept="application/pdf" hidden data-testid="doc-input-pdf" onChange={(e) => void onFile(e.currentTarget.files?.[0], "pdf")} />
-      </Sheet>
+        </>
+      )}
+
+      <input ref={fileInput} type="file" accept={DOC_FILE_ACCEPT} hidden data-testid="doc-input" onChange={(e) => void onFile(e.currentTarget.files?.[0])} />
       {scan && (
-        <ScannerDialogLoader
+        <ScannerDialog
           file={scan.file}
-          onDone={(r) => {
+          engine={activeEngine()}
+          onDone={(r: ScanResult | null) => {
             const s = scan.side;
             setScan(null);
             if (r) void setFace(s, r.blob, r.thumb, "jpg"); // annulation : aucune face posée
           }}
         />
       )}
-    </>
+    </div>
   );
 }
 
-function ScannerDialogLoader({ file, onDone }: { file: File; onDone: (r: ScanResult | null) => void }) {
-  return <ScannerDialog file={file} engine={activeEngine()} onDone={onDone} />;
+/** Une face : vignette (toucher = visionneuse), état, UN bouton « Ajouter … » / « Remplacer ». */
+function Face({
+  draft,
+  side,
+  titre,
+  onPick,
+  onShow,
+  onRemove,
+}: {
+  draft: Draft;
+  side: "recto" | "verso";
+  titre: ReactNode;
+  onPick: () => void;
+  onShow: () => void;
+  onRemove?: () => void;
+}) {
+  const present = !!draft[`${side}_path`];
+  const nom = side === "recto" ? "le recto" : "le verso";
+  return (
+    <div className="flex flex-col gap-1 rounded-xl border bg-card p-3">
+      <div className="flex items-center gap-3">
+        {present ? (
+          <button type="button" aria-label={`Voir ${nom}`} onClick={onShow} className="shrink-0 rounded-md outline-none focus-visible:ring-1 focus-visible:ring-[color:var(--focus-ring)]">
+            <Thumb doc={draft} side={side} />
+          </button>
+        ) : (
+          <span className="h-11 w-16 shrink-0 rounded-md border border-dashed" aria-hidden="true" />
+        )}
+        <span className="min-w-0 flex-1">
+          <span className="block font-medium">{titre}</span>
+          <span className="block text-sm text-muted-foreground">{present ? (isPdfPath(draft[`${side}_path`]) ? "PDF" : "Photo") : "Aucun fichier"}</span>
+        </span>
+        <Button variant="secondary" className="shrink-0" onClick={onPick}>
+          {present ? "Remplacer" : side === "recto" ? "Ajouter le recto" : "Ajouter le verso"}
+        </Button>
+      </div>
+      {present && onRemove && (
+        <Button variant="ghost" className="-ml-3 min-h-12 self-start text-destructive" onClick={onRemove}>
+          Retirer le verso
+        </Button>
+      )}
+    </div>
+  );
 }
 
 /**
- * Visionneuse : la visionneuse UNIQUE de l'appli (reprise de kertec.fr, 08/12/2026) ; recto et
- * verso = deux éléments « ‹ 1 / 2 › », zoom au doigt, téléchargement de l'original. Toujours montée
- * (`doc` null = fermée) : animation de fermeture et retour du focus sur « Montrer ».
+ * Visionneuse : la visionneuse UNIQUE de l'appli (validée par Manu, inchangée) ; recto et
+ * verso = deux éléments « ‹ 1 / 2 › ». Toujours montée (`doc` null = fermée) : animation de
+ * fermeture et retour du focus sur l'élément touché.
  */
-export function DocViewer({ doc, onClose }: { doc: Doc | null; onClose: () => void }) {
-  const [last, setLast] = useState<Doc | null>(doc);
+export function DocViewer({ doc, side, onClose }: { doc: DocLike | null; side?: "recto" | "verso"; onClose: () => void }) {
+  const [last, setLast] = useState<DocLike | null>(doc);
   if (doc && doc !== last) setLast(doc);
   const shown = doc ?? last;
+  const start = side ?? (shown?.recto_path ? "recto" : "verso");
   return (
     <LazyViewer
       open={doc !== null}
       items={shown ? docViewerItems(shown) : []}
-      startId={shown ? `${shown.id}:${shown.recto_path ? "recto" : "verso"}` : null}
+      startId={shown ? `${shown.id}:${start}` : null}
       title={shown ? docTitle(shown) : "Document"}
       noun="document"
       zipName={shown ? docTitle(shown) : "Documents"}
@@ -361,3 +522,4 @@ export function DocViewer({ doc, onClose }: { doc: Doc | null; onClose: () => vo
     />
   );
 }
+

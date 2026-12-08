@@ -38,7 +38,7 @@ test.describe("coquille (mode démo)", () => {
     await expect(bar.getByRole("button")).toHaveCount(0);
     for (const [name, url, titre] of [
       ["Liste", "mes-lv", "Liste"],
-      ["Documents", "mes-documents", "Mes documents"],
+      ["Documents", "mes-documents", "Documents"],
       ["Réglages", "reglages", "Réglages"],
       ["Bon", "today", "Bon"],
     ] as const) {
@@ -61,7 +61,7 @@ test.describe("coquille (mode démo)", () => {
     await expect(page).toHaveURL(/#\/lv$/);
     await bar.getByRole("button", { name: "Plus", exact: true }).click();
     const menu = page.getByRole("navigation", { name: "Toutes les sections" });
-    await menu.getByRole("link", { name: "Mes documents" }).click();
+    await menu.getByRole("link", { name: "Documents" }).click();
     await expect(page).toHaveURL(/#\/mes-documents$/);
     // Section du menu : « Plus » marqué actif (aucun lien de la barre ne l'est).
     await expect(bar.locator('[aria-current="page"]')).toHaveCount(0);

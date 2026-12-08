@@ -890,6 +890,28 @@ function demoDocsSeed(): DocumentChauffeur[] {
   }
   add(1, "d0000001-0000-4000-8000-000000000002", "carte_conducteur", null, inDays(40), "CARTE CONDUCTEUR", "Marc DUBREUIL", 200);
   add(4, "d0000004-0000-4000-8000-000000000001", "fco_fimo", null, inDays(-12), "FCO", "Fatou DIALLO", 120);
+  // Onglet Documents du profil démo (08/12/2026) : spécimens de chaque type, échéances
+  // lointaine / proche (< 60 j) / dépassée, un recto + verso et un numéro.
+  const me = seed.DEMO_PROFILE.id;
+  const specimens: [TypeDocument, string | null, number, string, number][] = [
+    ["permis", null, 1100, "PERMIS DE CONDUIRE", 330],
+    ["carte_conducteur", null, 44, "CARTE CONDUCTEUR", 200],
+    ["fco_fimo", null, 900, "CARTE CQC", 120],
+    ["caces", "R482 cat. A", -12, "CACES R482", 45],
+    ["aipr", null, 1500, "AIPR OPÉRATEUR", 260],
+    ["autre", "Visite médicale", 200, "APTITUDE MÉDICALE", 0],
+  ];
+  specimens.forEach(([type, libelle, days, title, hue], i) => {
+    const id = `d0000003-0000-4000-8000-00000000000${i + 1}`;
+    add(me, id, type, libelle, inDays(days), title, "SPÉCIMEN", hue);
+    const doc = docs[docs.length - 1]!;
+    doc.numero = `SPECIMEN-000${i + 1}`;
+    if (type === "permis") {
+      const verso = doc.recto_path!.replace(/\.jpg$/, "-verso.jpg");
+      demoDocBlobs.set(verso, demoCardSvg("PERMIS - VERSO", "SPÉCIMEN", 30));
+      doc.verso_path = verso;
+    }
+  });
   return docs;
 }
 export async function listDocumentsChauffeur(ownerId: IdLike | null = null, chauffeurId: IdLike | null = null): Promise<DocumentChauffeur[]> {

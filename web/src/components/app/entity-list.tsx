@@ -5,13 +5,11 @@
  * installés (Button, DropdownMenu, MenuItem, Badge) sur un <table> sémantique ;
  * remplaçable par DataTable @fluid si Manu accepte ses dépendances (DECISIONS.md).
  */
-import { EllipsisVertical, type LucideIcon } from "lucide-react";
+import { Ellipsis, type LucideIcon } from "lucide-react";
 import { lazy, Suspense, useMemo, useState, type ReactNode } from "react";
 import { useCollapsibleSearch } from "@/components/app/collapsible-search";
 import { EmptyState, ErrorState, LoadingState } from "@/components/app/page-state";
-import { Button } from "@/components/ui/button";
-import { DropdownContent, DropdownMenu, DropdownTrigger } from "@/components/ui/dropdown";
-import { MenuItem } from "@/components/ui/menu-item";
+import { HoverActions, SwipeRow, type RowAction as RowActionSwipe } from "@/components/app/swipe-row";
 import { normalizeText } from "@/features/today/today-logic";
 import { useMediaQuery } from "@/lib/use-media-query";
 import { cn } from "@/lib/utils";
@@ -109,25 +107,11 @@ export function sortRows<T>(rows: T[], columns: Column<T>[], sort: SortState): T
   return sort.dir === "desc" ? out.reverse() : out;
 }
 
-function RowMenu<T>({ row, actions, name }: { row: T; actions: RowAction<T>[]; name: string }) {
-  const list = actions.filter((a) => !a.hidden?.(row));
-  if (!list.length) return null;
-  return (
-    <DropdownMenu>
-      <DropdownTrigger
-        render={
-          <Button variant="ghost" size="icon" aria-label={`Actions : ${name}`}>
-            <EllipsisVertical />
-          </Button>
-        }
-      />
-      <DropdownContent align="end">
-        {list.map((a, i) => (
-          <MenuItem key={a.label} index={i} icon={a.icon} label={a.label} destructive={a.destructive} onSelect={() => a.onSelect(row)} />
-        ))}
-      </DropdownContent>
-    </DropdownMenu>
-  );
+/** Actions d'une carte au format des lignes à glisser (une seule ouverte à la fois). */
+function swipeActions<T>(row: T, actions: RowAction<T>[], name: string): RowActionSwipe[] {
+  return actions
+    .filter((a) => !a.hidden?.(row))
+    .map((a, i) => ({ key: String(i), label: a.label, ariaLabel: `${a.label} : ${name}`, icon: a.icon ?? Ellipsis, tone: a.destructive ? "danger" : "neutre" }));
 }
 
 const textOf = (n: ReactNode): string => (typeof n === "string" || typeof n === "number" ? String(n) : "");
@@ -135,6 +119,8 @@ const textOf = (n: ReactNode): string => (typeof n === "string" || typeof n === 
 export function EntityList<T>(props: EntityListProps<T>) {
   const { label, rows, loading, error, onRetry, rowKey, columns, searchText, searchPlaceholder, cardTitle, cardSubtitle, pills, onOpen, openLabel, actions = [], emptyTitle, emptyDescription, toolbar, filter, select } = props;
   const wide = useMediaQuery(TABLE_QUERY);
+  const coarse = useMediaQuery("(pointer: coarse)");
+  const [openKey, setOpenKey] = useState<string | number | null>(null);
   const [q, setQ] = useState("");
 
   const visible = useMemo(() => {
@@ -182,24 +168,7 @@ export function EntityList<T>(props: EntityListProps<T>) {
     body = (
       <ul className="flex flex-col gap-2" aria-label={label}>
         {visible.map((r) => (
-          <li key={rowKey(r)} className="flex items-start gap-2 rounded-xl border bg-card p-3">
-            <button type="button" className="flex min-h-12 min-w-0 flex-1 flex-col justify-center gap-1 rounded text-left outline-none focus-visible:ring-1 focus-visible:ring-ring" onClick={() => onOpen?.(r)} disabled={!onOpen}>
-              {/* Nom accessible = texte visible précédé de « Ouvrir » (WCAG 2.5.3). */}
-              <span className="font-medium break-words">
-                <span className="sr-only">Ouvrir </span>
-                {cardTitle(r)}
-              </span>
-              {cardSubtitle && <span className="text-sm break-words text-muted-foreground">{cardSubtitle(r)}</span>}
-              {pills && pills(r).length > 0 && (
-                <span className="flex flex-wrap gap-1">
-                  {pills(r).map((p) => (
-                    <PillBadge key={p.label} pill={p} />
-                  ))}
-                </span>
-              )}
-            </button>
-            {actions.length > 0 && <RowMenu row={r} actions={actions} name={name(r)} />}
-          </li>
+          <EntityCard key={rowKey(r)} row={r} {...{ cardTitle, cardSubtitle, pills, onOpen }} name={name(r)} actions={actions} coarse={coarse} isOpen={openKey === rowKey(r)} onOpenChange={(o) => setOpenKey(o ? rowKey(r) : null)} />
         ))}
       </ul>
     );
@@ -217,3 +186,63 @@ export function EntityList<T>(props: EntityListProps<T>) {
   );
 }
 
+
+/**
+ * Carte mobile : toucher = ouvrir la fiche ; actions par glisser vers la gauche
+ * (téléphone) ou icônes au survol (petite fenêtre d'ordinateur). Plus de « ⋮ ».
+ */
+function EntityCard<T>({
+  row,
+  cardTitle,
+  cardSubtitle,
+  pills,
+  onOpen,
+  name,
+  actions,
+  coarse,
+  isOpen,
+  onOpenChange,
+}: Pick<EntityListProps<T>, "cardTitle" | "cardSubtitle" | "pills" | "onOpen"> & {
+  row: T;
+  name: string;
+  actions: RowAction<T>[];
+  coarse: boolean;
+  isOpen: boolean;
+  onOpenChange: (o: boolean) => void;
+}) {
+  const list = swipeActions(row, actions, name);
+  const run = (key: string) => actions.filter((a) => !a.hidden?.(row))[Number(key)]?.onSelect(row);
+  return (
+    <SwipeRow actions={list} onAction={run} enabled={coarse && list.length > 0} isOpen={isOpen} onOpenChange={onOpenChange}>
+      {({ consumeDrag }) => (
+        <div className="flex items-start gap-2 p-3">
+          <button
+            type="button"
+            className="flex min-h-12 min-w-0 flex-1 flex-col justify-center gap-1 rounded text-left outline-none focus-visible:ring-1 focus-visible:ring-ring"
+            onClick={() => {
+              if (consumeDrag()) return;
+              if (isOpen) return onOpenChange(false);
+              onOpen?.(row);
+            }}
+            disabled={!onOpen}
+          >
+            {/* Nom accessible = texte visible précédé de « Ouvrir » (WCAG 2.5.3). */}
+            <span className="font-medium break-words">
+              <span className="sr-only">Ouvrir </span>
+              {cardTitle(row)}
+            </span>
+            {cardSubtitle && <span className="text-sm break-words text-muted-foreground">{cardSubtitle(row)}</span>}
+            {pills && pills(row).length > 0 && (
+              <span className="flex flex-wrap gap-1">
+                {pills(row).map((p) => (
+                  <PillBadge key={p.label} pill={p} />
+                ))}
+              </span>
+            )}
+          </button>
+          {list.length > 0 && <HoverActions actions={list} onAction={run} />}
+        </div>
+      )}
+    </SwipeRow>
+  );
+}

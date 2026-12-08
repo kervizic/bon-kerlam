@@ -1569,3 +1569,9 @@ barre du bas. La version React (validée par Manu, « ok » aux 4 choix) :
 - [x] Page « Bon » (ex-« Aujourd'hui »), page « Liste » (ex-« Mes lettres de voiture ») - Test : coquille.spec, today.spec
 - [x] Documents seulement dans l'onglet (retirés de Réglages) - Test : reglages.spec
 - [x] Anneau de focus au clavier seulement - Test : focus-toucher.spec
+
+## Écart voulu - listes et documents (Manu 08/12/2026, nuit)
+
+- [x] Lettres : glisser vers la gauche, plus de « ⋮ » - Test : glisser-tactile.spec
+- [x] Documents : toucher = visionneuse, glisser = Modifier / Supprimer - Test : glisser-tactile.spec, documents.spec
+- [x] Écran d'un document dans la page, un bouton par face - Test : documents.spec

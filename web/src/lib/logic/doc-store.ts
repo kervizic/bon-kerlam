@@ -42,6 +42,35 @@ export const TYPE_HINTS: Readonly<Record<string, string>> = {
   autre: "Autre document (visite médicale…) : précisez un libellé.",
 };
 
+// Liste « Documents » (Manu 08/12/2026) : type COURT sur la ligne.
+export const SHORT_TYPE: Readonly<Record<string, string>> = {
+  permis: "Permis",
+  carte_conducteur: "Carte conducteur",
+  fco_fimo: "FCO / FIMO",
+  caces: "CACES",
+  aipr: "AIPR",
+  autre: "Autre document",
+};
+
+// Aide de l'échéance, propre au type (écran d'un document).
+export const EXPIRY_HINTS: Readonly<Record<string, string>> = {
+  permis: "Catégories C et CE : date de fin de validité au verso (renouvelée avec la visite médicale).",
+  carte_conducteur: "La carte conducteur est valable 5 ans : date de fin inscrite au recto.",
+  fco_fimo: "La carte CQC est valable 5 ans : date de fin inscrite au recto.",
+  caces: "Valable 5 ou 10 ans selon la catégorie : date de fin inscrite sur le certificat.",
+  aipr: "L'AIPR est valable 5 ans à partir de la date de l'examen.",
+  autre: "Seulement si le document a une date de fin de validité.",
+};
+
+/** Titre court d'une ligne : « Permis », « CACES R482 cat. A », libellé libre pour « Autre ». */
+export function docShortTitle(doc: DocRow | null | undefined): string {
+  const lib = doc && doc.libelle ? String(doc.libelle).trim() : "";
+  const type = doc?.type ?? "";
+  if (type === "autre") return lib || SHORT_TYPE.autre!;
+  const court = SHORT_TYPE[type] ?? "Document";
+  return lib ? `${court} ${lib}` : court;
+}
+
 const TYPE_RANK: Record<string, number> = Object.fromEntries(DOC_TYPES.map((t, i) => [t.value, i]));
 
 /** Document (ligne api.documents_chauffeur et champs locaux éventuels). */

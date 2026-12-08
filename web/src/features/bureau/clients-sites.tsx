@@ -3,6 +3,7 @@
  * adresses, contacts signataires, SIREN, fusion réversible des doublons ;
  * sites (portée, client de chantier, GPS, « Ma position », « Près de moi »).
  */
+import { ONGLETS_SANS_PASTILLE } from "@/lib/tabs-style";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { LocateFixed, Navigation2, Plus, RotateCcw, Trash2 } from "lucide-react";
 import { Tabs, TabsItem } from "@/components/ui/tabs";
@@ -265,7 +266,7 @@ export function SitesPage() {
     ),
     beforeList: (
       <>
-        <Tabs aria-label="Statut des sites" selectedIndex={termines ? 1 : 0} onSelect={(i) => setTermines(i === 1)}>
+        <Tabs className={ONGLETS_SANS_PASTILLE} aria-label="Statut des sites" selectedIndex={termines ? 1 : 0} onSelect={(i) => setTermines(i === 1)}>
           <TabsItem index={0} label="Actifs" />
           <TabsItem index={1} label="Terminés" />
         </Tabs>

@@ -1,0 +1,97 @@
+import { expect, test, type Page } from "@playwright/test";
+import { glisserAGauche } from "./helpers/glisser";
+
+/**
+ * Décision de Manu (08/12/2026) : plus de « ⋮ » ni de menu flottant dans les listes sur
+ * téléphone ; les actions d'une ligne s'obtiennent en la glissant vers la gauche (comme la
+ * bêta). Lettres chauffeur, lettres bureau, documents. Gestes tactiles (Chromium : vrais
+ * événements tactiles ; WebKit : pointeur, même code côté appli).
+ */
+const aucunMenu = async (page: Page) => {
+  await expect(page.getByRole("menu")).toHaveCount(0);
+  await expect(page.locator('[data-slot="popup-shield"]')).toHaveCount(0);
+  await expect(page.getByRole("button", { name: /^Actions/ })).toHaveCount(0);
+};
+
+test.describe("listes : glisser vers la gauche, sans « ⋮ »", () => {
+  test.beforeEach(({ isMobile }) => test.skip(!isMobile, "écran tactile"));
+
+  test("lettres chauffeur : Signer / PDF / Annuler, une ligne ouverte à la fois, onglets toujours actifs", async ({ page }) => {
+    await page.goto("?demo=1#/mes-lv");
+    const liste = page.getByRole("list", { name: "Lettres à signer" });
+    const l1 = liste.getByRole("listitem").filter({ hasText: "KER-03042" });
+    const l2 = liste.getByRole("listitem").filter({ hasText: "KER-03041" });
+    await aucunMenu(page);
+    await glisserAGauche(page, l1);
+    for (const a of ["signer", "pdf", "annuler"]) await expect(l1.locator(`[data-action="${a}"]`)).toBeInViewport();
+    // Une seule ligne ouverte : ouvrir l2 referme l1.
+    await glisserAGauche(page, l2);
+    await expect(l2.locator('[data-action="annuler"]')).toBeInViewport();
+    await expect(l1).not.toHaveAttribute("data-ouvert");
+    // Toucher la ligne ouverte la referme sans ouvrir la lettre.
+    await l2.getByRole("button", { name: /^KER-03041/ }).tap();
+    await expect(page).toHaveURL(/#\/mes-lv$/);
+    await expect(l2).not.toHaveAttribute("data-ouvert");
+    // Les onglets répondent toujours, rien ne reste par-dessus la page.
+    await page.getByRole("tab", { name: "Signées" }).tap();
+    await expect(page.getByRole("list", { name: "Lettres signées" })).toBeVisible();
+    await page.getByRole("tab", { name: "À signer" }).tap();
+    // Action révélée : Annuler ouvre la confirmation (motif).
+    await glisserAGauche(page, l1);
+    await l1.locator('[data-action="annuler"]').tap();
+    await expect(page.getByRole("dialog")).toContainText("1 lettre sera annulée");
+    await aucunMenu(page);
+  });
+
+  test("lettres chauffeur : la case à cocher ne lance pas le glisser, le défilement vertical reste libre", async ({ page }) => {
+    await page.goto("?demo=1#/mes-lv");
+    const l1 = page.getByRole("list", { name: "Lettres à signer" }).getByRole("listitem").filter({ hasText: "KER-03042" });
+    await l1.getByRole("checkbox").tap();
+    await expect(l1.getByRole("checkbox")).toBeChecked();
+    await expect(l1).not.toHaveAttribute("data-ouvert");
+  });
+
+  test("lettres bureau (mobile) : même glisser, aucun menu", async ({ page }) => {
+    await page.goto("?demo=1#/lv");
+    const l = page.getByRole("listitem").filter({ hasText: "KER-03042" }).first();
+    await l.waitFor();
+    await aucunMenu(page);
+    await glisserAGauche(page, l);
+    await expect(l.locator('[data-action="pdf"]')).toBeInViewport();
+    await page.getByRole("tab", { name: "Annulées" }).tap();
+    await page.getByRole("tab", { name: "À signer" }).tap();
+    await expect(page.getByRole("tab", { name: "À signer" })).toHaveAttribute("aria-selected", "true");
+  });
+
+  test("documents : toucher = visionneuse ; glisser = Modifier puis Supprimer (rouge, à droite)", async ({ page }) => {
+    await page.goto("?demo=1#/mes-documents");
+    const ligne = page.getByRole("list", { name: "Documents" }).getByRole("listitem").filter({ hasText: "Permis" });
+    await aucunMenu(page);
+    await ligne.getByRole("button", { name: /^Voir Permis/ }).tap();
+    await expect(page.getByRole("dialog")).toContainText("1 / 2");
+    await page.getByRole("button", { name: "Fermer" }).tap();
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await glisserAGauche(page, ligne);
+    const modifier = ligne.locator('[data-action="modifier"]');
+    const supprimer = ligne.locator('[data-action="supprimer"]');
+    await expect(modifier).toBeInViewport();
+    expect((await supprimer.boundingBox())!.x).toBeGreaterThan((await modifier.boundingBox())!.x);
+    await modifier.tap();
+    await expect(page).toHaveURL(/#\/mes-documents\?doc=/);
+    await expect(page.getByRole("heading", { level: 1, name: "Permis" })).toBeVisible();
+    await page.goBack();
+    await expect(page.getByRole("heading", { level: 1, name: "Documents" })).toBeVisible();
+    await glisserAGauche(page, ligne);
+    await ligne.locator('[data-action="supprimer"]').tap();
+    await page.getByRole("alertdialog").getByRole("button", { name: "Supprimer" }).tap();
+    await expect(ligne).toHaveCount(0);
+  });
+
+  test("lecteur d'écran : actions de la ligne atteignables sans geste", async ({ page }) => {
+    await page.goto("?demo=1#/mes-documents");
+    await expect(page.getByRole("button", { name: "Modifier : Permis" })).toBeAttached();
+    await expect(page.getByRole("button", { name: "Supprimer : Permis" })).toBeAttached();
+    await page.goto("?demo=1#/mes-lv");
+    await expect(page.getByRole("button", { name: "Exporter en PDF KER-03042" })).toBeAttached();
+  });
+});
