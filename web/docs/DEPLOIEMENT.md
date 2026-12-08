@@ -212,3 +212,10 @@ l'ancien dossier.
   (55 fichiers, empreintes OK), lien basculé. Base, nginx et services non touchés.
 - Retour arrière :
   `ln -sfn /opt/bon-kerlam/react-releases/20261208-105837 /opt/bon-kerlam/react`
+
+## Nouvelle version /react/ - fin du bon côte à côte (08/12/2026, 11 h 44)
+
+- Commit e009ed7. Dossier `/opt/bon-kerlam/react-releases/20261208-114403/`
+  (55 fichiers, empreintes OK), lien basculé. Base, nginx et services non touchés.
+- Retour arrière :
+  `ln -sfn /opt/bon-kerlam/react-releases/20261208-112249 /opt/bon-kerlam/react`
