@@ -39,7 +39,7 @@ export function OfflineDocsButton() {
           ))}
         </ul>
       </Sheet>
-      {showing && <DocViewer doc={showing} onClose={() => setShowing(null)} />}
+      <DocViewer doc={showing} onClose={() => setShowing(null)} />
     </>
   );
 }

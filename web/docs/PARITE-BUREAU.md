@@ -171,4 +171,5 @@ Les numéros de ligne renvoient à `front/` au commit e9229c5 (beta.38.2).
 - [x] Fiche chauffeur : échéance AIPR à côté de la carte CQC et de la carte
   conducteur (0046). Annulation d'une demande de signature sur toute lettre
   (même bouton que le chauffeur, droits du worker).
-
+- [x] Fiche chauffeur (admin) : « Voir » ouvre le document dans la visionneuse
+  unique (URL signée lue en mémoire, jamais ouverte). Test : e2e visionneuse.spec.

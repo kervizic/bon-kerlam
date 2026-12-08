@@ -7,7 +7,7 @@
  * image toujours passée par le scanner) ; suppression confirmée ;
  * visionneuse recto + verso ensemble avec zoom ; lecture seule hors ligne.
  */
-import { Camera, Clock, Eye, FileText, ImageIcon, Minus, Plus, Trash2, X } from "lucide-react";
+import { Camera, Clock, Eye, FileText, ImageIcon, Plus, Trash2, X } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { BrandButton } from "@/components/app/brand-button";
 import { confirm } from "@/components/app/confirm";
@@ -15,7 +15,6 @@ import { FormField, nativeControlClass } from "@/components/app/form-field";
 import { EmptyState, PageHeader } from "@/components/app/page-state";
 import { Sheet } from "@/components/app/sheet";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { DOC_TYPES, TYPE_HINTS, docTitle, expiryStatus, filePath, isPdfPath, sortDocs, thumbOf, typeLabel, type DocRow } from "@/lib/logic/doc-store";
 import { formatDateFr } from "@/lib/format";
 import { blobToDataUrl } from "@/lib/logic/photo-watermark";
@@ -27,6 +26,8 @@ import { useChauffeurQuery } from "@/lib/api/queries";
 import { docsStore, useDocs, type Doc } from "./docs-store";
 import { ScannerDialog, type ScanResult } from "./scanner";
 import { activeEngine } from "./engine-choice";
+import { LazyViewer } from "@/features/viewer/viewer-lazy";
+import { docViewerItems } from "@/features/viewer/sources";
 
 export const MAX_PDF_BYTES = 10 * 1024 * 1024;
 
@@ -156,7 +157,7 @@ export function DocumentsPage() {
         </ul>
       )}
       {editing && <DocSheet doc={editing === "new" ? null : editing} userId={userId} onClose={() => setEditing(null)} />}
-      {showing && <DocViewer doc={showing} onClose={() => setShowing(null)} />}
+      <DocViewer doc={showing} onClose={() => setShowing(null)} />
     </div>
   );
 }
@@ -339,95 +340,24 @@ function ScannerDialogLoader({ file, onDone }: { file: File; onDone: (r: ScanRes
   return <ScannerDialog file={file} engine={activeEngine()} onDone={onDone} />;
 }
 
-/** Visionneuse : recto et verso ensemble, zoom indépendant (boutons, double toucher, Ctrl + molette). */
-export function DocViewer({ doc, onClose }: { doc: Doc; onClose: () => void }) {
-  const sides = (["recto", "verso"] as const).filter((s) => doc[`${s}_path`]);
+/**
+ * Visionneuse : la visionneuse UNIQUE de l'appli (reprise de kertec.fr, 08/12/2026) ; recto et
+ * verso = deux éléments « ‹ 1 / 2 › », zoom au doigt, téléchargement de l'original. Toujours montée
+ * (`doc` null = fermée) : animation de fermeture et retour du focus sur « Montrer ».
+ */
+export function DocViewer({ doc, onClose }: { doc: Doc | null; onClose: () => void }) {
+  const [last, setLast] = useState<Doc | null>(doc);
+  if (doc && doc !== last) setLast(doc);
+  const shown = doc ?? last;
   return (
-    <Dialog open onOpenChange={(o) => !o && onClose()}>
-      <DialogContent size="xl" className="flex h-[min(94dvh,60rem)] flex-col gap-3">
-        <DialogHeader>
-          <DialogTitle>{docTitle(doc)}</DialogTitle>
-          <DialogDescription>
-            {[doc.numero ? `N° ${doc.numero}` : null, doc.expiration ? `Exp. ${formatDateFr(doc.expiration)}` : null].filter(Boolean).join(" · ") || "Document"}
-          </DialogDescription>
-        </DialogHeader>
-        <div className="flex min-h-0 flex-1 flex-col gap-2 md:flex-row">
-          {sides.map((s) => (
-            <ZoomPane key={s} doc={doc} side={s} />
-          ))}
-        </div>
-      </DialogContent>
-    </Dialog>
-  );
-}
-
-function ZoomPane({ doc, side }: { doc: Doc; side: "recto" | "verso" }) {
-  const path = doc[`${side}_path`]!;
-  const blob = doc.files[path];
-  const src = useBlobUrl(isPdfPath(path) ? null : blob);
-  const [scale, setScale] = useState(1);
-  const pdfHost = useRef<HTMLDivElement | null>(null);
-  const lastTap = useRef(0);
-
-  useEffect(() => {
-    if (!isPdfPath(path) || !blob || !pdfHost.current) return;
-    void import("@/features/pdf/pdf-render").then(({ renderPdfInto }) => renderPdfInto(blob, pdfHost.current!));
-  }, [path, blob]);
-
-  const zoom = (s: number) => setScale(Math.max(1, Math.min(6, s)));
-  // Pincement à deux doigts (1x à 6x) ; à un doigt, défilement natif de la zone agrandie.
-  const pointers = useRef(new Map<number, { x: number; y: number }>());
-  const pinch = useRef<{ dist: number; scale: number } | null>(null);
-  const gap = () => {
-    const [a, b] = [...pointers.current.values()];
-    return a && b ? Math.hypot(a.x - b.x, a.y - b.y) : 0;
-  };
-  return (
-    <div className="relative flex min-h-0 flex-1 flex-col overflow-hidden rounded-lg bg-black">
-      <div
-        data-testid={`zoom-${side}`}
-        className="min-h-0 flex-1 touch-pan-x touch-pan-y overflow-auto"
-        onPointerDown={(e) => {
-          pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
-          if (pointers.current.size === 2) pinch.current = { dist: gap(), scale };
-          const now = Date.now();
-          if (pointers.current.size === 1 && now - lastTap.current < 300) zoom(scale > 1 ? 1 : 2.5);
-          lastTap.current = now;
-        }}
-        onPointerMove={(e) => {
-          if (!pointers.current.has(e.pointerId)) return;
-          pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
-          if (pinch.current && pointers.current.size === 2 && pinch.current.dist > 0) zoom((pinch.current.scale * gap()) / pinch.current.dist);
-        }}
-        onPointerUp={(e) => {
-          pointers.current.delete(e.pointerId);
-          if (pointers.current.size < 2) pinch.current = null;
-        }}
-        onPointerCancel={(e) => {
-          pointers.current.delete(e.pointerId);
-          pinch.current = null;
-        }}
-        onWheel={(e) => e.ctrlKey && zoom(scale * Math.exp(-e.deltaY / 200))}
-      >
-        {/* Zoom par la TAILLE (pas transform) : la zone agrandie reste défilable. */}
-        <div style={{ width: `${scale * 100}%`, height: isPdfPath(path) ? undefined : `${scale * 100}%` }} className="flex min-h-full items-center justify-center">
-          {!blob ? (
-            <p className="p-4 text-sm text-white">Document indisponible hors ligne.</p>
-          ) : isPdfPath(path) ? (
-            <div ref={pdfHost} className="flex w-full flex-col gap-2 p-2" />
-          ) : (
-            src && <img src={src} alt={`${docTitle(doc)} - ${side}`} draggable={false} className="h-full w-full object-contain" />
-          )}
-        </div>
-      </div>
-      <div className="absolute right-2 bottom-2 flex gap-1">
-        <Button variant="secondary" size="icon" aria-label={`Dézoomer le ${side}`} onClick={() => zoom(scale / 1.5)}>
-          <Minus />
-        </Button>
-        <Button variant="secondary" size="icon" aria-label={`Zoomer le ${side}`} onClick={() => zoom(scale * 1.5)}>
-          <Plus />
-        </Button>
-      </div>
-    </div>
+    <LazyViewer
+      open={doc !== null}
+      items={shown ? docViewerItems(shown) : []}
+      startId={shown ? `${shown.id}:${shown.recto_path ? "recto" : "verso"}` : null}
+      title={shown ? docTitle(shown) : "Document"}
+      noun="document"
+      zipName={shown ? docTitle(shown) : "Documents"}
+      onClose={onClose}
+    />
   );
 }

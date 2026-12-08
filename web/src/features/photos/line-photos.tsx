@@ -5,16 +5,17 @@
  * indicateur « en attente d'envoi », visionneuse (précédent / suivant, glisser,
  * flèches du clavier, Échap) avec suppression selon les règles.
  */
-import { Camera, ChevronLeft, ChevronRight, Clock, ImageIcon, Trash2 } from "lucide-react";
+import { Camera, Clock, ImageIcon } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { confirm } from "@/components/app/confirm";
 import { Sheet } from "@/components/app/sheet";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { MAX_PER_TYPE } from "@/lib/logic/photo-queue";
 import { getGpsDetailed, typeLabel, type GpsPosition, type PhotoOrigin } from "@/lib/logic/photo-watermark";
 import { linePhotos, thumbPathOf, useLinePhotos, type LinePhoto, type PhotoType } from "./line-photos-store";
 import { TYPO } from "@/lib/typo";
+import { fetchBlob } from "@/lib/file-delivery";
+import { LazyViewer } from "@/features/viewer/viewer-lazy";
+import { rememberOpener, type ViewerItem } from "@/features/viewer/viewer-types";
 
 const TYPES: PhotoType[] = ["avant", "apres"];
 
@@ -183,7 +184,10 @@ export function PhotoStrip({ ligneId }: { ligneId: string | number | null }) {
                 <button
                   key={p.id}
                   type="button"
-                  onClick={() => setViewer(p.id)}
+                  onClick={(e) => {
+                    rememberOpener(e.currentTarget);
+                    setViewer(p.id);
+                  }}
                   aria-label={`Photo ${typeLabel(type).toLowerCase()}${p.watermark?.[1] ? ` · ${p.watermark[1]}` : ""}${p.pending ? " (en attente d'envoi)" : ""}`}
                   className="relative size-14 overflow-hidden rounded-md border bg-muted outline-none focus-visible:ring-1 focus-visible:ring-[color:var(--focus-ring)]"
                 >
@@ -199,82 +203,45 @@ export function PhotoStrip({ ligneId }: { ligneId: string | number | null }) {
           </div>
         );
       })}
-      {viewer && <PhotoViewer list={photos} startId={viewer} onClose={() => setViewer(null)} />}
+      {/* Visionneuse UNIQUE (reprise de kertec.fr, 08/12/2026), toujours montée : fermeture animée,
+          focus rendu à la vignette touchée. Supprimer : seulement si linePhotos.canDelete (jamais
+          sur un bon envoyé ou signé). */}
+      <LazyViewer
+        open={viewer !== null}
+        items={photoViewerItems(photos)}
+        startId={viewer}
+        title="Photos de la ligne"
+        noun="photo"
+        zipName="photos-de-la-ligne"
+        onClose={() => setViewer(null)}
+        onDelete={async (it) => {
+          const p = photos.find((x) => x.id === it.id);
+          if (!p) return null;
+          return (await linePhotos.remove(p)) ? null : "Suppression impossible pour le moment. Réessayez plus tard.";
+        }}
+      />
     </div>
   );
 }
 
-function PhotoViewer({ list, startId, onClose }: { list: LinePhoto[]; startId: string; onClose: () => void }) {
-  const [idx, setIdx] = useState(() => Math.max(0, list.findIndex((p) => p.id === startId)));
-  const [, force] = useState(0);
-  const x0 = useRef<{ x: number; y: number } | null>(null);
-  const p = list[Math.min(idx, list.length - 1)];
-
-  useEffect(() => {
-    const remote = list.filter((q) => !q.localFull).map((q) => q.storage_path);
-    if (remote.length) void linePhotos.urlsFor(remote).then(() => force((n) => n + 1));
-  }, [list]);
-
-  useEffect(() => {
-    if (!list.length) onClose();
-  }, [list.length, onClose]);
-
-  if (!p) return null;
-  const step = (d: number) => setIdx((i) => Math.min(Math.max(i + d, 0), list.length - 1));
-  const src = p.localFull ?? linePhotos.cachedUrl(p.storage_path) ?? p.localThumb ?? linePhotos.cachedUrl(thumbPathOf(p.storage_path));
-
-  return (
-    <Dialog open onOpenChange={(o) => !o && onClose()}>
-      <DialogContent
-        size="xl"
-        className="flex h-[min(92dvh,52rem)] flex-col gap-3"
-        onKeyDown={(e) => {
-          if (e.key === "ArrowLeft") step(-1);
-          else if (e.key === "ArrowRight") step(1);
-        }}
-      >
-        <DialogHeader>
-          <DialogTitle>
-            {typeLabel(p.type)} · {idx + 1}/{list.length}
-            {p.pending ? " · en attente" : ""}
-          </DialogTitle>
-          <DialogDescription className="sr-only">Photo de la ligne de marchandise</DialogDescription>
-        </DialogHeader>
-        <div
-          className="relative flex min-h-0 flex-1 items-center justify-center overflow-hidden rounded-lg bg-black"
-          onTouchStart={(e) => (x0.current = { x: e.touches[0]!.clientX, y: e.touches[0]!.clientY })}
-          onTouchEnd={(e) => {
-            if (!x0.current) return;
-            const dx = e.changedTouches[0]!.clientX - x0.current.x;
-            const dy = e.changedTouches[0]!.clientY - x0.current.y;
-            x0.current = null;
-            if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy)) step(dx < 0 ? 1 : -1);
-          }}
-        >
-          {src && <img src={src} alt={`Photo ${typeLabel(p.type).toLowerCase()}`} className="max-h-full max-w-full object-contain" />}
-        </div>
-        <div className="flex items-center justify-between gap-2">
-          <Button variant="secondary" size="icon" aria-label="Photo précédente" disabled={idx === 0} onClick={() => step(-1)}>
-            <ChevronLeft />
-          </Button>
-          {linePhotos.canDelete(p) && (
-            <Button
-              variant="destructive"
-              className="text-destructive"
-              leadingIcon={Trash2}
-              onClick={async () => {
-                if (!(await confirm({ title: "Supprimer cette photo ?", confirmLabel: "Supprimer", destructive: true }))) return;
-                if (await linePhotos.remove(p)) setIdx((i) => Math.max(0, Math.min(i, list.length - 2)));
-              }}
-            >
-              Supprimer
-            </Button>
-          )}
-          <Button variant="secondary" size="icon" aria-label="Photo suivante" disabled={idx >= list.length - 1} onClick={() => step(1)}>
-            <ChevronRight />
-          </Button>
-        </div>
-      </DialogContent>
-    </Dialog>
-  );
+/** Photos d'une ligne -> éléments de la visionneuse (original : blob local, sinon URL signée lue par fetch). */
+function photoViewerItems(list: LinePhoto[]): ViewerItem[] {
+  return list.map((p, i) => {
+    const libelle = `${typeLabel(p.type)}${p.watermark?.[1] ? ` · ${p.watermark[1]}` : ""}`;
+    return {
+      id: p.id,
+      name: `photo-${typeLabel(p.type).toLowerCase()}-${i + 1}.jpg`,
+      title: libelle,
+      thumb: p.localThumb ?? linePhotos.cachedUrl(thumbPathOf(p.storage_path)) ?? null,
+      deletable: linePhotos.canDelete(p),
+      load: async () => {
+        if (p.pending) {
+          const local = await linePhotos.pendingBlob(p.id);
+          if (local) return local;
+        }
+        const urls = await linePhotos.urlsFor([p.storage_path]).catch(() => ({}) as Record<string, string>);
+        return fetchBlob(urls[p.storage_path]);
+      },
+    };
+  });
 }

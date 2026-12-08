@@ -54,6 +54,8 @@ export default defineConfig({
         "captures-impeccable.spec.ts",
         "inventaire-polices.spec.ts",
         "captures-polices.spec.ts",
+        "visionneuse.spec.ts",
+        "captures-visionneuse.spec.ts",
       ],
     },
   ],

@@ -72,9 +72,10 @@ test.describe("Mes lettres (mode démo)", () => {
       await row.hover();
       await row.getByRole("button", { name: /^PDF/ }).click();
     }
-    await expect(page.getByRole("dialog")).toContainText("lettre-de-voiture");
-    // pages rendues par pdf.js (canvas), jamais de nouvel onglet
-    await expect(page.getByRole("img", { name: /^Page 1 sur \d+$/ })).toBeVisible();
+    // Visionneuse unique (08/12/2026) : nom du fichier, pages PDF.js, jamais de nouvel onglet.
+    await expect(page.getByTestId("viewer-filename")).toContainText("lettre-de-voiture");
+    await expect(page.getByRole("dialog").getByRole("img", { name: /^Page 1 sur \d+$/ })).toBeVisible();
+    await expect(page.getByRole("dialog").getByRole("button", { name: "Télécharger le document" })).toBeVisible();
   });
 
   test("glisser une ligne vers la gauche révèle Signer / PDF / Annuler (tactile)", async ({ page, isMobile }) => {

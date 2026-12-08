@@ -1071,3 +1071,25 @@ semi-gras (second repère : WCAG 1.4.1, pas la couleur seule). Libellés 12 px.
 le bon suivant sans rien modifier ; « Relancer ou annuler » (contour orange).
 Envoi / enregistrement en suspens : « Annuler la demande » à droite. Signé :
 « Terminer » seul.
+
+## Visionneuse unique, reprise de kertec.fr (Manu 08/12/2026)
+
+Source : kertec-cc-worktrees/ui-refonte-pro/app/src/features/viewer (lecture seule).
+- Repris tel quel : kind.ts (formats, texte, XML), zip.ts (ZIP sans compression),
+  viewer-lazy.tsx (chargée à la demande, préchargée au repos), viewer-types.ts,
+  pdf-view.tsx (pages empilées, dessinées à l'approche), viewer.tsx (en-tête noir
+  « ‹ 2 / 5 › » + 20 px + télécharger + fermer, sans boucle, gestes, clavier, Échap
+  ferme d'abord le menu, focus rendu, URL d'objet révoquées à la fermeture),
+  lib/file-delivery.ts (partage mobile / téléchargement ordinateur).
+- Adapté : dialogue Radix composé dans viewer.tsx (src/components/ui intact),
+  confirmation de suppression de l'appli, jetons du projet, marges par env(),
+  PDF.js déjà dépendance du projet (6.5.438, même version que kertec.fr ; worker
+  .mjs de même origine comme avant, useWasm: false) ; pas d'aperçu PDF DICT.
+- Cibles de l'en-tête : 44 px comme la référence (exception assumée à la règle
+  48 px) ; en-tête hors échelle typographique (titre 16 px, compteur 14 px).
+- Branchée : Mes documents (« Montrer », recto / verso, aussi hors session),
+  photos des lignes (suppression seulement si linePhotos.canDelete, jamais sur un
+  bon envoyé ou signé), fiche chauffeur du bureau (« Voir », admin seul, URL
+  signée lue en mémoire), PDF des lettres (remplace l'ancienne fenêtre).
+- CSP /react/ inchangée : img-src blob: OK ; connect-src sans blob: -> une photo
+  en attente d'envoi est lue dans la file, jamais par fetch d'URL d'objet.

@@ -838,6 +838,32 @@ function demoCardSvg(title: string, sub: string, hue: number): Blob {
 <rect x="40" y="340" width="776" height="22" fill="#666"/><rect x="40" y="390" width="640" height="22" fill="#888"/></svg>`;
   return new Blob([svg], { type: "image/svg+xml" });
 }
+/** PDF de démonstration de `pages` pages (texte seul, structure minimale valide), sans dépendance. */
+export function demoPdf(title: string, pages: number): Blob {
+  const objs: string[] = [];
+  const kids: string[] = [];
+  objs[1] = "<< /Type /Catalog /Pages 2 0 R >>";
+  objs[3] = "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>";
+  for (let i = 0; i < pages; i++) {
+    const page = 4 + i * 2, content = page + 1;
+    kids.push(`${page} 0 R`);
+    const text = `BT /F1 28 Tf 60 760 Td (${title}) Tj 0 -48 Td /F1 20 Tf (Page ${i + 1} sur ${pages}) Tj ET`;
+    objs[page] = `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents ${content} 0 R >>`;
+    objs[content] = `<< /Length ${text.length} >>\nstream\n${text}\nendstream`;
+  }
+  objs[2] = `<< /Type /Pages /Kids [${kids.join(" ")}] /Count ${pages} >>`;
+  let out = "%PDF-1.4\n";
+  const offsets: number[] = [];
+  for (let n = 1; n < objs.length; n++) {
+    offsets[n] = out.length;
+    out += `${n} 0 obj\n${objs[n]}\nendobj\n`;
+  }
+  const xref = out.length;
+  out += `xref\n0 ${objs.length}\n0000000000 65535 f \n`;
+  for (let n = 1; n < objs.length; n++) out += `${String(offsets[n]).padStart(10, "0")} 00000 n \n`;
+  out += `trailer\n<< /Size ${objs.length} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`;
+  return new Blob([out], { type: "application/pdf" });
+}
 function demoDocsSeed(): DocumentChauffeur[] {
   const docs: DocumentChauffeur[] = [];
   const add = (ownerId: number, id: string, type: TypeDocument, libelle: string | null, expiration: string, title: string, sub: string, hue: number) => {
@@ -850,6 +876,18 @@ function demoDocsSeed(): DocumentChauffeur[] {
   };
   const inDays = (n: number) => { const d = new Date(); d.setDate(d.getDate() + n); return d.toISOString().slice(0, 10); };
   add(1, "d0000001-0000-4000-8000-000000000001", "permis", null, inDays(700), "PERMIS DE CONDUIRE", "Marc DUBREUIL", 330);
+  // Visionneuse (08/12/2026) : permis recto + verso (« ‹ 1 / 2 › ») et un PDF de 3 pages.
+  {
+    const permis = docs[docs.length - 1]!;
+    const verso = permis.recto_path!.replace(/\.jpg$/, "-verso.jpg");
+    demoDocBlobs.set(verso, demoCardSvg("PERMIS - VERSO", "Catégories B, C, CE", 30));
+    permis.verso_path = verso;
+    const pdfId = "d0000001-0000-4000-8000-000000000003";
+    const pdfPath = `u/1/${pdfId}/f0000000-0000-4000-8000-000000000003.pdf`;
+    demoDocBlobs.set(pdfPath, demoPdf("ATTESTATION DE FORMATION", 3));
+    docs.push({ id: pdfId, owner_id: 1, type: "autre", libelle: "Attestation de formation", numero: null, expiration: inDays(300),
+      recto_path: pdfPath, verso_path: null, created_at: "2026-10-02T08:00:00Z" });
+  }
   add(1, "d0000001-0000-4000-8000-000000000002", "carte_conducteur", null, inDays(40), "CARTE CONDUCTEUR", "Marc DUBREUIL", 200);
   add(4, "d0000004-0000-4000-8000-000000000001", "fco_fimo", null, inDays(-12), "FCO", "Fatou DIALLO", 120);
   return docs;

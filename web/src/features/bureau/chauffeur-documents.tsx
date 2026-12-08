@@ -8,7 +8,7 @@
  * document de fiche sans compte (chemin c/<fiche>/…).
  */
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Pencil, Plus, Trash2 } from "lucide-react";
+import { Eye, Pencil, Plus, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { confirm } from "@/components/app/confirm";
 import { FormField, nativeControlClass } from "@/components/app/form-field";
@@ -22,6 +22,9 @@ import { loadData } from "@/lib/api/queries";
 import type { Chauffeur } from "@/lib/api/types";
 import { docTitle, expiryStatus, formatDateFr, sortDocs } from "@/lib/logic/doc-store";
 import { TYPO } from "@/lib/typo";
+import { LazyViewer } from "@/features/viewer/viewer-lazy";
+import { docViewerItems } from "@/features/viewer/sources";
+import { rememberOpener } from "@/features/viewer/viewer-types";
 
 const pillOf = (iso: string | null | undefined): Pill | null => {
   const s = expiryStatus(iso);
@@ -90,6 +93,12 @@ function AdminDocSheet({ chauffeur, doc, onClose }: { chauffeur: Chauffeur; doc:
 export function ChauffeurDocuments({ chauffeur }: { chauffeur: Chauffeur }) {
   const qc = useQueryClient();
   const [editing, setEditing] = useState<Draft | null | "new">(null);
+  // Visionneuse unique (08/12/2026) : document consulté sans ouvrir d'URL ni d'onglet (admin seul,
+  // comme toute cette section : droits de 0035 inchangés).
+  const [voir, setVoir] = useState<DocumentChauffeur | null>(null);
+  const [dernier, setDernier] = useState<DocumentChauffeur | null>(null);
+  if (voir && voir !== dernier) setDernier(voir);
+  const montre = voir ?? dernier;
   const docs = useQuery({
     queryKey: ["bureau", "documents-chauffeur", chauffeur.id],
     // Compte du chauffeur (même e-mail) : ses documents ; fiche sans compte : documents de la fiche.
@@ -129,6 +138,18 @@ export function ChauffeurDocuments({ chauffeur }: { chauffeur: Chauffeur }) {
                       {d.numero ? `N° ${d.numero}` : null}
                       {d.expiration ? ` Exp. ${formatDateFr(d.expiration)}` : null}
                       {pill && <PillBadge pill={pill} />}
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        aria-label={`Voir ${docTitle(d as unknown as Parameters<typeof docTitle>[0])}`}
+                        title="Voir"
+                        onClick={(e) => {
+                          rememberOpener(e.currentTarget);
+                          setVoir(d);
+                        }}
+                      >
+                        <Eye />
+                      </Button>
                       <Button variant="ghost" size="icon" aria-label={`Modifier ${docTitle(d as unknown as Parameters<typeof docTitle>[0])}`} onClick={() => setEditing(d)}>
                         <Pencil />
                       </Button>
@@ -160,6 +181,19 @@ export function ChauffeurDocuments({ chauffeur }: { chauffeur: Chauffeur }) {
           </Button>
         </>
       )}
+      <LazyViewer
+        open={voir !== null}
+        items={
+          montre
+            ? docViewerItems(montre as unknown as Parameters<typeof docViewerItems>[0], async (path) => (await (await loadData()).signedUrlsDocuments([path]))[path] ?? null)
+            : []
+        }
+        startId={montre ? `${montre.id}:${montre.recto_path ? "recto" : "verso"}` : null}
+        title={montre ? `${docTitle(montre as unknown as Parameters<typeof docTitle>[0])} · ${chauffeur.nom ?? "Chauffeur"}` : "Document"}
+        noun="document"
+        zipName={montre ? `${docTitle(montre as unknown as Parameters<typeof docTitle>[0])} ${chauffeur.nom ?? ""}`.trim() : "documents"}
+        onClose={() => setVoir(null)}
+      />
       {editing && <AdminDocSheet chauffeur={chauffeur} doc={editing === "new" ? null : editing} onClose={() => setEditing(null)} />}
     </section>
   );

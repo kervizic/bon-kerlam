@@ -27,14 +27,17 @@ test.describe("Mes documents (mode démo)", () => {
     const card = page.getByRole("list", { name: "Mes documents" }).getByRole("listitem").filter({ hasText: "Permis de conduire" });
     await expect(card).toContainText("N° 12AB34567");
     await expect(card).toContainText("Exp. 01/03/2027");
-    await card.getByRole("button", { name: "Montrer" }).click();
-    await expect(page.getByRole("img", { name: /Permis de conduire - recto/ })).toBeVisible();
-    // Zoom : la zone agrandie devient défilable (déplacement dans l'image zoomée).
-    await page.getByRole("button", { name: "Zoomer le recto", exact: true }).click();
-    await page.getByRole("button", { name: "Zoomer le recto", exact: true }).click();
-    const pane = page.getByTestId("zoom-recto");
-    await expect.poll(() => pane.evaluate((el) => el.scrollWidth > el.clientWidth)).toBe(true);
+    // Visionneuse unique (08/12/2026) : recto en mémoire (URL d'objet), fichier unique, focus rendu.
+    const montrer = card.getByRole("button", { name: "Montrer" });
+    await montrer.click();
+    const viewer = page.getByRole("dialog", { name: /Permis de conduire · Recto/ });
+    await expect(viewer.locator("img")).toBeVisible();
+    await expect.poll(() => viewer.locator("img").evaluate((el: HTMLImageElement) => el.src.slice(0, 5))).toBe("blob:");
+    await expect(page.getByTestId("viewer-position")).toHaveCount(0);
+    await expect(viewer.getByRole("button", { name: /^Supprimer/ })).toHaveCount(0); // pas de suppression ici
     await page.keyboard.press("Escape");
+    await expect(viewer).toHaveCount(0);
+    await expect(montrer).toBeFocused();
     if (isMobile) {
       // téléphone : suppression depuis la fiche du document
       await card.getByRole("button", { name: /Permis de conduire/ }).click();

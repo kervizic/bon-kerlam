@@ -31,9 +31,11 @@ test.describe("photos par ligne (mode démo)", () => {
     await expect(thumb).toBeVisible();
     await expect(btn).toHaveAccessibleName(/\(1\)$/);
     await thumb.click();
-    const viewer = page.getByRole("dialog", { name: /Avant · 1\/1/ });
-    await expect(viewer.getByRole("img", { name: "Photo avant" })).toBeVisible();
-    await viewer.getByRole("button", { name: "Supprimer" }).click();
+    // Visionneuse unique (08/12/2026) : titre « Avant… », original en mémoire, fichier unique.
+    const viewer = page.getByRole("dialog", { name: /^Avant/ });
+    await expect(viewer.locator("img")).toBeVisible();
+    await expect(page.getByTestId("viewer-position")).toHaveCount(0);
+    await viewer.getByRole("button", { name: "Supprimer la photo" }).click();
     await page.getByRole("alertdialog").getByRole("button", { name: "Supprimer" }).click();
     await expect(page.getByRole("button", { name: /^Photo avant/ })).toHaveCount(0);
   });
@@ -59,8 +61,8 @@ test.describe("photos par ligne (mode démo)", () => {
     await btn.click();
     await takePhoto(page, "Après");
     await page.getByRole("button", { name: /^Photo après/ }).first().click();
-    await expect(page.getByRole("dialog", { name: /Après · 1\/1/ })).toBeVisible();
-    await expect(page.getByRole("button", { name: "Supprimer" })).toHaveCount(0);
+    await expect(page.getByRole("dialog", { name: /^Après/ })).toBeVisible();
+    await expect(page.getByRole("button", { name: /^Supprimer la photo/ })).toHaveCount(0);
   });
 
   for (const theme of ["clair", "sombre"] as const) {

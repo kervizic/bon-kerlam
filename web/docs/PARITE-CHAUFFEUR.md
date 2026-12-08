@@ -1559,4 +1559,6 @@ barre du bas. La version React (validée par Manu, « ok » aux 4 choix) :
   annuler » à la place de « Terminer » / « Signer ». Test : e2e envoi-signature.
 - [x] Échelle typographique unique (impeccable) et barre du bas sans pastille.
   Test : inventaire-polices (relevé), captures-polices.
-
+- [x] Visionneuse unique (reprise de kertec.fr) : documents (recto / verso),
+  photos des lignes, PDF des lettres ; partage / téléchargement de l'original,
+  jamais d'onglet. Test : e2e visionneuse.spec, documents.spec, photos.spec, mes-lv.spec.

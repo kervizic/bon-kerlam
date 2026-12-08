@@ -183,8 +183,20 @@ class LinePhotosStore {
     return canAdd(this.photosOf(ligneId), ligneId, type);
   }
 
+  /**
+   * Original d'une photo EN ATTENTE d'envoi, lu dans la file (pas par fetch d'une URL d'objet :
+   * la CSP de /react/ n'autorise pas `blob:` en connect-src). Null si elle n'y est plus.
+   */
+  async pendingBlob(id: string): Promise<Blob | null> {
+    const items = await this.queue.list().catch(() => [] as QueueItem[]);
+    return items.find((it) => it.id === id)?.blob ?? null;
+  }
+
   canDelete(p: LinePhoto): boolean {
     if (!this.lv || this.lv.statut === "signee") return false;
+    // Bon parti en signature (0045) : rien ne se supprime (la base le refuserait aussi).
+    const lv = this.lv as { statut?: string; documenso_document_id?: unknown; signature_job_state?: string | null };
+    if (lv.statut === "envoyee" || lv.documenso_document_id != null || lv.signature_job_state === "recording" || lv.signature_job_state === "sending") return false;
     if (p.pending) return true;
     return !!(this.email && p.created_by && p.created_by.toLowerCase() === this.email.toLowerCase());
   }
