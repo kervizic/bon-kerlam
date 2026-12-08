@@ -233,3 +233,22 @@ l'ancien dossier.
   (55 fichiers, empreintes OK), lien basculé.
 - Retour arrière :
   `ln -sfn /opt/bon-kerlam/react-releases/20261208-120703 /opt/bon-kerlam/react`
+
+## Mise en production du 08/12/2026 (13 h 18) - verrou de signature, worker, AIPR
+
+- Sauvegarde : `/opt/bon-kerlam/backups/20261208-131841/bon-db.dump` (68 tables).
+- 0045_verrou_signature (13 h 18 m 48) puis 0046_document_aipr (13 h 19 m 09) :
+  26 lettres / 34 tours / 37 lignes inchangés ; KER-03016 (envoyée, document 80)
+  strictement identique (même empreinte) ; refus vérifié dans une transaction
+  annulée.
+- Worker : image `ghcr.io/kervizic/bon-kerlam-worker:0.1.0-beta.39-numerotation`
+  (commit 0d65c5d), aussi étiquetée `0.1.0-beta.38` (étiquette lue par la pile
+  via APP_VERSION) ; ancienne image conservée en `0.1.0-beta.38-avant-0045`.
+  Redémarré seul à 13 h 20 (sain en 40 s), aucune signature en cours, suivi de
+  KER-03016 actif, aucune erreur.
+- /react/ : `20261208-133609`.
+- Retours arrière :
+  - worker : `docker tag ghcr.io/kervizic/bon-kerlam-worker:0.1.0-beta.38-avant-0045 ghcr.io/kervizic/bon-kerlam-worker:0.1.0-beta.38 && cd /opt/bon-kerlam/deploy && docker compose up -d --no-deps worker`
+  - base : `supabase/down/0046_down.sql` puis `0045_down.sql` (et effacer leurs
+    lignes de meta.schema_migrations) ; dernier recours : pg_restore de la sauvegarde ;
+  - site : lien vers `20261208-122524`.

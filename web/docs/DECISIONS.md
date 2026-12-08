@@ -967,3 +967,49 @@ Garde-fous SERVEUR manquants (à décider par Manu, rien de modifié) :
    les champs de saisie de bon.lettres_voiture (le worker garde la main sur les
    colonnes de signature).
 
+
+## Signature : verrou, un seul envoi, annulation toujours possible (Manu 08/12/2026)
+
+Accords : « 1 ok, 2 ok mais il faut prévoir d'annuler une signature qui a planté ».
+- 0045 (base) : bon en signature (statut « envoyee », document attaché, envoi
+  « sending » ou enregistrement « recording ») = refus, pour l'appli
+  (authenticated / anon), de tout ajout / modification / suppression de tours,
+  lignes, prestations, projets, de la modification / suppression de photos et
+  de tout champ de la lettre : « Ce bon est parti en signature : annulez la
+  demande pour le modifier. » Ajouter une photo reste permis (hors document
+  signé, même règle que pour une lettre signée depuis beta.35 : écart assumé
+  avec la demande initiale, à confirmer par Manu). Lettre signée : protection
+  existante inchangée (RLS 0004 + 0027). Worker et fonctions SECURITY DEFINER
+  non concernés.
+- Worker : réservation atomique avant Documenso (2 demandes = 1 envoi, 409),
+  libération si Documenso échoue, envoi interrompu libéré après 10 min,
+  annulation qui aboutit toujours (« supprime » / « absent » / « injoignable »).
+- Cas de signature plantée et sortie :
+  1. Documenso en échec / délai dépassé à l'envoi par mail : lettre libérée
+     tout de suite (modifiable).
+  2. Worker arrêté en plein envoi par mail : « envoi en cours » libéré
+     automatiquement après 10 min ; « Annuler la demande » à tout moment.
+  3. E-mail jamais reçu par le client : « Relancer » ou « Annuler la demande ».
+  4. Travail de signature sur place en erreur : 3 tentatives puis abandon
+     automatique (document supprimé, lettre « à signer ») ; repris après un
+     redémarrage du worker.
+  5. Signature sur place bloquée : nettoyage automatique après 15 min ;
+     « Annuler la demande » à tout moment.
+  6. Document supprimé / expiré chez Documenso : « Annuler la demande »
+     aboutit quand même (et le dit) ; expiration automatique à 7 jours.
+  7. Documenso ne répond pas à l'annulation : annulation locale faite, message
+     « si le client reçoit un lien, il doit l'ignorer ».
+  Bureau : même bouton sur n'importe quelle lettre (droits du worker).
+- Reste possible : si le worker s'arrête APRÈS que Documenso a créé et envoyé
+  le document mais AVANT d'en noter le numéro, le client peut recevoir un lien
+  orphelin ; la lettre, elle, est libérée après 10 min.
+- Bêta (front/, beta.38.2) face au verrou : champs de l'en-tête = échec
+  silencieux (la valeur saisie n'est pas enregistrée, revient au rechargement) ;
+  tours = alerte « Enregistrement impossible : Ce bon est parti en signature… » ;
+  lignes = « Ligne non enregistrée pour le moment (hors ligne ?) ».
+
+## Type de document AIPR (0046)
+
+« AIPR » ajouté aux documents du chauffeur (même formulaire : numéro facultatif,
+échéance, recto / verso), aide « valable 5 ans », échéance dans la fiche
+chauffeur du bureau. Bêta : l'affiche « Document » (libellé inconnu), sans casse.
