@@ -312,3 +312,11 @@ l'ancien dossier.
   (66 fichiers, empreintes OK, sans fichiers parasites), lien basculé.
 - Retour arrière :
   `ln -sfn /opt/bon-kerlam/react-releases/20261208-224554 /opt/bon-kerlam/react`
+
+## Correctif titres en vue Bureau (08/12/2026, 23 h 46)
+
+- Commit f82f9f6. Dossier `/opt/bon-kerlam/react-releases/20261208-234610/`
+  (66 fichiers, empreintes OK), lien basculé. Remplace 20261208-233825 (où
+  Réglages et Documents perdaient aussi leur titre en vue Bureau).
+- Retour arrière vers la version de départ de la mission :
+  `ln -sfn /opt/bon-kerlam/react-releases/20261208-224554 /opt/bon-kerlam/react`
