@@ -267,3 +267,13 @@ l'ancien dossier.
   (55 fichiers, empreintes OK), lien basculé.
 - Retour arrière :
   `ln -sfn /opt/bon-kerlam/react-releases/20261208-140858 /opt/bon-kerlam/react`
+
+## Nouvelle version /react/ - visionneuse unique (08/12/2026, 21 h 17)
+
+- Commit 07ad236. Dossier `/opt/bon-kerlam/react-releases/20261208-211755/`
+  (64 fichiers, empreintes OK), lien basculé. Base, worker, nginx non touchés.
+- Fichiers à la demande servis en application/javascript et mis en cache par le
+  service worker : viewer (16 Ko), pdf-view (2 Ko), pdf-engine (443 Ko),
+  pdf.worker.min.mjs (1,27 Mo).
+- Retour arrière :
+  `ln -sfn /opt/bon-kerlam/react-releases/20261208-190729 /opt/bon-kerlam/react`
