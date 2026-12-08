@@ -1537,3 +1537,10 @@ barre du bas. La version React (validée par Manu, « ok » aux 4 choix) :
   fin de page (section « Fin du bon ») ; sélection de Mes lettres au-dessus de
   la liste. Écart assumé avec front/ (barres fixes). Test : e2e
   rien-de-flottant.spec, fiche.spec, mes-lv.spec.
+- [x] Terminer sans les infos, signer avec (Manu 08/12/2026) : « Terminer le
+  bon » jamais refusé (information « Il manquera … pour signer. ») ; « Signer »
+  vérifie la liste de la bêta, y compris en signature groupée depuis Mes
+  lettres (lettre incomplète écartée et signalée « à compléter », comme le
+  bandeau de front/) ; bon terminé incomplet : « Rouvrir pour corriger » dans
+  le bandeau. Test : e2e fiche.spec, completeness.test.
+

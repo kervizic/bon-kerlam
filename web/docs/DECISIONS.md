@@ -894,3 +894,19 @@ e2e `rien-de-flottant.spec.ts` (tous les écrans principaux, Chromium + WebKit).
 Conservé : le lien d'évitement « Aller au contenu » (fixe seulement quand il
 a le focus clavier, invisible sinon ; accessibilité).
 
+## Terminer sans les infos, signer avec (Manu 08/12/2026)
+
+« On peut terminer mais pas signer sans les infos. »
+- « Terminer le bon » n'est JAMAIS refusé (champ manquant ou aucun tour) ;
+  la confirmation ajoute une ligne neutre « Il manquera le contact pour
+  signer. » (lib/logic/completeness : phraseManquePourSigner). Côté serveur,
+  bon.lv_terminer (0040/0044) n'exige aucun champ : rien à changer en base.
+- « Signer » garde la liste de la bêta (client, date, contact + e-mail,
+  destinataire + adresse) : fiche dépliée sur le premier champ manquant. Bon
+  TERMINÉ (lecture seule) : le bandeau « À compléter » propose directement
+  « Rouvrir pour corriger » ; une fois rouvert, ses liens mènent aux champs.
+- Mes lettres : une lettre incomplète (terminée ou non) est marquée « à
+  compléter » (gris, discret) ; en signature groupée elle est écartée avec un
+  message qui la nomme, les autres partent. Avant : aucune vérification dans la
+  signature depuis la liste.
+

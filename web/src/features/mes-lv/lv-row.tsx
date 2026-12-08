@@ -44,6 +44,8 @@ interface LvRowProps {
   /** Vue Bureau (mobile) : lignes « client » (2 lignes max) et « chauffeur · camion » ; date à côté du n°. */
   lines?: [string, string];
   signable: boolean;
+  /** Il manque un champ obligatoire pour signer : « à compléter » (gris, discret). */
+  aCompleter?: boolean;
   selected: boolean;
   onSelect?: (checked: boolean) => void;
   onOpen: () => void;
@@ -53,7 +55,7 @@ interface LvRowProps {
   onSwipeOpenChange: (open: boolean) => void;
 }
 
-export function LvRow({ lv, title, lines, signable, selected, onSelect, onOpen, onAction, swipeEnabled, isOpen, onSwipeOpenChange }: LvRowProps) {
+export function LvRow({ lv, title, lines, signable, aCompleter, selected, onSelect, onOpen, onAction, swipeEnabled, isOpen, onSwipeOpenChange }: LvRowProps) {
   const actions = swipeActionsFor({ statut: lv.statut }, { signable });
   const panel = actions.length * SWIPE_ACTION_WIDTH;
   const x = useMotionValue(0);
@@ -136,6 +138,7 @@ export function LvRow({ lv, title, lines, signable, selected, onSelect, onOpen, 
               <span className="flex w-full min-w-0 items-start gap-2">
                 {lines[0] && <span className="line-clamp-2 min-w-0 flex-1 text-sm break-words">{lines[0]}</span>}
                 <LvStatusText lv={lv} className="ml-auto shrink-0" />
+                {aCompleter && <span className="shrink-0 text-sm whitespace-nowrap text-muted-foreground italic">à compléter</span>}
               </span>
               {lines[1] && <span className="w-full truncate text-sm text-muted-foreground">{lines[1]}</span>}
             </>
@@ -145,6 +148,7 @@ export function LvRow({ lv, title, lines, signable, selected, onSelect, onOpen, 
               <span className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
                 {formatDateFr(lv.date_etablissement)}
                 <LvStatusText lv={lv} />
+                {aCompleter && <span className="italic">· à compléter</span>}
               </span>
             </>
           )}

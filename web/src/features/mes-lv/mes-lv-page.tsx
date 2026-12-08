@@ -14,8 +14,9 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Tabs, TabsItem } from "@/components/ui/tabs";
 import { formatDateFr } from "@/lib/format";
 import { filterLettresForView } from "@/lib/logic/lv-visibility";
-import { notifySuccess } from "@/lib/notify";
-import { loadData, queryKeys, useChauffeurQuery, useClientsQuery, useAnnuleesQuery, useLettresQuery, useCamionsQuery } from "@/lib/api/queries";
+import { notifyInfo, notifySuccess } from "@/lib/notify";
+import { loadData, queryKeys, useChauffeurQuery, useClientsQuery, useContactsQuery, useAnnuleesQuery, useLettresQuery, useCamionsQuery } from "@/lib/api/queries";
+import { lvCompleteness } from "@/lib/logic/completeness";
 import type { LettreVoiture } from "@/lib/api/types";
 import { COARSE_QUERY, useMediaQuery } from "@/lib/use-media-query";
 import { useProfile } from "@/app/session";
@@ -62,6 +63,7 @@ export function MesLvPage({ bureau = false }: { bureau?: boolean } = {}) {
   const lettres = useLettresQuery();
   const annulees = useAnnuleesQuery(filter === "annulees");
   const clients = useClientsQuery();
+  const contacts = useContactsQuery();
   const chauffeur = useChauffeurQuery(profile?.email);
 
   const visible = useMemo(
@@ -111,8 +113,24 @@ export function MesLvPage({ bureau = false }: { bureau?: boolean } = {}) {
 
   const refresh = () => qc.invalidateQueries({ queryKey: queryKeys.lettres });
 
+  /**
+   * Champs obligatoires pour signer (liste de la bêta, lib/logic/completeness).
+   * Une lettre incomplète (terminée ou non) ne part pas en signature, même
+   * groupée : elle est écartée et signalée, les autres partent (Manu 08/12/2026).
+   */
+  const aCompleter = (lv: LettreVoiture) =>
+    !signatureManageState(lv) &&
+    lvCompleteness({ ...lv } as unknown as Parameters<typeof lvCompleteness>[0], [], { clients: clients.data ?? [], contacts: contacts.data ?? [] } as unknown as Parameters<typeof lvCompleteness>[2]).length > 0;
   const sign = (lvs: LettreVoiture[]) => {
-    startSignature(lvs);
+    const ecartees = lvs.filter(aCompleter);
+    const prets = lvs.filter((lv) => !ecartees.includes(lv));
+    if (ecartees.length) {
+      const noms = ecartees.map((lv) => lv.numero ?? lvRowTitle(lv, refs)).join(", ");
+      notifyInfo(
+        `${noms} : à compléter avant la signature, ${ecartees.length > 1 ? "non envoyées" : "non envoyée"}. Ouvrez la lettre${ecartees.some((lv) => lv.statut === "a_signer") ? " puis « Rouvrir pour corriger »" : ""}.`,
+      );
+    }
+    if (prets.length) startSignature(prets);
   };
 
   const onAction = (lv: LettreVoiture, key: "signer" | "pdf" | "annuler") => {
@@ -265,6 +283,7 @@ export function MesLvPage({ bureau = false }: { bureau?: boolean } = {}) {
               title={bureau ? (lv.numero ?? lvRowTitle(lv, refs)) : lvRowTitle(lv, refs)}
               lines={bureau ? [lvClientName(lv, refs), ""] : undefined}
               signable={filter === "a-signer" && isSignable(lv)}
+              aCompleter={filter === "a-signer" && aCompleter(lv)}
               selected={selection.has(lv.id)}
               onSelect={(c) => toggle(lv, c)}
               onOpen={() => navigate("/today", { state: { lvId: lv.id } })}

@@ -1,7 +1,7 @@
 // @vitest-environment node
 /* completeness.test.ts — contrôle de complétude d'une lettre (beta.20). */
 import { describe, expect, it } from "vitest";
-import { entityMissingFields, lvCompleteness } from "./completeness";
+import { entityMissingFields, lvCompleteness, phraseManquePourSigner } from "./completeness";
 
 const REFS = {
   clients: [
@@ -69,5 +69,13 @@ describe("completeness", () => {
     expect(entityMissingFields("clients", { raison_sociale: "X", adresse: "" })).toStrictEqual(["Adresse"]);
     expect(entityMissingFields("contacts", { nom: "X", email: "" })).toStrictEqual(["E-mail"]);
     expect(entityMissingFields("clients", { raison_sociale: "X", adresse: "Y" })).toStrictEqual([]);
+  });
+});
+
+describe("phrase « il manquera » (Terminer, Manu 08/12/2026)", () => {
+  it("rien, un, plusieurs manques", () => {
+    expect(phraseManquePourSigner([])).toBeNull();
+    expect(phraseManquePourSigner([{ code: "contact" }])).toBe("Il manquera le contact pour signer.");
+    expect(phraseManquePourSigner([{ code: "client" }, { code: "contact" }, { code: "date" }])).toBe("Il manquera le client, le contact et la date pour signer.");
   });
 });

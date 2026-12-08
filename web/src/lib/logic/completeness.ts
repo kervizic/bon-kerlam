@@ -141,3 +141,24 @@ export function entityMissingFields(
   }
   return miss;
 }
+
+const MANQUE_COURT: Record<string, string> = {
+  client: "le client",
+  date: "la date",
+  contact: "le contact",
+  contact_email: "l'e-mail du contact",
+  destinataire: "le destinataire",
+  destinataire_adresse: "l'adresse du destinataire",
+};
+
+/**
+ * Phrase d'information (jamais bloquante) : « Il manquera le contact et la
+ * date pour signer. » ; null si rien ne manque. Sert à « Terminer le bon »
+ * (Manu 08/12/2026 : « On peut terminer mais pas signer sans les infos. »).
+ */
+export function phraseManquePourSigner(missing: Pick<Missing, "code">[]): string | null {
+  const mots = [...new Set(missing.map((m) => MANQUE_COURT[m.code] ?? "une information"))];
+  if (!mots.length) return null;
+  const liste = mots.length === 1 ? mots[0] : `${mots.slice(0, -1).join(", ")} et ${mots[mots.length - 1]}`;
+  return `Il manquera ${liste} pour signer.`;
+}

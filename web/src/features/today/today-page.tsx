@@ -22,7 +22,7 @@ import { DropdownContent, DropdownMenu, DropdownTrigger } from "@/components/ui/
 import { MenuItem } from "@/components/ui/menu-item";
 import { DisclosurePanel } from "@/components/app/disclosure-panel";
 import { useMediaQuery } from "@/lib/use-media-query";
-import { lvCompleteness } from "@/lib/logic/completeness";
+import { lvCompleteness, phraseManquePourSigner } from "@/lib/logic/completeness";
 import { notifyInfo, notifyError, notifySuccess } from "@/lib/notify";
 import {
   loadData,
@@ -238,6 +238,12 @@ export function TodayPage() {
   const montrerManque = (code?: string) => {
     setShowMissing(true);
     setFicheOuverte(true);
+    // Bon terminé (lecture seule) : rien à saisir ici ; le bandeau propose
+    // « Rouvrir pour corriger », le chemin le plus direct.
+    if (termine) {
+      requestAnimationFrame(() => document.getElementById("lv-completeness")?.scrollIntoView({ block: "center", behavior: "smooth" }));
+      return;
+    }
     const id = champDuManque(code ?? missing[0]?.code ?? "client");
     requestAnimationFrame(() =>
       requestAnimationFrame(() => {
@@ -383,8 +389,12 @@ export function TodayPage() {
     return lignes;
   };
 
-  /** Fin demandée : champ obligatoire manquant => fiche dépliée sur le champ ; sinon confirmation. */
-  const demanderFin = () => (missing.length ? montrerManque() : setTerminerOpen(true));
+  /**
+   * « Terminer le bon » n'est JAMAIS refusé (Manu 08/12/2026 : « On peut terminer
+   * mais pas signer sans les infos. ») ; la confirmation dit, sans alerte, ce qui
+   * manquera pour signer.
+   */
+  const demanderFin = () => setTerminerOpen(true);
 
   /** « Terminer le bon » (0040) : statut « à signer », rien envoyé ; puis bon suivant. */
   const terminer = async () => {
@@ -498,6 +508,14 @@ export function TodayPage() {
               </li>
             ))}
           </ul>
+          {termine && (
+            <div className="mt-3 flex flex-wrap items-center gap-3">
+              <p className="text-foreground">Le bon est terminé : rouvrez-le pour compléter ces informations, puis signez.</p>
+              <Button variant="secondary" leadingIcon={RotateCcw} loading={action} onClick={() => void rouvrir()}>
+                Rouvrir pour corriger
+              </Button>
+            </div>
+          )}
         </div>
       )}
 
@@ -876,6 +894,8 @@ export function TodayPage() {
         onOpenChange={setTerminerOpen}
         title={`Terminer ${lv?.numero ?? "le bon"} ?`}
         description="La saisie est close et rien n'est envoyé au client. Vous le signerez plus tard, seul ou avec d'autres lettres, ou le rouvrirez pour corriger."
+        // Information non bloquante, sans alerte (Manu 08/12/2026).
+        children={phraseManquePourSigner(missing) ? <p className="text-sm text-muted-foreground">{phraseManquePourSigner(missing)}</p> : undefined}
         footer={
           <>
             <Button variant="secondary" onClick={() => setTerminerOpen(false)}>

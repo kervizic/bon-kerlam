@@ -54,22 +54,59 @@ test.describe("Fiche du bon repliable (mobile)", () => {
     await expect(resume(page).getByText("à renseigner")).toHaveCount(0);
   });
 
-  test("champ manquant : « à renseigner » dans le résumé, rouge après « Terminer », fiche dépliée sur le champ", async ({ page }) => {
+  test("champ manquant : Terminer passe (information neutre) ; Signer déplie la fiche sur le champ, en rouge", async ({ page }) => {
     await nouveauBon(page);
     await page.locator("#f-dest-mode").selectOption("autre_client");
+    await page.locator("#f-dest-mode").blur();
     await ajouterTour(page);
     await expect(boutonFiche(page)).toHaveAttribute("aria-expanded", "false");
     const manque = resume(page).getByText("à renseigner");
     await expect(manque).toBeVisible();
     await expect(manque).not.toHaveClass(/text-destructive/);
+    // Terminer : jamais refusé (Manu 08/12/2026), une ligne d'information sans alerte.
     await page.getByRole("button", { name: "Terminer le bon" }).click();
-    await expect(page.getByRole("dialog")).toHaveCount(0); // pas de confirmation : il manque un champ
+    const conf = page.getByRole("dialog", { name: /^Terminer KER-/ });
+    await expect(conf.getByText("Il manquera le destinataire pour signer.")).toBeVisible();
+    await expect(conf.getByRole("alert")).toHaveCount(0);
+    await conf.getByRole("button", { name: "Continuer la saisie" }).click();
+    // Signer : refusé, fiche dépliée sur le champ, bandeau « À compléter ».
+    await signerLeBon(page);
     await expect(boutonFiche(page)).toHaveAttribute("aria-expanded", "true");
     await expect(page.locator("#f_dest_client_search")).toBeFocused();
     await expect(page.getByRole("alert").filter({ hasText: "À compléter" })).toContainText("Destinataire : à renseigner");
     await page.locator("#f_dest_client_search").blur();
     await boutonFiche(page).click();
     await expect(resume(page).getByText("à renseigner")).toHaveClass(/text-destructive/);
+  });
+
+  test("bon terminé incomplet : Signer propose « Rouvrir pour corriger » ; groupé, il est écarté", async ({ page }) => {
+    await nouveauBon(page);
+    const numero = (await page.getByRole("heading", { level: 1, name: "Aujourd'hui" }).locator("xpath=following-sibling::*[1]").textContent()) ?? "";
+    await page.locator("#f-dest-mode").selectOption("autre_client");
+    await page.locator("#f-dest-mode").blur();
+    await page.getByRole("button", { name: "Terminer le bon" }).click();
+    await page.getByRole("dialog").getByRole("button", { name: "Terminer le bon" }).click();
+    await expect(page.getByText(`${numero} terminé : à signer quand vous voulez.`)).toBeVisible();
+    // Mes lettres : marquée « à compléter » ; signée avec une lettre complète, elle est écartée.
+    await page.evaluate(() => (window.location.hash = "#/mes-lv"));
+    const liste = page.getByRole("list", { name: "Lettres à signer" });
+    const ligne = liste.getByRole("listitem").filter({ hasText: numero });
+    await expect(ligne).toContainText("à compléter");
+    await ligne.getByRole("checkbox").click();
+    await liste.getByRole("listitem").filter({ hasText: "KER-03042" }).getByRole("checkbox").click();
+    await page.getByRole("region", { name: "Sélection" }).getByRole("button", { name: "Signer" }).click();
+    await expect(page.getByText(new RegExp(`${numero} : à compléter avant la signature, non envoyée`))).toBeVisible();
+    await expect(page.getByRole("dialog", { name: "Signer" })).toBeVisible(); // l'autre lettre part
+    await page.keyboard.press("Escape");
+    // Ouverte : Signer -> bandeau avec « Rouvrir pour corriger » (fiche en lecture seule).
+    await ligne.getByRole("button", { name: new RegExp(`^${numero}`) }).click();
+    await signerLeBon(page);
+    const bandeau = page.getByRole("alert").filter({ hasText: "À compléter" });
+    await expect(bandeau).toContainText("rouvrez-le pour compléter");
+    await bandeau.getByRole("button", { name: "Rouvrir pour corriger" }).click();
+    await expect(page.getByText(`${numero} rouvert : vous pouvez le corriger.`)).toBeVisible();
+    await expect(page.locator("#f-dest-mode")).toBeEnabled();
+    await expectNoAxeViolations(page);
   });
 
   test("lettre signée : fiche en lecture seule, « Détails », ni menu ni barre", async ({ page }) => {
