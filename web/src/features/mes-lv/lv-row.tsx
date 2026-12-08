@@ -8,7 +8,7 @@
  */
 import { animate, motion, useMotionValue } from "motion/react";
 import { EllipsisVertical, FileDown, PenLine, Ban } from "lucide-react";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { DropdownContent, DropdownMenu, DropdownTrigger } from "@/components/ui/dropdown";
@@ -61,6 +61,20 @@ export function LvRow({ lv, title, lines, signable, aCompleter, selected, onSele
   const x = useMotionValue(0);
   // Un glissement ne doit pas ouvrir la lettre au relâchement (clic émis après le geste).
   const dragged = useRef(false);
+  // Menu « ⋮ » : fermé aussi au défilement (toucher qui glisse, molette).
+  const [menuOpen, setMenuOpen] = useState(false);
+  useEffect(() => {
+    if (!menuOpen) return;
+    const close = () => setMenuOpen(false);
+    window.addEventListener("touchmove", close, { passive: true });
+    window.addEventListener("wheel", close, { passive: true });
+    window.addEventListener("scroll", close, { passive: true, capture: true });
+    return () => {
+      window.removeEventListener("touchmove", close);
+      window.removeEventListener("wheel", close);
+      window.removeEventListener("scroll", close, { capture: true });
+    };
+  }, [menuOpen]);
 
   useEffect(() => {
     const c = animate(x, isOpen ? -panel : 0, spring.moderate);
@@ -114,7 +128,7 @@ export function LvRow({ lv, title, lines, signable, aCompleter, selected, onSele
       >
         {signable && onSelect ? (
           // Pas de glissement depuis la case : un toucher = sélection.
-          <span className="flex shrink-0 items-center p-1" onPointerDown={(e) => e.stopPropagation()}>
+          <span className="flex shrink-0 items-center p-1" onPointerDown={stopFromOwnDom}>
             <Checkbox checked={selected} onCheckedChange={onSelect} aria-label={`Sélectionner ${lv.numero ?? "la lettre"}`} />
           </span>
         ) : (
@@ -171,9 +185,13 @@ export function LvRow({ lv, title, lines, signable, aCompleter, selected, onSele
             );
           })}
         </span>
-        {/* Tactile : menu d'actions (accessible, en plus du glissement). */}
-        <span className="pointer-fine:hidden" onPointerDown={(e) => e.stopPropagation()}>
-          <DropdownMenu>
+        {/* Tactile : menu d'actions (accessible, en plus du glissement).
+            BUG 08/12/2026 (Manu, iPhone : menu qui ne se ferme plus, onglets morts) : l'ancien
+            stopPropagation stoppait AUSSI les touchers du calque de fermeture du menu (portail,
+            descendant React de cette ligne) : le menu ne voyait jamais le toucher extérieur.
+            On ne protège plus le glisser que pour le bouton « ⋮ » lui-même. */}
+        <span className="pointer-fine:hidden" onPointerDown={stopFromOwnDom}>
+          <DropdownMenu open={menuOpen} onOpenChange={setMenuOpen}>
             <DropdownTrigger
               render={
                 <Button variant="ghost" size="icon" aria-label={`Actions ${lv.numero ?? "de la lettre"}`}>
@@ -198,4 +216,13 @@ export function LvRow({ lv, title, lines, signable, aCompleter, selected, onSele
       </motion.div>
     </li>
   );
+}
+
+/**
+ * Arrête la propagation d'un pointerdown SEULEMENT s'il vient du DOM de l'élément (bouton « ⋮ »,
+ * case) : un toucher venu d'un portail (menu, calque de fermeture) doit atteindre le document,
+ * sinon le menu ne détecte plus le toucher extérieur et reste ouvert par-dessus la page.
+ */
+export function stopFromOwnDom(e: { currentTarget: Element; target: EventTarget | null; stopPropagation: () => void }) {
+  if (e.target instanceof Node && e.currentTarget.contains(e.target)) e.stopPropagation();
 }

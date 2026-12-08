@@ -56,6 +56,7 @@ export default defineConfig({
         "captures-polices.spec.ts",
         "visionneuse.spec.ts",
         "captures-visionneuse.spec.ts",
+        "menus-tactiles.spec.ts",
       ],
     },
   ],
