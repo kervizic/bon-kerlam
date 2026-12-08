@@ -269,7 +269,9 @@ def test_pas_d_impact_pdf(conn, actors):
     with conn.cursor() as cur:
         cur.execute(
             "SELECT count(*) FROM pg_trigger WHERE tgrelid = 'bon.ligne_photos'::regclass "
-            "AND NOT tgisinternal AND tgname NOT IN ('trg_ligne_photos_check','trg_ligne_photos_purge')"
+            # 0045 : trg_verrou_signature ne touche pas au PDF (refus seulement).
+            "AND NOT tgisinternal "
+            "AND tgname NOT IN ('trg_ligne_photos_check','trg_ligne_photos_purge','trg_verrou_signature')"
         )
         assert cur.fetchone()[0] == 0
 
