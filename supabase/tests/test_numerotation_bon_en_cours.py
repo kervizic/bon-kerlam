@@ -177,10 +177,20 @@ def test_terminer_puis_nouveau_bon_puis_rouvrir(conn, actors):
     assert _appel(conn, actors["chauffeur"], "lv_rouvrir", jour)["statut"] == "en_cours"
 
 
-def test_terminer_refuse_sans_tour(conn, actors):
+def test_terminer_sans_tour_accepte_puis_bon_neuf(conn, actors):
+    """0044 (Manu 08/12/2026) : journée en régie, aucun tour : le bon se termine,
+    et n'est plus « le bon vierge à reprendre » : l'ouverture suivante en crée un neuf."""
     vierge = _lv(conn, actors)
-    with pytest.raises(psycopg.errors.RaiseException):
-        _appel(conn, actors["chauffeur"], "lv_terminer", vierge)
+    assert _appel(conn, actors["chauffeur"], "lv_terminer", vierge)["statut"] == "a_signer"
+    r = _ouvrir(conn, actors["chauffeur"])
+    assert r["id"] != vierge and r["source"] == "nouveau"
+
+
+@pytest.mark.parametrize("statut", ["a_signer", "envoyee", "signee"])
+def test_bon_sans_tour_envoye_ou_signe_n_est_plus_le_bon_vierge(conn, actors, statut):
+    lv = _lv(conn, actors, statut=statut)
+    r = _ouvrir(conn, actors["chauffeur"])
+    assert r["id"] != lv and r["source"] == "nouveau"
 
 
 def test_rouvrir_refuse_si_signature_engagee(conn, actors):
@@ -317,7 +327,17 @@ def test_set_derniere_unite_reste_sous_rls(conn, actors):
 
 # --- Scripts inverses (dans la transaction du test, annulée à la fin) ------------
 
-def test_scripts_inverses_0043_a_0039(conn, actors):
+def test_scripts_inverses_0044_a_0039(conn, actors):
+    vierge = _lv(conn, actors)
+    as_postgres(conn)
+    with conn.cursor() as cur:
+        cur.execute((DOWN / "0044_down.sql").read_text())
+        cur.execute("SAVEPOINT avant_terminer")
+    # 0044 retiré : de nouveau « au moins un tour » pour terminer.
+    with pytest.raises(psycopg.errors.RaiseException):
+        _appel(conn, actors["chauffeur"], "lv_terminer", vierge)
+    with conn.cursor() as cur:
+        cur.execute("ROLLBACK TO SAVEPOINT avant_terminer")
     as_postgres(conn)
     with conn.cursor() as cur:
         for n in ("0043", "0042", "0041", "0040", "0039"):
