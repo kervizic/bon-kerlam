@@ -74,7 +74,7 @@ class SignatureConflict(Exception):
 
 def _rows(lv_ids: list[int]) -> list[dict]:
     return db.query(
-        "SELECT id, numero, contact_id, statut, documenso_document_id FROM bon.lettres_voiture "
+        "SELECT id, numero, contact_id, statut, documenso_document_id, signature_job_state FROM bon.lettres_voiture "
         "WHERE id = ANY(%s) AND deleted_at IS NULL ORDER BY date_etablissement, id",
         (list(lv_ids),),
     )
@@ -86,13 +86,47 @@ def _assert_signable(rows: list[dict]) -> None:
     signees = [r["numero"] or f"#{r['id']}" for r in rows if r["statut"] == "signee"]
     if signees:
         raise SignatureConflict(f"Déjà signée(s) : {', '.join(map(str, signees))}.")
-    actives = [
-        r["numero"] or f"#{r['id']}"
-        for r in rows
-        if r["statut"] in ("a_signer", "envoyee") and r.get("documenso_document_id") is not None
-    ]
+    actives = [r["numero"] or f"#{r['id']}" for r in rows if _en_signature(r)]
     if actives:
         raise SignatureConflict(f"Déjà en cours de signature : {', '.join(map(str, actives))}.")
+
+
+def _en_signature(r: dict) -> bool:
+    """Signature engagée : envoyée au client, document attaché, ou envoi / enregistrement
+    en cours (0045 verrouille alors la saisie)."""
+    return (
+        r.get("statut") == "envoyee"
+        or (r.get("statut") in ("a_signer", "envoyee") and r.get("documenso_document_id") is not None)
+        or r.get("signature_job_state") in ("sending", "recording")
+    )
+
+
+def _claim(ids: list[int], etat: str) -> None:
+    """Réserve ATOMIQUEMENT les lettres avant tout appel à Documenso (08/12/2026) :
+    deux demandes simultanées (double toucher, deux appareils) = un seul envoi ; la
+    seconde reçoit 409. Une lettre réservée est verrouillée en saisie (0045). Un
+    envoi interrompu (worker redémarré) est libéré par cleanup_stuck_signatures."""
+    rows = db.query(
+        "UPDATE bon.lettres_voiture SET signature_job_state = %s, signature_sent_at = now() "
+        "WHERE id = ANY(%s) AND deleted_at IS NULL AND statut NOT IN ('signee', 'envoyee') "
+        "AND documenso_document_id IS NULL "
+        "AND (signature_job_state IS NULL OR signature_job_state = 'failed') RETURNING id",
+        (etat, list(ids)),
+    )
+    pris = {r["id"] for r in rows}
+    if pris != set(ids):
+        if pris:
+            _release(sorted(pris), etat)
+        raise SignatureConflict("Déjà en cours de signature : cette lettre vient d'être envoyée ou est en cours d'envoi.")
+
+
+def _release(ids: list[int], etat: str) -> None:
+    """Libère une réservation (échec de l'envoi) : la lettre redevient modifiable."""
+    db.query(
+        "UPDATE bon.lettres_voiture SET signature_job_state = NULL, signature_sent_at = NULL "
+        "WHERE id = ANY(%s) AND signature_job_state = %s",
+        (list(ids), etat),
+    )
 
 
 def _validate_lot(lv_ids: list[int]) -> tuple[list[dict], dict]:
@@ -181,13 +215,22 @@ def enqueue_sur_place(lv_ids: list[int], signature_png: str) -> dict:
     if not isinstance(signature_png, str) or not signature_png.startswith("data:image"):
         raise ValueError("Signature (PNG data URL) manquante ou invalide.")
     ids = [r["id"] for r in rows]
-    # Dépose le job PUIS verrouille les lettres en « enregistrement », dans la même
-    # transaction (une seule connexion autocommit : on fait les deux à la suite).
-    db.query(
-        "INSERT INTO bon.signature_jobs (lv_ids, signer_name, signer_email, signature_png) "
-        "VALUES (%s, %s, %s, %s)",
-        (ids, signer.get("contact_nom") or "", signer["contact_email"], signature_png),
-    )
+    # Une signature déjà engagée (envoyée, en cours d'envoi ou d'enregistrement) n'est
+    # pas relancée par-dessus : 409, l'appli propose « Relancer ou annuler ».
+    actives = [r["numero"] or f"#{r['id']}" for r in rows if _en_signature(r)]
+    if actives:
+        raise SignatureConflict(f"Déjà en cours de signature : {', '.join(map(str, actives))}.")
+    _claim(ids, "recording")
+    # Dépose le job PUIS confirme les lettres en « enregistrement ».
+    try:
+        db.query(
+            "INSERT INTO bon.signature_jobs (lv_ids, signer_name, signer_email, signature_png) "
+            "VALUES (%s, %s, %s, %s)",
+            (ids, signer.get("contact_nom") or "", signer["contact_email"], signature_png),
+        )
+    except Exception:
+        _release(ids, "recording")
+        raise
     db.query(
         "UPDATE bon.lettres_voiture SET signature_mode = 'sur_place', signature_sent_at = now(), "
         "statut = 'a_signer', signature_job_state = 'recording', documenso_document_id = NULL "
@@ -201,15 +244,20 @@ def par_mail(lv_ids: list[int]) -> dict:
     """UNE enveloppe groupée (PDF combiné, une signature par lettre) envoyée au
     contact signataire commun. Toutes les lettres portent le même documenso_id."""
     rows, signer = _validate_lot(lv_ids)
-    res = _create_lot_document(
-        rows, signer, send_email=True,
-        subject="Lettres de voiture à signer — KERLAM",
-        message="Bonjour, merci de signer les lettres de voiture KERLAM ci-jointes.",
-    )
     ids = [r["id"] for r in rows]
+    _claim(ids, "sending")  # 409 si une autre demande est déjà partie
+    try:
+        res = _create_lot_document(
+            rows, signer, send_email=True,
+            subject="Lettres de voiture à signer — KERLAM",
+            message="Bonjour, merci de signer les lettres de voiture KERLAM ci-jointes.",
+        )
+    except Exception:
+        _release(ids, "sending")  # rien n'est parti : la lettre redevient modifiable
+        raise
     db.query(
         "UPDATE bon.lettres_voiture SET documenso_document_id = %s, signature_mode = 'par_mail', "
-        "signature_sent_at = now(), statut = 'envoyee' WHERE id = ANY(%s)",
+        "signature_sent_at = now(), statut = 'envoyee', signature_job_state = NULL WHERE id = ANY(%s)",
         (res["document_id"], ids),
     )
     return {"document_id": res["document_id"], "contact_email": signer["contact_email"], "lv_ids": ids}
@@ -361,6 +409,11 @@ _RETRY_DELAY_S = 30          # délai entre deux tentatives d'un même job
 _SEAL_WAIT_S = 30.0         # attente max du scellement COMPLETED côté Documenso
 _STUCK_SUR_PLACE_MIN = 15   # ménage : sur place non terminée depuis > 15 min
 _MAIL_EXPIRY_DAYS = 7       # mode mail : expiration automatique
+# Envoi par mail resté « en cours d'envoi » (worker arrêté entre la réservation et la
+# réponse de Documenso) : libéré après 10 min. Un envoi normal dure quelques secondes
+# (PDF en cache) et chaque appel Documenso est borné (30 à 60 s) : 10 min ne coupe jamais
+# un envoi vivant, et le chauffeur récupère sa lettre dans la matinée.
+_STUCK_SENDING_MIN = 10
 
 
 def _doc_id_for_lv(lv_ids: list[int]) -> int | None:
@@ -525,11 +578,21 @@ def cleanup_stuck_signatures() -> dict:
     - MODE MAIL expiré (> 7 j sans signature) -> annulation sans mail, lettre « à signer ».
     """
     cleaned = 0
+    # Envoi par mail interrompu (aucun document enregistré) : la lettre est libérée.
+    libres = db.query(
+        "UPDATE bon.lettres_voiture SET signature_job_state = NULL, signature_sent_at = NULL "
+        "WHERE signature_job_state = 'sending' AND documenso_document_id IS NULL "
+        "AND signature_sent_at < now() - make_interval(mins => %s) RETURNING id",
+        (_STUCK_SENDING_MIN,),
+    )
+    if libres:
+        log.warning("envoi par mail interrompu, lettres libérées: %s", [r["id"] for r in libres])
+        cleaned += len(libres)
     # Sur place bloquée : jobs toujours en file et lettres en « recording » anciennes.
     stuck = db.query(
         "SELECT DISTINCT documenso_document_id AS doc, array_agg(id) AS ids "
         "FROM bon.lettres_voiture "
-        "WHERE signature_job_state = 'recording' AND signature_mode = 'sur_place' "
+        "WHERE signature_job_state = 'recording' "
         "AND signature_sent_at < now() - make_interval(mins => %s) AND deleted_at IS NULL "
         "GROUP BY documenso_document_id",
         (_STUCK_SUR_PLACE_MIN,),
@@ -566,11 +629,17 @@ def cleanup_stuck_signatures() -> dict:
     return {"cleaned": cleaned}
 
 
-def _cancel_doc(doc_id: int | None, ids: list[int]) -> None:
-    """Supprime le document Documenso (SANS mail) et remet les lettres « à signer »."""
+def _cancel_doc(doc_id: int | None, ids: list[int]) -> str:
+    """Supprime le document Documenso (SANS mail) et remet les lettres « à signer ».
+    L'annulation LOCALE aboutit toujours, même si Documenso ne répond pas ou si le
+    document n'existe plus. Renvoie ce qui s'est passé côté Documenso : « supprime »,
+    « absent » (déjà supprimé / expiré / refusé), « injoignable », « aucun »."""
+    etat = "aucun"
     if doc_id:
-        with contextlib.suppress(Exception):
-            documenso.delete_document(doc_id)
+        try:
+            etat = "supprime" if documenso.delete_document(doc_id) else "absent"
+        except Exception:  # noqa: BLE001
+            etat = "injoignable"
     db.query(
         "UPDATE bon.lettres_voiture SET statut = 'a_signer', signature_mode = NULL, "
         "signature_job_state = NULL, documenso_document_id = NULL, signature_sent_at = NULL "
@@ -582,6 +651,7 @@ def _cancel_doc(doc_id: int | None, ids: list[int]) -> None:
         "updated_at = now() WHERE lv_ids && %s AND status IN ('pending','processing')",
         (ids,),
     )
+    return etat
 
 
 def cancel_signature(lv_ids: list[int]) -> dict:
@@ -592,8 +662,8 @@ def cancel_signature(lv_ids: list[int]) -> dict:
     if signees:
         raise SignatureConflict("Lettre déjà signée : annulation impossible.")
     ids = [r["id"] for r in rows]
-    _cancel_doc(_doc_id_for_lv(ids), ids)
-    return {"cancelled": ids}
+    etat = _cancel_doc(_doc_id_for_lv(ids), ids)
+    return {"cancelled": ids, "documenso": etat}
 
 
 def resend_mail(lv_ids: list[int]) -> dict:

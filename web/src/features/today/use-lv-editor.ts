@@ -112,7 +112,7 @@ export function useLvEditor({ chauffeurId, ownerEmail, request }: { chauffeurId:
   // Signature engagée (envoyée au client, document créé, enregistrement sur
   // place en cours) : plus rien de modifiable, comme une lettre signée
   // (incident bêta du 08/12/2026 : retour ajouté APRÈS l'envoi au client).
-  const enSignature = !!lv && lv.statut !== "signee" && (lv.statut === "envoyee" || lv.documenso_document_id != null || lv.signature_job_state === "recording");
+  const enSignature = !!lv && lv.statut !== "signee" && (lv.statut === "envoyee" || lv.documenso_document_id != null || (lv.signature_job_state === "recording" || lv.signature_job_state === "sending"));
   const readOnly = lv?.statut === "signee" || lv?.statut === "annulee" || termine || enSignature;
 
   /** Crée la lettre à la première saisie utile (une seule création concurrente). */

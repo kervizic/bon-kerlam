@@ -1011,7 +1011,7 @@ export async function workerSignatureCancel(lvIds: IdLike[]): Promise<JsonObject
     for (const id of lvIds) {
       remplacerLvDemo(id, (lv) => (lv.statut === "signee" ? lv : { ...lv, statut: "a_signer", signature_mode: null, signature_sent_at: null, documenso_document_id: null, signature_job_state: null }));
     }
-    return { cancelled: lvIds };
+    return { cancelled: lvIds, documenso: "supprime" };
   }
   return live.workerSignatureCancel(lvIds);
 }

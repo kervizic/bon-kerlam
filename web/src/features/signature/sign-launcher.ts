@@ -36,3 +36,41 @@ export function signalSignatureChange(lvIds: Array<number | string>): void {
   const ids = lvIds.map(Number);
   for (const l of listeners) l(ids);
 }
+
+/** Message après annulation, selon ce que le prestataire de signature a répondu. */
+export function messageAnnulation(documenso: unknown): string {
+  if (documenso === "injoignable")
+    return "Demande annulée : le bon est revenu « à signer ». Le service de signature n'a pas répondu : si le client reçoit un lien, il doit l'ignorer.";
+  if (documenso === "absent") return "Demande annulée : le bon est revenu « à signer » (le document de signature n'existait plus).";
+  return "Demande annulée : le bon est revenu « à signer » ; rouvrez-le pour le corriger.";
+}
+
+/**
+ * « Annuler la demande » (Manu 08/12/2026 : « prévoir d'annuler une signature qui a
+ * planté ») : le worker supprime le document s'il existe et remet la lettre « à
+ * signer » ; l'annulation LOCALE aboutit même si le service de signature ne répond
+ * pas (il le dit). Chauffeur sur ses lettres, bureau sur toutes.
+ */
+export async function annulerDemandeSignature(lvIds: Array<number | string>): Promise<boolean> {
+  const [{ confirm }, { loadData }, { notifyError, notifySuccess }] = await Promise.all([
+    import("@/components/app/confirm"),
+    import("@/lib/api/queries"),
+    import("@/lib/notify"),
+  ]);
+  const ok = await confirm({
+    title: "Annuler la demande de signature ?",
+    description: "Le lien envoyé au client ne fonctionnera plus ; le bon revient « à signer » et peut être rouvert pour corriger.",
+    confirmLabel: "Annuler la demande",
+    destructive: true,
+  });
+  if (!ok) return false;
+  try {
+    const res = (await (await loadData()).workerSignatureCancel(lvIds)) as { documenso?: unknown };
+    signalSignatureChange(lvIds);
+    notifySuccess(messageAnnulation(res?.documenso));
+    return true;
+  } catch {
+    notifyError("Annulation impossible pour le moment. Vérifiez le réseau puis réessayez.");
+    return false;
+  }
+}

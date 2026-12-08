@@ -78,4 +78,18 @@ test.describe("Envoi en signature par e-mail (incident bêta du 08/12/2026)", ()
     await expect(ligne.getByRole("checkbox")).toHaveCount(0);
     await expect(ligne).toContainText(/Envoyée|En attente/);
   });
+
+  test("« Annuler la demande » : le bon redevient modifiable (Manu : signature plantée)", async ({ page }) => {
+    await envoyerDepuisAujourdhui(page);
+    const etat = page.getByRole("status").filter({ hasText: "Envoyée en signature" });
+    await etat.getByRole("button", { name: "Relancer ou annuler" }).click();
+    await page.getByRole("dialog", { name: "Signature déjà en cours" }).getByRole("button", { name: "Annuler la demande" }).click();
+    await page.getByRole("alertdialog").getByRole("button", { name: "Annuler la demande" }).click();
+    await expect(page.getByText(/Demande annulée : le bon est revenu « à signer »/)).toBeVisible();
+    await expect(page.getByRole("status").filter({ hasText: "Envoyée en signature" })).toHaveCount(0);
+    // Revenu « à signer » : Rouvrir pour corriger, puis modifiable.
+    await page.getByRole("group", { name: "Fin du bon" }).getByRole("button", { name: "Rouvrir pour corriger" }).click();
+    await expect(page.getByRole("article", { name: "Tour n°1" }).getByLabel("Quantité de la ligne 1")).toBeEnabled();
+  });
 });
+

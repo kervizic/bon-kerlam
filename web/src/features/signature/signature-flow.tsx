@@ -26,7 +26,7 @@ import { groupBySignataire, signatureBatches, type SignataireGroup } from "@/lib
 import { exportLayout, strokesBBox } from "@/lib/logic/signature-pad";
 import { notifyError, notifySuccess } from "@/lib/notify";
 import { plur, signatureManageState } from "@/features/mes-lv/lv-list-logic";
-import { setSignHandler, signalSignatureChange } from "./sign-launcher";
+import { annulerDemandeSignature, setSignHandler, signalSignatureChange } from "./sign-launcher";
 import { RecapCards } from "./recap-cards";
 
 type Mode = "sur_place" | "par_mail";
@@ -221,6 +221,19 @@ export function SignatureFlow() {
                 Renvoyer le lien
               </Button>
             )}
+            <Button
+              variant="secondary"
+              onClick={async () => {
+                const lv = progress;
+                if (!lv) return;
+                if (await annulerDemandeSignature([lv.id])) {
+                  setProgress(null);
+                  await refresh();
+                }
+              }}
+            >
+              Annuler la demande
+            </Button>
             <Button
               variant="secondary"
               leadingIcon={RotateCcw}

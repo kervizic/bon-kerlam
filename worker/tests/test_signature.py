@@ -134,7 +134,12 @@ def test_enqueue_sur_place_ne_cree_rien_cote_documenso(monkeypatch):
     monkeypatch.setattr(signature.documenso, "create_document",
                         lambda **k: pytest.fail("enqueue ne doit créer AUCUN document"))
     sqls = []
-    monkeypatch.setattr(signature.db, "query", lambda sql, params=None: sqls.append((sql, params)) or [])
+
+    def fake_query(sql, params=None):
+        sqls.append((sql, params))
+        return [{"id": 7}, {"id": 8}] if "RETURNING id" in sql else []
+
+    monkeypatch.setattr(signature.db, "query", fake_query)
     res = signature.enqueue_sur_place([7, 8], PNG)
     assert res["ok"] is True and res["lv_ids"] == [7, 8]
     # Un INSERT job + un UPDATE « recording ».
@@ -336,3 +341,122 @@ def test_create_document_pose_champs_en_un_appel(monkeypatch):
     # L'ordre champs -> send est respecté : /fields avant /send.
     order = [u.rsplit("/", 1)[-1] for u in calls["post"]]
     assert order.index("fields") < order.index("send")
+
+
+# --- 08/12/2026 : un seul envoi, et jamais de lettre coincée (incident KER-03016) ---
+
+def _lot(monkeypatch, statut="en_cours", **extra):
+    monkeypatch.setattr(signature, "_rows", lambda ids: [
+        {"id": 7, "numero": "KER-03016", "contact_id": 10, "statut": statut, "documenso_document_id": None, **extra}])
+    monkeypatch.setattr(signature, "_signer",
+                        lambda lv_id: {"contact_nom": "Client", "contact_email": "client@example.test"})
+
+
+def _db(monkeypatch, claim_rows):
+    sqls = []
+
+    def fake_query(sql, params=None):
+        sqls.append(sql)
+        if "SET signature_job_state = %s" in sql:
+            return claim_rows
+        return []
+
+    monkeypatch.setattr(signature.db, "query", fake_query)
+    return sqls
+
+
+def test_par_mail_deux_demandes_simultanees_un_seul_envoi(monkeypatch):
+    # La réservation échoue (l'autre demande l'a prise) : 409, AUCUN document créé.
+    _lot(monkeypatch)
+    _db(monkeypatch, claim_rows=[])
+    monkeypatch.setattr(signature.documenso, "create_document",
+                        lambda **k: pytest.fail("aucun document ne doit être créé"))
+    with pytest.raises(signature.SignatureConflict, match="en cours"):
+        signature.par_mail([7])
+
+
+def test_par_mail_reserve_puis_envoie_puis_libere_l_etat(monkeypatch):
+    _lot(monkeypatch)
+    sqls = _db(monkeypatch, claim_rows=[{"id": 7}])
+    monkeypatch.setattr(signature, "build_combined_pdf", lambda ids: (b"%PDF", [1], []))
+    monkeypatch.setattr(signature.documenso, "create_document", lambda **k: {"document_id": 91})
+    res = signature.par_mail([7])
+    assert res["document_id"] == 91
+    assert "RETURNING id" in sqls[0]  # réservation AVANT Documenso
+    assert "statut = 'envoyee', signature_job_state = NULL" in sqls[-1]
+
+
+def test_par_mail_documenso_en_echec_la_lettre_redevient_modifiable(monkeypatch):
+    _lot(monkeypatch)
+    sqls = _db(monkeypatch, claim_rows=[{"id": 7}])
+    monkeypatch.setattr(signature, "build_combined_pdf", lambda ids: (b"%PDF", [1], []))
+
+    def boom(**k):
+        raise signature.documenso.DocumensoError("délai dépassé")
+
+    monkeypatch.setattr(signature.documenso, "create_document", boom)
+    with pytest.raises(signature.documenso.DocumensoError):
+        signature.par_mail([7])
+    assert any("signature_job_state = NULL" in s and "AND signature_job_state = %s" in s for s in sqls)
+
+
+@pytest.mark.parametrize("etat", [
+    {"statut": "envoyee"},
+    {"statut": "en_cours", "signature_job_state": "sending"},
+    {"statut": "a_signer", "signature_job_state": "recording"},
+])
+def test_second_envoi_refuse_quel_que_soit_l_etat_engage(monkeypatch, etat):
+    _lot(monkeypatch, **etat)
+    _db(monkeypatch, claim_rows=[{"id": 7}])
+    with pytest.raises(signature.SignatureConflict, match="en cours"):
+        signature.par_mail([7])
+    with pytest.raises(signature.SignatureConflict, match="en cours"):
+        signature.enqueue_sur_place([7], PNG)
+
+
+def test_signature_echouee_peut_etre_relancee(monkeypatch):
+    # « failed » (abandon après 3 tentatives) : la lettre n'est pas coincée.
+    _lot(monkeypatch, statut="a_signer", signature_job_state="failed")
+    _db(monkeypatch, claim_rows=[{"id": 7}])
+    assert signature.enqueue_sur_place([7], PNG)["ok"] is True
+
+
+def test_nettoyage_libere_un_envoi_interrompu(monkeypatch):
+    sqls = []
+
+    def fake_query(sql, params=None):
+        sqls.append((sql, params))
+        return [{"id": 7}] if "signature_job_state = 'sending'" in sql else []
+
+    monkeypatch.setattr(signature.db, "query", fake_query)
+    res = signature.cleanup_stuck_signatures()
+    assert res["cleaned"] == 1
+    sql, params = sqls[0]
+    assert "signature_job_state = NULL" in sql and params == (signature._STUCK_SENDING_MIN,)
+
+
+@pytest.mark.parametrize("comportement,attendu", [
+    (lambda doc: True, "supprime"),
+    (lambda doc: False, "absent"),          # document déjà supprimé / expiré côté Documenso
+    ("raise", "injoignable"),                # Documenso ne répond pas
+])
+def test_annulation_aboutit_toujours_et_dit_ce_qui_s_est_passe(monkeypatch, comportement, attendu):
+    monkeypatch.setattr(signature, "_rows", lambda ids: [{"id": 7, "numero": "K", "statut": "envoyee"}])
+    monkeypatch.setattr(signature, "_doc_id_for_lv", lambda ids: 91)
+    if comportement == "raise":
+        def comportement(doc):  # noqa: F811
+            raise RuntimeError("réseau")
+    monkeypatch.setattr(signature.documenso, "delete_document", comportement)
+    sqls = []
+    monkeypatch.setattr(signature.db, "query", lambda sql, params=None: sqls.append(sql) or [])
+    res = signature.cancel_signature([7])
+    assert res == {"cancelled": [7], "documenso": attendu}
+    assert any("statut = 'a_signer'" in s and "documenso_document_id = NULL" in s for s in sqls)
+
+
+def test_annulation_sans_document_aboutit(monkeypatch):
+    monkeypatch.setattr(signature, "_rows", lambda ids: [{"id": 7, "numero": "K", "statut": "en_cours"}])
+    monkeypatch.setattr(signature, "_doc_id_for_lv", lambda ids: None)
+    monkeypatch.setattr(signature.db, "query", lambda sql, params=None: [])
+    assert signature.cancel_signature([7]) == {"cancelled": [7], "documenso": "aucun"}
+

@@ -44,7 +44,7 @@ import { useProfile } from "@/app/session";
 import { schedulePdfCacheRefresh } from "@/features/pdf/lv-pdf";
 import { getSyncSnapshot, subscribeSync } from "@/lib/sync-status";
 import { exportLvPdf } from "@/features/pdf/lv-pdf";
-import { onSignatureChange, startSignature } from "@/features/signature/sign-launcher";
+import { annulerDemandeSignature, onSignatureChange, startSignature } from "@/features/signature/sign-launcher";
 import { signatureManageState } from "@/features/mes-lv/lv-list-logic";
 import { todayLocalIso } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -381,7 +381,8 @@ export function TodayPage() {
   /** « Envoyée en signature le 08/12 à 11:35 à Claire Fontaine (claire@…). Plus rien n'est modifiable. » */
   const etatSignature = () => {
     if (!lv) return "";
-    if (lv.statut !== "envoyee") return "Signature en cours d'enregistrement. Plus rien n'est modifiable sur cette lettre.";
+    if (lv.signature_job_state === "sending") return "Envoi en signature en cours. Plus rien n'est modifiable sur cette lettre ; si l'envoi reste bloqué, annulez la demande.";
+    if (lv.statut !== "envoyee") return "Signature en cours d'enregistrement. Plus rien n'est modifiable sur cette lettre ; si elle reste bloquée, annulez la demande.";
     const quand = lv.signature_sent_at ? new Date(lv.signature_sent_at) : null;
     const date = quand ? ` le ${quand.toLocaleDateString("fr-FR", { day: "2-digit", month: "2-digit" })} à ${quand.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })}` : "";
     const contact = (contacts.data ?? []).find((c) => String(c.id) === String(lv.contact_id));
@@ -883,9 +884,14 @@ export function TodayPage() {
             <Lock className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
             <span>{etatSignature()}</span>
           </p>
-          {lv.statut === "envoyee" && (
+          {lv.statut === "envoyee" ? (
             <Button variant="secondary" className="w-full md:w-auto" onClick={() => startSignature([lv])}>
               Relancer ou annuler
+            </Button>
+          ) : (
+            // Enregistrement sur place ou envoi resté en suspens : sortie directe.
+            <Button variant="secondary" className="w-full md:w-auto" onClick={() => void annulerDemandeSignature([lv.id])}>
+              Annuler la demande
             </Button>
           )}
         </div>
