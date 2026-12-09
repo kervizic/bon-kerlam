@@ -6,7 +6,7 @@ import { TYPO } from "@/lib/typo";
  */
 import { IconAction } from "@/components/app/icon-action";
 import { X } from "lucide-react";
-import { useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useReducedMotion } from "motion/react";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Drawer, DrawerContent, DrawerDescription, DrawerFooter, DrawerHeader, DrawerTitle } from "@/components/ui/drawer";
@@ -67,6 +67,27 @@ export function Sheet({ open, onOpenChange, title, description, children, footer
 }
 
 /**
+ * Hauteur de la barre de menu du bas quand elle est affichée, 0 sinon (Manu 09/12/2026 :
+ * « passe au-dessus du menu pour ne pas choquer », « pour tout c'est bien »). Mesurée sur la
+ * barre elle-même (encoche comprise) : absente (connexion, partage, ordinateur) ou masquée
+ * (clavier ouvert) = 0, le panneau garde alors sa place d'avant.
+ */
+function useBarreBas(actif: boolean): number {
+  const [h, setH] = useState(0);
+  useEffect(() => {
+    if (!actif) return;
+    const nav = document.querySelector<HTMLElement>('nav[aria-label="Navigation rapide"]');
+    const lire = () => setH(nav && nav.getClientRects().length ? Math.round(nav.getBoundingClientRect().height) : 0);
+    lire();
+    if (!nav) return;
+    const ro = new ResizeObserver(lire);
+    ro.observe(nav);
+    return () => ro.disconnect();
+  }, [actif]);
+  return actif ? h : 0;
+}
+
+/**
  * Panneau du bas (mobile). Retouches Manu 09/12/2026 :
  * - le panneau prend la hauteur de son contenu ; s'il dépasse la zone visible, c'est
  *   TOUT le panneau qui défile (titre compris) : rien ne glisse sous le titre ;
@@ -76,6 +97,8 @@ export function Sheet({ open, onOpenChange, title, description, children, footer
  *   impeccable : attente native d'une feuille sans cran supérieur) ; mouvement réduit
  *   respecté (ni suivi du doigt ni rebond).
  * vaul (registre) reste chargé du glisser sur le reste du panneau ; la poignée gère le sien.
+ * Tous les panneaux se posent AU-DESSUS de la barre de menu du bas, qui reste visible ;
+ * exceptions : plein écran (signature du client) et clavier ouvert (barre masquée).
  */
 function MobileSheet({
   open,
@@ -103,15 +126,20 @@ function MobileSheet({
   }
 
   const visible = area ? `${area.height}px` : "100dvh";
+  const barreMesuree = useBarreBas(open && !pleinEcran);
   // Clavier ouvert (zone visible réduite par le bas, Manu 09/12/2026 : « une partie cachée
   // au-dessus du clavier ») : le panneau occupe TOUTE la zone visible (sous l'encoche) et
   // perd la marge de sécurité du bas, que le clavier couvre déjà (plus de bande morte).
   const clavier = !!area && area.bottomInset > 80;
+  // Au-dessus de la barre de menu : la zone utile s'arrête à son bord haut ; la barre porte
+  // déjà la marge de l'encoche du bas, le panneau ne la répète pas.
+  const barre = clavier ? 0 : barreMesuree;
+  const zone = barre ? `(${visible} - ${barre}px)` : visible;
   // Hauteur normale : au plus 80 % de la zone visible ; agrandi : jusque sous l'en-tête.
   // Clavier ouvert : la zone visible est petite, tout panneau peut la prendre entière.
-  const max = clavier ? `calc(${visible} - env(safe-area-inset-top))` : `calc(${visible} * 0.8)`;
+  const max = clavier ? `calc(${visible} - env(safe-area-inset-top))` : `calc(${zone} * 0.8)`;
   // Agrandi : jusque sous l'en-tête de l'appli (3,5 rem + encoche).
-  const plein = clavier ? `calc(${visible} - env(safe-area-inset-top))` : `calc(${visible} - 3.5rem - env(safe-area-inset-top))`;
+  const plein = clavier ? `calc(${visible} - env(safe-area-inset-top))` : `calc(${zone} - 3.5rem - env(safe-area-inset-top))`;
   const hauteur = fill || agrandi || pleinEcran ? plein : undefined;
 
   const deplacer = (dy: number) => {
@@ -141,9 +169,11 @@ function MobileSheet({
       <DrawerContent
         ref={panneau}
         // La poignée du registre (simple trait décoratif) est remplacée par la nôtre.
-        className="[&>div:first-child]:!hidden"
+        // Posé sur la barre de menu : sans le prolongement de vaul sous le panneau (pseudo-élément
+        // de 200 % pour son rebond), qui recouvrait la barre.
+        className={cn("[&>div:first-child]:!hidden", barre ? "after:hidden" : "")}
         style={{
-          ...(area ? { bottom: area.bottomInset } : {}),
+          ...(area || barre ? { bottom: (area?.bottomInset ?? 0) + barre } : {}),
           maxHeight: hauteur ?? max,
           ...(hauteur ? { height: hauteur } : {}),
         }}
@@ -194,13 +224,13 @@ function MobileSheet({
           <DrawerDescription className={description ? "text-left" : "sr-only"}>{description ?? title}</DrawerDescription>
         </DrawerHeader>
         {children && (
-          <div data-panneau-corps="" className={`flex flex-col gap-4 px-4 ${fill ? `min-h-0 flex-1 overflow-hidden ${clavier ? "" : "pb-[env(safe-area-inset-bottom)]"}` : `shrink-0 ${clavier ? "pb-2" : "pb-[max(0.5rem,env(safe-area-inset-bottom))]"}`}`}>
+          <div data-panneau-corps="" className={`flex flex-col gap-4 px-4 ${fill ? `min-h-0 flex-1 overflow-hidden ${clavier || barre ? "" : "pb-[env(safe-area-inset-bottom)]"}` : `shrink-0 ${clavier || barre ? "pb-2" : "pb-[max(0.5rem,env(safe-area-inset-bottom))]"}`}`}>
             {children}
           </div>
         )}
         </div>
         {/* Pied HORS de la zone qui défile : boutons toujours entiers et visibles (safe-area). */}
-        {footer && <DrawerFooter className="shrink-0 border-t pb-[max(1rem,env(safe-area-inset-bottom))]">{footer}</DrawerFooter>}
+        {footer && <DrawerFooter className={cn("shrink-0 border-t", barre ? "pb-4" : "pb-[max(1rem,env(safe-area-inset-bottom))]")}>{footer}</DrawerFooter>}
       </DrawerContent>
     </Drawer>
   );

@@ -7,7 +7,7 @@
  *   avait un retour), calculé par le serveur à la création ;
  * - choisir un lieu de chargement reprend les lignes du dernier chargement à ce
  *   lieu (si les lignes du sens sont vides) ;
- * - inversion chargement / livraison ; « + Ajouter un retour chargé vers A » ;
+ * - inversion chargement / livraison ; « ↩ Ajouter un retour chargé vers A » (après un filet) ;
  * - ligne d'article d'office, unité « benne » par défaut, quantité à virgule.
  * Sélecteur de lieu simplifié (projets de la lettre, sites, adresse saisie) :
  * la recherche d'adresses BAN, « Ici », « Près de moi » et « Garder comme site »
@@ -31,6 +31,7 @@ import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react
 import { confirm } from "@/components/app/confirm";
 import { nativeControlClass } from "@/components/app/form-field";
 import { AddTextButton } from "@/components/app/add-text-button";
+import { TextAction } from "@/components/app/text-action";
 import { RowDeleteButton } from "@/components/app/row-delete-button";
 import { loadData } from "@/lib/api/queries";
 import type {
@@ -740,15 +741,18 @@ function TourCard({
               />
             </div>
           ) : (
-            // Manu 09/12/2026 (proposition 1 d'impeccable) : action en texte « + », même
-            // brique que « + Ajouter une ligne », juste dessous ; MASQUÉE tant que chargement et
-            // déchargement ne sont pas tous deux remplis. Nom long : retour à la ligne propre.
+            // Manu 09/12/2026 : action en texte, MASQUÉE tant que chargement et déchargement ne
+            // sont pas tous deux remplis. v2 (Manu : « l'icône retour était mieux que le plus »,
+            // « pourquoi pas une ligne de séparation comme pour après le retour ? ») : même filet
+            // pleine largeur que le bloc Retour, icône de retour devant. Nom long : retour à la ligne propre.
             !readOnly &&
             tour &&
             both && (
-              <AddTextButton className="-mt-2 -ml-3 h-auto min-h-12 self-start py-2 text-left whitespace-normal [&_svg]:mt-0.5 [&_svg]:shrink-0 [&>span:last-child]:items-start" onClick={() => void addRetour()}>
-                {`Ajouter un retour chargé vers ${short("chargement")}`}
-              </AddTextButton>
+              <div data-filet-retour="" className="-mx-4 flex flex-col border-t border-border px-4 pt-3 md:-mx-5">
+                <TextAction icon={Undo2} className="-ml-3 h-auto min-h-12 self-start py-2 text-left whitespace-normal [&_svg]:mt-0.5 [&_svg]:shrink-0 [&>span:last-child]:items-start" onClick={() => void addRetour()}>
+                  {`Ajouter un retour chargé vers ${short("chargement")}`}
+                </TextAction>
+              </div>
             )
           )}
         </>

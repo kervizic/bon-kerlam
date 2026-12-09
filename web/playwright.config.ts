@@ -79,6 +79,7 @@ export default defineConfig({
         "captures-uniformisation.spec.ts",
         "focus-toucher.spec.ts",
         "photo-position.spec.ts",
+        "panneaux-menu.spec.ts",
         "captures-retouches.spec.ts",
         "captures-documents.spec.ts",
         "captures-barre-titres.spec.ts",
