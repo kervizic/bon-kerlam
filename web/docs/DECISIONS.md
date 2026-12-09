@@ -1282,3 +1282,20 @@ par rôle »).
   1 px --field-border au repos, focus = un contour de 2 px couleur du texte ; bouton secondaire au
   contour des champs. Garde : briques.test.ts.
 - Panneau du bas : clavier ouvert = hauteur de toute la zone visible, sans marge de sécurité du bas.
+
+## Face ID et reconnexions (Manu 09/12/2026)
+
+- Cause confirmée par test (faceid-maj.spec) : une mise à jour annoncée pendant la demande Face ID
+  était appliquée aussitôt (l'écran de connexion est toujours « calme ») ; le bouton restait en
+  chargement sans limite. Désormais : connexion en cours (Face ID, code, Google) et ouverture de
+  session = « occupé », jamais de mise à jour pendant ce temps ; une mise à jour déjà en attente est
+  appliquée avant toute connexion ; Face ID limité à 60 s (« Face ID n'a pas répondu. Réessayez. »).
+- Ancienne session de test (« bonr-auth-token ») reprise une fois si la définitive manque, puis
+  toutes les clés « bonr… » des stockages local et de session effacées (pas les bases IndexedDB).
+- Journal local des arrivées sur la connexion (`bon_journal_connexion`, 20 entrées, date + raison :
+  pas-de-session, session-expiree, deconnexion-volontaire, erreur-reseau), sans écran de lecture.
+- Ancienne installation /react/ (non fait, nginx) : son service worker /react/sw.js reçoit une
+  redirection 301 à chaque contrôle, refusée pour un script de service worker ; il reste actif et
+  peut servir l'ancienne interface de test depuis son cache. Remède proposé : dans le vhost, AVANT
+  la redirection de /react/, `location = /react/sw.js` servant (no-cache) un petit script qui se
+  désinscrit (`self.registration.unregister()`), vide ses caches et renvoie ses fenêtres vers `/`.

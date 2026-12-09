@@ -446,3 +446,10 @@ l'ancien dossier.
 
 - Commit e594471, dossier `/opt/bon-kerlam/react-releases/20261209-161342/` (empreintes OK), lien basculé.
   Interface seule. Retour : `ln -sfn /opt/bon-kerlam/react-releases/20261209-151901 /opt/bon-kerlam/react`
+
+## Correctif Face ID et reconnexions (09/12/2026, 16 h 54)
+
+- Commit e133e4d, dossier `/opt/bon-kerlam/react-releases/20261209-165427/` (empreintes OK), lien basculé.
+  Interface seule. Retour : `ln -sfn /opt/bon-kerlam/react-releases/20261209-161342 /opt/bon-kerlam/react`
+- À décider (nginx, non fait) : servir à `/react/sw.js` un service worker de désinstallation pour
+  l'ancienne installation de test (voir DECISIONS.md).
