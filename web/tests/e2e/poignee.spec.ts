@@ -42,11 +42,12 @@ test.describe("panneaux du bas : poignée, croix, un seul bouton", () => {
     expect(poignee.height).toBeGreaterThanOrEqual(48);
   });
 
-  test("tirer vers le BAS ferme sans annuler ; vers le HAUT, panneau court = rebond", async ({ page }) => {
+  test("tirer vers le BAS ferme sans annuler ; vers le HAUT, le panneau s'agrandit toujours", async ({ page }) => {
     await ouvrirAnnulation(page);
     const h0 = await hauteurPanneau(page);
     await tirer(page, -150);
-    expect(await hauteurPanneau(page)).toBe(h0); // tout est visible : pas d'agrandissement
+    // Manu 09/12/2026 (panneau resté à mi-hauteur) : la poignée vers le haut agrandit toujours.
+    expect(await hauteurPanneau(page)).toBeGreaterThan(h0);
     await tirer(page, 160);
     await expect(page.getByRole("dialog")).toHaveCount(0);
     await expect(page.getByText(/annulée/)).toHaveCount(0); // jamais l'action

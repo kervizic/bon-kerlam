@@ -28,6 +28,8 @@ import { notifyError, notifySuccess } from "@/lib/notify";
 import { plur, signatureManageState } from "@/features/mes-lv/lv-list-logic";
 import { annulerDemandeSignature, setSignHandler, signalSignatureChange } from "./sign-launcher";
 import { RecapCards } from "./recap-cards";
+import { RadioGroup, RadioItem } from "@/components/ui/radio-group";
+import { Checkbox } from "@/components/ui/checkbox";
 
 type Mode = "sur_place" | "par_mail";
 
@@ -47,6 +49,11 @@ export function exportSignaturePng(pad: SignaturePad): string | null {
   const out = new SignaturePad(canvas, { penColor: "#000000", minWidth: 1.5 * layout.scale, maxWidth: 3.5 * layout.scale });
   out.fromData(groups.map((g) => ({ ...g, penColor: "#000000", points: g.points.map((p) => ({ ...p, x: tx(p.x), y: ty(p.y) })) })));
   return canvas.toDataURL("image/png");
+}
+
+/** Un seul signataire possible avec un e-mail : déjà choisi ; sinon rien. */
+function unSeul(groups: SignataireGroup[]): number[] {
+  return groups.length === 1 && groups[0]!.hasEmail ? [groups[0]!.contactId] : [];
 }
 
 export function SignatureFlow() {
@@ -70,7 +77,8 @@ export function SignatureFlow() {
     setGroups(g.groups);
     setSansContact(g.sansContact as LettreVoiture[]);
     setMode("sur_place");
-    setChecked([]);
+    // Un seul signataire possible (un bon, ou des bons du même contact) : déjà choisi.
+    setChecked(unSeul(g.groups));
     setLvs(selection);
   };
 
@@ -125,45 +133,66 @@ export function SignatureFlow() {
   };
 
   const singleMode = mode === "sur_place";
+  // Choix entre signataires : SEULEMENT pour une signature groupée aux contacts différents
+  // (Manu 09/12/2026 : « on ne peut avoir ni plusieurs signataires ni plusieurs contacts sur un bon »).
+  const choix = groups.length > 1;
+  const signables = groups.filter((g) => g.hasEmail);
+  const sansEmail = groups.filter((g) => !g.hasEmail);
   return (
     <>
       <Sheet
         open={lvs !== null}
         onOpenChange={(o) => !o && setLvs(null)}
         title="Signer"
-        description={singleMode ? "Choisissez UN signataire : signature sur ce téléphone." : "Choisissez un ou plusieurs signataires : un envoi par signataire."}
+        description={choix ? (singleMode ? "Choisissez un signataire : signature sur ce téléphone." : "Choisissez un ou plusieurs signataires : un envoi par signataire.") : undefined}
         footer={
-          <BrandButton leadingIcon={singleMode ? Smartphone : Mail} loading={envoi} disabled={envoi} onClick={() => void confirmSigner()}>
+          <BrandButton leadingIcon={singleMode ? Smartphone : Mail} loading={envoi} disabled={envoi || checked.length === 0} onClick={() => void confirmSigner()}>
             {singleMode ? "Signer sur ce téléphone" : "Envoyer par mail"}
           </BrandButton>
         }
       >
-        <Tabs aria-label="Mode de signature" selectedIndex={singleMode ? 0 : 1} onSelect={(i) => (setMode(i === 0 ? "sur_place" : "par_mail"), setChecked([]))}>
+        <Tabs aria-label="Mode de signature" selectedIndex={singleMode ? 0 : 1} onSelect={(i) => (setMode(i === 0 ? "sur_place" : "par_mail"), setChecked(unSeul(groups)))}>
           <TabsItem index={0} icon={Smartphone} label="Sur place" />
           <TabsItem index={1} icon={Mail} label="Par mail" />
         </Tabs>
-        <fieldset className="flex flex-col gap-1">
-          <legend className="sr-only">Signataires</legend>
-          {groups.map((g) => (
-            <label key={g.contactId} className={`flex items-center gap-3 rounded-lg px-3 py-2.5 ${g.hasEmail ? "hover:bg-hover" : "opacity-60"}`}>
-              <input
-                type={singleMode ? "radio" : "checkbox"}
-                name="signataire"
-                disabled={!g.hasEmail}
-                checked={checked.includes(g.contactId)}
-                onChange={(e) =>
-                  setChecked((prev) => (singleMode ? [g.contactId] : e.target.checked ? [...prev, g.contactId] : prev.filter((x) => x !== g.contactId)))
-                }
-                className="size-4 accent-[var(--brand)]"
-              />
-              <span className="min-w-0 flex-1">
-                <span className="block font-medium">{g.nom}</span>
-                <span className="block text-sm text-muted-foreground">{g.hasEmail ? g.email : "E-mail manquant : signature impossible"}</span>
-              </span>
-              <span className="text-sm text-muted-foreground">{plur(g.count, "lettre", "lettres")}</span>
-            </label>
+        {!choix ? (
+          // Un seul signataire : une simple ligne, rien à choisir.
+          groups[0] && (
+            <p className="flex min-h-12 flex-wrap items-center gap-x-1 px-1 text-[length:var(--fs-body)]" data-signataire="">
+              <span className="font-medium">{groups[0].nom}</span>
+              <span className="text-muted-foreground">· {groups[0].hasEmail ? groups[0].email : "e-mail manquant : signature impossible"}</span>
+            </p>
+          )
+        ) : singleMode ? (
+          <RadioGroup aria-label="Signataire" value={checked[0] != null ? String(checked[0]) : ""} onValueChange={(v) => setChecked([Number(v)])}>
+            {signables.map((g, i) => (
+              <RadioItem key={g.contactId} index={i} value={String(g.contactId)} label={`${g.nom} · ${g.email} · ${plur(g.count, "lettre", "lettres")}`} />
+            ))}
+          </RadioGroup>
+        ) : (
+          <div role="group" aria-label="Signataires" className="flex flex-col gap-1">
+            {signables.map((g) => (
+              <label key={g.contactId} className="flex min-h-12 items-center gap-3 rounded-lg px-1">
+                <Checkbox
+                  checked={checked.includes(g.contactId)}
+                  onCheckedChange={(c) => setChecked((prev) => (c ? [...prev, g.contactId] : prev.filter((x) => x !== g.contactId)))}
+                  aria-label={`${g.nom} · ${g.email}`}
+                />
+                <span className="min-w-0 flex-1">
+                  <span className="block font-medium">{g.nom}</span>
+                  <span className="block text-sm text-muted-foreground">{g.email}</span>
+                </span>
+                <span className="text-sm text-muted-foreground">{plur(g.count, "lettre", "lettres")}</span>
+              </label>
+            ))}
+          </div>
+        )}
+        {choix &&
+          sansEmail.map((g) => (
+            <p key={g.contactId} className="px-1 text-sm text-muted-foreground">
+              {g.nom} ({plur(g.count, "lettre", "lettres")}) : e-mail manquant, signature impossible.
+            </p>
           ))}
-        </fieldset>
         {sansContact.length > 0 && (
           <p className="rounded-xl bg-status-soon-bg px-3 py-2 text-sm text-status-soon">
             {plur(sansContact.length, "lettre sans contact signataire", "lettres sans contact signataire")} : ne partira pas.
@@ -297,6 +326,8 @@ function SignaturePadSheet({
       title="Signature du client"
       description={signerName ? `Signataire : ${signerName}` : undefined}
       size="lg"
+      // Plein écran d'emblée (Manu 09/12/2026 : « les infos sont condensées pour la vérification »).
+      plein
       footer={
         <>
           <SecondaryButton
@@ -311,6 +342,7 @@ function SignaturePadSheet({
           <BrandButton
             leadingIcon={PenLine}
             loading={!!busy}
+            disabled={empty}
             onClick={() => {
               const pad = padRef.current;
               const png = pad && !pad.isEmpty() ? exportSignaturePng(pad) : null;
@@ -323,9 +355,8 @@ function SignaturePadSheet({
         </>
       }
     >
-      <div className="max-h-[22dvh] shrink-0 overflow-y-auto [mask-image:linear-gradient(to_bottom,black_80%,transparent)] pb-4 md:max-h-[32dvh]">
-        <RecapCards lvs={lvs} />
-      </div>
+      {/* Récapitulatif lisible EN ENTIER (plus de boîte interne tronquée) : le panneau défile. */}
+      <RecapCards lvs={lvs} />
       <p className="text-sm text-muted-foreground">En signant, vous acceptez les lettres de voiture ci-dessus.</p>
       <p aria-live="polite" className="text-sm font-medium empty:hidden">
         {busy === "preparing" ? "Préparation du document…" : busy === "finalizing" ? "Signature enregistrée, finalisation…" : ""}
@@ -337,7 +368,7 @@ function SignaturePadSheet({
           // Le geste de signature ne doit pas faire glisser (fermer) le tiroir mobile.
           data-vaul-no-drag=""
           role="img"
-          className="aspect-[2/1] w-full touch-none rounded-xl border-2 border-dashed bg-card text-foreground"
+          className="aspect-[3/2] w-full touch-none rounded-xl border-2 border-dashed bg-card text-foreground"
         />
         {empty && <span className="pointer-events-none absolute inset-0 flex items-center justify-center text-sm text-muted-foreground">Signez ici</span>}
       </div>

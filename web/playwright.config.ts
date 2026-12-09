@@ -74,6 +74,7 @@ export default defineConfig({
         "faceid-maj.spec.ts",
         "listes-choix.spec.ts",
         "retour-charge.spec.ts",
+        "panneaux-formulaire.spec.ts",
         "captures-uniformisation.spec.ts",
         "focus-toucher.spec.ts",
         "captures-retouches.spec.ts",

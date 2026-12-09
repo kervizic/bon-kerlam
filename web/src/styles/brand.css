@@ -212,3 +212,15 @@ div.h-9:has(> * > input[role="combobox"]):focus-within {
 .btn-secondaire > span:first-child {
   box-shadow: 0 0 0 1px var(--champ-bord);
 }
+
+/* Saisie automatique d'iOS / Safari (Manu 09/12/2026 : fond jaune clair en sombre) : le champ
+   garde le fond et la couleur de texte du thème. */
+input:-webkit-autofill,
+input:-webkit-autofill:hover,
+input:-webkit-autofill:focus,
+textarea:-webkit-autofill,
+select:-webkit-autofill {
+  -webkit-text-fill-color: var(--foreground);
+  caret-color: var(--foreground);
+  transition: background-color 600000s 0s, color 600000s 0s;
+}

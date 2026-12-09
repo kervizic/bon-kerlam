@@ -19,7 +19,6 @@ async function envoyerDepuisAujourdhui(page: Page) {
   await page.getByRole("group", { name: "Fin du bon" }).getByRole("button", { name: "Signer" }).click();
   const sheet = page.getByRole("dialog", { name: "Signer" });
   await sheet.getByRole("tab", { name: "Par mail" }).click();
-  await sheet.getByRole("checkbox").first().check();
   // Double toucher : un seul envoi.
   const envoyer = sheet.getByRole("button", { name: "Envoyer par mail" });
   await envoyer.dblclick();
@@ -78,7 +77,6 @@ test.describe("Envoi en signature par e-mail (incident bêta du 08/12/2026)", ()
     await page.getByRole("region", { name: "Sélection" }).getByRole("button", { name: "Signer" }).click();
     const sheet = page.getByRole("dialog", { name: "Signer" });
     await sheet.getByRole("tab", { name: "Par mail" }).click();
-    await sheet.getByRole("checkbox").first().check();
     await sheet.getByRole("button", { name: "Envoyer par mail" }).dblclick();
     await expect(page.getByText(/1 lot envoyé/).first()).toBeVisible();
     await page.waitForTimeout(800); // un second envoi aurait produit un second message

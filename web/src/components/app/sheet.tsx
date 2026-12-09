@@ -23,6 +23,8 @@ export interface SheetProps {
   size?: "sm" | "lg";
   /** Mobile : la feuille occupe toute la zone visible (liste qui défile dans le contenu). */
   fill?: boolean;
+  /** Plein écran d'emblée, contenu défilant normalement (ex. « Signature du client »). */
+  plein?: boolean;
 }
 
 /**
@@ -38,7 +40,7 @@ function CloseButton({ onClose }: { onClose: () => void }) {
   );
 }
 
-export function Sheet({ open, onOpenChange, title, description, children, footer, size = "sm", fill = false }: SheetProps) {
+export function Sheet({ open, onOpenChange, title, description, children, footer, size = "sm", fill = false, plein: pleinEcran = false }: SheetProps) {
   const desktop = useMediaQuery(DESKTOP_QUERY);
   const area = useVisibleArea(open && !desktop);
   if (desktop) {
@@ -60,7 +62,7 @@ export function Sheet({ open, onOpenChange, title, description, children, footer
     );
   }
   return (
-    <MobileSheet {...{ open, onOpenChange, title, description, children, footer, fill, area }} />
+    <MobileSheet {...{ open, onOpenChange, title, description, children, footer, fill, area, pleinEcran }} />
   );
 }
 
@@ -84,7 +86,8 @@ function MobileSheet({
   footer,
   fill,
   area,
-}: Omit<SheetProps, "size"> & { area: ReturnType<typeof useVisibleArea> }) {
+  pleinEcran,
+}: Omit<SheetProps, "size" | "plein"> & { area: ReturnType<typeof useVisibleArea>; pleinEcran?: boolean }) {
   const [agrandi, setAgrandi] = useState(false);
   const panneau = useRef<HTMLDivElement>(null);
   // Zone qui défile : une enveloppe INTÉRIEURE (vaul pose sous le panneau un
@@ -105,10 +108,11 @@ function MobileSheet({
   // perd la marge de sécurité du bas, que le clavier couvre déjà (plus de bande morte).
   const clavier = !!area && area.bottomInset > 80;
   // Hauteur normale : au plus 80 % de la zone visible ; agrandi : jusque sous l'en-tête.
-  const max = `calc(${visible} * 0.8)`;
+  // Clavier ouvert : la zone visible est petite, tout panneau peut la prendre entière.
+  const max = clavier ? `calc(${visible} - env(safe-area-inset-top))` : `calc(${visible} * 0.8)`;
   // Agrandi : jusque sous l'en-tête de l'appli (3,5 rem + encoche).
   const plein = clavier ? `calc(${visible} - env(safe-area-inset-top))` : `calc(${visible} - 3.5rem - env(safe-area-inset-top))`;
-  const hauteur = fill || agrandi ? plein : undefined;
+  const hauteur = fill || agrandi || pleinEcran ? plein : undefined;
 
   const deplacer = (dy: number) => {
     const el = panneau.current;
@@ -125,9 +129,8 @@ function MobileSheet({
     }
     if (dy > 40) return onOpenChange(false);
     if (dy < -24) {
-      const z = defile.current;
-      const deborde = !!z && z.scrollHeight > z.clientHeight + 1;
-      if (deborde && !agrandi) setAgrandi(true);
+      // Vers le haut : agrandit TOUJOURS (Manu 09/12/2026 : panneau resté à mi-hauteur).
+      if (!agrandi) setAgrandi(true);
       else if (el && !reduit)
         el.animate([{ translate: "0 0" }, { translate: "0 -12px" }, { translate: "0 0" }], { duration: 320, easing: "cubic-bezier(0.32, 0.72, 0, 1)" });
     }
@@ -145,7 +148,19 @@ function MobileSheet({
           ...(hauteur ? { height: hauteur } : {}),
         }}
       >
-        <div ref={defile} className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain">
+        {/* data-vaul-no-drag : le contenu DÉFILE toujours au doigt (iOS : le tiroir captait le geste
+            et le panneau restait bloqué) ; fermer = poignée ou croix. Un champ qui prend le focus
+            est ramené dans la zone visible une fois le clavier ouvert. */}
+        <div
+          ref={defile}
+          data-vaul-no-drag=""
+          className="flex min-h-0 flex-1 touch-pan-y flex-col overflow-y-auto overscroll-contain"
+          onFocus={(e) => {
+            const cible = e.target as HTMLElement;
+            if (!cible.matches("input, textarea, select")) return;
+            setTimeout(() => cible.scrollIntoView({ block: "nearest" }), 350);
+          }}
+        >
         <div
           data-poignee=""
           aria-hidden="true"
@@ -179,12 +194,13 @@ function MobileSheet({
           <DrawerDescription className={description ? "text-left" : "sr-only"}>{description ?? title}</DrawerDescription>
         </DrawerHeader>
         {children && (
-          <div data-panneau-corps="" className={`flex flex-col gap-4 px-4 ${fill ? `min-h-0 flex-1 overflow-hidden ${clavier ? "" : "pb-[env(safe-area-inset-bottom)]"}` : `shrink-0 ${clavier ? "pb-2" : ""}`}`}>
+          <div data-panneau-corps="" className={`flex flex-col gap-4 px-4 ${fill ? `min-h-0 flex-1 overflow-hidden ${clavier ? "" : "pb-[env(safe-area-inset-bottom)]"}` : `shrink-0 ${clavier ? "pb-2" : "pb-[max(0.5rem,env(safe-area-inset-bottom))]"}`}`}>
             {children}
           </div>
         )}
-        {footer && <DrawerFooter className="shrink-0 pb-[max(1rem,env(safe-area-inset-bottom))]">{footer}</DrawerFooter>}
         </div>
+        {/* Pied HORS de la zone qui défile : boutons toujours entiers et visibles (safe-area). */}
+        {footer && <DrawerFooter className="shrink-0 border-t pb-[max(1rem,env(safe-area-inset-bottom))]">{footer}</DrawerFooter>}
       </DrawerContent>
     </Drawer>
   );
