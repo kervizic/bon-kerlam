@@ -148,9 +148,11 @@ test.describe("Aujourd'hui : prestations (mode démo)", () => {
     await page.goto("?demo=1#/mes-lv");
     await nouvelleLettre(page);
     const bloc = page.getByRole("region", { name: "Prestations" });
-    await page.getByRole("button", { name: "Ajouter une prestation" }).click();
     const list = page.getByRole("list", { name: "Prestations de la lettre" });
-    const last = list.getByRole("listitem").last();
+    await expect(list.getByRole("listitem")).toHaveCount(1); // prestation reprise de la dernière lettre
+    await page.getByRole("button", { name: "Ajouter une prestation" }).click();
+    await expect(list.getByRole("listitem")).toHaveCount(2);
+    const last = list.getByRole("listitem").nth(1);
     await expect(last.getByLabel(/^Unité de la prestation/)).toHaveValue("jour");
     await last.getByLabel(/^Prestation \d/).selectOption({ index: 1 });
     await expect(page.getByText("Enregistré")).toBeVisible();
@@ -253,8 +255,11 @@ test.describe("Suppression des lignes : toujours à droite, 48 px (retour Manu 0
     await page.goto("?demo=1#/mes-lv");
     await nouvelleLettre(page);
     const list = page.getByRole("list", { name: "Prestations de la lettre" });
+    // Bon neuf : la prestation de la dernière lettre est reprise d'abord (une ligne).
+    await expect(list.getByRole("listitem")).toHaveCount(1);
     await page.getByRole("button", { name: "Ajouter une prestation" }).click();
-    const presta = list.getByRole("listitem").last();
+    await expect(list.getByRole("listitem")).toHaveCount(2);
+    const presta = list.getByRole("listitem").nth(1);
     await presta.getByLabel(/^Prestation \d/).selectOption({ index: 1 });
     await expect(page.getByText("Enregistré").first()).toBeVisible();
     const tour = page.getByRole("article", { name: "Tour n°1" });
@@ -296,8 +301,11 @@ test.describe("Prestation : quantité 1 par défaut (Manu 07/12/2026)", () => {
   test("1 au choix, jamais sur une saisie, effacé si la prestation est retirée", async ({ page }) => {
     await page.goto("?demo=1#/mes-lv");
     await nouvelleLettre(page);
+    const listeP = page.getByRole("list", { name: "Prestations de la lettre" });
+    await expect(listeP.getByRole("listitem")).toHaveCount(1); // prestation reprise de la dernière lettre
     await page.getByRole("button", { name: "Ajouter une prestation" }).click();
-    const ligne = page.getByRole("list", { name: "Prestations de la lettre" }).getByRole("listitem").last();
+    await expect(listeP.getByRole("listitem")).toHaveCount(2);
+    const ligne = listeP.getByRole("listitem").nth(1);
     const qte = ligne.getByLabel(/^Quantité de la prestation/);
     await expect(qte).toHaveValue("");
     await ligne.getByLabel(/^Prestation \d/).selectOption({ index: 1 });
