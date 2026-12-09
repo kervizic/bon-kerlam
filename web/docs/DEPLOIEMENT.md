@@ -327,3 +327,10 @@ l'ancien dossier.
   (66 fichiers, empreintes OK, sans fichiers parasites), lien basculé.
 - Retour arrière :
   `ln -sfn /opt/bon-kerlam/react-releases/20261208-234610 /opt/bon-kerlam/react`
+
+## Glisser, documents simplifiés, « Informations » (09/12/2026, 8 h 59)
+
+- Commit 3a648b9. Dossier `/opt/bon-kerlam/react-releases/20261209-085856/`
+  (66 fichiers, empreintes OK, sans fichiers parasites), lien basculé.
+- Retour arrière :
+  `ln -sfn /opt/bon-kerlam/react-releases/20261209-082031 /opt/bon-kerlam/react`
