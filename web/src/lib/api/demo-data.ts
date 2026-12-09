@@ -64,8 +64,8 @@ export const CAMIONS: Camion[] = [
 /* ---------------------------------------------------------------- Chauffeurs */
 const nextChauffeurId = makeCounter(5);
 export const CHAUFFEURS: Chauffeur[] = [
-  { id: 1, nom: "Marc Dubreuil", tel: "06 11 22 33 44", email: "demo.chauffeur@kerlam.fr", camion_id: 1, fco_echeance: addDays(40), carte_echeance: addDays(500), nav_app: "google_maps", theme: "auto", actif: true, date_sortie: null },
-  { id: 2, nom: "Fatou Diallo", tel: "06 22 33 44 55", email: "fatou.diallo@kerlam.fr", camion_id: 2, fco_echeance: addDays(-10), carte_echeance: addDays(300), nav_app: "waze", theme: "auto", actif: true, date_sortie: null },
+  { id: 1, civilite: "M.", nom: "Marc Dubreuil", tel: "06 11 22 33 44", email: "demo.chauffeur@kerlam.fr", camion_id: 1, fco_echeance: addDays(40), carte_echeance: addDays(500), nav_app: "google_maps", theme: "auto", actif: true, date_sortie: null },
+  { id: 2, civilite: "Mme", nom: "Fatou Diallo", tel: "06 22 33 44 55", email: "fatou.diallo@kerlam.fr", camion_id: 2, fco_echeance: addDays(-10), carte_echeance: addDays(300), nav_app: "waze", theme: "auto", actif: true, date_sortie: null },
   { id: 3, nom: "Hugo Lefèvre", tel: "06 33 44 55 66", email: "hugo.lefevre@kerlam.fr", camion_id: 3, fco_echeance: addDays(400), carte_echeance: addDays(20), nav_app: "google_maps", theme: "sombre", actif: true, date_sortie: null },
   { id: 4, nom: "Nadia Belkacem", tel: "06 44 55 66 77", email: "nadia.belkacem@kerlam.fr", camion_id: 4, fco_echeance: addDays(600), carte_echeance: addDays(700), nav_app: "apple_plans", theme: "auto", actif: true, date_sortie: null },
 ];

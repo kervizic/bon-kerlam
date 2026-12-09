@@ -34,9 +34,25 @@ def test_email_valide(a, ok):
     assert partage.email_valide(a) is ok
 
 
+NOMS = [
+    ("M.", "KERVIZIC Emmanuel", "M. KERVIZIC Emmanuel"),
+    ("M.", "Guillaume Lamaury", "M. LAMAURY Guillaume"),
+    ("M.", "LARGITTE Swann", "M. LARGITTE Swann"),
+    ("Mme", "Marie Claire Dupont", "Mme DUPONT Marie Claire"),
+    (None, "Andy Largitte", "LARGITTE Andy"),
+    ("M.", "Emmanuel", "M. Emmanuel"),  # un seul mot : rien d'inventé
+]
+
+
+@pytest.mark.parametrize("civ,nom,attendu", NOMS)
+def test_nom_officiel(civ, nom, attendu):
+    assert partage.nom_officiel(civ, nom) == attendu
+
+
 def test_mail_texte_fixe_avec_lien_fragment():
     sujet, corps = partage.corps_mail("Marc DUBREUIL", "14:30", "J" * 43)
     assert sujet == "KERLAM - documents de Marc DUBREUIL"
+    assert "2 rue des Plantes, 77410 Villevaudé" in corps and "Drouet" not in corps
     assert "/react/partage.html#" + "J" * 43 in corps
     assert "jusqu'à 14:30" in corps and "expire au bout d'une heure" in corps
 

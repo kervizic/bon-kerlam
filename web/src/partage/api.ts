@@ -53,7 +53,7 @@ export async function chargerContenu(jeton: string): Promise<ContenuPartage> {
     if (jeton === "expire") throw new ErreurPartage(410, "Lien expiré.");
     const fin = new Date(Date.now() + 3600_000);
     return {
-      titulaire: "Marc DUBREUIL",
+      titulaire: "M. DUBREUIL Marc",
       expire_le: fin.toISOString(),
       expire_hhmm: fin.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" }),
       documents: [

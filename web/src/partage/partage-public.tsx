@@ -4,6 +4,7 @@
  * visionneuse de l'appli (affichage + téléchargement de l'original) ; après 1 h
  * ou arrêt du partage : « Lien expiré ».
  */
+import { KERLAM_ADRESSE, KERLAM_SITE } from "@/lib/kerlam";
 import { useEffect, useState } from "react";
 import { Logo } from "@/components/app/logo";
 import { LazyViewer } from "@/features/viewer/viewer-lazy";
@@ -118,7 +119,7 @@ export function PartagePublic() {
               );
             })}
           </ul>
-          <p className="text-sm text-muted-foreground">KERLAM - 15 Rue Victor Drouet, 77410 Claye-Souilly - www.kerlam.fr</p>
+          <p className="text-sm text-muted-foreground">KERLAM - {KERLAM_ADRESSE} - {KERLAM_SITE}</p>
         </>
       )}
       <LazyViewer

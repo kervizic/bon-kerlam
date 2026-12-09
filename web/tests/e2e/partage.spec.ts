@@ -70,9 +70,12 @@ test.describe("partage des documents (chauffeur)", () => {
 test.describe("page publique du partage", () => {
   test("liste type / échéance / valide ou périmé, ouverture dans la visionneuse", async ({ page }) => {
     await page.goto("partage.html?demo=1#jeton-demo");
-    await expect(page.getByRole("heading", { level: 1, name: "Documents de Marc DUBREUIL" })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: "Documents de M. DUBREUIL Marc" })).toBeVisible();
     await expect(page.getByText(/^Valable jusqu'à \d\d:\d\d$/)).toBeVisible();
     expect(await page.locator('meta[name="robots"]').getAttribute("content")).toContain("noindex");
+    // Adresse de KERLAM depuis le 01/11/2026 (Manu 09/12/2026).
+    await expect(page.getByText("2 rue des Plantes, 77410 Villevaudé", { exact: false })).toBeVisible();
+    await expect(page.getByText(/Drouet|Claye/)).toHaveCount(0);
     const liste = page.getByRole("list", { name: "Documents partagés" });
     await expect(liste.getByRole("listitem")).toHaveCount(3);
     await expect(liste.getByRole("listitem").filter({ hasText: "CACES" })).toContainText("Périmé");
@@ -100,6 +103,8 @@ test("bureau (admin) : partager les documents d'un chauffeur", async ({ page }) 
   await page.goto("?demo=1&role=admin#/chauffeurs");
   await page.getByRole("button", { name: /^Ouvrir / }).first().click();
   const fiche = page.getByRole("dialog").first();
+  // Civilité (0048) : modifiable dans la fiche, « M. » pour Marc DUBREUIL.
+  await expect(fiche.getByLabel("Civilité")).toHaveValue("M.");
   await fiche.getByRole("button", { name: /^Partager (mes|les) documents$/ }).click();
   const fen = page.getByRole("dialog", { name: "Partager les documents" });
   await fen.getByRole("button", { name: "Créer le lien (1 heure)" }).click();

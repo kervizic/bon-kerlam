@@ -3,6 +3,7 @@
  * front/confidentialite/, tirets simples) : #/conditions et #/confidentialite,
  * accessibles sans connexion.
  */
+import { KERLAM_ADRESSE } from "@/lib/kerlam";
 import { ArrowLeft } from "lucide-react";
 import type { ReactNode } from "react";
 import { Logo } from "@/components/app/logo";
@@ -49,7 +50,7 @@ export function ConditionsPage() {
   return (
     <Shell title="Conditions d'utilisation" other={{ href: "#/confidentialite", label: "Confidentialité" }}>
       <h2>Objet</h2>
-      <p>Ces conditions encadrent l'utilisation des applications de KERLAM, SARL, 2 rue des Plantes, 77410 Villevaudé (contact : {MAIL}). L'application bon.kerlam.fr sert à établir, consulter et faire signer les lettres de voiture des transports réalisés par KERLAM.</p>
+      <p>Ces conditions encadrent l'utilisation des applications de KERLAM, SARL, {KERLAM_ADRESSE} (contact : {MAIL}). L'application bon.kerlam.fr sert à établir, consulter et faire signer les lettres de voiture des transports réalisés par KERLAM.</p>
       <h2>Accès</h2>
       <p>L'accès est réservé aux personnes autorisées par KERLAM : salariés, dirigeants, et contacts des clients pour la signature des documents qui les concernent. Chaque accès est personnel. La connexion se fait avec un compte Google ou par un code envoyé par e-mail. KERLAM peut suspendre ou retirer un accès à tout moment, notamment au départ d'un salarié.</p>
       <h2>Engagements de l'utilisateur</h2>
@@ -86,7 +87,7 @@ export function ConfidentialitePage() {
   return (
     <Shell title="Politique de confidentialité" other={{ href: "#/conditions", label: "Conditions" }}>
       <h2>Responsable du traitement</h2>
-      <p>KERLAM, SARL, 2 rue des Plantes, 77410 Villevaudé, France. Contact : {MAIL}.</p>
+      <p>KERLAM, SARL, {KERLAM_ADRESSE}, France. Contact : {MAIL}.</p>
       <h2>Personnes concernées</h2>
       <p>Les salariés et dirigeants de KERLAM qui utilisent les applications, et les contacts des clients de KERLAM (personnes qui signent les lettres de voiture).</p>
       <h2>Données traitées et finalités</h2>

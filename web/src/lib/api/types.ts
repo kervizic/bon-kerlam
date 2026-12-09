@@ -70,6 +70,8 @@ export interface Camion extends Timestamps {
 /** api.chauffeurs */
 export interface Chauffeur extends Timestamps {
   id: Id;
+  /** Civilité (0048) : « M. », « Mme » ou vide (non affichée). */
+  civilite?: "M." | "Mme" | null;
   nom: string;
   tel: string | null;
   email: string | null;

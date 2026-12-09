@@ -76,7 +76,7 @@ def corps_mail(titulaire: str, expire_hhmm: str, jeton: str) -> tuple[str, str]:
         f"Voici les documents de {titulaire} (KERLAM), consultables et téléchargeables "
         f"jusqu'à {expire_hhmm} :\n\n{lien_public(jeton)}\n\n"
         "Ce lien est personnel et expire au bout d'une heure.\n\n"
-        "Cordialement,\nKERLAM\n15 Rue Victor Drouet, 77410 Claye-Souilly\nwww.kerlam.fr\n"
+        f"Cordialement,\nKERLAM\n{settings.kerlam_adresse}\nwww.kerlam.fr\n"
     )
     return sujet, corps
 
@@ -139,15 +139,53 @@ def _est_admin(u: dict) -> bool:
     return "admin" in (u.get("roles") or [])
 
 
+def nom_officiel(civilite: str | None, nom: str | None) -> str:
+    """« M. KERVIZIC Emmanuel » (Manu 09/12/2026 : « le policier n'est pas un ami »).
+
+    La fiche n'a qu'un champ « nom » : le nom de famille = les mots déjà en capitales
+    s'il y en a (« LARGITTE Swann »), sinon le dernier mot (« Guillaume Lamaury » ->
+    « LAMAURY Guillaume ») ; un seul mot est affiché tel quel (rien d'inventé).
+    Sans civilité, elle n'est pas affichée."""
+    mots = (nom or "").split()
+    capitales = [m for m in mots if len(m) > 1 and m.isupper()]
+    if capitales:
+        famille, prenoms = capitales, [m for m in mots if m not in capitales]
+    elif len(mots) >= 2:
+        famille, prenoms = [mots[-1].upper()], mots[:-1]
+    else:
+        famille, prenoms = [], mots
+    return " ".join([*(c for c in [civilite] if c), *famille, *prenoms]) or "chauffeur"
+
+
+def _fiche_du_compte(user_id) -> dict | None:
+    """Fiche chauffeur rattachée à un compte (même e-mail)."""
+    return db.query_one(
+        "SELECT ch.nom, ch.civilite FROM bon.chauffeurs ch JOIN bon.utilisateurs u "
+        "ON lower(u.email) = lower(ch.email) WHERE u.id = %s ORDER BY ch.id LIMIT 1",
+        (user_id,),
+    )
+
+
+def nom_officiel_compte(user_id) -> str | None:
+    if user_id is None:
+        return None
+    f = _fiche_du_compte(user_id)
+    if f and f.get("nom"):
+        return nom_officiel(f.get("civilite"), f["nom"])
+    r = db.query_one("SELECT nom FROM bon.utilisateurs WHERE id = %s", (user_id,))
+    return nom_officiel(None, r["nom"]) if r and r.get("nom") else None
+
+
 def _titulaire(owner_id, chauffeur_id) -> str:
+    """Nom officiel du titulaire des documents : fiche chauffeur (du compte, sinon la fiche)."""
     if owner_id is not None:
-        r = db.query_one("SELECT nom FROM bon.utilisateurs WHERE id = %s", (owner_id,))
-        if r and r.get("nom"):
-            return r["nom"]
+        n = nom_officiel_compte(owner_id)
+        if n:
+            return n
     if chauffeur_id is not None:
-        r = db.query_one("SELECT nom FROM bon.chauffeurs WHERE id = %s", (chauffeur_id,))
+        r = db.query_one("SELECT nom, civilite FROM bon.chauffeurs WHERE id = %s", (chauffeur_id,))
         if r and r.get("nom"):
-            return r["nom"]
+            return nom_officiel(r.get("civilite"), r["nom"])
     return "chauffeur"
 
 
@@ -260,8 +298,8 @@ def liste(chauffeur_id: int | None = None, user=Depends(require_user)):
         SELECT p.id, p.cree_le, p.expire_le, p.arrete_le, p.ouvertures, cardinality(p.doc_ids) AS nb_documents,
                (now() < p.expire_le AND p.arrete_le IS NULL) AS actif,
                coalesce((SELECT json_agg(json_build_object('evenement', j.evenement, 'le', j.le,
-                          'destinataire', j.destinataire, 'par', u.nom) ORDER BY j.le)
-                          FROM bon.partages_journal j LEFT JOIN bon.utilisateurs u ON u.id = j.par
+                          'destinataire', j.destinataire, 'par_id', j.par) ORDER BY j.le)
+                          FROM bon.partages_journal j
                          WHERE j.partage_id = p.id), '[]') AS journal
           FROM bon.partages_documents p
          WHERE {cond} AND p.cree_le > now() - interval '7 days'
@@ -269,6 +307,13 @@ def liste(chauffeur_id: int | None = None, user=Depends(require_user)):
         """,
         arg,
     )
+    noms: dict = {}
+    for r in rows:
+        for j in r["journal"]:
+            pid = j.pop("par_id", None)
+            if pid not in noms:
+                noms[pid] = nom_officiel_compte(pid)
+            j["par"] = noms[pid]
     return {"partages": rows}
 
 

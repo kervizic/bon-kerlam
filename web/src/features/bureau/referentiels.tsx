@@ -140,6 +140,8 @@ export function ChauffeursPage() {
     cardSubtitle: (c) => c.email ?? "",
     pills: (c) => [...(c.date_sortie ? [{ label: `Parti le ${formatDateFr(c.date_sortie)}`, tone: "expired" as const }] : []), ...(c.actif === false && !c.date_sortie ? [{ label: "Inactif", tone: "neutral" as const }] : [])],
     fields: [
+      // Civilité (0048, Manu 09/12/2026) : « M. » / « Mme », vide = non affichée.
+      { key: "civilite", label: "Civilité", type: "select", options: [{ value: "M.", label: "M." }, { value: "Mme", label: "Mme" }], toValue: (v) => (v ? v : null) },
       { key: "nom", label: "Nom" },
       { key: "tel", label: "Téléphone", type: "tel" },
       { key: "email", label: "E-mail (connexion Google)", type: "email" },
