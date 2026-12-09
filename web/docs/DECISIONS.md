@@ -1342,3 +1342,12 @@ une position obtenue est retenue le temps de la page). Première photo : invite,
 (directement si le geste est actif, sinon « Prendre la photo »). Refus réel (code 1) : panneau avec
 l'aide du seul appareil (Safari ou appli de l'écran d'accueil, Android, ordinateur). Délai ou
 indisponible : photo sans lieu, message discret. « Ici » et « Près de moi » : message selon le code.
+
+## Panneaux du bas au-dessus de la barre de menu (09/12/2026)
+
+Manu : « passe au-dessus du menu pour ne pas choquer », puis « Non pour tout c'est bien ». Sur
+téléphone, la brique `components/app/sheet.tsx` pose tout panneau sur le bord haut de la barre de
+menu (hauteur mesurée, encoche comprise), qui reste visible ; le prolongement de rebond de vaul
+sous le panneau est retiré dans ce cas (il recouvrait la barre). Inchangés : signature du client
+en plein écran, clavier ouvert (barre masquée), ordinateur. Retour chargé v2 : filet pleine
+largeur identique à celui du bloc Retour, icône de retour (↩) à la place du « + ».
