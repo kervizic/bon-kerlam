@@ -69,6 +69,8 @@ import type {
   Utilisateur,
 } from "./types";
 
+import type { UsageHabituel } from "@/lib/logic/usages";
+
 const cfg = readConfig();
 
 function createBonClient() {
@@ -929,6 +931,51 @@ export async function rpcAdressesChantier(clientId?: IdLike | null): Promise<Adr
 // chargement donné (site permanent OU adresse de chantier). Sert la reprise au
 // choix du lieu de chargement. p_exclude_tour_id exclut le tour en cours d'édition.
 // La RLS limite aux lettres visibles (hors corbeille ; signées incluses en lecture).
+/** Compteurs d'usage (migration 0050) : jamais le contenu d'une lettre. */
+export async function usagesHabituels(chauffeurId: IdLike | null): Promise<UsageHabituel[]> {
+  const { data, error } = await requireClient().rpc("usages_habituels", chauffeurId != null ? { p_chauffeur_id: chauffeurId } : {});
+  if (error) throw error;
+  return (data || []) as UsageHabituel[];
+}
+
+/** Règle des articles : voir data.ts dernierAllerVersLignes (droits de l'utilisateur, RLS). */
+export async function dernierAllerVersLignes(
+  siteId: IdLike | null | undefined,
+  adresse: string | null | undefined,
+  excludeTourId: IdLike | null | undefined,
+): Promise<DernierChargementLigne[]> {
+  const c = requireClient();
+  let q = c.from("tours").select("id, lv_id, ordre, dechargement_adresse").is("deleted_at", null).order("id", { ascending: false }).limit(200);
+  if (siteId != null) q = q.eq("site_dechargement_id", siteId);
+  else if (adresse) q = q.ilike("dechargement_adresse", adresse.trim());
+  else return [];
+  const { data: tours, error } = await q;
+  if (error) throw error;
+  const cand = ((tours || []) as { id: number; lv_id: number; ordre: number | null }[]).filter((t) => excludeTourId == null || String(t.id) !== String(excludeTourId));
+  if (!cand.length) return [];
+  const { data: lvs, error: e2 } = await c
+    .from("lettres_voiture")
+    .select("id, date_etablissement, created_at, statut")
+    .in("id", [...new Set(cand.map((t) => t.lv_id))])
+    .is("deleted_at", null)
+    .neq("statut", "annulee");
+  if (e2) throw e2;
+  const lvById = new Map(((lvs || []) as { id: number; date_etablissement: string | null; created_at: string | null }[]).map((l) => [l.id, l]));
+  const tri = cand
+    .filter((t) => lvById.has(t.lv_id))
+    .sort((a, b) => {
+      const la = lvById.get(a.lv_id)!, lb = lvById.get(b.lv_id)!;
+      return String(lb.date_etablissement || "").localeCompare(String(la.date_etablissement || "")) || String(lb.created_at || "").localeCompare(String(la.created_at || "")) || (b.ordre || 0) - (a.ordre || 0) || b.id - a.id;
+    });
+  const cible = tri[0];
+  if (!cible) return [];
+  const { data: lignes, error: e3 } = await c.from("tour_lignes").select("id, article_id, unite, sens").eq("tour_id", cible.id).order("id", { ascending: true });
+  if (e3) throw e3;
+  return ((lignes || []) as { article_id: number | null; unite: string | null; sens: string | null }[])
+    .filter((l) => (l.sens ?? "aller") !== "retour" && l.article_id != null)
+    .map((l) => ({ article_id: l.article_id, article_nom: null, quantite: null, unite: l.unite }));
+}
+
 export async function rpcDernierChargementLignes(
   siteId: IdLike | null | undefined,
   adresse: string | null | undefined,

@@ -20,13 +20,14 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { nativeControlClass } from "@/components/app/form-field";
 import { SearchForm, searchInputProps } from "@/components/app/search-field";
 import { Sheet } from "@/components/app/sheet";
-import { loadData, useSiteSocietesQuery } from "@/lib/api/queries";
+import { loadData, useSiteSocietesQuery, useUsagesHabituels } from "@/lib/api/queries";
+import { plusUtilises } from "@/lib/logic/usages";
 import { useProfile } from "@/app/session";
 import { peutModifier } from "@/lib/logic/droits";
 import { stripSocietePrefix } from "@/lib/logic/site-label";
 import { cn } from "@/lib/utils";
 import type { Projet, Site, Tour } from "@/lib/api/types";
-import { addressPatch, buildCompletion, recentChantiers, sitePatch, type BanResult, type ChantierUsage, type Which } from "@/lib/logic/tour-address";
+import { addressPatch, buildCompletion, sitePatch, type BanResult, type ChantierUsage, type Which } from "@/lib/logic/tour-address";
 import { getGps } from "@/lib/logic/photo-watermark";
 import { notifyError, notifySuccess } from "@/lib/notify";
 import { projetLabel } from "./today-logic";
@@ -54,6 +55,8 @@ interface Props {
   projets: Projet[];
   sites: Site[];
   clientId: number | null;
+  /** Chauffeur de la lettre : référence des « plus utilisés » (au bureau). */
+  chauffeurId?: number | string | null;
   /** Adresse déjà posée de ce côté : préremplie dans la recherche. */
   current?: string | null;
   /** Numéro du tour concerné (titre de la fiche). */
@@ -64,26 +67,19 @@ interface Props {
   onChoose: (patch: Partial<Tour>) => void;
 }
 
-export function LieuSheet({ open, which, projets, sites, clientId, current, numero, onEdited, onClose, onChoose }: Props) {
+const AUCUNE_ADRESSE_LIBRE: ChantierUsage[] = [];
+
+export function LieuSheet({ open, which, projets, sites, clientId, chauffeurId = null, current, numero, onEdited, onClose, onChoose }: Props) {
   const profile = useProfile();
   const [q, setQ] = useState(current ?? "");
   const [ban, setBan] = useState<BanResult[]>([]);
-  const [usages, setUsages] = useState<ChantierUsage[]>([]);
+  // Adresses posées sans chantier : propres à leur bon, jamais reproposées (Manu 09/12/2026).
+  const usages = AUCUNE_ADRESSE_LIBRE;
+  // « Les plus utilisés » pour ce client (compteurs 0050 ; chauffeur de la lettre au bureau).
+  const habitudes = useUsagesHabituels(open ? chauffeurId : undefined);
   const [near, setNear] = useState<{ lat: number; lon: number } | null>(null);
   const [locating, setLocating] = useState(false);
   const input = useRef<HTMLInputElement>(null);
-
-  useEffect(() => {
-    if (!open) return;
-    let alive = true;
-    void loadData()
-      .then((d) => d.rpcAdressesChantier(clientId))
-      .then((u) => alive && setUsages(u as ChantierUsage[]))
-      .catch(() => alive && setUsages([])); // échec réseau : liste vide, sans erreur
-    return () => {
-      alive = false;
-    };
-  }, [open, clientId]);
 
   // Suggestions BAN : à partir de 3 caractères, 300 ms après la frappe.
   useEffect(() => {
@@ -111,8 +107,8 @@ export function LieuSheet({ open, which, projets, sites, clientId, current, nume
     [typed, usages, clientId, sites, ban, projets],
   );
   // Horodatage pris à l'ouverture (fonction impure hors du rendu).
-  const [now] = useState(() => Date.now());
-  const recents = useMemo(() => (typed ? [] : recentChantiers(usages, clientId, now)), [typed, usages, clientId, now]);
+  const plusUtilisesIds = typed ? [] : plusUtilises(habitudes.data, which, clientId);
+  const plusUtilisesSites = plusUtilisesIds.map((id) => sites.find((x) => String(x.id) === id)).filter((x): x is Site => !!x);
   // Projets de la lettre, AVEC ou sans adresse (sans : « Adresse à compléter »).
   const projetsAdr = [...projets.filter((p) => (p.adresse ?? "").trim()), ...projets.filter((p) => !(p.adresse ?? "").trim())];
   const societes = useSiteSocietesQuery().data;
@@ -159,6 +155,28 @@ export function LieuSheet({ open, which, projets, sites, clientId, current, nume
       if (!adr) return notifyError("Adresse introuvable à cette position.");
       setQ(adr.label); // modifiable, sans valider
       input.current?.focus();
+    } finally {
+      setLocating(false);
+    }
+  };
+
+  /**
+   * Chantier nommé sans adresse (Manu 09/12/2026) : « Ici » enregistre l'adresse de la
+   * position SUR le chantier (pour tout le monde), puis le choisit pour ce tour.
+   */
+  const iciPourChantier = async (p: Projet) => {
+    if (!navigator.geolocation) return notifyError("Géolocalisation indisponible sur cet appareil.");
+    setLocating(true);
+    try {
+      const pos = await getGps(10_000);
+      if (!pos) return notifyError("Position non autorisée.");
+      const adr = await (await loadData()).reverseAddress(pos.lat, pos.lng).catch(() => null);
+      if (!adr) return notifyError("Adresse introuvable à cette position.");
+      await (await loadData()).updateProjet(p.id, { adresse: adr.label, lat: pos.lat, lon: pos.lng } as Partial<Projet>);
+      notifySuccess(`Adresse enregistrée pour ${projetLabel(p)}.`);
+      onChoose({ ...(addressPatch(which, { adresse: adr.label, lat: pos.lat, lon: pos.lng }) as Partial<Tour>), projet_id: p.id as number });
+    } catch {
+      notifyError("Enregistrement impossible. Vérifiez le réseau puis réessayez.");
     } finally {
       setLocating(false);
     }
@@ -290,6 +308,9 @@ export function LieuSheet({ open, which, projets, sites, clientId, current, nume
           </>
         ) : (
           <>
+            {plusUtilisesSites.length > 0 && (
+              <LieuGroup title="Les plus utilisés">{plusUtilisesSites.map((x) => siteRow(x))}</LieuGroup>
+            )}
             {projetsAdr.length > 0 && (
               <LieuGroup title="Projets de la lettre">
                 {projetsAdr.map((p) => {
@@ -306,6 +327,11 @@ export function LieuSheet({ open, which, projets, sites, clientId, current, nume
                       subtitle={droit ? "Adresse à compléter" : "Adresse à faire compléter par le bureau"}
                       subtitleClassName={droit ? "font-medium text-brand-text" : "italic"}
                       disabled={!droit}
+                      action={
+                        droit ? (
+                          <IconAction icon={LocateFixed} label={`Ici : adresse de votre position pour ${projetLabel(p)}`} onClick={() => void iciPourChantier(p)} />
+                        ) : undefined
+                      }
                       onClick={() =>
                         modifier("projet", p, async () => {
                           const frais = (await (await loadData()).listProjets()).find((x) => String(x.id) === String(p.id));
@@ -318,7 +344,7 @@ export function LieuSheet({ open, which, projets, sites, clientId, current, nume
                 })}
               </LieuGroup>
             )}
-            {recents.length > 0 && <LieuGroup title="Chantiers récents">{recents.map((u, i) => chantierRow(u.adresse ?? "", u.lat, u.lon, `r${i}`))}</LieuGroup>}
+
             <LieuGroup title="Sites">
               {siteGroups.map((g) =>
                 g.sites.length === 1 ? (

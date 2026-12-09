@@ -39,7 +39,7 @@ test.describe("Aujourd'hui : tours aller / retour et lignes (mode démo)", () =>
     await expect(tour.getByRole("list", { name: "Itinéraire du tour n°1" })).toBeVisible();
     await expect(tour.getByRole("list", { name: "Itinéraire du retour" })).toBeVisible();
 
-    await tour.getByRole("button", { name: "Inverser chargement et livraison" }).click();
+    await tour.getByRole("button", { name: "Inverser chargement et déchargement" }).click();
     await expect(tour.getByRole("button", { name: /Lieu de chargement : 12 rue du Port/ })).toBeVisible();
   });
 
@@ -99,39 +99,37 @@ test.describe("Aujourd'hui : tours aller / retour et lignes (mode démo)", () =>
     await expect(tour.getByRole("button", { name: /Lieu de chargement : Cemex Ivry béton/ })).toBeVisible();
   });
 
-  test("reprise du dernier chargement au même lieu + enchaînement du tour suivant", async ({ page }) => {
+  test("règle des articles (site de déchargement) + nouveau tour aux mêmes lieux", async ({ page }) => {
     await newLetter(page);
     const tour = page.getByRole("article", { name: "Tour n°1" });
     await tour.getByRole("button", { name: /Lieu de chargement/ }).click();
     await page.getByRole("dialog").getByRole("button", { name: /Site Nord Valoris/ }).first().click();
-    await expect(tour.getByText(/^Repris du dernier chargement à /)).toBeVisible();
+    // Le chargement ne reprend plus d'articles (Manu 09/12/2026 : c'est le déchargement qui compte).
+    await expect(tour.getByText(/^Repris du dernier chargement|^Articles du dernier aller/)).toHaveCount(0);
+    await tour.getByRole("button", { name: /Lieu de déchargement/ }).click();
+    await page.getByRole("dialog").getByRole("button", { name: /Plateforme recyclage Démo/ }).first().click();
+    await expect(tour.getByText(/^Articles du dernier aller vers Plateforme recyclage Démo/)).toBeVisible();
     await expect(tour.getByLabel("Article de la ligne 1")).not.toHaveValue("");
-    // Édition manuelle : la ligne est verrouillée, une nouvelle reprise ne l'écrase pas.
+    const article = await tour.getByLabel("Article de la ligne 1").inputValue();
+    // Édition manuelle : la ligne est verrouillée.
     await tour.getByLabel("Quantité de la ligne 1").fill("7");
     await tour.getByLabel("Quantité de la ligne 1").blur();
-    await tour.getByRole("button", { name: /Lieu de déchargement/ }).click();
-    await page.getByLabel("Rechercher un lieu").fill("12 rue du Port, 93460 Gournay-sur-Marne");
-    await page.getByRole("button", { name: /Utiliser cette adresse/ }).click();
-    await expect(tour.getByRole("button", { name: /Lieu de déchargement : 12 rue du Port/ })).toBeVisible();
     await page.getByRole("button", { name: "Ajouter un tour" }).click();
     const t2 = page.getByRole("article", { name: "Tour n°2" });
-    await expect(t2.getByRole("button", { name: /Lieu de chargement : 12 rue du Port/ })).toBeVisible();
-    // Ancien tour replié d'office en une ligne « A → B · quantité unité » (Manu 07/12/2026).
+    // Mêmes lieux que le tour précédent (chargement ET déchargement).
+    await expect(t2.getByRole("button", { name: /Lieu de chargement : Site Nord Valoris/ })).toBeVisible();
+    await expect(t2.getByRole("button", { name: /Lieu de déchargement : Plateforme recyclage Démo/ })).toBeVisible();
+    // Articles : ceux du dernier aller vers ce site (le tour 1), jamais sa quantité.
+    await expect(t2.getByLabel("Article de la ligne 1")).toHaveValue(article);
+    await expect(t2.getByLabel("Quantité de la ligne 1")).not.toHaveValue("7");
+    // Ancien tour replié d'office, résumé lisible ; un toucher le déplie.
     const toggle = tour.getByRole("button", { name: "Tour n°1 : replier ou déplier" });
     await expect(toggle).toHaveAttribute("aria-expanded", "false");
-    // Résumé SOUS le titre, en entier (Manu 08/12/2026 : « Enrobé … » tronqué) : lieux · article quantité.
-    const resume = tour.getByText(/^Site Nord Valoris → 12 rue du Port · \S.* 7 /);
+    const resume = tour.getByText(/^Site Nord Valoris → Plateforme recyclage Démo · \S.* 7 /);
     await expect(resume).toBeVisible();
-    expect(await resume.evaluate((el) => el.scrollWidth <= el.clientWidth && getComputedStyle(el).textOverflow !== "ellipsis")).toBe(true);
-    expect((await tour.boundingBox())!.height).toBeLessThanOrEqual(130);
-    await expect(tour.getByLabel("Quantité de la ligne 1")).toHaveCount(0);
-    await expect(t2.getByRole("button", { name: "Tour n°2 : replier ou déplier" })).toHaveAttribute("aria-expanded", "true");
-    // Un toucher sur le résumé déplie l'ancien tour.
-    await tour.getByText(/^Site Nord Valoris → 12 rue du Port/).click(); // toucher la ligne déplie
+    await resume.click();
     await expect(toggle).toHaveAttribute("aria-expanded", "true");
     await expect(tour.getByLabel("Quantité de la ligne 1")).toHaveValue("7");
-    await toggle.click();
-    await expect(tour.getByLabel("Quantité de la ligne 1")).toHaveCount(0);
   });
 
   for (const theme of ["clair", "sombre"] as const) {

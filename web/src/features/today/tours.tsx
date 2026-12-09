@@ -15,7 +15,6 @@ import { SecondaryButton } from "@/components/app/secondary-button";
  * restent à porter.
  */
 import { SectionHeader } from "@/components/app/section-header";
-import { TextAction } from "@/components/app/text-action";
 import { IconAction } from "@/components/app/icon-action";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
@@ -45,7 +44,9 @@ import type {
 } from "@/lib/api/types";
 import { endpointLabel, swapPatch, type Which } from "@/lib/logic/tour-address";
 import {
-  chargementDepuisPrecedent,
+  memesLieuxQuePrecedent,
+  lieuDeDechargement,
+  cleDechargement,
   cleChargement,
   uniteLabel,
   lieuDeChargement,
@@ -201,8 +202,9 @@ export function Tours({
 
   const addTour = async () => {
     try {
-      // Enchaînement : chargement = livraison du tour précédent (A s'il avait un retour).
-      const patch = chargementDepuisPrecedent(tourPrecedent(entries));
+      // Mêmes lieux que le tour précédent (chargement ET déchargement, Manu 09/12/2026) ;
+      // les articles suivent la règle du site de déchargement (reprendre « aller »).
+      const patch = memesLieuxQuePrecedent(tourPrecedent(entries));
       const created = await createTour((patch ?? {}) as Partial<Tour>);
       if (patch) void reprendre(created.id, "aller");
     } catch {
@@ -251,9 +253,13 @@ export function Tours({
           index,
         );
       if (!current) return;
-      if (which === "chargement") await reprendre(current.id, "aller");
-      // Le camion recharge en B pour revenir : la reprise du retour suit B.
-      else if (current.avec_retour) await reprendre(current.id, "retour");
+      // Règle des articles (Manu 09/12/2026) : ceux du dernier aller vers le site de
+      // DÉCHARGEMENT choisi ; changer ce site les remplace par ceux du nouveau site.
+      if (which === "dechargement") {
+        await reprendre(current.id, "aller");
+        // Le camion recharge en B pour revenir : la reprise du retour suit B.
+        if (current.avec_retour) await reprendre(current.id, "retour");
+      }
       return;
     } catch {
       notifyError(
@@ -287,16 +293,19 @@ export function Tours({
       !x.lignes.some((l) => linePhotos.photosOf(l.id).length > 0);
     const before = await snapshot();
     if (!remplacable(before)) return;
-    const lieu = lieuDeChargement(before.tour, sens);
+    const aller = sens === "aller";
+    const lieu = aller ? { ...lieuDeDechargement(before.tour), which: "dechargement" as const } : lieuDeChargement(before.tour, sens);
     if (lieu.siteId == null && !lieu.adresse) return;
-    const cle = cleChargement(before.tour, sens);
-    const rows = await d
-      .rpcDernierChargementLignes(lieu.siteId, lieu.adresse, tourId)
-      .catch(() => []);
+    const cleDe = (t: Tour | null) => (aller ? cleDechargement(t) : cleChargement(t, sens));
+    const cle = cleDe(before.tour);
+    const rows = await (aller
+      ? d.dernierAllerVersLignes(lieu.siteId as Tour["id"] | null, lieu.adresse, tourId) // articles + unité, jamais la quantité
+      : d.rpcDernierChargementLignes(lieu.siteId as Tour["id"] | null, lieu.adresse, tourId)
+    ).catch(() => []);
     const reprises = lignesReprises(rows);
     if (!reprises.length) return;
     const after = await snapshot();
-    if (!remplacable(after) || cleChargement(after.tour, sens) !== cle) return;
+    if (!remplacable(after) || cleDe(after.tour) !== cle) return;
     for (const l of after.lignes) {
       await d.deleteLigne(l.id).catch(() => undefined);
       repriseIds.delete(String(l.id));
@@ -331,9 +340,9 @@ export function Tours({
         "";
       repriseHints.set(
         `${tourId}:${sens}`,
-        nom
-          ? `Repris du dernier chargement à ${nom}`
-          : "Repris du dernier chargement",
+        aller
+          ? nom ? `Articles du dernier aller vers ${nom}` : "Articles du dernier aller"
+          : nom ? `Repris du dernier chargement à ${nom}` : "Repris du dernier chargement",
       );
     } else {
       await d
@@ -437,6 +446,7 @@ export function Tours({
         projets={projets}
         sites={sites}
         clientId={clientId}
+        chauffeurId={(lv?.chauffeur_id as number | null | undefined) ?? null}
         current={
           picker && typeof picker.index === "number"
             ? (entries[picker.index]?.tour[`${picker.which}_adresse`] ?? null)
@@ -626,22 +636,24 @@ function TourCard({
       {collapsed && tour ? null : (
         <>
           <div className="flex flex-col gap-3">
-            {/* Plus de titre « Aller » (Manu 09/12/2026 : « Ça n'a aucun intérêt. Seul retour a un
-                intérêt ») : Chargement / Déchargement directement sous « Tour n°N » ; « Inverser »
-                reste à sa place, à droite. */}
-            {!readOnly && tour && (
-              <div className="flex min-h-12 items-center justify-end">
-                <TextAction icon={ArrowDownUp} aria-label="Inverser chargement et livraison" className="-mr-3" onClick={onSwap}>
-                  Inverser
-                </TextAction>
-              </div>
-            )}
+            {/* Plus de titre « Aller » (Manu 09/12/2026) : Chargement / Déchargement directement
+                sous « Tour n°N ». « Inverser » : icône seule à droite de « Chargement » (Manu :
+                « elle prend de la place pour rien ! au pire mets juste le logo à côté »). */}
             <ol className="flex flex-col gap-3" aria-label={`Itinéraire du tour n°${numero}`}>
               {(["chargement", "dechargement"] as const).map((which) => {
                 const url = navUrl(which);
                 const nom = which === "chargement" ? "Chargement" : "Déchargement";
                 return (
-                  <Etape key={which} which={which} last={which === "dechargement"}>
+                  <Etape
+                    key={which}
+                    which={which}
+                    last={which === "dechargement"}
+                    action={
+                      which === "chargement" && !readOnly && tour ? (
+                        <IconAction icon={ArrowDownUp} label="Inverser chargement et déchargement" className="-my-3 -mr-3" onClick={onSwap} />
+                      ) : undefined
+                    }
+                  >
                     <div className="flex items-center gap-1">
                       <button
                         type="button"
@@ -750,10 +762,13 @@ function TourCard({
 function Etape({
   which,
   last,
+  action,
   children,
 }: {
   which: Which;
   last?: boolean;
+  /** Action en icône à droite du titre (« Inverser » sur Chargement). */
+  action?: ReactNode;
   children: ReactNode;
 }) {
   const Icon = which === "chargement" ? CircleDot : MapPin;
@@ -767,8 +782,9 @@ function Etape({
         />
       )}
       <div className="flex min-w-0 flex-col gap-1">
-        <span className="text-base leading-6 font-semibold text-foreground">
-          {which === "chargement" ? "Chargement" : "Déchargement"}
+        <span className="flex items-center justify-between gap-2">
+          <span className="text-base leading-6 font-semibold text-foreground">{which === "chargement" ? "Chargement" : "Déchargement"}</span>
+          {action}
         </span>
         {children}
       </div>

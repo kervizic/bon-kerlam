@@ -118,3 +118,16 @@ export function useChauffeurQuery(email: string | null | undefined, enabled = tr
     enabled: enabled && !!email,
   });
 }
+
+/**
+ * Compteurs d'usage par client (0050) pour « les plus utilisés » des listes de choix.
+ * `chauffeurId` : chauffeur de la lettre (bureau) ; sinon l'appelant. Mémorisés hors ligne.
+ */
+export function useUsagesHabituels(chauffeurId: number | string | null | undefined) {
+  return useQuery({
+    queryKey: ["usages-habituels", chauffeurId == null ? "moi" : String(chauffeurId)],
+    queryFn: async () => (await loadData()).usagesHabituels(chauffeurId ?? null),
+    staleTime: 5 * 60_000,
+    retry: 0,
+  });
+}

@@ -16,8 +16,7 @@ import {
   UNITE_PAR_DEFAUT,
   sensOf,
   lignesDuSens,
-  lieuDeChargement,
-} from "./tour-prefill";
+  lieuDeChargement, memesLieuxQuePrecedent, lieuDeDechargement } from "./tour-prefill";
 
 describe("tour-prefill", () => {
   it("isLigneVide : ni article ni quantité = vide", () => {
@@ -164,5 +163,19 @@ describe("tour-prefill", () => {
     expect(peutReprendre(lignesDuSens(ls, "retour"))).toBe(true);
     expect(peutReprendre(lignesDuSens(ls, "aller"))).toBe(false);
     expect(peutReprendre(lignesDuSens([{ sens: "retour", quantite: "8" }], "retour"))).toBe(false);
+  });
+});
+
+describe("ajout d'un tour et règle des articles (Manu 09/12/2026)", () => {
+  it("nouveau tour : mêmes lieux que le précédent (chargement ET déchargement), jamais le retour", () => {
+    const prev = { id: 1, ordre: 1, site_chargement_id: 10, site_dechargement_id: 20, avec_retour: true, projet_id: null, chargement_adresse: null } as never;
+    expect(memesLieuxQuePrecedent(prev)).toEqual({ site_chargement_id: 10, site_dechargement_id: 20 });
+    expect(memesLieuxQuePrecedent({ id: 2, ordre: 1 } as never)).toBeNull();
+    expect(memesLieuxQuePrecedent(null)).toBeNull();
+  });
+  it("lieu de déchargement de référence : site, ou adresse d'un chantier nommé seulement", () => {
+    expect(lieuDeDechargement({ site_dechargement_id: 5 } as never)).toEqual({ siteId: 5, adresse: null });
+    expect(lieuDeDechargement({ dechargement_adresse: "1 rue X", projet_id: 3 } as never)).toEqual({ siteId: null, adresse: "1 rue X" });
+    expect(lieuDeDechargement({ dechargement_adresse: "1 rue X" } as never)).toEqual({ siteId: null, adresse: null });
   });
 });

@@ -39,6 +39,8 @@ interface EntityComboboxProps {
   emptyListText?: string;
   /** Fiche concernée par le menu « ⋮ » (« le contact », « le client »). */
   entityName?: string;
+  /** « Les plus utilisés » (compteurs 0050, au plus 5) : en tête, avant les récents et l'ordre alphabétique. */
+  priorite?: readonly string[];
 }
 
 /** Valeur réservée : phrase de liste vide. */
@@ -60,8 +62,11 @@ export function EntityCombobox({
   marked,
   emptyListText,
   entityName = "la fiche",
+  priorite,
 }: EntityComboboxProps) {
-  const ordered = recents ? orderWithRecents(options, getRecents(recents)) : options;
+  const base = recents ? orderWithRecents(options, getRecents(recents)) : options;
+  const enTete = (priorite ?? []).map((v) => base.find((o) => o.value === v)).filter((o): o is EntityOption => !!o);
+  const ordered = enTete.length ? [...enTete, ...base.filter((o) => !enTete.includes(o))] : base;
   // Liste vide (ex. client sans contact) : une phrase à la place, sans saisie ;
   // en saisie, le Combobox propose « Créer « texte » » (création d'origine).
   const items: EntityOption[] = [...(options.length === 0 && emptyListText ? [{ value: EMPTY_VALUE, label: emptyListText }] : []), ...ordered];

@@ -80,10 +80,11 @@ test.describe("Modifier un site ou un projet depuis la fiche de lieu", () => {
     await expect(tour(page).getByRole("button", { name: /Lieu de chargement : Avenue des Peupliers/ })).toBeVisible();
   });
 
-  test("étoile « Garder comme site » toujours fonctionnelle", async ({ page }) => {
+  test("adresses posées sans chantier : jamais reproposées (Manu 09/12/2026)", async ({ page }) => {
     await newLetter(page, "chauffeur");
     await ouvrirChoix(page);
-    await choix(page).getByRole("button", { name: "Garder comme site" }).first().click();
-    await expect(page.getByText("Adresse gardée comme site.")).toBeVisible();
+    await expect(choix(page).getByRole("heading", { name: "Chantiers récents" })).toHaveCount(0);
+    await expect(choix(page).getByText("18 rue du Chantier, 77400 Lagny-sur-Marne")).toHaveCount(0);
+    await expect(choix(page).getByRole("button", { name: "Garder comme site" })).toHaveCount(0);
   });
 });

@@ -39,8 +39,7 @@ import {
   useArticlesQuery,
   useSitesQuery,
   usePrestationsQuery,
-  useMaterielsQuery,
-} from "@/lib/api/queries";
+  useMaterielsQuery, useUsagesHabituels } from "@/lib/api/queries";
 import type { Creneau, LettreVoiture } from "@/lib/api/types";
 import { useProfile } from "@/app/session";
 import { schedulePdfCacheRefresh } from "@/features/pdf/lv-pdf";
@@ -51,6 +50,7 @@ import { signatureManageState } from "@/features/mes-lv/lv-list-logic";
 import { todayLocalIso } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { EntityCombobox, type EntityOption } from "./entity-combobox";
+import { plusUtilises } from "@/lib/logic/usages";
 import {
   adresseLabel,
   clientDisplayName,
@@ -114,6 +114,11 @@ export function TodayPage() {
   const [action, setAction] = useState(false);
   const aujourdhui = todayLocalIso();
   const clientId = draft.client_id ?? null;
+  // « Les plus utilisés » (compteurs 0050), mutualisés par client ; chauffeur de la lettre.
+  const habitudes = useUsagesHabituels((draft as { chauffeur_id?: number | null }).chauffeur_id ?? null);
+  const prioClients = plusUtilises(habitudes.data, "client", null);
+  const prioContacts = plusUtilises(habitudes.data, "contact", clientId);
+  const prioProjets = plusUtilises(habitudes.data, "projet", clientId);
   const adresses = useClientAdressesQuery(clientId);
   const destClientId = draft.dest_identique === false ? (draft.destinataire_client_id ?? null) : null;
   const destAdresses = useClientAdressesQuery(destClientId);
@@ -637,6 +642,7 @@ export function TodayPage() {
           {(p) => (
             <EntityCombobox
               recents={recentsKey("client", driverKey)}
+              priorite={prioClients}
               id={p.id}
               invalid={p["aria-invalid"]}
               options={clientOptions}
@@ -676,6 +682,7 @@ export function TodayPage() {
             // toucher un projet coché le retire ; saisie inconnue : « Créer « texte » ».
             <div className="flex flex-col gap-2">
               <EntityCombobox
+                priorite={prioProjets}
                 // Remonté après chaque ajout / retrait : la saisie se vide (le projet est en pastille).
                 key={projetSaisie}
                 id={p.id}
@@ -761,6 +768,7 @@ export function TodayPage() {
           {(p) => (
             <EntityCombobox
               recents={recentsKey("contact", driverKey)}
+              priorite={prioContacts}
               id={p.id}
               invalid={p["aria-invalid"]}
               options={contactOptions}

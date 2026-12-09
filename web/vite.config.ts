@@ -16,6 +16,49 @@ export const BASE = "/";
  *  chauffeur compare /version.json à sa propre version et se recharge au moment calme. */
 export const APP_VERSION = readFileSync(new URL("../VERSION", import.meta.url), "utf8").trim();
 
+/**
+ * /LICENSES-THIRD-PARTY.txt (lien « Licences » de Réglages) : généré à chaque construction à
+ * partir des dépendances RÉELLEMENT embarquées (package.json « dependencies ») et de la police
+ * du logo ; aucun fichier maintenu à la main, aucune dépendance ajoutée.
+ */
+function licencesTierces(): Plugin {
+  return {
+    name: "kerlam-licences-tierces",
+    generateBundle() {
+      const racine = new URL("./", import.meta.url);
+      const pkg = JSON.parse(readFileSync(new URL("package.json", racine), "utf8")) as { dependencies?: Record<string, string> };
+      const parties = [
+        "LICENCES TIERCES - bon.kerlam.fr",
+        "================================",
+        "",
+        "Cette application réutilise les composants tiers suivants. Leurs auteurs et",
+        "licences respectives sont reproduits ci-dessous.",
+        "",
+        "Police Sarpanch (logo « KERLAM ») - Indian Type Foundry - SIL Open Font License 1.1",
+        "----------------------------------------------------------------------------------",
+        readFileSync(new URL("src/assets/fonts/OFL.txt", racine), "utf8").trim(),
+        "",
+      ];
+      for (const nom of Object.keys(pkg.dependencies ?? {}).sort()) {
+        const dossier = new URL(`node_modules/${nom}/`, racine);
+        let meta: { version?: string; license?: string | { type?: string }; homepage?: string } = {};
+        try {
+          meta = JSON.parse(readFileSync(new URL("package.json", dossier), "utf8"));
+        } catch {
+          continue;
+        }
+        const licence = typeof meta.license === "string" ? meta.license : meta.license?.type ?? "voir le projet";
+        const fichier = ["LICENSE", "LICENSE.md", "LICENSE.txt", "license", "LICENCE"].map((f) => new URL(f, dossier)).find((u) => existsSync(u));
+        const titre = `${nom} ${meta.version ?? ""} - ${licence}`.trim();
+        parties.push(titre, "-".repeat(Math.min(titre.length, 90)));
+        if (meta.homepage) parties.push(`Projet : ${meta.homepage}`);
+        parties.push(fichier ? readFileSync(fichier, "utf8").trim() : `Licence : ${licence}`, "");
+      }
+      this.emitFile({ type: "asset", fileName: "LICENSES-THIRD-PARTY.txt", source: parties.join("\n") + "\n" });
+    },
+  };
+}
+
 /** /version.json et <meta name="app-version"> (signal de mise à jour, cf. front/assets/app-version.js). */
 function appVersion(): Plugin {
   return {
@@ -102,6 +145,7 @@ export default defineConfig(({ mode }) => ({
     bootGuard(),
     runtimeConfigLocal(),
     appVersion(),
+    licencesTierces(),
     VitePWA({
       // Mise à jour proposée (pas forcée) : la bannière et le « rechargement au
       // moment calme » de front/assets/app-version.js arrivent à l'étape 2.
@@ -141,7 +185,7 @@ export default defineConfig(({ mode }) => ({
         // Jamais remplacées par l'appli : page publique du partage, pages publiques statiques
         // (conditions, confidentialité, guide d'installation), worker, ancienne adresse /react/
         // (redirigée par nginx).
-        navigateFallbackDenylist: [/\/partage\.html/, /^\/(conditions|confidentialite|installer|pages|worker|react)(\/|$)/, /^\/version\.json/],
+        navigateFallbackDenylist: [/\/partage\.html/, /^\/(conditions|confidentialite|installer|pages|worker|react)(\/|$)/, /^\/version\.json/, /\.txt$/],
         cleanupOutdatedCaches: true,
         // Jamais de mise en cache de config.js, version.json ni des API (cross-origin).
         runtimeCaching: [],

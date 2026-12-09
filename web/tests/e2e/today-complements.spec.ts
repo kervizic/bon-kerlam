@@ -58,7 +58,7 @@ test.describe("Aujourd'hui : fiches rapides et choix de lieu (mode démo)", () =
     await sheet.getByRole("button", { name: "Près de moi" }).click();
     await expect(sheet.getByRole("button", { name: "Près de moi" })).toHaveAttribute("aria-pressed", "true");
     await expect(sheet.getByText(/\d+(\.\d)? (m|km)/).first()).toBeVisible();
-    await sheet.getByRole("button", { name: "Ici" }).click();
+    await sheet.getByRole("button", { name: "Ici", exact: true }).click();
     await expect(sheet.getByLabel("Rechercher un lieu")).toHaveValue(/Lagny-Démo/);
   });
 
@@ -83,13 +83,16 @@ test.describe("saisie (mode démo)", () => {
     await expect(page.getByText("Jour du transport.")).toBeVisible();
   });
 
-  test("récents : le dernier client choisi remonte en tête de liste", async ({ page }) => {
+  test("récents : le dernier client choisi remonte en tête de liste (après les plus utilisés)", async ({ page }) => {
     await newLetter(page);
     await page.locator("#f_client_search").click();
     const options = page.getByRole("listbox").getByRole("option");
     const last = await options.last().innerText();
     await options.last().click();
     await page.locator("#f_client_search").click();
-    await expect(page.getByRole("listbox").getByRole("option").first()).toHaveText(last);
+    // « Les plus utilisés » (5 au plus, Manu 09/12/2026) passent devant ; le dernier choisi
+    // remonte juste après eux (avant l'ordre alphabétique).
+    const premiers = (await page.getByRole("listbox").getByRole("option").allInnerTexts()).slice(0, 6);
+    expect(premiers).toContain(last);
   });
 });

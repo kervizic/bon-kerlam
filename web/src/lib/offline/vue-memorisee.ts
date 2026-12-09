@@ -38,7 +38,8 @@ export function empreinteCompte(email: string): string {
 }
 
 const cle = (compte: string, key: QueryKey) => `${prefixe()}${compte}:${JSON.stringify(key)}`;
-const estVue = (key: QueryKey) => VUES.some((v) => JSON.stringify(v) === JSON.stringify(key));
+/** Vues mémorisées : la liste VUES, plus les compteurs d'usage (« usages-habituels », 0050). */
+const estVue = (key: QueryKey) => VUES.some((v) => JSON.stringify(v) === JSON.stringify(key)) || key[0] === "usages-habituels";
 
 function clesStockees(): string[] {
   try {
@@ -62,8 +63,16 @@ export function viderVuesMemorisees(saufCompte?: string): void {
 export function hydraterVues(qc: QueryClient, email: string): void {
   const compte = empreinteCompte(email);
   viderVuesMemorisees(compte);
-  for (const key of VUES) {
-    if (qc.getQueryData(key) !== undefined) continue;
+  const debut = `${prefixe()}${compte}:`;
+  for (const k of clesStockees()) {
+    if (!k.startsWith(debut)) continue;
+    let key: QueryKey;
+    try {
+      key = JSON.parse(k.slice(debut.length)) as QueryKey;
+    } catch {
+      continue;
+    }
+    if (!Array.isArray(key) || !estVue(key) || qc.getQueryData(key) !== undefined) continue;
     const brut = readStorage(cle(compte, key));
     if (!brut) continue;
     try {

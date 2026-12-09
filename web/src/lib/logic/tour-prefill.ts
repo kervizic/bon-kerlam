@@ -203,3 +203,40 @@ export function cleChargement(tour: PrefillTour | null | undefined, sens: string
   const l = lieuDeChargement(tour, sens);
   return `${l.siteId != null ? l.siteId : ""}|${String(l.adresse || "").trim().toLowerCase()}`;
 }
+
+/**
+ * « + Ajouter un tour » (Manu 09/12/2026 : « que ça remette les mêmes infos départ / arrivée
+ * que celui d'avant ») : chargement ET déchargement du tour précédent (site, adresse, position,
+ * chantier). Jamais le retour, ni les lignes. null si le précédent n'a aucun lieu.
+ */
+export function memesLieuxQuePrecedent(prev: (PrefillTour & { projet_id?: unknown }) | null | undefined): Record<string, unknown> | null {
+  if (!prev) return null;
+  const champs = [
+    "site_chargement_id", "chargement_adresse", "chargement_lat", "chargement_lon",
+    "site_dechargement_id", "dechargement_adresse", "dechargement_lat", "dechargement_lon",
+    "projet_id",
+  ] as const;
+  const out: Record<string, unknown> = {};
+  for (const c of champs) {
+    const v = (prev as Record<string, unknown>)[c];
+    if (v != null && v !== "") out[c] = v;
+  }
+  const aUnLieu = ["site_chargement_id", "chargement_adresse", "site_dechargement_id", "dechargement_adresse"].some((c) => c in out);
+  return aUnLieu ? out : null;
+}
+
+/**
+ * Lieu de DÉCHARGEMENT de l'aller (règle des articles) : site, ou adresse d'un chantier nommé
+ * (projet). Une adresse posée sans chantier reste propre au bon : elle ne sert pas de référence.
+ */
+export function lieuDeDechargement(tour: (PrefillTour & { projet_id?: unknown }) | null | undefined): { siteId: unknown; adresse: string | null } {
+  const t = tour || {};
+  const siteId = t.site_dechargement_id != null ? t.site_dechargement_id : null;
+  const adresse = siteId == null && (t as { projet_id?: unknown }).projet_id != null && t.dechargement_adresse ? String(t.dechargement_adresse) : null;
+  return { siteId, adresse };
+}
+
+export function cleDechargement(tour: (PrefillTour & { projet_id?: unknown }) | null | undefined): string {
+  const l = lieuDeDechargement(tour);
+  return `${l.siteId != null ? String(l.siteId) : ""}|${String(l.adresse || "").trim().toLowerCase()}`;
+}

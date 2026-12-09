@@ -16,6 +16,7 @@
  * @/lib/demo, ré-exporté ici pour garder la même API que front/.
  */
 
+import type { UsageHabituel } from "@/lib/logic/usages";
 import { isDemoMode } from "@/lib/demo";
 import { rowOf, thumbPathOf } from "@/lib/logic/photo-queue";
 import * as live from "./supabase-client";
@@ -1258,6 +1259,42 @@ export async function rpcDernierChargementLignes(
   return live.rpcDernierChargementLignes(siteId, adresse, excludeTourId);
 }
 
+/**
+ * Règle des articles (Manu 09/12/2026) : articles + unité du DERNIER aller vers ce lieu de
+ * DÉCHARGEMENT (jamais la quantité ni les photos), sur les lettres visibles de l'utilisateur
+ * (non mutualisé), lettres supprimées ou annulées exclues.
+ */
+export async function dernierAllerVersLignes(
+  siteId: IdLike | null | undefined,
+  adresse: string | null | undefined,
+  excludeTourId: IdLike | null | undefined,
+): Promise<DernierChargementLigne[]> {
+  if (DEMO) {
+    const d = db();
+    const norm = (x: unknown) => String(x == null ? "" : x).trim().toLowerCase();
+    const lvById = new Map((d.lettres_voiture || []).map((l) => [l.id, l]));
+    const candidats = (d.tours || []).filter((t) => {
+      if (t.deleted_at || (excludeTourId != null && String(t.id) === String(excludeTourId))) return false;
+      const lv = lvById.get(t.lv_id);
+      if (!lv || lv.deleted_at || lv.statut === "annulee") return false;
+      const lieu = tourAdresse(t, "dechargement");
+      return (siteId != null && String(lieu.siteId) === String(siteId)) || (!!adresse && !!lieu.adresse && norm(lieu.adresse) === norm(adresse));
+    });
+    candidats.sort((a, b) => {
+      const la: Partial<LettreVoiture> = lvById.get(a.lv_id) || {}, lb: Partial<LettreVoiture> = lvById.get(b.lv_id) || {};
+      return String(lb.date_etablissement || "").localeCompare(String(la.date_etablissement || "")) || String(lb.created_at || "").localeCompare(String(la.created_at || "")) || (b.ordre || 0) - (a.ordre || 0) || (b.id || 0) - (a.id || 0);
+    });
+    const cible = candidats[0];
+    if (!cible) return [];
+    const artById = new Map((d.articles || []).map((a) => [a.id, a]));
+    return (d.tour_lignes || [])
+      .filter((l) => String(l.tour_id) === String(cible.id) && (l.sens ?? "aller") !== "retour" && l.article_id != null)
+      .sort((a, b) => (a.id || 0) - (b.id || 0))
+      .map((l) => ({ article_id: l.article_id ?? null, article_nom: artById.get(l.article_id!)?.nom || null, quantite: null, unite: l.unite || null }));
+  }
+  return live.dernierAllerVersLignes(siteId, adresse, excludeTourId);
+}
+
 export async function rpcSiteDoublon(lat: number, lon: number, rayonM = 100.0): Promise<SiteDoublonProche[]> {
   if (DEMO) {
     return db().sites
@@ -1467,4 +1504,33 @@ export async function listePartages(chauffeurId: IdLike | null = null): Promise<
   if (DEMO) return demoPartages.map(({ jeton: _j, doc_ids: _d, ...p }) => ({ ...p }));
   const r = await live.workerPartage(chauffeurId != null ? `/liste?chauffeur_id=${chauffeurId}` : "/liste");
   return (r.partages as unknown as PartageResume[]) ?? [];
+}
+
+/** Compteurs d'usage par client (0050) ; démo : calculés sur les données de démo, mêmes règles. */
+export async function usagesHabituels(chauffeurId: IdLike | null): Promise<UsageHabituel[]> {
+  if (!DEMO) return live.usagesHabituels(chauffeurId);
+  const d = db();
+  const ref = chauffeurId ?? seed.DEMO_CHAUFFEUR?.id ?? null;
+  const cpt = new Map<string, UsageHabituel>();
+  const add = (client_id: IdLike, type: UsageHabituel["type"], ref_id: IdLike, chauffeur: unknown) => {
+    const k = `${client_id}|${type}|${ref_id}`;
+    const u = cpt.get(k) ?? { client_id: Number(client_id), type, ref_id: Number(ref_id), nb_chauffeur: 0, nb_tous: 0 };
+    u.nb_tous += 1;
+    if (ref != null && String(chauffeur) === String(ref)) u.nb_chauffeur += 1;
+    cpt.set(k, u);
+  };
+  const lvs = (d.lettres_voiture || []).filter((l) => !l.deleted_at && l.statut !== "annulee" && l.client_id != null);
+  const lvIds = new Map(lvs.map((l) => [String(l.id), l]));
+  for (const t of d.tours || []) {
+    const l = lvIds.get(String(t.lv_id));
+    if (!l || t.deleted_at) continue;
+    if (t.site_chargement_id != null) add(l.client_id!, "chargement", t.site_chargement_id, l.chauffeur_id);
+    if (t.site_dechargement_id != null) add(l.client_id!, "dechargement", t.site_dechargement_id, l.chauffeur_id);
+  }
+  for (const l of lvs) {
+    add(l.client_id!, "client", l.client_id!, l.chauffeur_id);
+    if (l.contact_id != null) add(l.client_id!, "contact", l.contact_id, l.chauffeur_id);
+    if (l.projet_id != null) add(l.client_id!, "projet", l.projet_id, l.chauffeur_id);
+  }
+  return [...cpt.values()];
 }
