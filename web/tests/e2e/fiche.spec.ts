@@ -81,7 +81,7 @@ test.describe("Fiche du bon repliable (mobile)", () => {
     const conf = page.getByRole("dialog", { name: /^Terminer KER-/ });
     await expect(conf.getByText("Il manquera le destinataire pour signer.")).toBeVisible();
     await expect(conf.getByRole("alert")).toHaveCount(0);
-    await conf.getByRole("button", { name: "Continuer la saisie" }).click();
+    await conf.getByRole("button", { name: "Fermer" }).click(); // la croix pour renoncer (Manu 09/12/2026)
     // Signer : refusé, fiche dépliée sur le champ, bandeau « À compléter ».
     await signerLeBon(page);
     await expect(boutonFiche(page)).toHaveAttribute("aria-expanded", "true");

@@ -13,7 +13,7 @@ test.describe("captures partage", () => {
         const nom = (n: string) => `${DIR}/${n}-${largeur}-${theme}.png`;
         const t = `?demo=1&theme=${theme}`;
         await page.goto(`${t}#/mes-documents`);
-        await page.getByRole("button", { name: "Partager" }).click();
+        await page.getByRole("button", { name: /^Partager (mes|les) documents$/ }).click();
         const fen = page.getByRole("dialog", { name: "Partager les documents" });
         await fen.waitFor();
         await page.waitForTimeout(1800);
@@ -44,7 +44,7 @@ test.describe("captures partage", () => {
         await page.screenshot({ path: nom("07-public-expire") });
         await page.goto(`${t}&role=admin#/chauffeurs`);
         await page.getByRole("button", { name: /^Ouvrir / }).first().click();
-        await page.getByRole("dialog").first().getByRole("button", { name: "Partager" }).scrollIntoViewIfNeeded();
+        await page.getByRole("dialog").first().getByRole("button", { name: /^Partager (mes|les) documents$/ }).scrollIntoViewIfNeeded();
         await page.waitForTimeout(500);
         await page.screenshot({ path: nom("08-bureau") });
       });

@@ -214,11 +214,11 @@ export function MesLvPage({ bureau = false }: { bureau?: boolean } = {}) {
                 <FileDown />
               </Button>
             )}
-            <Button variant="ghost" size="icon" aria-label="Annuler la sélection" title="Annuler la sélection" className="text-destructive disabled:text-muted-foreground" disabled={!hasSelection} onClick={() => openDeletion(selected)}>
+            <Button variant="ghost" size="icon" aria-label="Annuler la sélection" title="Annuler la sélection" className="text-destructive disabled:text-destructive" disabled={!hasSelection} onClick={() => openDeletion(selected)}>
               <Trash2 />
             </Button>
             {/* Même forme grisée et active : contour, sans fond plein (passe impeccable). */}
-            <BrandButton disabled={!hasSelection} className="disabled:bg-card" onClick={() => sign(selected)}>Signer</BrandButton>
+            <BrandButton leadingIcon={PenLine} disabled={!hasSelection} className="disabled:bg-card" onClick={() => sign(selected)}>Signer</BrandButton>
           </span>
         </div>
       )}

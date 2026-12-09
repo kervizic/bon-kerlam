@@ -5,7 +5,7 @@ import { expectNoAxeViolations } from "./helpers/axe";
 
 async function ouvrirPartage(page: Page) {
   await page.goto("?demo=1#/mes-documents");
-  await page.getByRole("button", { name: "Partager" }).click();
+  await page.getByRole("button", { name: /^Partager (mes|les) documents$/ }).click();
   return page.getByRole("dialog", { name: "Partager les documents" });
 }
 
@@ -100,7 +100,7 @@ test("bureau (admin) : partager les documents d'un chauffeur", async ({ page }) 
   await page.goto("?demo=1&role=admin#/chauffeurs");
   await page.getByRole("button", { name: /^Ouvrir / }).first().click();
   const fiche = page.getByRole("dialog").first();
-  await fiche.getByRole("button", { name: "Partager" }).click();
+  await fiche.getByRole("button", { name: /^Partager (mes|les) documents$/ }).click();
   const fen = page.getByRole("dialog", { name: "Partager les documents" });
   await fen.getByRole("button", { name: "Créer le lien (1 heure)" }).click();
   await expect(fen.getByRole("img", { name: "QR code du lien de partage" })).toBeVisible();

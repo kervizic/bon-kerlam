@@ -291,3 +291,14 @@ html[data-saisie="pointeur"] :is(input, textarea, select, [contenteditable="true
 [role="tablist"] > div.pointer-events-none.z-20 {
   border-width: 2px;
 }
+
+/* Icônes d'ACTION (Manu 09/12/2026, « la poubelle est bien trop petite ») : tous les
+ * boutons-icônes (Button size="icon" : sans marge interne, p-0) portent leur icône à
+ * la taille de référence, celle de la barre du bas et de « Chauffeur »
+ * (--onglet-icone, 24 px). Hors @layer : l'emporte sur [&_svg]:h-4 du registre.
+ * Non concernés : ⓘ d'aide (InfoPopover), visionneuse (ses propres boutons). */
+button.isolate.p-0 svg,
+a.isolate.p-0 svg {
+  width: var(--onglet-icone, 24px);
+  height: var(--onglet-icone, 24px);
+}

@@ -1195,3 +1195,18 @@ Source : kertec-cc-worktrees/ui-refonte-pro/app/src/features/viewer (lecture seu
   effacées (champs absents des mises à jour).
 - Page du bon : « Fiche du bon » devient « Informations », titre hors de la carte comme
   « Tours », bouton Replier / Modifier sur la même ligne.
+
+## Retouches du 09/12/2026 (icônes, partage, panneaux du bas)
+
+- Icônes d'action : tout bouton-icône (Button size="icon") porte son icône à la taille de
+  référence (--onglet-icone, 24 px) ; poubelle de la barre de sélection rouge (atténuée
+  si rien n'est coché) ; « Signer » de cette barre avec le stylo du « Signer » du bon.
+- Partage : icône seule « Partager mes documents » juste à droite de « Ajouter un
+  document » (avis du skill impeccable : regrouper les actions, l'aide ⓘ à part) ;
+  bureau : icône seule « Partager les documents ».
+- Panneaux du bas (components/app/sheet.tsx) : hauteur du contenu (80 % au plus de la
+  zone visible), toute la feuille défile dans une enveloppe intérieure (rien ne passe
+  sous le titre) ; poignée de 48 px : bas = fermer, haut = agrandir sous l'en-tête si
+  le contenu dépasse, sinon léger rebond (avis du skill impeccable) ; croix agrandie.
+- Confirmations : croix pour renoncer, un seul bouton d'action (annulation des lettres,
+  « Terminer », confirm() : supprimer, arrêter un partage, se déconnecter…).

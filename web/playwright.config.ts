@@ -59,6 +59,8 @@ export default defineConfig({
         "glisser-tactile.spec.ts",
         "partage.spec.ts",
         "captures-partage.spec.ts",
+        "captures-retouches-0912.spec.ts",
+        "poignee.spec.ts",
         "focus-toucher.spec.ts",
         "captures-retouches.spec.ts",
         "captures-documents.spec.ts",

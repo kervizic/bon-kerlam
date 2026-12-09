@@ -997,15 +997,11 @@ export function TodayPage() {
         description="La saisie est close et rien n'est envoyé au client. Vous le signerez plus tard, seul ou avec d'autres lettres, ou le rouvrirez pour corriger."
         // Information non bloquante, sans alerte (Manu 08/12/2026).
         children={phraseManquePourSigner(missing) ? <p className="text-sm text-muted-foreground">{phraseManquePourSigner(missing)}</p> : undefined}
+        // Manu 09/12/2026 : la croix pour renoncer, un seul bouton d'action.
         footer={
-          <>
-            <Button variant="secondary" onClick={() => setTerminerOpen(false)}>
-              Continuer la saisie
-            </Button>
-            <BrandButton leadingIcon={CheckCheck} loading={action} onClick={() => void terminer()}>
-              Terminer
-            </BrandButton>
-          </>
+          <BrandButton leadingIcon={CheckCheck} loading={action} onClick={() => void terminer()}>
+            Terminer
+          </BrandButton>
         }
       />
     </div>

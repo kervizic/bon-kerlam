@@ -66,15 +66,11 @@ export function AnnulationSheet({
       onOpenChange={(o) => !o && fermer()}
       title={n > 1 ? `Annuler ${n} lettres ?` : `Annuler ${plan?.annulee[0]?.numero ?? "la lettre"} ?`}
       description={plan?.text}
+      // Manu 09/12/2026 : « supprime Garder, la croix est plus intuitive » : un seul bouton.
       footer={
-        <>
-          <Button variant="secondary" onClick={fermer}>
-            Garder
-          </Button>
-          <Button variant="destructive" className="text-destructive" disabled={!plan?.actionable} loading={busy} onClick={() => void confirmer()}>
-            {n > 1 ? "Annuler les lettres" : "Annuler la lettre"}
-          </Button>
-        </>
+        <Button variant="destructive" className="text-destructive" disabled={!plan?.actionable} loading={busy} onClick={() => void confirmer()}>
+          {n > 1 ? "Annuler les lettres" : "Annuler la lettre"}
+        </Button>
       }
     >
       {plan?.needsMotif && (

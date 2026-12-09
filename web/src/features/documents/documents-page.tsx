@@ -240,15 +240,18 @@ export function DocumentsPage() {
         Documents
       </h1>
       <div className="flex items-center justify-between gap-1">
-        <AddTextButton className="-ml-3" onClick={() => open("nouveau")}>
-          Ajouter un document
-        </AddTextButton>
-        {/* Partage par QR / lien 1 h (Manu 09/12/2026). */}
-        {docs.length > 0 && (
-          <Button variant="ghost" leadingIcon={Share2} className="ml-auto min-h-12 px-2 text-[color:var(--brand-outline)] [&_svg]:text-[color:var(--brand-outline)]" onClick={() => setPartage(true)}>
-            Partager
-          </Button>
-        )}
+        <span className="flex items-center gap-1">
+          <AddTextButton className="-ml-3" onClick={() => open("nouveau")}>
+            Ajouter un document
+          </AddTextButton>
+          {/* Partage QR / lien 1 h : icône seule à droite de « Ajouter » (choix du skill
+              impeccable : regrouper les deux actions, l'aide ⓘ à part). */}
+          {docs.length > 0 && (
+            <Button variant="ghost" size="icon" aria-label="Partager mes documents" title="Partager mes documents" className="text-[color:var(--brand-outline)]" onClick={() => setPartage(true)}>
+              <Share2 />
+            </Button>
+          )}
+        </span>
         {/* Aide du geste, en permanence (Manu 09/12/2026). */}
         <InfoPopover label="Actions des documents" side="bottom" className="mr-1.5">
           {coarse

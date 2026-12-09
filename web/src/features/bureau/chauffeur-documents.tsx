@@ -184,8 +184,8 @@ export function ChauffeurDocuments({ chauffeur }: { chauffeur: Chauffeur }) {
             </Button>
             {/* Partage par QR / lien 1 h, côté bureau (Manu 09/12/2026). */}
             {list.length > 0 && (
-              <Button variant="secondary" leadingIcon={Share2} onClick={() => setPartage(true)}>
-                Partager
+              <Button variant="ghost" size="icon" aria-label="Partager les documents" title="Partager les documents" className="text-[color:var(--brand-outline)]" onClick={() => setPartage(true)}>
+                <Share2 />
               </Button>
             )}
           </span>

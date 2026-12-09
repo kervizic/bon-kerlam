@@ -3,7 +3,8 @@
  * ordinateur, même contenu. Remplace les `.sheet-overlay` de front/.
  */
 import { X } from "lucide-react";
-import type { ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
+import { useReducedMotion } from "motion/react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Drawer, DrawerContent, DrawerDescription, DrawerFooter, DrawerHeader, DrawerTitle } from "@/components/ui/drawer";
@@ -30,7 +31,8 @@ export interface SheetProps {
  */
 function CloseButton({ onClose }: { onClose: () => void }) {
   return (
-    <Button variant="ghost" size="icon" aria-label="Fermer" title="Fermer" className="-my-2 -mr-2 shrink-0" onClick={onClose}>
+    // Croix agrandie (Manu 09/12/2026) : cible 48 px, icône 24 px, décollée du bord.
+    <Button variant="ghost" size="icon" aria-label="Fermer" title="Fermer" className="-my-2 shrink-0" onClick={onClose}>
       <X />
     </Button>
   );
@@ -57,33 +59,123 @@ export function Sheet({ open, onOpenChange, title, description, children, footer
     );
   }
   return (
-    // repositionInputs={false} : vaul ne remonte plus la feuille de la hauteur du
-    // clavier (elle passait sous la barre d'état, titre et « Fermer » coupés). On
-    // la cale nous-mêmes sur la zone visible : posée sur le clavier, haute au plus
-    // de la zone visible moins l'encoche et une marge de 8 px.
+    <MobileSheet {...{ open, onOpenChange, title, description, children, footer, fill, area }} />
+  );
+}
+
+/**
+ * Panneau du bas (mobile). Retouches Manu 09/12/2026 :
+ * - le panneau prend la hauteur de son contenu ; s'il dépasse la zone visible, c'est
+ *   TOUT le panneau qui défile (titre compris) : rien ne glisse sous le titre ;
+ * - poignée fonctionnelle, zone de prise de 48 px sur toute la largeur : tirer vers le
+ *   BAS = fermer (comme la croix, jamais l'action) ; tirer vers le HAUT = agrandir
+ *   jusque sous l'en-tête si le contenu dépasse, sinon léger rebond (avis du skill
+ *   impeccable : attente native d'une feuille sans cran supérieur) ; mouvement réduit
+ *   respecté (ni suivi du doigt ni rebond).
+ * vaul (registre) reste chargé du glisser sur le reste du panneau ; la poignée gère le sien.
+ */
+function MobileSheet({
+  open,
+  onOpenChange,
+  title,
+  description,
+  children,
+  footer,
+  fill,
+  area,
+}: Omit<SheetProps, "size"> & { area: ReturnType<typeof useVisibleArea> }) {
+  const [agrandi, setAgrandi] = useState(false);
+  const panneau = useRef<HTMLDivElement>(null);
+  // Zone qui défile : une enveloppe INTÉRIEURE (vaul pose sous le panneau un
+  // pseudo-élément de 200 % de haut pour son rebond : le panneau lui-même ne doit pas défiler).
+  const defile = useRef<HTMLDivElement>(null);
+  const geste = useRef<{ y: number; id: number } | null>(null);
+  const reduit = useReducedMotion();
+  // Panneau refermé : il se rouvrira à sa hauteur naturelle (ajustement pendant le rendu).
+  const [ouvertVu, setOuvertVu] = useState(open);
+  if (ouvertVu !== open) {
+    setOuvertVu(open);
+    if (!open) setAgrandi(false);
+  }
+
+  const visible = area ? `${area.height}px` : "100dvh";
+  // Hauteur normale : au plus 80 % de la zone visible ; agrandi : jusque sous l'en-tête.
+  const max = `calc(${visible} * 0.8)`;
+  // Agrandi : jusque sous l'en-tête de l'appli (3,5 rem + encoche).
+  const plein = `calc(${visible} - 3.5rem - env(safe-area-inset-top))`;
+  const hauteur = fill || agrandi ? plein : undefined;
+
+  const deplacer = (dy: number) => {
+    const el = panneau.current;
+    if (!el || reduit) return;
+    // Vers le bas : suit le doigt ; vers le haut : résistance (au plus 24 px).
+    el.style.transition = "none";
+    el.style.translate = `0 ${dy > 0 ? dy : Math.max(dy / 4, -24)}px`;
+  };
+  const relacher = (dy: number) => {
+    const el = panneau.current;
+    if (el) {
+      el.style.transition = reduit ? "" : "translate 220ms cubic-bezier(0.32, 0.72, 0, 1)";
+      el.style.translate = "";
+    }
+    if (dy > 40) return onOpenChange(false);
+    if (dy < -24) {
+      const z = defile.current;
+      const deborde = !!z && z.scrollHeight > z.clientHeight + 1;
+      if (deborde && !agrandi) setAgrandi(true);
+      else if (el && !reduit)
+        el.animate([{ translate: "0 0" }, { translate: "0 -12px" }, { translate: "0 0" }], { duration: 320, easing: "cubic-bezier(0.32, 0.72, 0, 1)" });
+    }
+  };
+
+  return (
     <Drawer open={open} onOpenChange={onOpenChange} repositionInputs={false}>
       <DrawerContent
-        style={
-          area
-            ? {
-                bottom: area.bottomInset,
-                maxHeight: `calc(${area.height}px - env(safe-area-inset-top) - 8px)`,
-                ...(fill ? { height: `calc(${area.height}px - env(safe-area-inset-top) - 8px)` } : {}),
-              }
-            : fill
-              ? { height: "calc(100dvh - env(safe-area-inset-top) - 8px)", maxHeight: "calc(100dvh - env(safe-area-inset-top) - 8px)" }
-              : undefined
-        }
+        ref={panneau}
+        // La poignée du registre (simple trait décoratif) est remplacée par la nôtre.
+        className="[&>div:first-child]:!hidden"
+        style={{
+          ...(area ? { bottom: area.bottomInset } : {}),
+          maxHeight: hauteur ?? max,
+          ...(hauteur ? { height: hauteur } : {}),
+        }}
       >
-        <DrawerHeader className="text-left">
+        <div ref={defile} className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain">
+        <div
+          data-poignee=""
+          aria-hidden="true"
+          className="sticky top-0 z-10 flex h-12 w-full shrink-0 cursor-grab touch-none items-center justify-center bg-popover"
+          onPointerDown={(e) => {
+            e.stopPropagation();
+            geste.current = { y: e.clientY, id: e.pointerId };
+            e.currentTarget.setPointerCapture(e.pointerId);
+          }}
+          onPointerMove={(e) => {
+            if (geste.current?.id === e.pointerId) deplacer(e.clientY - geste.current.y);
+          }}
+          onPointerUp={(e) => {
+            if (geste.current?.id !== e.pointerId) return;
+            const dy = e.clientY - geste.current.y;
+            geste.current = null;
+            relacher(dy);
+          }}
+          onPointerCancel={() => {
+            geste.current = null;
+            relacher(0);
+          }}
+        >
+          <span className="h-1 w-[100px] rounded-full bg-muted" />
+        </div>
+        <DrawerHeader className="pt-0 text-left">
           <div className="flex items-start justify-between gap-2">
             <DrawerTitle>{title}</DrawerTitle>
             <CloseButton onClose={() => onOpenChange(false)} />
           </div>
           <DrawerDescription className={description ? "text-left" : "sr-only"}>{description ?? title}</DrawerDescription>
         </DrawerHeader>
-        {children && <div className={`flex min-h-0 flex-1 flex-col gap-4 px-4 ${fill ? "overflow-hidden pb-[env(safe-area-inset-bottom)]" : "overflow-y-auto"}`}>{children}</div>}
-        {footer && <DrawerFooter className="pb-[max(1rem,env(safe-area-inset-bottom))]">{footer}</DrawerFooter>}
+        {children && <div className={`flex flex-col gap-4 px-4 ${fill ? "min-h-0 flex-1 overflow-hidden pb-[env(safe-area-inset-bottom)]" : "shrink-0"}`}>{children}</div>}
+        {footer && <DrawerFooter className="shrink-0 pb-[max(1rem,env(safe-area-inset-bottom))]">{footer}</DrawerFooter>}
+        </div>
       </DrawerContent>
     </Drawer>
   );

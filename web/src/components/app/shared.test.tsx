@@ -54,7 +54,7 @@ describe("InfoPopover ⓘ", () => {
 });
 
 describe("confirm() (AlertDialog)", () => {
-  it("résout vrai sur l'action, faux sur Annuler", async () => {
+  it("résout vrai sur l'action, faux sur la croix « Fermer » (Manu 09/12/2026)", async () => {
     render(<ConfirmHost />);
     let p!: Promise<boolean>;
     act(() => {
@@ -66,7 +66,7 @@ describe("confirm() (AlertDialog)", () => {
     act(() => {
       p = confirm({ title: "Vider la corbeille ?" });
     });
-    fireEvent.click(await screen.findByRole("button", { name: "Annuler" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Fermer" }));
     await expect(p).resolves.toBe(false);
   });
 });

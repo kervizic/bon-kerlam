@@ -81,7 +81,7 @@ test("outils métier : recadrage et documents hors réseau sont nommés", async 
 
 test("outil métier : fenêtre du QR de partage admise, rien d'autre", async ({ page }) => {
   await page.goto("?demo=1#/mes-documents");
-  await page.getByRole("button", { name: "Partager" }).click();
+  await page.getByRole("button", { name: /^Partager (mes|les) documents$/ }).click();
   await expect(page.locator('[role="dialog"] [data-outil-metier="partage-qr"]')).toHaveCount(1);
   await page.waitForTimeout(400);
   expect(await flottants(page)).toEqual([]);

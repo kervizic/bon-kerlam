@@ -20,7 +20,7 @@ test.describe("Réglages (mode démo)", () => {
     await page.getByRole("button", { name: "Se déconnecter" }).click();
     const dialog = page.getByRole("alertdialog", { name: "Se déconnecter ?" });
     await expect(dialog).toContainText("Face ID conservé");
-    await dialog.getByRole("button", { name: "Annuler" }).click();
+    await dialog.getByRole("button", { name: "Fermer" }).click(); // croix (Manu 09/12/2026)
     await expect(dialog).toBeHidden();
     await page.getByRole("button", { name: "Se déconnecter" }).click();
     await page.getByRole("alertdialog").getByRole("button", { name: "Se déconnecter" }).click();
