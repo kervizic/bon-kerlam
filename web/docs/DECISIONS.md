@@ -1358,3 +1358,14 @@ Manu, capture iPhone : « Le paneau masque le menu ? » (barre floutée et assom
 `components/app/sheet.tsx` arrête le voile au bord haut de la barre et pose sur la barre un calque
 transparent sans filtre : un toucher ferme le panneau sans changer d'onglet. Calque et voile
 raccourci gardés 600 ms après la fermeture (animation). Inchangés : plein écran, clavier, ordinateur.
+
+## Barre de menu cliquable sous un panneau (09/12/2026)
+
+Manu : « Le menu doit rester cliquable ! » (refus du calque qui fermait sans changer d'onglet).
+Calque retiré. La barre (`app/shell/bottom-bar.tsx`) porte `pointer-events-auto` (la modale met
+`pointer-events: none` sur body) et `aria-live="off"` (aria-hidden, utilisé par la modale, épargne
+les éléments aria-live : barre lisible aux lecteurs d'écran, sans annonce). Un toucher sur un
+onglet est un toucher hors du panneau : fermeture habituelle (mêmes effets : fiche rapide =
+saisie enregistrée ; motif d'annulation = effacé, rien d'annulé), puis navigation. Voile toujours
+arrêté au bord haut de la barre. Le piège à focus de la modale reste : au clavier, la barre ne
+s'atteint pas par Tab tant que le panneau est ouvert (comportement d'avant).
