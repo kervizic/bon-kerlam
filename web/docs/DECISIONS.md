@@ -1235,3 +1235,25 @@ Source : kertec-cc-worktrees/ui-refonte-pro/app/src/features/viewer (lecture seu
 - Fiches : « NOM Prénom » pour tous.
 - Lettres au bureau : chauffeur sur chaque ligne ; recherche par morceaux (`lib/logic/recherche.ts`),
   sans accents ni casse, sur chauffeur, client, numéro, date, projet, contact, camion.
+
+## Liste : états en interrupteurs, barre d'outils (Manu 09/12/2026, partie A)
+
+- « À signer / Signées / Annulées » : trois interrupteurs indépendants (aria-pressed), orange = affiché,
+  gris = masqué ; au moins un allumé ; « À signer » seul par défaut ; choix mémorisé sur l'appareil
+  (`STORAGE.local.lvEtats`, lecture / écriture protégées). États mélangés : lignes triées par date,
+  chaque ligne porte son état ; une lettre annulée n'a ni case ni geste.
+- Barre d'outils (`ListToolbar`) : case « tout cocher », recherche toujours visible (aussi côté
+  chauffeur), poubelle, « Signer N » en action texte ; n'agit que sur les lettres à signer.
+
+## Uniformisation visible (Manu 09/12/2026, partie B)
+
+Un jeu de styles court et fermé, une brique par rôle (src/components/app) :
+titre de page / section (aussi titre de panneau, 18) / libellé ; `BrandButton` (principal, contour
+orange, ton « danger » rouge) ; `SecondaryButton` (contour gris 1 px) ; `TextAction` (orange, icône
+20 px DEVANT, obligatoire, rouge si destructive) ; `BackAction` (gris, navigation) ; `IconAction`
+(24 px, cible 48 px, tableaux compris) ; champ = `nativeControlClass` (recherche comprise) ; `<select>`
+sans apparence du navigateur, chevron dessiné (brand.css) ; `CARTE` / `LIGNE` (surface.ts) ;
+`Etiquette` (état : texte 14, point de couleur si attention, plus de pastille) ; `ListToolbar` +
+`ListSearch` + `StateToggles` ; `Sheet`, `confirm`, toasts inchangés. Pages : pile `gap-4`, cartes `p-4`,
+lignes `px-4 py-3`, côté chauffeur largeur `max-w-2xl`. Garde : `briques.test.ts` (« une seule variante
+par rôle »).

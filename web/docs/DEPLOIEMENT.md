@@ -400,3 +400,8 @@ l'ancien dossier.
   - noms : UPDATE par id depuis `fiches-avant.txt` ;
   - vignettes : suppression des 10 chemins `*.thumb.jpg` listés au rattrapage ;
   - en dernier recours : `pg_restore` de `bon-db.dump`.
+
+## Liste en interrupteurs (partie A, 09/12/2026, 12 h 57)
+
+- Commit c5adde9, dossier `/opt/bon-kerlam/react-releases/20261209-125741/` (empreintes OK), lien basculé.
+  Interface seule. Retour : `ln -sfn /opt/bon-kerlam/react-releases/20261209-122548 /opt/bon-kerlam/react`

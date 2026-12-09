@@ -3,7 +3,7 @@
  * Hors ligne. Annoncé poliment aux lecteurs d'écran quand il change.
  */
 import { useEffect } from "react";
-import { Badge } from "@/components/ui/badge";
+import { Etiquette } from "@/components/app/etiquette";
 import { listenNetworkStatus, useSyncSnapshot, deriveSyncState, type SyncState } from "@/lib/sync-status";
 
 export const SYNC_LABELS: Record<SyncState, string> = {
@@ -12,7 +12,7 @@ export const SYNC_LABELS: Record<SyncState, string> = {
   offline: "Hors ligne",
 };
 
-const SYNC_COLORS = { saved: "green", sending: "amber", offline: "red" } as const;
+const SYNC_TONS = { saved: "ok", sending: "attention", offline: "alerte" } as const;
 
 export function SyncBadge({ className }: { className?: string }) {
   useEffect(() => listenNetworkStatus(), []);
@@ -24,9 +24,9 @@ export function SyncBadge({ className }: { className?: string }) {
       : undefined;
   return (
     <span role="status" aria-live="polite" className={className} title={title}>
-      <Badge variant="dot" color={SYNC_COLORS[state]} data-sync-state={state}>
-        {SYNC_LABELS[state]}
-      </Badge>
+      <span data-sync-state={state}>
+        <Etiquette ton={SYNC_TONS[state]}>{SYNC_LABELS[state]}</Etiquette>
+      </span>
     </span>
   );
 }

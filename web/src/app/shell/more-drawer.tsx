@@ -1,3 +1,4 @@
+import { TextAction } from "@/components/app/text-action";
 /**
  * Menu « Plus » (mobile, décision Manu : Drawer shadcn) : sélecteur de vue,
  * toutes les sections du mode avec UNE seule entrée active (corrige M4),
@@ -6,7 +7,6 @@
 import { LogOut } from "lucide-react";
 import { NavLink, useLocation } from "react-router";
 import { confirm } from "@/components/app/confirm";
-import { Button } from "@/components/ui/button";
 import { Sheet } from "@/components/app/sheet";
 import { cn } from "@/lib/utils";
 import { routesForMode } from "../routes";
@@ -46,10 +46,10 @@ export function MoreDrawer({ open, onOpenChange }: { open: boolean; onOpenChange
               })}
             </ul>
           </nav>
-          <Button
-            variant="destructive"
+          <TextAction tone="danger"
+            
             className="text-destructive"
-            leadingIcon={LogOut}
+            icon={LogOut}
             onClick={async () => {
               onOpenChange(false);
               const ok = await confirm({
@@ -62,7 +62,7 @@ export function MoreDrawer({ open, onOpenChange }: { open: boolean; onOpenChange
             }}
           >
             Se déconnecter
-          </Button>
+          </TextAction>
         </div>
     </Sheet>
   );

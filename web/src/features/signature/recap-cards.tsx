@@ -1,3 +1,4 @@
+import { SecondaryButton } from "@/components/app/secondary-button";
 /**
  * Récapitulatif détaillé des lettres avant signature (port de front/
  * buildRecapCard / renderSignatureRecap) : une carte TOUT DÉPLIÉE par lettre,
@@ -9,9 +10,7 @@
  */
 import { ArrowRight, FileDown } from "lucide-react";
 import { useEffect, useState } from "react";
-import { Button } from "@/components/ui/button";
 import { loadData } from "@/lib/api/queries";
-import { cn } from "@/lib/utils";
 import { exportLvPdf } from "@/features/pdf/lv-pdf";
 import type { LettreVoiture } from "@/lib/api/types";
 import { TYPO } from "@/lib/typo";
@@ -68,7 +67,7 @@ export function RecapCard({ letter, recap }: { letter: RecapLv; recap: LvRecap |
         return <Line key={`p${i}`} k="Prestation" v={`${p.libelle ?? ""}${p.materiel ? ` - ${p.materiel}` : ""}${q ? ` · ${q}` : ""}`} />;
       })}
       {(recap?.tours ?? []).map((t, i) => (
-        <div key={`t${i}`} className={cn("flex flex-col gap-1 rounded-lg border-l-4 bg-muted/60 px-3 py-2 text-sm", t.sens_aff === "Retour" ? "border-l-brand" : "border-l-ker")}>
+        <div key={`t${i}`} className="flex flex-col gap-1 rounded-xl border bg-card px-4 py-3 text-sm">
           {t.sens_aff && <span className="text-sm font-medium text-muted-foreground">{t.sens_aff}</span>}
           <span className="flex flex-wrap items-center gap-1">
             {join(t.chargement_nom, t.chargement_adresse) || "-"}
@@ -87,9 +86,9 @@ export function RecapCard({ letter, recap }: { letter: RecapLv; recap: LvRecap |
         </div>
       ))}
       {!recap?.lv && !recap?.tours?.length && !recap?.prestations?.length && <p className="text-sm text-muted-foreground">Aucun détail.</p>}
-      <Button variant="secondary" leadingIcon={FileDown} className="self-start" onClick={() => void exportLvPdf(letter, letter.chauffeur_id ?? null)}>
+      <SecondaryButton leadingIcon={FileDown} className="self-start" onClick={() => void exportLvPdf(letter, letter.chauffeur_id ?? null)}>
         Voir le PDF
-      </Button>
+      </SecondaryButton>
     </article>
   );
 }

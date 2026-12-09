@@ -1,3 +1,5 @@
+import { Etiquette } from "@/components/app/etiquette";
+import { SecondaryButton } from "@/components/app/secondary-button";
 /**
  * Onglet « Documents » du chauffeur (port de front/ my-documents.js, refonte
  * Manu + skill impeccable du 08/12/2026, « usine à gaz » et texte écrasé) :
@@ -22,7 +24,7 @@ import { TextAction } from "@/components/app/text-action";
 import { IconAction } from "@/components/app/icon-action";
 import { InfoPopover } from "@/components/app/info-popover";
 import { useViewMode } from "@/app/view-mode";
-import { Share2, Clock, FileText, Pencil, Trash2 } from "lucide-react";
+import { ArrowLeftRight, Clock, FileText, Pencil, Share2, Trash2 } from "lucide-react";
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { useSearchParams } from "react-router";
 import { AddTextButton } from "@/components/app/add-text-button";
@@ -30,7 +32,6 @@ import { confirm } from "@/components/app/confirm";
 import { FormField, nativeControlClass } from "@/components/app/form-field";
 import { EmptyState } from "@/components/app/page-state";
 import { HoverActions, SwipeRow, type RowAction } from "@/components/app/swipe-row";
-import { Button } from "@/components/ui/button";
 import {
   DOC_TYPES,
   EXPIRY_HINTS,
@@ -137,14 +138,16 @@ export function ThumbStack({ doc }: { doc: DocLike }) {
 
 /** Échéance : « Valable jusqu'au … » ; orange + pastille si < 60 j ; rouge si dépassée. */
 export function Expiry({ doc }: { doc: DocRow }) {
-  if (!doc.expiration) return <span className="text-muted-foreground">Sans date de fin</span>;
+  if (!doc.expiration) return <Etiquette>Sans date de fin</Etiquette>;
   const st = expiryStatus(doc.expiration);
   const date = formatDateFr(doc.expiration);
+  // Étiquette d'état unique (09/12/2026) : gris si valable, orange + point si < 60 j, rouge + point si dépassée.
   return (
-    <span className={cn("inline-flex items-center gap-1.5 font-medium tabular-nums", st === "expired" ? "text-status-expired" : st === "soon" ? "text-status-soon" : "text-foreground")} data-status={st ?? ""}>
-      {(st === "expired" || st === "soon") && <span aria-hidden="true" className={cn("size-2 shrink-0 rounded-full", st === "expired" ? "bg-status-expired" : "bg-brand")} />}
-      {st === "expired" ? `Expiré depuis le ${date}` : `Valable jusqu'au ${date}`}
-      {st === "soon" && <span className="sr-only"> (expire bientôt)</span>}
+    <span data-status={st ?? ""}>
+      <Etiquette ton={st === "expired" ? "alerte" : st === "soon" ? "attention" : "neutre"}>
+        {st === "expired" ? `Expiré depuis le ${date}` : `Valable jusqu'au ${date}`}
+        {st === "soon" && <span className="sr-only"> (expire bientôt)</span>}
+      </Etiquette>
     </span>
   );
 }
@@ -461,7 +464,7 @@ export function DocEditor({
   const titre = exists || type ? docShortTitle(draft) : "Nouveau document";
 
   return (
-    <div className="mx-auto flex max-w-2xl flex-col gap-5">
+    <div className="mx-auto flex max-w-2xl flex-col gap-4">
       <div className="flex flex-col gap-1">
         {titreNiveau === "h1" ? (
           <>
@@ -503,7 +506,7 @@ export function DocEditor({
           {!exists && (
             <p className="-mt-3 flex flex-wrap items-center gap-x-2 text-sm text-muted-foreground">
               {TYPE_HINTS[type]}
-              <TextAction className="-ml-3" onClick={() => change({ type: null }, false)}>
+              <TextAction icon={ArrowLeftRight} className="-ml-3" onClick={() => change({ type: null }, false)}>
                 Changer de type
               </TextAction>
             </p>
@@ -535,10 +538,10 @@ export function DocEditor({
             {(p) => <input {...p} type="date" className={cn(nativeControlClass, "max-w-xs")} value={draft.expiration ?? ""} onChange={(e) => change({ expiration: e.target.value || null }, true)} />}
           </FormField>
           {exists && (
-            <Button
-              variant="destructive"
-              className="self-start text-destructive"
-              leadingIcon={Trash2}
+            <TextAction
+              tone="danger"
+              className="-ml-3 self-start"
+              icon={Trash2}
               onClick={async () => {
                 if (!(await confirm({ title: `Supprimer : ${docShortTitle(draft)} ?`, description: "Le document et ses fichiers seront supprimés.", confirmLabel: "Supprimer", destructive: true }))) return;
                 if (timer.current) clearTimeout(timer.current);
@@ -547,7 +550,7 @@ export function DocEditor({
               }}
             >
               Supprimer ce document
-            </Button>
+            </TextAction>
           )}
         </>
       )}
@@ -600,12 +603,12 @@ function Face({
           <span className="block font-medium">{titre}</span>
           <span className="block text-sm text-muted-foreground">{present ? (isPdfPath(draft[`${side}_path`]) ? "PDF" : "Photo") : "Aucun fichier"}</span>
         </span>
-        <Button variant="secondary" className="shrink-0" onClick={onPick}>
+        <SecondaryButton className="shrink-0" onClick={onPick}>
           {present ? "Remplacer" : side === "recto" ? "Ajouter le recto" : "Ajouter le verso"}
-        </Button>
+        </SecondaryButton>
       </div>
       {present && onRemove && (
-        <TextAction tone="danger" className="-ml-3 self-start" onClick={onRemove}>
+        <TextAction icon={Trash2} tone="danger" className="-ml-3 self-start" onClick={onRemove}>
           Retirer le verso
         </TextAction>
       )}

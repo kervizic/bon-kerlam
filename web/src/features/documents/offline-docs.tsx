@@ -1,3 +1,4 @@
+import { SecondaryButton } from "@/components/app/secondary-button";
 /**
  * Écran de connexion, sans session et hors ligne : accès aux documents déjà en
  * cache sur l'appareil, en LECTURE SEULE avec « Montrer » (contrôle routier).
@@ -7,7 +8,6 @@
 import { FileText } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Sheet } from "@/components/app/sheet";
-import { Button } from "@/components/ui/button";
 import { sortDocs } from "@/lib/logic/doc-store";
 import { DocLine, DocViewer } from "./documents-page";
 import { docsStore, type Doc } from "./docs-store";
@@ -29,9 +29,9 @@ export function OfflineDocsButton() {
   if (!docs.length) return null;
   return (
     <>
-      <Button variant="secondary" leadingIcon={FileText} className="w-full" onClick={() => setOpen(true)}>
+      <SecondaryButton leadingIcon={FileText} className="w-full" onClick={() => setOpen(true)}>
         Mes documents (sans réseau)
-      </Button>
+      </SecondaryButton>
       <Sheet open={open} onOpenChange={setOpen} title="Mes documents" description="Consultation sans réseau, en lecture seule.">
         <ul className="flex max-h-[60dvh] flex-col gap-2 overflow-y-auto pb-2" aria-label="Documents en cache" data-outil-metier="documents-hors-reseau">
           {docs.map((d) => (

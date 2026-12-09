@@ -1,3 +1,4 @@
+import { SecondaryButton } from "@/components/app/secondary-button";
 /**
  * « Aujourd'hui » : la lettre de voiture du jour (port de front/ #view-today).
  * En-tête : numéro (ou « Brouillon »), date, camion, client (+ adresse si la
@@ -9,7 +10,7 @@ import { SectionHeader } from "@/components/app/section-header";
 import { TextAction } from "@/components/app/text-action";
 import { IconAction } from "@/components/app/icon-action";
 import { useQueryClient } from "@tanstack/react-query";
-import { Ban, CalendarCheck, CheckCheck, ChevronDown, ChevronUp, Clock, Pencil, FileDown, Lock, PenLine, RotateCcw, Trash2, X } from "lucide-react";
+import { Ban, CalendarCheck, CheckCheck, ChevronDown, ChevronUp, Clock, FileDown, Lock, PenLine, Pencil, RotateCcw, Trash2, X } from "lucide-react";
 import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router";
 import { BrandButton } from "@/components/app/brand-button";
@@ -21,7 +22,6 @@ import { ErrorState, LoadingState } from "@/components/app/page-state";
 import { Sheet } from "@/components/app/sheet";
 import { AnnulationSheet } from "@/features/mes-lv/annulation-sheet";
 import { SyncBadge } from "@/components/app/sync-badge";
-import { Button } from "@/components/ui/button";
 import { DisclosurePanel } from "@/components/app/disclosure-panel";
 import { useMediaQuery } from "@/lib/use-media-query";
 import { lvCompleteness, phraseManquePourSigner } from "@/lib/logic/completeness";
@@ -543,9 +543,9 @@ export function TodayPage() {
           {termine && (
             <div className="mt-3 flex flex-wrap items-center gap-3">
               <p className="text-foreground">Le bon est terminé : rouvrez-le pour compléter ces informations, puis signez.</p>
-              <Button variant="secondary" leadingIcon={RotateCcw} loading={action} onClick={() => void rouvrir()}>
+              <SecondaryButton leadingIcon={RotateCcw} loading={action} onClick={() => void rouvrir()}>
                 Rouvrir pour corriger
-              </Button>
+              </SecondaryButton>
             </div>
           )}
         </div>
@@ -561,7 +561,7 @@ export function TodayPage() {
           action={
             !deuxColonnes && (
               <TextAction
-                trailingIcon={ficheOuverte ? ChevronUp : ChevronDown}
+                icon={ficheOuverte ? ChevronUp : readOnly ? ChevronDown : Pencil}
                 aria-expanded={ficheOuverte}
                 aria-controls="fiche-contenu"
                 className="-mr-3"
@@ -572,7 +572,7 @@ export function TodayPage() {
             )
           }
         />
-        <div className="flex flex-col gap-3 rounded-xl border bg-card p-4 md:p-5">
+        <div className="flex flex-col gap-3 rounded-xl border bg-card p-4">
         {!ficheOuverte && <FicheResume lignes={resumeFiche()} rouge={showMissing} onOpen={() => setFicheOuverte(true)} />}
         <DisclosurePanel id="fiche-contenu" open={ficheOuverte}>
         <div className="flex flex-col gap-4 pt-1">
@@ -592,9 +592,9 @@ export function TodayPage() {
                   onChange={(e) => void saveField({ date_etablissement: e.target.value || undefined })}
                 />
                 {decalee && !readOnly && (
-                  <Button variant="secondary" leadingIcon={CalendarCheck} onClick={() => void saveField({ date_etablissement: aujourdhui })}>
+                  <SecondaryButton leadingIcon={CalendarCheck} onClick={() => void saveField({ date_etablissement: aujourdhui })}>
                     Aujourd'hui
-                  </Button>
+                  </SecondaryButton>
                 )}
               </div>
               {decalee && (
@@ -621,6 +621,7 @@ export function TodayPage() {
           action={
             clientId != null && !readOnly ? (
               <TextAction
+                icon={Pencil}
                 aria-label="Modifier le client"
                 className="-mr-3"
                 onClick={() => {
@@ -744,6 +745,7 @@ export function TodayPage() {
           action={
             draft.contact_id != null && !readOnly ? (
               <TextAction
+                icon={Pencil}
                 aria-label="Modifier le contact"
                 className="-mr-3"
                 onClick={() => {
@@ -925,9 +927,9 @@ export function TodayPage() {
         // « Terminer » / « Signer ». « Terminer » ne modifie RIEN : il ouvre le bon
         // suivant. Signé : « Terminer » seul.
         <div role="group" aria-label="Fin du bon" className={cn("mt-2 grid gap-2 md:ml-auto md:w-[22rem]", lv.statut !== "signee" && "grid-cols-2")}>
-          <Button variant="secondary" leadingIcon={CheckCheck} aria-label="Terminer : ouvrir le bon suivant" className="w-full" onClick={ouvrirBonSuivant}>
+          <SecondaryButton leadingIcon={CheckCheck} aria-label="Terminer : ouvrir le bon suivant" className="w-full" onClick={ouvrirBonSuivant}>
             Terminer
-          </Button>
+          </SecondaryButton>
           {lv.statut === "envoyee" ? (
             <BrandButton className="w-full" onClick={() => startSignature([lv])}>
               Relancer ou annuler
@@ -950,14 +952,14 @@ export function TodayPage() {
         // différentes ? »), libellés courts ; noms accessibles complets.
         <div role="group" aria-label="Fin du bon" className="mt-2 grid grid-cols-2 gap-2 md:ml-auto md:w-[22rem]">
           {peutTerminer && (
-            <Button variant="secondary" leadingIcon={CheckCheck} aria-label="Terminer le bon" className="w-full" onClick={demanderFin}>
+            <SecondaryButton leadingIcon={CheckCheck} aria-label="Terminer le bon" className="w-full" onClick={demanderFin}>
               Terminer
-            </Button>
+            </SecondaryButton>
           )}
           {termine && (
-            <Button variant="secondary" leadingIcon={RotateCcw} aria-label="Rouvrir pour corriger" loading={action} className="w-full" onClick={() => void rouvrir()}>
+            <SecondaryButton leadingIcon={RotateCcw} aria-label="Rouvrir pour corriger" loading={action} className="w-full" onClick={() => void rouvrir()}>
               Rouvrir
-            </Button>
+            </SecondaryButton>
           )}
           <BrandButton leadingIcon={PenLine} className={cn("w-full", !peutTerminer && !termine && "col-span-2")} onClick={sign}>
             Signer

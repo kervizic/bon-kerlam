@@ -1,3 +1,4 @@
+import { SecondaryButton } from "@/components/app/secondary-button";
 /**
  * Écrans bureau des référentiels (port de front/ app.js 4035-5226, 5786-5877) :
  * Projets, Camions, Chauffeurs, Articles, Prestations, Utilisateurs. Mêmes
@@ -7,7 +8,6 @@ import { useQuery } from "@tanstack/react-query";
 import { LogOut } from "lucide-react";
 import { useProfile } from "@/app/session";
 import { confirm } from "@/components/app/confirm";
-import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { loadData, useCamionsQuery, useClientsQuery, useContactsQuery, useMaterielsQuery } from "@/lib/api/queries";
 import type { Article, Camion, Chauffeur, Prestation, Projet, Utilisateur } from "@/lib/api/types";
@@ -163,8 +163,7 @@ export function ChauffeursPage() {
       <div className="flex flex-col gap-4 border-t pt-4">
         {roles.includes("admin") && <ChauffeurDocuments chauffeur={c} />}
         {roles.includes("bureau") && !c.date_sortie && (
-          <Button
-            variant="secondary"
+          <SecondaryButton
             leadingIcon={LogOut}
             className="self-start"
             onClick={async () => {
@@ -178,7 +177,7 @@ export function ChauffeursPage() {
             }}
           >
             Départ du salarié
-          </Button>
+          </SecondaryButton>
         )}
       </div>
     ),
@@ -216,8 +215,7 @@ function ArticleFusion({ article }: { article: Article }) {
               </option>
             ))}
           </select>
-          <Button
-            variant="secondary"
+          <SecondaryButton
             disabled={!cible}
             onClick={async () => {
               if (!cible) return;
@@ -233,7 +231,7 @@ function ArticleFusion({ article }: { article: Article }) {
             }}
           >
             Fusionner
-          </Button>
+          </SecondaryButton>
         </div>
       )}
     </div>

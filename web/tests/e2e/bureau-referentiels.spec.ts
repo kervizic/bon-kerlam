@@ -23,7 +23,6 @@ test.describe("bureau : référentiels (mode démo)", () => {
       await expect(page.getByRole("dialog")).toBeVisible();
       await expectNoAxeViolations(page);
       await page.keyboard.press("Escape");
-      if (isMobile) await page.getByRole("button", { name: `Rechercher : ${title}` }).click();
       await page.getByRole("searchbox", { name: `Rechercher : ${title}` }).fill("zzzzzz-introuvable");
       await expect(page.getByText("Aucun résultat")).toBeVisible();
     });
@@ -142,27 +141,19 @@ test("ancienne adresse « Documents des chauffeurs » : admin -> Chauffeurs, sin
   await expect(page).toHaveURL(/#\/mes-documents$/);
 });
 
-test("mobile : recherche repliable (loupe, croix, chevron, pastille, Échap)", async ({ page, isMobile }) => {
+test("mobile : recherche toujours visible dans la barre d'outils (modèle de la Liste), croix pour vider", async ({ page, isMobile }) => {
   test.skip(!isMobile, "mobile");
   await page.goto("?demo=1#/camions");
-  const loupe = page.getByRole("button", { name: "Rechercher : Camions" });
-  await expect(page.getByRole("searchbox")).toHaveCount(0);
-  await expect(loupe).toHaveAttribute("aria-expanded", "false");
-  await loupe.click();
-  const box = page.getByRole("searchbox", { name: "Rechercher : Camions" });
-  await expect(box).toBeFocused();
+  // Uniformisation visible (09/12/2026) : plus de loupe repliable, même barre que les lettres.
+  await expect(page.getByRole("button", { name: "Rechercher : Camions" })).toHaveCount(0);
+  const box = page.getByRole("region", { name: "Outils : Camions" }).getByRole("searchbox", { name: "Rechercher : Camions" });
+  await expect(box).toBeVisible();
   await box.fill("GH");
   await expect(page.getByRole("list", { name: "Camions" }).getByRole("listitem")).toHaveCount(1);
-  await page.getByRole("button", { name: "Replier la recherche" }).click();
-  await expect(page.getByRole("searchbox")).toHaveCount(0);
-  await expect(page.getByRole("button", { name: "Rechercher : Camions (filtre actif)" })).toBeVisible();
-  await expect(page.getByRole("list", { name: "Camions" }).getByRole("listitem")).toHaveCount(1);
-  await page.getByRole("button", { name: "Rechercher : Camions (filtre actif)" }).click();
-  await expect(box).toHaveValue("GH");
   await page.getByRole("button", { name: "Effacer la recherche" }).click();
   await expect(box).toHaveValue("");
-  await page.keyboard.press("Escape");
-  await expect(page.getByRole("searchbox")).toHaveCount(0);
+  await expect(box).toBeFocused();
+  await expect(page.getByRole("list", { name: "Camions" }).getByRole("listitem")).not.toHaveCount(1);
 });
 
 test("tableau : tri en trois états (croissant, décroissant, ordre par défaut)", async ({ page, isMobile }) => {

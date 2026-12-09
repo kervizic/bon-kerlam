@@ -41,6 +41,12 @@
 :is(button, a).isolate.w-9:not(table *) {
   width: 48px;
 }
+/* Uniformisation visible (09/12/2026) : UNE action en icône, 48 × 48 partout, y compris
+   dans les lignes des tableaux de l'ordinateur (icône 24 px). */
+table :is(button, a).isolate.h-9.w-9 {
+  height: 48px;
+  width: 48px;
+}
 input[data-slot="input"].h-9,
 div.h-9:has(> input[role="combobox"]),
 div.h-9:has(> * > input[role="combobox"]),
@@ -91,11 +97,32 @@ input[type="time"]::-webkit-datetime-edit,
 input[type="date"]::-webkit-datetime-edit {
   padding: 0;
 }
-/* Listes natives : flèche et texte restent dans la boîte, sans élargir la colonne. */
+/* Listes natives : flèche et texte restent dans la boîte, sans élargir la colonne.
+   Uniformisation visible (09/12/2026) : plus d'apparence propre au navigateur ; même
+   boîte que les champs de saisie et chevron dessiné à droite (24 px, gris secondaire).
+   Le sélecteur natif (roue d'iOS) reste au toucher. */
 select {
   min-width: 0;
   max-width: 100%;
   text-overflow: ellipsis;
+  -webkit-appearance: none;
+  appearance: none;
+  padding-right: 2.75rem;
+  background-image: var(--chevron-champ);
+  background-repeat: no-repeat;
+  background-position: right 0.75rem center;
+  background-size: 20px 20px;
+}
+:root {
+  --chevron-champ: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23595959' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+}
+[data-theme="sombre"] {
+  --chevron-champ: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23b8b6b2' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="clair"]) {
+    --chevron-champ: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23b8b6b2' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  }
 }
 
 /* Bordure des champs du registre (Input, cadre du Combobox) au même contraste

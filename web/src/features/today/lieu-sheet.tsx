@@ -1,3 +1,4 @@
+import { SecondaryButton } from "@/components/app/secondary-button";
 /**
  * Choix d'un lieu de chargement / déchargement (port de front/ app.js
  * 5226-5786 + tour-address.js) :
@@ -19,7 +20,6 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { nativeControlClass } from "@/components/app/form-field";
 import { SearchForm, searchInputProps } from "@/components/app/search-field";
 import { Sheet } from "@/components/app/sheet";
-import { Button } from "@/components/ui/button";
 import { loadData, useSiteSocietesQuery } from "@/lib/api/queries";
 import { useProfile } from "@/app/session";
 import { peutModifier } from "@/lib/logic/droits";
@@ -240,12 +240,12 @@ export function LieuSheet({ open, which, projets, sites, clientId, current, nume
         )}
       </SearchForm>
       <div className="flex shrink-0 flex-wrap items-center gap-2">
-        <Button variant="secondary" leadingIcon={LocateFixed} loading={locating} title="Remplir avec l'adresse de votre position" onClick={() => void ici()}>
+        <SecondaryButton leadingIcon={LocateFixed} loading={locating} title="Remplir avec l'adresse de votre position" onClick={() => void ici()}>
           Ici
-        </Button>
-        <Button variant="secondary" leadingIcon={Navigation2} aria-pressed={!!near} title="Trier les sites du plus proche au plus loin" onClick={() => void toggleNear()}>
+        </SecondaryButton>
+        <SecondaryButton leadingIcon={Navigation2} aria-pressed={!!near} title="Trier les sites du plus proche au plus loin" onClick={() => void toggleNear()}>
           Près de moi
-        </Button>
+        </SecondaryButton>
         <AddTextButton
           className="ml-auto"
           onClick={() => {

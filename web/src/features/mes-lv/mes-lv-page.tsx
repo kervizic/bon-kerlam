@@ -168,7 +168,7 @@ export function MesLvPage({ bureau = false }: { bureau?: boolean } = {}) {
   const erreur = lettres.isError || (etats.includes("annulees") && annulees.isError);
 
   return (
-    <div className={`mx-auto flex flex-col gap-4 ${bureau ? "max-w-6xl" : "max-w-3xl"}`}>
+    <div className={`mx-auto flex flex-col gap-4 ${bureau ? "max-w-6xl" : "max-w-2xl"}`}>
       <PageHeader
         title={bureau ? "Lettres de voiture" : "Liste"}
         titleId="page-title"

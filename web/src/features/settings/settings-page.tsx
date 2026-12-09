@@ -1,3 +1,5 @@
+import { TextAction } from "@/components/app/text-action";
+import { SecondaryButton } from "@/components/app/secondary-button";
 /**
  * Réglages (port de front/ #view-reglages, côté chauffeur et commun) : Mes
  * documents, thème Auto / Clair / Sombre (déplacé du pied du menu latéral),
@@ -10,7 +12,6 @@ import { KeyRound, LogOut } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 import { confirm } from "@/components/app/confirm";
 import { PageHeader } from "@/components/app/page-state";
-import { Button } from "@/components/ui/button";
 import { RadioGroup, RadioItem } from "@/components/ui/radio-group";
 import { isUserCancel } from "@/features/auth/auth-logic";
 import { NAV_APP_OPTIONS, getNavApp, setNavApp, type NavApp } from "@/lib/nav-app";
@@ -24,7 +25,7 @@ import { TYPO } from "@/lib/typo";
 
 function Section({ title, id, children, description }: { title: string; id: string; children: ReactNode; description?: string }) {
   return (
-    <section aria-labelledby={id} className="flex flex-col gap-3 rounded-xl border bg-card p-4 md:p-5">
+    <section aria-labelledby={id} className="flex flex-col gap-3 rounded-xl border bg-card p-4">
       <div>
         <h2 id={id} className={TYPO.titreSection}>
           {title}
@@ -103,17 +104,17 @@ function PasskeysSection() {
                   <span className="block truncate text-sm font-medium">{label}</span>
                   {pk.created_at && <span className="text-sm text-muted-foreground">ajoutée le {formatDateFr(pk.created_at)}</span>}
                 </span>
-                <Button variant="secondary" onClick={() => void remove(pk, label)}>
+                <SecondaryButton onClick={() => void remove(pk, label)}>
                   Supprimer
-                </Button>
+                </SecondaryButton>
               </li>
             );
           })}
         </ul>
       )}
-      <Button variant="secondary" leadingIcon={KeyRound} className="self-start" loading={busy} onClick={() => void add()}>
+      <SecondaryButton leadingIcon={KeyRound} className="self-start" loading={busy} onClick={() => void add()}>
         Ajouter Face ID / une clé
-      </Button>
+      </SecondaryButton>
     </Section>
   );
 }
@@ -174,9 +175,9 @@ export function SettingsPage() {
           {profile?.nom && <p className="font-medium">{profile.nom}</p>}
           <p className="text-sm break-all text-muted-foreground">{profile?.email ?? email}</p>
         </div>
-        <Button variant="destructive" leadingIcon={LogOut} className="self-start text-destructive" onClick={() => void askLogout()}>
+        <TextAction tone="danger"  icon={LogOut} className="self-start" onClick={() => void askLogout()}>
           Se déconnecter
-        </Button>
+        </TextAction>
       </Section>
 
       <nav aria-label="Liens utiles" className="flex flex-wrap gap-x-6 gap-y-2 px-1 pb-4 text-sm">

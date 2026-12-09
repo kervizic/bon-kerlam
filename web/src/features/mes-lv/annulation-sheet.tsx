@@ -1,3 +1,4 @@
+import { BrandButton } from "@/components/app/brand-button";
 /**
  * Annulation avec motif (0041, décision Manu 07/12/2026 : plus de brouillon ni
  * de corbeille). Toute lettre non signée s'ANNULE : numéro conservé, visible dans
@@ -7,7 +8,6 @@
 import { useState } from "react";
 import { FormField, nativeControlClass } from "@/components/app/form-field";
 import { Sheet } from "@/components/app/sheet";
-import { Button } from "@/components/ui/button";
 import { loadData } from "@/lib/api/queries";
 import type { LettreVoiture, LvSupprimerLotResult } from "@/lib/api/types";
 import { notifyError } from "@/lib/notify";
@@ -56,9 +56,9 @@ export function AnnulationSheet({
       description={plan?.text}
       // Manu 09/12/2026 : « supprime Garder, la croix est plus intuitive » : un seul bouton.
       footer={
-        <Button variant="destructive" className="text-destructive" disabled={!plan?.actionable} loading={busy} onClick={() => void confirmer()}>
+        <BrandButton tone="danger" className="w-full" disabled={!plan?.actionable} loading={busy} onClick={() => void confirmer()}>
           {n > 1 ? "Annuler les lettres" : "Annuler la lettre"}
-        </Button>
+        </BrandButton>
       }
     >
       {plan?.needsMotif && (

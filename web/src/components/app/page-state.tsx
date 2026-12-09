@@ -1,3 +1,4 @@
+import { SecondaryButton } from "@/components/app/secondary-button";
 /**
  * États standard d'une page : chargement, vide, erreur. Utilisés par toutes les
  * pages pour un rendu homogène (point M7 de l'audit).
@@ -5,7 +6,6 @@
 import type { LucideIcon } from "lucide-react";
 import { CircleAlert, Inbox } from "lucide-react";
 import type { ReactNode } from "react";
-import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 import { TYPO } from "@/lib/typo";
@@ -15,7 +15,7 @@ export function LoadingState({ label = "Chargement…", rows = 4 }: { label?: st
     <div role="status" aria-live="polite" aria-busy="true" className="flex flex-col gap-3">
       <span className="sr-only">{label}</span>
       {Array.from({ length: rows }, (_, i) => (
-        <div key={i} className="flex items-center gap-3 rounded-lg border bg-card p-4" aria-hidden="true">
+        <div key={i} className="flex items-center gap-3 rounded-xl border bg-card p-4" aria-hidden="true">
           <Skeleton className="size-9 shrink-0 rounded-md" />
           <div className="flex flex-1 flex-col gap-2">
             <Skeleton className="h-4 w-2/5" />
@@ -81,9 +81,9 @@ export function ErrorState({
         description={description}
         action={
           onRetry && (
-            <Button variant="secondary" onClick={onRetry}>
+            <SecondaryButton onClick={onRetry}>
               Réessayer
-            </Button>
+            </SecondaryButton>
           )
         }
       />

@@ -1,3 +1,5 @@
+import { TextAction } from "@/components/app/text-action";
+import { SecondaryButton } from "@/components/app/secondary-button";
 /**
  * Fusion réversible des doublons, Clients et Sites (port de front/ app.js
  * 4152-4345, beta.22) : feuille « Fusionner des clients / sites » avec
@@ -6,13 +8,12 @@
  * bandeau « Doublons possibles (N) » (8 paires max) ; jamais automatique.
  */
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { ChevronRight, EyeOff, Merge, RotateCcw } from "lucide-react";
+import { ChevronDown, ChevronRight, EyeOff, Merge, RotateCcw } from "lucide-react";
 import { useState } from "react";
 import { BrandButton } from "@/components/app/brand-button";
 import { nativeControlClass } from "@/components/app/form-field";
 import { SearchForm, searchInputProps } from "@/components/app/search-field";
 import { Sheet } from "@/components/app/sheet";
-import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { loadData } from "@/lib/api/queries";
 import { notifyDeleted, notifyError, notifyInfo } from "@/lib/notify";
@@ -183,9 +184,10 @@ export function useFusion<T extends Row>({
   const ready = fusionReady(checked, garde);
 
   const button = (
-    <Button variant="secondary" leadingIcon={Merge} onClick={() => start()}>
+    // Action de liste : action en texte, comme « Signer » de la barre des lettres.
+    <TextAction icon={Merge} onClick={() => start()}>
       Fusionner
-    </Button>
+    </TextAction>
   );
 
   const pairs: DoublonPair[] = doublons.data ?? [];
@@ -194,7 +196,7 @@ export function useFusion<T extends Row>({
     const r = byId.get(String(id));
     const lines = r ? (details ? details(r) : [sub(r)]).filter(Boolean) : [];
     return (
-      <div className="flex min-w-0 flex-col gap-0.5 rounded-lg border bg-card p-3">
+      <div className="flex min-w-0 flex-col gap-0.5 rounded-xl border bg-card px-4 py-3">
         <span className="font-medium break-words">{r ? label(r) : nom}</span>
         {lines.map((l) => (
           <span key={l} className="text-sm break-words text-muted-foreground">
@@ -206,9 +208,9 @@ export function useFusion<T extends Row>({
     );
   };
   const alertes = pairs.length ? (
-    <section aria-labelledby={`doublons-${kind}`} className="flex flex-col gap-3 rounded-xl border border-status-soon/40 bg-status-soon-bg p-3 md:p-4">
+    <section aria-labelledby={`doublons-${kind}`} className="flex flex-col gap-3">
       <div className="flex flex-col gap-1">
-        <h2 id={`doublons-${kind}`} className={`${TYPO.titreSection} text-status-soon`}>
+        <h2 id={`doublons-${kind}`} className={TYPO.titreSection}>
           Doublons possibles ({pairs.length})
         </h2>
         <p className="text-sm text-foreground">
@@ -230,12 +232,12 @@ export function useFusion<T extends Row>({
                   {raisons.length ? raisons.join(", ") : "raison non transmise par le serveur"}.{contexte && ` ${contexte}`}
                 </p>
                 <span className="flex flex-wrap gap-2">
-                  <Button variant="secondary" leadingIcon={EyeOff} onClick={() => void ecarter(p.id_a, p.id_b)}>
+                  <SecondaryButton leadingIcon={EyeOff} onClick={() => void ecarter(p.id_a, p.id_b)}>
                     Pas un doublon
-                  </Button>
-                  <Button variant="secondary" leadingIcon={Merge} onClick={() => start([p.id_a, p.id_b])}>
+                  </SecondaryButton>
+                  <SecondaryButton leadingIcon={Merge} onClick={() => start([p.id_a, p.id_b])}>
                     Fusionner
-                  </Button>
+                  </SecondaryButton>
                 </span>
               </div>
             </li>
@@ -250,26 +252,20 @@ export function useFusion<T extends Row>({
   const blocEcartees = liste.length ? (
     <section aria-labelledby={`ecartees-${kind}`} className="flex flex-col gap-2">
       <h2 id={`ecartees-${kind}`}>
-        <button
-          type="button"
-          aria-expanded={voirEcartees}
-          onClick={() => setVoirEcartees((v) => !v)}
-          className="flex min-h-12 items-center gap-2 rounded-lg text-sm font-semibold text-muted-foreground outline-none hover:text-foreground focus-visible:ring-1 focus-visible:ring-[color:var(--focus-ring)]"
-        >
-          <ChevronRight aria-hidden="true" className={voirEcartees ? "size-4 rotate-90 transition-transform" : "size-4 transition-transform"} />
+        <TextAction icon={voirEcartees ? ChevronDown : ChevronRight} aria-expanded={voirEcartees} className="-ml-3" onClick={() => setVoirEcartees((v) => !v)}>
           Paires écartées ({liste.length})
-        </button>
+        </TextAction>
       </h2>
       {voirEcartees && (
         <ul className="flex flex-col gap-2" aria-label="Paires écartées">
           {liste.map((e) => (
-            <li key={`${e.id_min}-${e.id_max}`} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border bg-card px-3 py-2">
+            <li key={`${e.id_min}-${e.id_max}`} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border bg-card px-4 py-3">
               <span className="min-w-0 text-sm break-words">
                 {e.nom_min ?? `#${e.id_min}`} · {e.nom_max ?? `#${e.id_max}`}
               </span>
-              <Button variant="secondary" leadingIcon={RotateCcw} onClick={() => void retablir(e.id_min, e.id_max)}>
+              <SecondaryButton leadingIcon={RotateCcw} onClick={() => void retablir(e.id_min, e.id_max)}>
                 Rétablir
-              </Button>
+              </SecondaryButton>
             </li>
           ))}
         </ul>

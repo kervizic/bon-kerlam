@@ -1,3 +1,5 @@
+import { TYPO } from "@/lib/typo";
+import { BrandButton } from "@/components/app/brand-button";
 /**
  * `confirm()` en promesse, à la place du `window.confirm()` de front/ (décision
  * Manu : AlertDialog). Construit sur la primitive Radix AlertDialog (paquet
@@ -13,7 +15,6 @@ import { IconAction } from "@/components/app/icon-action";
 import { useSyncExternalStore, type ReactNode } from "react";
 import { X } from "lucide-react";
 import { AlertDialog as AD } from "radix-ui";
-import { Button } from "@/components/ui/button";
 
 export interface ConfirmOptions {
   title: string;
@@ -73,7 +74,7 @@ export function ConfirmHost() {
             {/* Manu 09/12/2026 : une croix pour renoncer, un seul bouton d'action. */}
             <div className="flex items-start justify-between gap-2">
               <div className="flex min-w-0 flex-col gap-1.5">
-                <AD.Title className="text-lg font-semibold">{pending.title}</AD.Title>
+                <AD.Title className={TYPO.titreSection}>{pending.title}</AD.Title>
                 <AD.Description className={pending.description ? "text-sm text-muted-foreground" : "sr-only"}>
                   {pending.description ?? pending.title}
                 </AD.Description>
@@ -83,14 +84,10 @@ export function ConfirmHost() {
               </AD.Cancel>
             </div>
             <AD.Action asChild>
-              <Button
-                variant={pending.destructive ? "destructive" : "primary"}
-                // Rouge du registre à 4,35:1 en sombre : texte au token de la charte (≥ 6,6:1).
-                className={pending.destructive ? "w-full text-destructive" : "w-full"}
-                onClick={() => settle(true)}
-              >
+              {/* Bouton d'action unique = bouton principal (contour orange, rouge si destructif). */}
+              <BrandButton tone={pending.destructive ? "danger" : "marque"} className="w-full" onClick={() => settle(true)}>
                 {pending.confirmLabel ?? "Confirmer"}
-              </Button>
+              </BrandButton>
             </AD.Action>
           </AD.Content>
         </AD.Portal>

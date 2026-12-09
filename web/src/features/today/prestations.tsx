@@ -191,7 +191,7 @@ export function Prestations({ lv, camionId, chauffeurId, readOnly, ensureLv, pre
   const uniteFor = (prestationId: string, current: string | null) => prestations.find((p) => String(p.id) === prestationId)?.unite_defaut ?? current;
 
   return (
-    <section aria-labelledby="prestations-title" className={embedded ? "flex flex-col gap-3 border-t pt-4" : "flex flex-col gap-3 rounded-xl border bg-card p-4 md:p-5"}>
+    <section aria-labelledby="prestations-title" className={embedded ? "flex flex-col gap-3 border-t pt-4" : "flex flex-col gap-3 rounded-xl border bg-card p-4"}>
       <div className="flex items-center justify-between">
         <h2 id="prestations-title" className={`flex items-center gap-2 ${TYPO.titreCarte}`}>
           Prestations

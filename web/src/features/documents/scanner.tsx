@@ -1,3 +1,5 @@
+import { StateToggles } from "@/components/app/list-toolbar";
+import { SecondaryButton } from "@/components/app/secondary-button";
 /**
  * Mode scanner (port de front/assets/my-documents.js « scanner » +
  * doc-scanner.js) : détection automatique des 4 coins, recadrage manuel par
@@ -8,7 +10,6 @@
 import { Check, Maximize, ScanLine, X } from "lucide-react";
 import { useEffect, useRef, useState, type PointerEvent as RPointerEvent } from "react";
 import { BrandButton } from "@/components/app/brand-button";
-import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { defaultCorners, fullCorners, type EnhanceMode, type Point, type RasterImage } from "@/lib/logic/doc-scanner";
 import { toJpegBlob } from "@/lib/logic/photo-watermark";
@@ -181,22 +182,19 @@ export function ScannerDialog({ file, engine = maisonEngine, onDone }: ScannerPr
         {/* Mobile : grille régulière (outils 2 × 2, puis Annuler / Valider) ; ordinateur : une ligne. */}
         <div className="flex flex-col gap-2 md:flex-row md:items-center md:justify-between">
           <div className="grid grid-cols-2 gap-2 md:flex md:gap-1" role="group" aria-label="Réglages du recadrage">
-            <Button variant="secondary" leadingIcon={ScanLine} disabled={!img} onClick={async () => img && setCorners((await engine.detect(img)) ?? defaultCorners(img.width, img.height))}>
+            <SecondaryButton leadingIcon={ScanLine} disabled={!img} onClick={async () => img && setCorners((await engine.detect(img)) ?? defaultCorners(img.width, img.height))}>
               Auto
-            </Button>
-            <Button variant="secondary" leadingIcon={Maximize} disabled={!img} onClick={() => img && setCorners(fullCorners(img.width, img.height))}>
+            </SecondaryButton>
+            <SecondaryButton leadingIcon={Maximize} disabled={!img} onClick={() => img && setCorners(fullCorners(img.width, img.height))}>
               Pleine image
-            </Button>
-            {(["couleur", "nb"] as const).map((m) => (
-              <Button key={m} variant={mode === m ? "primary" : "secondary"} aria-pressed={mode === m} onClick={() => setMode(m)}>
-                {m === "couleur" ? "Couleur" : "N&B"}
-              </Button>
-            ))}
+            </SecondaryButton>
+            {/* Choix du rendu : mêmes interrupteurs que les états de la Liste. */}
+            <StateToggles label="Rendu" items={[{ id: "couleur" as const, label: "Couleur" }, { id: "nb" as const, label: "N&B" }]} actifs={[mode]} onBasculer={setMode} />
           </div>
           <div className="grid grid-cols-2 gap-2 md:flex">
-            <Button variant="secondary" leadingIcon={X} onClick={() => finish(null)}>
+            <SecondaryButton leadingIcon={X} onClick={() => finish(null)}>
               Annuler
-            </Button>
+            </SecondaryButton>
             <BrandButton leadingIcon={Check} loading={busy} disabled={!img} onClick={() => void validate()}>
               Valider
             </BrandButton>

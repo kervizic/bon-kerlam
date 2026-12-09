@@ -10,7 +10,7 @@ import { join, relative } from "node:path";
 import { describe, expect, it } from "vitest";
 
 const SRC = join(__dirname, "..", "..");
-const ECRANS = ["features", "app"].map((d) => join(SRC, d));
+const ECRANS = ["features", "app", "partage"].map((d) => join(SRC, d));
 
 function fichiers(dir: string): string[] {
   return readdirSync(dir).flatMap((n) => {
@@ -60,5 +60,48 @@ describe("briques partagées : pas de variante locale dans les écrans", () => {
     ]);
     const fautifs = sources.filter(({ p, s }) => !permis.has(p) && s.includes("TYPO.titreSection")).map(({ p }) => p);
     expect(fautifs).toEqual([]);
+  });
+
+});
+
+/**
+ * Uniformisation VISIBLE (Manu 09/12/2026 : « que l'on retrouve les mêmes styles partout !!
+ * et pas 50 différents ! ») : UNE variante par rôle. Chaque règle nomme la brique unique.
+ */
+describe("une seule variante par rôle (uniformisation visible)", () => {
+  const fautifs = (re: RegExp, permis: string[] = []) => sources.filter(({ p, s }) => !permis.includes(p) && re.test(s)).map(({ p }) => p);
+
+  it("boutons : principal = BrandButton, secondaire = SecondaryButton, texte = TextAction ; jamais le Button du registre dans un écran", () => {
+    expect(fautifs(/from "@\/components\/ui\/button"/)).toEqual([]);
+  });
+
+  it("action en texte : icône DEVANT, toujours (icon=), jamais d'icône après le texte", () => {
+    const sans = sources.filter(({ s }) => (s.match(/<TextAction\b[^>]*?>/gs) ?? []).some((t) => !/\bicon=/.test(t))).map(({ p }) => p);
+    expect(sans).toEqual([]);
+    expect(fautifs(/trailingIcon=/)).toEqual([]);
+  });
+
+  it("étiquette d'état : Etiquette, plus de pastille (fond arrondi) ni de Badge du registre", () => {
+    expect(fautifs(/components\/ui\/badge/)).toEqual([]);
+    expect(fautifs(/rounded-full[^"`]*\bpx-2/)).toEqual([]);
+  });
+
+  it("carte / ligne : rounded-xl, bord simple ; ni carte en rounded-lg / rounded-2xl, ni barre de couleur sur un côté, ni marge intérieure en p-5", () => {
+    expect(fautifs(/rounded-lg border\b|rounded-2xl|border-l-4|md:p-5/)).toEqual([]);
+  });
+
+  it("recherche de liste : ListSearch dans ListToolbar (toujours visible) ; plus de loupe repliable", () => {
+    expect(fautifs(/collapsible-search|useCollapsibleSearch/)).toEqual([]);
+  });
+
+  it("pages : même espacement vertical entre les blocs (gap-4)", () => {
+    // Écrans centrés hors coquille (erreur de configuration, accès refusé) : leur propre mise en page.
+    const permis = ["features/auth/config-error-screen.tsx", "features/auth/unauthorized-screen.tsx"];
+    expect(fautifs(/mx-auto[^"`]*flex-col[^"`]*gap-(?!4\b)\d/, permis)).toEqual([]);
+  });
+
+  it("liste déroulante : apparence du champ (aucun rendu natif du navigateur)", () => {
+    const css = readFileSync(join(SRC, "styles", "brand.css"), "utf8");
+    expect(css).toMatch(/select \{[^}]*appearance: none;[^}]*background-image: var\(--chevron-champ\)/s);
   });
 });

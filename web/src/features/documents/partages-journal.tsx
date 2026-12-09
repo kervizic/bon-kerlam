@@ -5,6 +5,7 @@
  */
 import { SectionHeader } from "@/components/app/section-header";
 import { TextAction } from "@/components/app/text-action";
+import { StopCircle } from "lucide-react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { confirm } from "@/components/app/confirm";
 import { loadData } from "@/lib/api/queries";
@@ -56,7 +57,7 @@ export function PartagesJournal({ chauffeurId = null }: { chauffeurId?: number |
                 ))}
               </span>
               {p.actif && (
-                <TextAction tone="danger" className="-mr-3 shrink-0" onClick={() => void arreter(p)}>
+                <TextAction icon={StopCircle} tone="danger" className="-mr-3 shrink-0" onClick={() => void arreter(p)}>
                   Arrêter
                 </TextAction>
               )}

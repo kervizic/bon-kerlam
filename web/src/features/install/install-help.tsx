@@ -1,3 +1,5 @@
+import { TextAction } from "@/components/app/text-action";
+import { SecondaryButton } from "@/components/app/secondary-button";
 /**
  * Fiche d'aide « Installer l'application » (port de front/ install.js
  * renderHelp / guideHtml) : étapes numérotées EXACTES du cas détecté, note,
@@ -9,6 +11,7 @@ import {
   ArrowDownToLine,
   Check,
   ChevronDown,
+  ChevronUp,
   Compass,
   Copy,
   Download,
@@ -24,7 +27,6 @@ import {
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Sheet } from "@/components/app/sheet";
-import { Button } from "@/components/ui/button";
 import { ALL_CASES, guideByCaseId, type IconKey, type InstallGuide } from "@/lib/logic/install-detect";
 import { cn } from "@/lib/utils";
 
@@ -50,8 +52,7 @@ export const PUBLIC_URL = "https://bon.kerlam.fr/";
 function CopyLink() {
   const [label, setLabel] = useState("Copier le lien");
   return (
-    <Button
-      variant="secondary"
+    <SecondaryButton
      
       leadingIcon={Copy}
       className="self-start"
@@ -65,7 +66,7 @@ function CopyLink() {
       }}
     >
       {label}
-    </Button>
+    </SecondaryButton>
   );
 }
 
@@ -78,7 +79,7 @@ export function GuideBody({ guide }: { guide: InstallGuide }) {
         {guide.steps.map((s, i) => {
           const Icon = ICON[s.icon] ?? Download;
           return (
-            <li key={i} className="flex items-start gap-3 rounded-lg bg-muted/60 p-3">
+            <li key={i} className="flex items-start gap-3 rounded-xl bg-muted/60 p-3">
               <span aria-hidden="true" className="flex size-8 shrink-0 items-center justify-center rounded-md border bg-card">
                 <Icon className="size-4" />
               </span>
@@ -109,15 +110,9 @@ export function OtherDevices() {
   }, [caseId]);
   return (
     <div className="flex flex-col gap-2 border-t pt-3">
-      <button
-        type="button"
-        aria-expanded={open}
-        onClick={() => setOpen((o) => !o)}
-        className="flex items-center gap-1 self-start rounded-md text-sm font-medium outline-none focus-visible:ring-1 focus-visible:ring-ring"
-      >
-        <ChevronDown className={cn("size-4 transition-transform", open && "rotate-180")} aria-hidden="true" />
+      <TextAction icon={open ? ChevronUp : ChevronDown} aria-expanded={open} className="-ml-3 self-start" onClick={() => setOpen((o) => !o)}>
         Autres appareils
-      </button>
+      </TextAction>
       {open && (
         <>
           <ul className="flex flex-col" aria-label="Autres appareils">

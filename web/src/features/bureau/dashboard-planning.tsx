@@ -1,3 +1,7 @@
+import { CARTE, LIGNE, LIGNE_INTERIEUR, PILE_PAGE } from "@/components/app/surface";
+import { Etiquette } from "@/components/app/etiquette";
+import { ListToolbar } from "@/components/app/list-toolbar";
+import { TextAction } from "@/components/app/text-action";
 /**
  * Tableau de bord (port de front/ loadDashboard, app.js 1513-1570) et
  * Planning (loadPlanning, app.js 3961-4032).
@@ -9,7 +13,6 @@ import { Link } from "react-router";
 import { useProfile } from "@/app/session";
 import { AutoField } from "@/components/app/auto-field";
 import { EmptyState, ErrorState, LoadingState, PageHeader } from "@/components/app/page-state";
-import { BrandButton } from "@/components/app/brand-button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { loadData, useCamionsQuery, useClientsQuery, useProjetsQuery } from "@/lib/api/queries";
 import type { LettreVoiture } from "@/lib/api/types";
@@ -48,7 +51,7 @@ export function DashboardPage() {
   ];
 
   return (
-    <div className="mx-auto flex max-w-6xl flex-col gap-6">
+    <div className={cn("mx-auto max-w-6xl", PILE_PAGE)}>
       <PageHeader title="Tableau de bord" titleId="page-title" description={nom ? `Bonjour ${nom}.` : undefined} />
       {roles.includes("chauffeur") && (
         <div className="grid gap-3 md:grid-cols-2">
@@ -56,8 +59,8 @@ export function DashboardPage() {
             { to: "/today", icon: NotebookPen, title: "Lettre de voiture du jour", text: "Ouvrir la lettre de voiture d'aujourd'hui" },
             { to: "/mes-lv", icon: ClipboardList, title: "Mes lettres de voiture", text: "Historique de mes lettres de voiture" },
           ].map((c) => (
-            <Link key={c.to} to={c.to} className="flex items-start gap-3 rounded-xl border bg-card p-4 outline-none hover:bg-muted/50 focus-visible:ring-1 focus-visible:ring-ring">
-              <c.icon className="mt-0.5 size-5 shrink-0" aria-hidden="true" />
+            <Link key={c.to} to={c.to} className={cn(CARTE, "flex items-start gap-3 outline-none hover:bg-hover focus-visible:ring-1 focus-visible:ring-[color:var(--focus-ring)]")}>
+              <c.icon className="size-6 shrink-0" aria-hidden="true" />
               <span className="flex flex-col gap-0.5">
                 <strong className="font-semibold">{c.title}</strong>
                 <span className="text-sm text-muted-foreground">{c.text}</span>
@@ -75,7 +78,7 @@ export function DashboardPage() {
             {/* Mobile : trois tuiles compactes côte à côte (au lieu de trois cartes hautes empilées). */}
             <div className="grid grid-cols-3 gap-2 sm:gap-3">
               {tiles.map((t) => (
-                <div key={t.label} className="flex flex-col gap-1 rounded-xl border bg-card p-3 sm:p-4">
+                <div key={t.label} className={cn(CARTE, "flex flex-col gap-1 max-sm:p-3")}>
                   <strong className="text-2xl font-semibold tabular-nums sm:text-3xl">{t.n ?? "…"}</strong>
                   <span className="text-sm leading-snug text-muted-foreground">{t.label}</span>
                 </div>
@@ -95,18 +98,19 @@ export function DashboardPage() {
                 {alertes.map((r) => {
                   const expired = r.j < 0;
                   return (
+                    // Ligne de liste standard + étiquette d'état (plus de fond coloré ni de barre latérale).
                     <li
                       key={`${r.sujet}-${r.detail}`}
-                      className={cn("flex flex-col gap-1 rounded-xl border-l-4 px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:gap-2", expired ? "border-l-status-expired bg-status-expired-bg" : "border-l-status-soon bg-status-soon-bg")}
+                      className={cn(LIGNE, LIGNE_INTERIEUR, "flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between sm:gap-2")}
                     >
                       <span className="flex flex-col">
                         <span className="font-medium">{r.sujet}</span>
-                        <span className="text-sm">{r.detail}</span>
+                        <span className="text-sm text-muted-foreground">{r.detail}</span>
                       </span>
-                      <span className={cn("text-sm font-medium tabular-nums", expired ? "text-status-expired" : "text-status-soon")}>
+                      <Etiquette ton={expired ? "alerte" : "attention"}>
                         {expired ? "Expiré : " : ""}
                         {formatDateFr(r.date)} ({r.j} j)
-                      </span>
+                      </Etiquette>
                     </li>
                   );
                 })}
@@ -158,16 +162,23 @@ export function PlanningPage() {
   };
 
   return (
-    <div className="mx-auto flex max-w-6xl flex-col gap-4">
+    <div className={cn("mx-auto max-w-6xl", PILE_PAGE)}>
       <PageHeader title="Planning" titleId="page-title" description="Lettres de voiture préparées par le bureau, pas encore de tour." />
-      <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border bg-card px-4 py-2 md:top-2">
-        <span className="text-sm text-muted-foreground" aria-live="polite">
-          {selection.size} sélectionnée(s)
-        </span>
-        <BrandButton leadingIcon={Send} disabled={selection.size === 0} loading={busy} onClick={() => void envoyer()}>
-          Envoi groupé en signature
-        </BrandButton>
-      </div>
+      {/* Barre d'outils de liste (modèle de la Liste) : état de la sélection, action en texte. */}
+      <ListToolbar
+        label="Sélection"
+        className="flex-wrap gap-x-3 [&>div]:min-w-fit"
+        search={
+          <span className="text-sm whitespace-nowrap text-muted-foreground" aria-live="polite">
+            {selection.size} sélectionnée(s)
+          </span>
+        }
+        actions={
+          <TextAction icon={Send} disabled={selection.size === 0 || busy} aria-busy={busy || undefined} onClick={() => void envoyer()}>
+            Envoi groupé en signature
+          </TextAction>
+        }
+      />
       {rows.isPending ? (
         <LoadingState label="Chargement…" rows={3} />
       ) : rows.isError ? (
@@ -180,7 +191,7 @@ export function PlanningPage() {
             const title = lv.numero || `Lettre de voiture préparée - ${formatDateFr(lv.date_etablissement)}`;
             const id = String(lv.id);
             return (
-              <li key={id} className="flex flex-col gap-3 rounded-xl border bg-card p-4">
+              <li key={id} className={cn(CARTE, "flex flex-col gap-3")}>
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <div className="flex flex-col">
                     <h2 className={TYPO.titreCarte}>{title}</h2>

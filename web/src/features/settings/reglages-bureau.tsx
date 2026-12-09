@@ -20,7 +20,7 @@ export function ReglagesBureau() {
     await qc.invalidateQueries({ queryKey: ["reglages"] });
   };
   return (
-    <section aria-labelledby="reglages-bureau" className="flex flex-col gap-3 rounded-xl border bg-card p-4 md:p-5">
+    <section aria-labelledby="reglages-bureau" className="flex flex-col gap-3 rounded-xl border bg-card p-4">
       <h2 id="reglages-bureau" className={TYPO.titreSection}>
         Réglages bureau
       </h2>

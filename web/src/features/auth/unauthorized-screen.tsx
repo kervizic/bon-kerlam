@@ -1,7 +1,7 @@
+import { SecondaryButton } from "@/components/app/secondary-button";
 /** « Accès non autorisé » (front/index.html #screen-unauthorized). */
 import { LogOut, ShieldAlert } from "lucide-react";
 import { Logo } from "@/components/app/logo";
-import { Button } from "@/components/ui/button";
 import { useSession } from "@/app/session";
 import { TYPO } from "@/lib/typo";
 
@@ -19,9 +19,9 @@ export function UnauthorizedScreen() {
           Votre compte n'est pas (encore) activé pour les lettres de voiture KERLAM. Contactez le bureau.
         </p>
         {email && <p className="text-sm font-medium break-all">{email}</p>}
-        <Button variant="secondary" leadingIcon={LogOut} className="mt-2 w-full" onClick={() => void logout()}>
+        <SecondaryButton leadingIcon={LogOut} className="mt-2 w-full" onClick={() => void logout()}>
           Se déconnecter
-        </Button>
+        </SecondaryButton>
       </div>
     </main>
   );

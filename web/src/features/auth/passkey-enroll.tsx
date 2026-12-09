@@ -1,3 +1,4 @@
+import { SecondaryButton } from "@/components/app/secondary-button";
 /**
  * Offre Face ID UNE fois après une connexion par code (app.js
  * maybePromptPasskeyEnroll) : seulement si l'appareil gère les clés d'accès,
@@ -6,7 +7,6 @@
 import { KeyRound } from "lucide-react";
 import { useEffect, useState } from "react";
 import { BrandButton } from "@/components/app/brand-button";
-import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { notifySuccess } from "@/lib/notify";
 import { useSession } from "@/app/session";
@@ -65,9 +65,9 @@ export function PasskeyEnrollOffer() {
           </DialogDescription>
         </DialogHeader>
         <DialogFooter>
-          <Button variant="secondary" onClick={later}>
+          <SecondaryButton onClick={later}>
             Plus tard
-          </Button>
+          </SecondaryButton>
           <BrandButton leadingIcon={KeyRound} loading={busy} onClick={() => void activate()}>
             Activer Face ID
           </BrandButton>

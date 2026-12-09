@@ -9,11 +9,11 @@ import { Plus } from "lucide-react";
 import { useRef, useState, type ReactNode } from "react";
 import { AutoField, type FieldOption, type FieldValue } from "@/components/app/auto-field";
 import { BrandButton, BrandOutlineButton } from "@/components/app/brand-button";
+import { StateToggles } from "@/components/app/list-toolbar";
 import { EntityList, PillBadge, type Column, type Pill, type RowAction } from "@/components/app/entity-list";
 import { FormField, nativeControlClass } from "@/components/app/form-field";
 import { PageHeader } from "@/components/app/page-state";
 import { Sheet } from "@/components/app/sheet";
-import { Checkbox } from "@/components/ui/checkbox";
 import { notifyError } from "@/lib/notify";
 import { demoPageStateParam } from "@/lib/demo";
 
@@ -170,11 +170,10 @@ export function EntityScreen<T extends { id: string | number }>({ spec }: { spec
         emptyTitle={spec.emptyTitle}
         filter={incomplete && spec.missing ? (r) => spec.missing!(r).length > 0 : undefined}
         toolbar={
-          <>
+          (spec.missing || spec.toolbar) && <>
             {spec.missing && (
-              <label className="flex min-h-12 items-center gap-2 text-sm">
-                <Checkbox checked={incomplete} onCheckedChange={(c) => setIncomplete(c === true)} />À compléter
-              </label>
+              // Même interrupteur que les états de la Liste (orange = filtre actif).
+              <StateToggles label="Filtres" items={[{ id: "a-completer", label: "À compléter" }]} actifs={incomplete ? ["a-completer"] : []} onBasculer={() => setIncomplete(!incomplete)} className="-ml-3" />
             )}
             {spec.toolbar}
           </>

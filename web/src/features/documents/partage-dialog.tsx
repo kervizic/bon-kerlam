@@ -1,3 +1,5 @@
+import { TextAction } from "@/components/app/text-action";
+import { SecondaryButton } from "@/components/app/secondary-button";
 /**
  * Partage des documents par QR code / lien valable 1 h (Manu 09/12/2026). Outil
  * métier admis par-dessus la page (data-outil-metier="partage-qr").
@@ -5,7 +7,7 @@
  * envoi par e-mail (une adresse), copier / envoyer le lien, arrêter le partage.
  * Le jeton n'existe qu'ici, en mémoire : le serveur n'en garde que le haché.
  */
-import { ThumbStack } from "./documents-page";
+import { Expiry, ThumbStack } from "./documents-page";
 import { useQueryClient } from "@tanstack/react-query";
 import { Copy, Mail, Send, Share2, StopCircle } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -14,13 +16,11 @@ import { confirm } from "@/components/app/confirm";
 import { FormField, nativeControlClass } from "@/components/app/form-field";
 import { QrCode } from "@/components/app/qr-code";
 import { Sheet } from "@/components/app/sheet";
-import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { loadData } from "@/lib/api/queries";
 import type { PartageCree } from "@/lib/api/data";
-import { docShortTitle, expiryStatus, formatDateFr, type DocRow } from "@/lib/logic/doc-store";
+import { docShortTitle, type DocRow } from "@/lib/logic/doc-store";
 import { notifyError, notifySuccess } from "@/lib/notify";
-import { cn } from "@/lib/utils";
 
 export const hhmm = (iso: string) => new Date(iso).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
 
@@ -112,7 +112,6 @@ export function PartageDialog({
             <ul className="flex flex-col gap-1" aria-label="Documents à partager">
               {docs.map((d) => {
                 const id = String(d.id);
-                const st = expiryStatus(d.expiration);
                 return (
                   <li key={id}>
                     <label className="flex min-h-12 items-center gap-3 rounded-lg px-1">
@@ -124,8 +123,8 @@ export function PartageDialog({
                       <ThumbStack doc={{ ...d, files: (d as { files?: Record<string, Blob> }).files ?? {} }} />
                       <span className="min-w-0 flex-1">
                         <span className="block font-medium break-words">{docShortTitle(d)}</span>
-                        <span className={cn("block text-sm", st === "expired" ? "text-status-expired" : "text-muted-foreground")}>
-                          {d.expiration ? `${st === "expired" ? "Expiré depuis le" : "Valable jusqu'au"} ${formatDateFr(d.expiration)}` : "Sans date de fin"}
+                        <span className="block">
+                          <Expiry doc={d} />
                         </span>
                       </span>
                     </label>
@@ -141,7 +140,7 @@ export function PartageDialog({
           <div role="status" className="flex flex-col items-center gap-3 py-6 text-center">
             <p className="font-medium">{arrete ? "Partage arrêté." : "Lien expiré."}</p>
             <p className="text-sm text-muted-foreground">Le lien et le QR code ne fonctionnent plus.</p>
-            <Button variant="secondary" onClick={fermer}>Fermer</Button>
+            <SecondaryButton onClick={fermer}>Fermer</SecondaryButton>
           </div>
         ) : (
           <>
@@ -167,21 +166,21 @@ export function PartageDialog({
                   />
                 )}
               </FormField>
-              <Button variant="secondary" leadingIcon={Mail} loading={busy} disabled={!dest.trim()} className="self-start" onClick={() => void envoyer()}>
+              <SecondaryButton leadingIcon={Mail} loading={busy} disabled={!dest.trim()} className="self-start" onClick={() => void envoyer()}>
                 Envoyer par e-mail
-              </Button>
+              </SecondaryButton>
             </div>
             <div className="flex flex-wrap gap-2">
-              <Button variant="secondary" leadingIcon={Copy} onClick={() => void copier()}>Copier le lien</Button>
+              <SecondaryButton leadingIcon={Copy} onClick={() => void copier()}>Copier le lien</SecondaryButton>
               {peutPartager && (
-                <Button variant="secondary" leadingIcon={Send} onClick={() => void navigator.share({ title: "Documents KERLAM", url: partage.lien }).catch(() => undefined)}>
+                <SecondaryButton leadingIcon={Send} onClick={() => void navigator.share({ title: "Documents KERLAM", url: partage.lien }).catch(() => undefined)}>
                   Envoyer le lien
-                </Button>
+                </SecondaryButton>
               )}
             </div>
-            <Button variant="destructive" leadingIcon={StopCircle} className="self-start text-destructive" onClick={() => void arreter()}>
+            <TextAction tone="danger"  icon={StopCircle} className="self-start" onClick={() => void arreter()}>
               Arrêter le partage
-            </Button>
+            </TextAction>
           </>
         )}
       </div>

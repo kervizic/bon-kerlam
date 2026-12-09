@@ -188,7 +188,7 @@ export function QuickCreateSheet({ request, onClose }: { request: QuickCreateReq
   return (
     <Sheet open onOpenChange={(o) => !o && void close()} title={`${editing ? (spec.title === "article" ? "Modifier l'" : "Modifier le ") : spec.title === "article" ? "Nouvel " : "Nouveau "}${spec.title}`} description={status || undefined}>
       {clientMissing && (
-        <p role="alert" className="rounded-lg bg-status-soon-bg px-3 py-2 text-sm text-status-soon">
+        <p role="alert" className="rounded-xl bg-status-soon-bg px-3 py-2 text-sm text-status-soon">
           Choisissez d'abord un client sur la lettre.
         </p>
       )}

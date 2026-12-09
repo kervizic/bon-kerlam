@@ -1,3 +1,4 @@
+import { SecondaryButton } from "@/components/app/secondary-button";
 /**
  * Signature (port de front/ beta.25-33) :
  * - choix du mode : « Sur place » (UN signataire, sur ce téléphone) ou « Par
@@ -17,7 +18,6 @@ import { useEffect, useRef, useState } from "react";
 import { BrandButton } from "@/components/app/brand-button";
 import { confirm } from "@/components/app/confirm";
 import { Sheet } from "@/components/app/sheet";
-import { Button } from "@/components/ui/button";
 import { Tabs, TabsItem } from "@/components/ui/tabs";
 import { loadData, queryKeys } from "@/lib/api/queries";
 import type { Contact, LettreVoiture } from "@/lib/api/types";
@@ -165,7 +165,7 @@ export function SignatureFlow() {
           ))}
         </fieldset>
         {sansContact.length > 0 && (
-          <p className="rounded-lg bg-status-soon-bg px-3 py-2 text-sm text-status-soon">
+          <p className="rounded-xl bg-status-soon-bg px-3 py-2 text-sm text-status-soon">
             {plur(sansContact.length, "lettre sans contact signataire", "lettres sans contact signataire")} : ne partira pas.
           </p>
         )}
@@ -206,8 +206,7 @@ export function SignatureFlow() {
         footer={
           <>
             {progress && signatureManageState(progress) === "mail" && (
-              <Button
-                variant="secondary"
+              <SecondaryButton
                 onClick={async () => {
                   try {
                     await (await loadData()).workerSignatureResend([progress.id]);
@@ -219,10 +218,9 @@ export function SignatureFlow() {
                 }}
               >
                 Renvoyer le lien
-              </Button>
+              </SecondaryButton>
             )}
-            <Button
-              variant="secondary"
+            <SecondaryButton
               onClick={async () => {
                 const lv = progress;
                 if (!lv) return;
@@ -233,9 +231,8 @@ export function SignatureFlow() {
               }}
             >
               Annuler la demande
-            </Button>
-            <Button
-              variant="secondary"
+            </SecondaryButton>
+            <SecondaryButton
               leadingIcon={RotateCcw}
               onClick={async () => {
                 const lv = progress;
@@ -252,7 +249,7 @@ export function SignatureFlow() {
               }}
             >
               Annuler et recommencer
-            </Button>
+            </SecondaryButton>
           </>
         }
       />
@@ -302,8 +299,7 @@ function SignaturePadSheet({
       size="lg"
       footer={
         <>
-          <Button
-            variant="secondary"
+          <SecondaryButton
             leadingIcon={Eraser}
             onClick={() => {
               padRef.current?.clear();
@@ -311,7 +307,7 @@ function SignaturePadSheet({
             }}
           >
             Effacer
-          </Button>
+          </SecondaryButton>
           <BrandButton
             leadingIcon={PenLine}
             loading={!!busy}

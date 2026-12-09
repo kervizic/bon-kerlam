@@ -1,3 +1,4 @@
+import { SecondaryButton } from "@/components/app/secondary-button";
 /**
  * Tours Aller / Retour et lignes d'articles (port de front/ beta.37-38) :
  * - un tour vide « Tour n°1 » d'office, enregistré seulement au premier choix
@@ -34,7 +35,6 @@ import { confirm } from "@/components/app/confirm";
 import { nativeControlClass } from "@/components/app/form-field";
 import { AddTextButton } from "@/components/app/add-text-button";
 import { RowDeleteButton } from "@/components/app/row-delete-button";
-import { Button } from "@/components/ui/button";
 import { loadData } from "@/lib/api/queries";
 import type {
   Article,
@@ -584,7 +584,7 @@ function TourCard({
       className={cn(
         "flex scroll-mt-20 flex-col rounded-xl border bg-card",
         // Replié : titre puis résumé complet en dessous (plus de troncature).
-        collapsed && tour ? "px-4 py-1 md:px-5" : "gap-4 p-4 md:p-5",
+        collapsed && tour ? "px-4 py-1" : "gap-4 p-4",
       )}
     >
       <div className="flex min-w-0 items-start justify-between gap-2">
@@ -660,7 +660,7 @@ function TourCard({
                         )}
                       </button>
                       {url && (
-                        <IconAction asChild label={`Itinéraire vers le lieu de ${nom.toLowerCase()} (ouvre l'app de navigation)`}>
+                        <IconAction asChild className="size-12 shrink-0" label={`Itinéraire vers le lieu de ${nom.toLowerCase()} (ouvre l'app de navigation)`}>
                           <a href={url} target="_blank" rel="noreferrer">
                             <Navigation />
                           </a>
@@ -688,7 +688,7 @@ function TourCard({
             // Retour : seconde étape du MÊME tour, symétrique de l'aller (même surface,
             // mêmes champs actifs), séparée par un filet pleine largeur et un en-tête
             // identique. Plus de fond gris plein : il se lisait « désactivé » en clair.
-            <div className="-mx-4 flex flex-col gap-3 border-t border-border px-4 pt-5 md:-mx-5 md:px-5">
+            <div className="-mx-4 flex flex-col gap-3 border-t border-border px-4 pt-5 md:-mx-5">
               <div className="flex min-h-12 items-center justify-between gap-2">
                 <h4 className={`flex items-center gap-2 ${TYPO.titreCarte}`}>
                   <Undo2 className="size-5 text-brand-text" aria-hidden="true" />
@@ -720,8 +720,7 @@ function TourCard({
           ) : (
             !readOnly &&
             tour && (
-              <Button
-                variant="tertiary"
+              <SecondaryButton
                 leadingIcon={Undo2}
                 // Noms de lieux longs : le libellé revient à la ligne au lieu de déborder.
                 className="h-auto min-h-12 w-full py-2 whitespace-normal text-left"
@@ -736,7 +735,7 @@ function TourCard({
                 {both
                   ? `Retour chargé : ${short("dechargement")} → ${short("chargement")}`
                   : "Retour chargé (vers le lieu de départ)"}
-              </Button>
+              </SecondaryButton>
             )
           )}
         </>

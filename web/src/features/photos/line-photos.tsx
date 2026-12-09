@@ -1,3 +1,4 @@
+import { SecondaryButton } from "@/components/app/secondary-button";
 /**
  * Composants des photos par ligne (port de l'interface de front/ line-photos) :
  * bouton appareil photo avec compteur, choix Avant / Après (photo ou galerie,
@@ -9,7 +10,6 @@ import { IconAction } from "@/components/app/icon-action";
 import { Camera, Clock, ImageIcon } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Sheet } from "@/components/app/sheet";
-import { Button } from "@/components/ui/button";
 import { MAX_PER_TYPE } from "@/lib/logic/photo-queue";
 import { getGpsDetailed, typeLabel, type GpsPosition, type PhotoOrigin } from "@/lib/logic/photo-watermark";
 import { linePhotos, thumbPathOf, useLinePhotos, type LinePhoto, type PhotoType } from "./line-photos-store";
@@ -114,9 +114,8 @@ export function PhotoButton({ target, ensure, label }: { target: Target | null; 
     TYPES.map((type) => {
       const full = t ? !linePhotos.canAdd(t.ligneId, type) : false;
       return (
-        <Button
+        <SecondaryButton
           key={type}
-          variant="secondary"
           leadingIcon={from === "camera" ? Camera : ImageIcon}
           aria-label={`${from === "camera" ? "Prendre une photo" : "Importer une photo"} : ${typeLabel(type)}${full ? ` (${MAX_PER_TYPE}/${MAX_PER_TYPE})` : ""}`}
           disabled={full}
@@ -124,7 +123,7 @@ export function PhotoButton({ target, ensure, label }: { target: Target | null; 
         >
           {typeLabel(type)}
           {full ? ` (${MAX_PER_TYPE}/${MAX_PER_TYPE})` : ""}
-        </Button>
+        </SecondaryButton>
       );
     });
 

@@ -11,7 +11,8 @@ import type { ComponentProps } from "react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
-const BASE = "min-h-12 px-3 font-medium";
+// Icône plus grande que le texte (règle de Manu) : 20 px devant un texte de 16 px.
+const BASE = "min-h-12 px-3 font-medium [&_svg]:!size-5";
 const TON = {
   action: cn(
     "text-[color:var(--brand-outline)] hover:bg-transparent hover:text-[color:var(--brand-outline)]",
@@ -21,13 +22,15 @@ const TON = {
 } as const;
 
 export type TextActionProps = Omit<ComponentProps<typeof Button>, "variant" | "leadingIcon" | "trailingIcon"> & {
-  /** Icône devant le texte (ex. « + »). */
-  icon?: LucideIcon;
-  /** Icône après le texte (ex. chevron de « Replier »). */
-  trailingIcon?: LucideIcon;
+  /**
+   * Icône DEVANT le texte, obligatoire (Manu 09/12/2026 : « Modifier il manque l'icône
+   * devant aussi ») ; une seule position pour toutes les actions en texte, chevrons de
+   * « Replier / Détails » compris.
+   */
+  icon: LucideIcon;
   tone?: keyof typeof TON;
 };
 
-export function TextAction({ icon, trailingIcon, tone = "action", className, ...props }: TextActionProps) {
-  return <Button {...props} variant="ghost" leadingIcon={icon} trailingIcon={trailingIcon} className={cn(BASE, TON[tone], className)} />;
+export function TextAction({ icon, tone = "action", className, ...props }: TextActionProps) {
+  return <Button {...props} variant="ghost" leadingIcon={icon} className={cn(BASE, TON[tone], className)} />;
 }

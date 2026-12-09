@@ -1,3 +1,5 @@
+import { TYPO } from "@/lib/typo";
+import { Etiquette } from "@/components/app/etiquette";
 /**
  * Page publique « KERLAM - documents de <nom> » (Manu 09/12/2026) : sans compte,
  * sans appli ; liste type / échéance / valide ou périmé ; un toucher ouvre la
@@ -10,7 +12,6 @@ import { Logo } from "@/components/app/logo";
 import { LazyViewer } from "@/features/viewer/viewer-lazy";
 import type { ViewerItem } from "@/features/viewer/viewer-types";
 import { docTitle, expiryStatus, formatDateFr } from "@/lib/logic/doc-store";
-import { cn } from "@/lib/utils";
 import { chargerContenu, chargerFichier, ErreurPartage, type ContenuPartage, type DocPartage } from "./api";
 
 /** Nom du document : la liste unique des types (doc-store) ; « Autre » : son nom libre s'il est transmis. */
@@ -74,19 +75,19 @@ export function PartagePublic() {
     : [];
 
   return (
-    <main className="mx-auto flex min-h-dvh max-w-xl flex-col gap-5 px-4 pt-[max(1.5rem,env(safe-area-inset-top))] pb-10">
+    <main className="mx-auto flex min-h-dvh max-w-xl flex-col gap-4 px-4 pt-[max(1.5rem,env(safe-area-inset-top))] pb-10">
       <Logo className="text-2xl" />
       {etat.kind === "chargement" && <p className="text-muted-foreground" role="status">Chargement des documents…</p>}
       {etat.kind === "erreur" && (
         <div role="alert" className="flex flex-col gap-2 rounded-xl border bg-card p-5">
-          <h1 className="text-[length:var(--fs-display,24px)] leading-[var(--lh-display,30px)] font-semibold">{etat.titre}</h1>
+          <h1 className={TYPO.titrePage}>{etat.titre}</h1>
           <p className="text-muted-foreground">{etat.texte}</p>
         </div>
       )}
       {etat.kind === "ok" && (
         <>
           <div className="flex flex-col gap-1">
-            <h1 className="text-[length:var(--fs-display,24px)] leading-[var(--lh-display,30px)] font-semibold">Documents de {etat.contenu.titulaire}</h1>
+            <h1 className={TYPO.titrePage}>Documents de {etat.contenu.titulaire}</h1>
             <p className="font-medium">Valable jusqu'à {etat.contenu.expire_hhmm}</p>
             <p className="text-sm text-muted-foreground">Touchez un document pour l'afficher et le télécharger.</p>
           </div>
@@ -109,14 +110,9 @@ export function PartagePublic() {
                         {d.expiration ? `${st === "expired" ? "Expiré depuis le" : "Valable jusqu'au"} ${formatDateFr(d.expiration)}` : "Sans date de fin"}
                       </span>
                     </span>
-                    <span
-                      className={cn(
-                        "shrink-0 rounded-full px-2.5 py-0.5 text-sm font-medium",
-                        st === "expired" ? "bg-status-expired-bg text-status-expired" : "bg-status-ok-bg text-status-ok",
-                      )}
-                    >
+                    <Etiquette ton={st === "expired" ? "alerte" : "ok"} className="shrink-0">
                       {st === "expired" ? "Périmé" : "Valide"}
-                    </span>
+                    </Etiquette>
                   </button>
                 </li>
               );

@@ -6,27 +6,28 @@
  */
 import { Download } from "lucide-react";
 import { useState } from "react";
-import { Button } from "@/components/ui/button";
+import { SecondaryButton } from "@/components/app/secondary-button";
+import { TextAction } from "@/components/app/text-action";
 import { InstallHelpSheet } from "./install-help";
 import { promptInstall, useInstall } from "./install-state";
 import { TYPO } from "@/lib/typo";
 
-export function InstallButton({ variant = "secondary", className }: { variant?: "secondary" | "ghost"; className?: string }) {
+/** `texte` : action en texte (écran de connexion) ; sinon bouton secondaire (Réglages). */
+export function InstallButton({ variant = "secondary", className }: { variant?: "secondary" | "texte"; className?: string }) {
   const { installed, guide } = useInstall();
   const [open, setOpen] = useState(false);
   if (installed) return null;
   return (
     <>
-      <Button
-        variant={variant}
-        leadingIcon={Download}
-        className={className}
-        onClick={async () => {
-          if (!(await promptInstall())) setOpen(true);
-        }}
-      >
-        {guide.buttonLabel}
-      </Button>
+      {variant === "texte" ? (
+        <TextAction icon={Download} className={className} onClick={async () => void (!(await promptInstall()) && setOpen(true))}>
+          {guide.buttonLabel}
+        </TextAction>
+      ) : (
+        <SecondaryButton leadingIcon={Download} className={className} onClick={async () => void (!(await promptInstall()) && setOpen(true))}>
+          {guide.buttonLabel}
+        </SecondaryButton>
+      )}
       <InstallHelpSheet guide={guide} open={open} onClose={() => setOpen(false)} />
     </>
   );
@@ -37,7 +38,7 @@ export function InstallSection() {
   const { installed } = useInstall();
   if (installed) return null;
   return (
-    <section aria-labelledby="reglages-installer" className="flex flex-col gap-3 rounded-xl border bg-card p-4 md:p-5">
+    <section aria-labelledby="reglages-installer" className="flex flex-col gap-3 rounded-xl border bg-card p-4">
       <div>
         <h2 id="reglages-installer" className={TYPO.titreSection}>
           Installer l'application

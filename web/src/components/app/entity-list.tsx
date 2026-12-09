@@ -7,12 +7,12 @@
  */
 import { Ellipsis, type LucideIcon } from "lucide-react";
 import { lazy, Suspense, useMemo, useState, type ReactNode } from "react";
-import { useCollapsibleSearch } from "@/components/app/collapsible-search";
+import { Etiquette, type TonEtiquette } from "@/components/app/etiquette";
+import { ListSearch, ListToolbar } from "@/components/app/list-toolbar";
 import { EmptyState, ErrorState, LoadingState } from "@/components/app/page-state";
 import { HoverActions, SwipeRow, type RowAction as RowActionSwipe } from "@/components/app/swipe-row";
 import { normalizeText } from "@/features/today/today-logic";
 import { useMediaQuery } from "@/lib/use-media-query";
-import { cn } from "@/lib/utils";
 
 /** Point de rupture du tableau (datatable) : cartes en dessous. */
 export const TABLE_QUERY = "(min-width: 900px)";
@@ -74,19 +74,14 @@ export interface EntityListProps<T> {
   select?: { can: (row: T) => boolean; is: (row: T) => boolean; onChange: (row: T, checked: boolean) => void };
 }
 
-export const TONE_CLASS: Record<Tone, string> = {
-  neutral: "bg-muted text-muted-foreground",
-  ok: "bg-status-ok-bg text-status-ok",
-  soon: "bg-status-soon-bg text-status-soon",
-  expired: "bg-status-expired-bg text-status-expired",
-  brand: "bg-brand/15 text-foreground",
-};
+/** Ton des données -> ton de l'étiquette d'état unique (plus de pastille, 09/12/2026). */
+const TON_ETIQUETTE: Record<Tone, TonEtiquette> = { neutral: "neutre", ok: "ok", soon: "attention", expired: "alerte", brand: "neutre" };
 
 export function PillBadge({ pill }: { pill: Pill }) {
   return (
-    <span title={pill.title} className={cn("inline-flex items-center rounded-full px-2 py-0.5 text-sm font-medium whitespace-nowrap", TONE_CLASS[pill.tone])}>
+    <Etiquette ton={TON_ETIQUETTE[pill.tone]} title={pill.title} className="whitespace-nowrap">
       {pill.label}
-    </span>
+    </Etiquette>
   );
 }
 
@@ -135,16 +130,15 @@ export function EntityList<T>(props: EntityListProps<T>) {
 
   const name = (r: T) => openLabel?.(r) ?? (textOf(cardTitle(r)) || "la fiche");
 
-  const search = useCollapsibleSearch({ value: q, onChange: setQ, label: `Rechercher : ${label}`, placeholder: searchPlaceholder });
+  // Modèle de la Liste (09/12/2026) : ligne des filtres, puis barre d'outils avec la
+  // recherche toujours visible.
   const header = (
-    <div className="flex flex-col gap-2">
-      <div className="flex flex-wrap items-center gap-2">
-        {searchText && wide && search.trigger}
-        {toolbar}
-        {searchText && !wide && search.trigger}
-      </div>
-      {searchText && search.panel}
-    </div>
+    <>
+      {toolbar && <div className="flex flex-wrap items-center gap-x-2 gap-y-1">{toolbar}</div>}
+      {searchText && (
+        <ListToolbar label={`Outils : ${label}`} search={<ListSearch value={q} onChange={setQ} label={`Rechercher : ${label}`} placeholder={searchPlaceholder} />} />
+      )}
+    </>
   );
 
   let body: ReactNode;
@@ -176,7 +170,7 @@ export function EntityList<T>(props: EntityListProps<T>) {
     );
 
   return (
-    <div className="flex flex-col gap-3">
+    <div className="flex flex-col gap-4">
       {header}
       {!loading && !error && rows && (
         <p className="sr-only" aria-live="polite">
@@ -219,7 +213,7 @@ function EntityCard<T>({
   return (
     <SwipeRow actions={list} onAction={run} enabled={coarse && list.length > 0} isOpen={isOpen} onOpenChange={onOpenChange} hint={hint}>
       {({ consumeDrag }) => (
-        <div className="flex items-start gap-2 p-3">
+        <div className="flex items-start gap-2 px-4 py-3">
           <button
             type="button"
             className="flex min-h-12 min-w-0 flex-1 flex-col justify-center gap-1 rounded text-left outline-none focus-visible:ring-1 focus-visible:ring-ring"

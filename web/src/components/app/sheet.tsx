@@ -1,3 +1,5 @@
+import { cn } from "@/lib/utils";
+import { TYPO } from "@/lib/typo";
 /**
  * Feuille (décision Manu) : Drawer shadcn (vaul) sur mobile, Dialog @fluid sur
  * ordinateur, même contenu. Remplace les `.sheet-overlay` de front/.
@@ -45,7 +47,8 @@ export function Sheet({ open, onOpenChange, title, description, children, footer
         <DialogContent size={size} showCloseButton={false} className="flex max-h-[calc(100dvh-4rem)] flex-col">
           <DialogHeader>
             <div className="flex items-start justify-between gap-2">
-              <DialogTitle>{title}</DialogTitle>
+              {/* Titre de panneau = titre de section (18 px), même dans la fenêtre d'ordinateur dont le registre réduit l'échelle. */}
+              <DialogTitle className={cn(TYPO.titreSection, "!text-[18px] !leading-6")}>{title}</DialogTitle>
               <CloseButton onClose={() => onOpenChange(false)} />
             </div>
             <DialogDescription className={description ? undefined : "sr-only"}>{description ?? title}</DialogDescription>
@@ -166,7 +169,7 @@ function MobileSheet({
         </div>
         <DrawerHeader className="pt-0 text-left">
           <div className="flex items-start justify-between gap-2">
-            <DrawerTitle>{title}</DrawerTitle>
+            <DrawerTitle className={cn(TYPO.titreSection, "text-left")}>{title}</DrawerTitle>
             <CloseButton onClose={() => onOpenChange(false)} />
           </div>
           <DrawerDescription className={description ? "text-left" : "sr-only"}>{description ?? title}</DrawerDescription>

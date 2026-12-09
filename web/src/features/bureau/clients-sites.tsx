@@ -1,3 +1,5 @@
+import { StateToggles } from "@/components/app/list-toolbar";
+import { SecondaryButton } from "@/components/app/secondary-button";
 /**
  * Écrans bureau Clients et Sites (port de front/ app.js 4347-4726) : société →
  * adresses, contacts signataires, SIREN, fusion réversible des doublons ;
@@ -11,7 +13,6 @@ import { Tabs, TabsItem } from "@/components/ui/tabs";
 import { useState } from "react";
 import { AutoField } from "@/components/app/auto-field";
 import { confirm } from "@/components/app/confirm";
-import { Button } from "@/components/ui/button";
 import { loadData, useClientsQuery, useSiteSocietesQuery } from "@/lib/api/queries";
 import type { Client, ClientAdresse, Contact, Site } from "@/lib/api/types";
 import { entityMissingFields } from "@/lib/logic/completeness";
@@ -49,7 +50,7 @@ function ContactsSection({ client }: { client: Client }) {
       {contacts.data?.map((c) => {
         const m = entityMissingFields("contacts", c as unknown as Record<string, unknown>);
         return (
-          <div key={c.id} className="grid gap-3 rounded-lg border p-3 md:grid-cols-2">
+          <div key={c.id} className="grid gap-3 rounded-xl border bg-card p-4 md:grid-cols-2">
             <AutoField label="Nom" value={c.nom} missing={m.includes("Nom")} onSave={(v) => save(c, { nom: (v as string) ?? "" })} />
             <AutoField label="Téléphone" type="tel" value={c.tel} onSave={(v) => save(c, { tel: v as string | null })} />
             <AutoField label="E-mail (obligatoire)" type="email" required value={c.email} missing={m.includes("E-mail")} onSave={(v) => save(c, { email: (v as string) ?? "" })} />
@@ -74,8 +75,7 @@ function ContactsSection({ client }: { client: Client }) {
           </div>
         );
       })}
-      <Button
-        variant="secondary"
+      <SecondaryButton
         leadingIcon={Plus}
         className="self-start"
         onClick={async () => {
@@ -88,7 +88,7 @@ function ContactsSection({ client }: { client: Client }) {
         }}
       >
         Contact signataire
-      </Button>
+      </SecondaryButton>
     </section>
   );
 }
@@ -107,14 +107,13 @@ function AdressesSection({ client }: { client: Client }) {
       </h3>
       {adresses.data?.length === 0 && <p className="text-sm text-muted-foreground">Une seule adresse : celle de la fiche.</p>}
       {adresses.data?.map((a) => (
-        <div key={a.id} className="grid gap-3 rounded-lg border p-3 md:grid-cols-2">
+        <div key={a.id} className="grid gap-3 rounded-xl border bg-card p-4 md:grid-cols-2">
           <AutoField label="Libellé" value={a.libelle} onSave={(v) => save(a, { libelle: v as string | null })} />
           <AutoField label="Adresse" value={a.adresse} onSave={(v) => save(a, { adresse: v as string | null })} />
           <AutoField label="Adresse principale" type="checkbox" value={!!a.is_principale} onSave={(v) => save(a, { is_principale: v === true })} />
         </div>
       ))}
-      <Button
-        variant="secondary"
+      <SecondaryButton
         leadingIcon={Plus}
         className="self-start"
         onClick={async () => {
@@ -127,7 +126,7 @@ function AdressesSection({ client }: { client: Client }) {
         }}
       >
         Adresse
-      </Button>
+      </SecondaryButton>
     </section>
   );
 }
@@ -253,15 +252,13 @@ export function SitesPage() {
       { key: "statut", label: "Statut", type: "select", options: [{ value: "actif", label: "Actif" }, { value: "termine", label: "Terminé" }] },
     ],
     extra: (_s, { patch }) => (
-      <Button variant="secondary" leadingIcon={LocateFixed} className="mt-2" onClick={() => void maPosition(patch)}>
+      <SecondaryButton leadingIcon={LocateFixed} className="mt-2" onClick={() => void maPosition(patch)}>
         Ma position
-      </Button>
+      </SecondaryButton>
     ),
     toolbar: (
       <>
-        <Button variant="secondary" leadingIcon={Navigation2} aria-pressed={!!near} loading={locating} onClick={() => void toggleNear()}>
-          Près de moi
-        </Button>
+        <StateToggles label="Ordre des sites" items={[{ id: "pres", label: "Près de moi", icon: Navigation2, busy: locating }]} actifs={near ? ["pres"] : []} onBasculer={() => void toggleNear()} className="-ml-3" />
         {!termines && fusion.button}
       </>
     ),

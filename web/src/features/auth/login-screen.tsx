@@ -1,3 +1,4 @@
+import { SecondaryButton } from "@/components/app/secondary-button";
 /**
  * Connexion (port de front/ : #screen-login, app.js wirePasskeyLogin /
  * wireEmailOtpLogin). Ordre décidé par Manu : Face ID / clé d'accès quand
@@ -8,12 +9,11 @@
 import { TextAction } from "@/components/app/text-action";
 import { BackAction } from "@/components/app/back-action";
 import { InstallButton } from "@/features/install/install-button";
-import { KeyRound, Mail } from "lucide-react";
+import { KeyRound, Mail, RotateCw } from "lucide-react";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { BrandButton } from "@/components/app/brand-button";
 import { FormField } from "@/components/app/form-field";
 import { Logo } from "@/components/app/logo";
-import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { readConfig } from "@/lib/api/config";
 import { isDemoMode } from "@/lib/demo";
@@ -127,7 +127,7 @@ export function LoginScreen() {
       <div className="flex w-full max-w-sm flex-1 flex-col justify-center gap-8">
         <div className="flex flex-col items-center gap-2 text-center">
           <Logo className="text-[2.75rem]" />
-          <h1 className="text-lg text-muted-foreground">Lettres de voiture</h1>
+          <h1 className={TYPO.titrePage}>Lettres de voiture</h1>
         </div>
 
         <div className="flex flex-col gap-3 rounded-xl border bg-card p-5">
@@ -141,23 +141,22 @@ export function LoginScreen() {
                 </BrandButton>
               )}
               {passkey ? (
-                <Button variant="secondary" leadingIcon={Mail} className="w-full" onClick={() => go("otp-request")}>
+                <SecondaryButton leadingIcon={Mail} className="w-full" onClick={() => go("otp-request")}>
                   Recevoir un code par mail
-                </Button>
+                </SecondaryButton>
               ) : (
                 <BrandButton leadingIcon={Mail} className="w-full" onClick={() => go("otp-request")}>
                   Recevoir un code par mail
                 </BrandButton>
               )}
               {google && (
-                <Button
-                  variant="tertiary"
+                <SecondaryButton
                   className="w-full"
                   disabled={!authApi}
                   onClick={() => void run(async () => void (await authApi!.signInWithGoogle()), otpErrorMessage)}
                 >
                   Continuer avec Google
-                </Button>
+                </SecondaryButton>
               )}
             </>
           )}
@@ -211,7 +210,7 @@ export function LoginScreen() {
                 <BackAction className="ml-0" onClick={() => go("otp-request")}>
                   Changer d'adresse
                 </BackAction>
-                <TextAction className="-mr-3" disabled={countdown > 0 || busy} onClick={() => sendCode()}>
+                <TextAction icon={RotateCw} className="-mr-3" disabled={countdown > 0 || busy} onClick={() => sendCode()}>
                   {countdown > 0 ? `Renvoyer le code (${countdown} s)` : "Renvoyer le code"}
                 </TextAction>
               </div>
@@ -219,14 +218,14 @@ export function LoginScreen() {
           )}
 
           {error && (
-            <p role="alert" className="rounded-lg bg-status-expired-bg px-3 py-2 text-sm text-status-expired">
+            <p role="alert" className="rounded-xl bg-status-expired-bg px-3 py-2 text-sm text-status-expired">
               {error}
             </p>
           )}
         </div>
       </div>
 
-      <InstallButton variant="ghost" />
+      <InstallButton variant="texte" />
       <nav aria-label="Liens utiles" className="flex gap-6 text-sm">
         <a className="text-muted-foreground underline-offset-4 hover:text-foreground hover:underline" href="#/confidentialite">
           Confidentialité

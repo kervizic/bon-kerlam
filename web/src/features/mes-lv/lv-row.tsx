@@ -1,3 +1,4 @@
+import { Etiquette } from "@/components/app/etiquette";
 /**
  * Ligne de lettre (carte) : case de sélection si signable, zone qui ouvre la
  * lettre, statut. Actions Signer / PDF / Annuler (décision Manu 08/12/2026,
@@ -31,9 +32,10 @@ const TONES = { signer: "marque", pdf: "neutre", annuler: "danger" } as const;
 export function LvStatusText({ lv, className }: { lv: Parameters<typeof lvBadge>[0] & { annulation_motif?: string | null }; className?: string }) {
   const badge = lvBadge(lv);
   if (badge.cls === "brouillon" && lv.statut !== "annulee") return null;
+  // Étiquette d'état unique (09/12/2026), ton neutre : gris, sans pastille.
   // Annulée : le texte du motif s'il existe, rien sinon (Manu 09/12/2026).
-  if (lv.statut === "annulee") return <span className={cn("text-sm text-muted-foreground italic", className)}>Annulée{lv.annulation_motif ? ` : ${lv.annulation_motif}` : ""}</span>;
-  return <span className={cn("text-sm whitespace-nowrap text-muted-foreground italic", className)}>{badge.label}</span>;
+  if (lv.statut === "annulee") return <Etiquette className={className}>Annulée{lv.annulation_motif ? ` : ${lv.annulation_motif}` : ""}</Etiquette>;
+  return <Etiquette className={cn("whitespace-nowrap", className)}>{badge.label}</Etiquette>;
 }
 
 interface LvRowProps {
@@ -97,7 +99,7 @@ export function LvRow({ lv, title, lines, signable, aCompleter, selected, onSele
                 <span className="flex w-full min-w-0 items-start gap-2">
                   {lines[0] && <span className="line-clamp-2 min-w-0 flex-1 text-sm break-words">{lines[0]}</span>}
                   <LvStatusText lv={lv} className="ml-auto shrink-0" />
-                  {aCompleter && <span className="shrink-0 text-sm whitespace-nowrap text-muted-foreground italic">à compléter</span>}
+                  {aCompleter && <Etiquette className="shrink-0 whitespace-nowrap">à compléter</Etiquette>}
                 </span>
                 {lines[1] && <span className="w-full truncate text-sm text-muted-foreground">{lines[1]}</span>}
               </>
@@ -107,7 +109,7 @@ export function LvRow({ lv, title, lines, signable, aCompleter, selected, onSele
                 <span className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
                   {formatDateFr(lv.date_etablissement)}
                   <LvStatusText lv={lv} />
-                  {aCompleter && <span className="italic">· à compléter</span>}
+                  {aCompleter && <Etiquette>· à compléter</Etiquette>}
                 </span>
               </>
             )}

@@ -20,7 +20,7 @@ const MAIL = <a href="mailto:contact@kerlam.fr">contact@kerlam.fr</a>;
 
 function Shell({ title, children, other }: { title: string; children: ReactNode; other: { href: string; label: string } }) {
   return (
-    <main id="main" className="mx-auto flex max-w-3xl flex-col gap-6 px-4 py-8 md:py-12">
+    <main id="main" className="mx-auto flex max-w-3xl flex-col gap-4 px-4 py-8 md:py-12">
       <a href="#/" className="flex items-center gap-1 self-start text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline">
         <ArrowLeft className="size-4" aria-hidden="true" />
         Retour à l'application

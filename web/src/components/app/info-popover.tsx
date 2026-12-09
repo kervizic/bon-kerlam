@@ -24,15 +24,16 @@ export function InfoPopover({ label, children, className, side = "top" }: InfoPo
         aria-label={`Aide : ${label}`}
         data-hit-area="48"
         className={cn(
-          // Cible de 48 × 48 par un pseudo-élément (20 + 2 × 14), sans décaler la ligne.
-          "relative inline-flex size-5 shrink-0 items-center justify-center rounded-full text-muted-foreground",
-          "after:absolute after:-inset-3.5 after:content-['']",
+          // Icône d'action à 24 px (uniformisation 09/12/2026) ; cible de 48 × 48 par un
+          // pseudo-élément (24 + 2 × 12), sans décaler la ligne.
+          "relative inline-flex size-6 shrink-0 items-center justify-center rounded-full text-muted-foreground",
+          "after:absolute after:-inset-3 after:content-['']",
           "hover:text-foreground data-[state=open]:text-foreground",
           "focus-visible:ring-1 focus-visible:ring-[color:var(--focus-ring)] outline-none",
           className,
         )}
       >
-        <Info className="size-4" strokeWidth={1.75} aria-hidden="true" />
+        <Info className="size-6" strokeWidth={1.75} aria-hidden="true" />
       </PopoverTrigger>
       <PopoverContent side={side} className="max-w-72 text-sm">
         {children}
