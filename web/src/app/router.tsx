@@ -12,7 +12,7 @@ import { PdfViewer } from "@/features/pdf/pdf-viewer";
 import { QuickCreateHost } from "@/features/today/quick-create-host";
 import { demoScreenParam } from "@/lib/demo";
 import {
-  defaultRouteForMode,
+  routeAccueil,
   getRoute,
   isRouteId,
   routeForDemoScreen,
@@ -21,7 +21,7 @@ import {
 import { canSwitchMode, useProfile, useSession } from "./session";
 import { AppShell } from "./shell/app-shell";
 import { LoadingState } from "@/components/app/page-state";
-import { readStoredMode } from "./view-mode";
+import { readDernieresPages, readStoredMode } from "./view-mode";
 
 /** Écran chargé à la demande (un morceau de code par écran). */
 const screen = <K extends string>(
@@ -109,11 +109,12 @@ function ScreenLoading() {
   );
 }
 
-/** Accueil selon le mode mémorisé (chauffeur par défaut). */
+/** Accueil : mode mémorisé (chauffeur par défaut), puis dernière page visitée dans ce mode
+ *  (Bon la première fois côté chauffeur, Tableau de bord côté bureau). */
 function HomeRedirect() {
   const profile = useProfile();
   const mode = canSwitchMode(profile) ? readStoredMode() : "chauffeur";
-  return <Navigate to={`/${defaultRouteForMode(mode)}`} replace />;
+  return <Navigate to={`/${routeAccueil(mode, readDernieresPages(), profile?.roles ?? [])}`} replace />;
 }
 
 function RouteById() {

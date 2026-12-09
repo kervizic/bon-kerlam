@@ -7,8 +7,13 @@ import { createContext, useContext, useEffect, useState, type ReactNode } from "
 import { useLocation, useNavigate } from "react-router";
 import { readStorage, writeStorage } from "@/lib/safe-storage";
 import { STORAGE } from "@/lib/storage-keys";
-import { defaultRouteForMode, isRouteId, modeForRoute, type ViewMode } from "./routes";
+import { defaultRouteForMode, isRouteId, lireDernieresPages, modeForRoute, type DernieresPages, type ViewMode } from "./routes";
 import { canSwitchMode, useProfile } from "./session";
+
+/** Dernières pages visitées (par vue), lecture protégée. */
+export function readDernieresPages(): DernieresPages {
+  return lireDernieresPages(readStorage(STORAGE.local.dernieresPages));
+}
 
 export function readStoredMode(): ViewMode {
   const m = readStorage(STORAGE.local.viewMode);
@@ -46,6 +51,14 @@ export function ViewModeProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (canSwitch) writeStorage(STORAGE.local.viewMode, mode);
   }, [canSwitch, mode]);
+
+  // Mémorise l'onglet visité dans la vue courante (page d'ouverture suivante).
+  useEffect(() => {
+    if (!isRouteId(routeId)) return;
+    const memo = readDernieresPages();
+    if (memo[mode] === routeId) return;
+    writeStorage(STORAGE.local.dernieresPages, JSON.stringify({ ...memo, [mode]: routeId }));
+  }, [mode, routeId]);
 
   const switchMode = (next: ViewMode) => {
     const target: ViewMode = canSwitch ? next : "chauffeur";

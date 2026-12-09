@@ -11,7 +11,8 @@ test.describe("connexion (mode démo)", () => {
     await expect(page.getByRole("button", { name: /Renvoyer le code \(\d+ s\)/ })).toBeDisabled();
     await page.getByLabel("Code reçu par e-mail").fill("123456");
     await page.getByRole("button", { name: "Valider" }).click();
-    await expect(page.getByRole("heading", { level: 1, name: "Liste", exact: true })).toBeVisible();
+    // Après connexion, première ouverture : Bon (Manu 09/12/2026).
+    await expect(page).toHaveURL(/#\/today$/);
   });
 
   test("Face ID en premier quand disponible ; erreur métier si aucune clé", async ({ page }) => {

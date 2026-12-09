@@ -20,7 +20,6 @@ import { IconAction } from "@/components/app/icon-action";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   ArrowDownUp,
-  ArrowRight,
   ChevronDown,
   ChevronRight,
   CircleDot,
@@ -627,18 +626,17 @@ function TourCard({
       {collapsed && tour ? null : (
         <>
           <div className="flex flex-col gap-3">
-            <div className="flex min-h-12 items-center justify-between gap-2">
-              <h4 className={`flex items-center gap-2 ${TYPO.titreCarte}`}>
-                <ArrowRight className="size-5 text-brand-text" aria-hidden="true" />
-                Aller
-              </h4>
-              {!readOnly && tour && (
+            {/* Plus de titre « Aller » (Manu 09/12/2026 : « Ça n'a aucun intérêt. Seul retour a un
+                intérêt ») : Chargement / Déchargement directement sous « Tour n°N » ; « Inverser »
+                reste à sa place, à droite. */}
+            {!readOnly && tour && (
+              <div className="flex min-h-12 items-center justify-end">
                 <TextAction icon={ArrowDownUp} aria-label="Inverser chargement et livraison" className="-mr-3" onClick={onSwap}>
                   Inverser
                 </TextAction>
-              )}
-            </div>
-            <ol className="flex flex-col gap-3" aria-label="Itinéraire de l'aller">
+              </div>
+            )}
+            <ol className="flex flex-col gap-3" aria-label={`Itinéraire du tour n°${numero}`}>
               {(["chargement", "dechargement"] as const).map((which) => {
                 const url = navUrl(which);
                 const nom = which === "chargement" ? "Chargement" : "Déchargement";

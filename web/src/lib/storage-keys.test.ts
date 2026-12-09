@@ -34,7 +34,7 @@ describe("noms de stockage", () => {
   });
 
   it("les noms définitifs repris de front/ existent bien dans front/ (sidebarOpen et lvEtats exceptés)", () => {
-    const { sidebarOpen: _nouveau, lvEtats: _nouveau2, ...local } = PRODUCTION_NAMES.local;
+    const { sidebarOpen: _nouveau, lvEtats: _nouveau2, dernieresPages: _nouveau3, ...local } = PRODUCTION_NAMES.local;
     const names = leaves({ ...PRODUCTION_NAMES, local });
     for (const name of names) expect(frontSources, name).toMatch(new RegExp(`["\`]${name}`));
   });

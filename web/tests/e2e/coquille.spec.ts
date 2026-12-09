@@ -6,8 +6,8 @@ const DEMO = "?demo=1";
 test.describe("coquille (mode démo)", () => {
   test("accueil chauffeur, puis bascule Bureau", async ({ page, isMobile }) => {
     await page.goto(`${DEMO}`);
-    await expect(page).toHaveURL(/#\/mes-lv$/);
-    await expect(page.getByRole("heading", { level: 1, name: "Liste", exact: true })).toBeVisible();
+    // Première ouverture : Bon (Manu 09/12/2026).
+    await expect(page).toHaveURL(/#\/today$/);
     void isMobile; // la bascule est dans l'en-tête (mobile) ou le menu de gauche (ordinateur)
     await page.getByRole("tablist", { name: "Changer de vue" }).getByRole("tab", { name: "Bureau" }).click();
     await expect(page).toHaveURL(/#\/dashboard$/);

@@ -30,6 +30,8 @@ export const PRODUCTION_NAMES = {
     sidebarOpen: "bon_sidebar_open",
     /** Nouveau : états affichés de la Liste (À signer / Signées / Annulées). */
     lvEtats: "bon_lv_etats",
+    /** Nouveau : dernière page visitée par vue ({ chauffeur, bureau }), page d'ouverture. */
+    dernieresPages: "bon_dernieres_pages",
   },
   session: {
     updated: "bon_updated",

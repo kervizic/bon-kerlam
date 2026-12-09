@@ -94,6 +94,40 @@ export function defaultRouteForMode(mode: ViewMode): RouteId {
 }
 
 /**
+ * Page d'ouverture (Manu 09/12/2026 : « On ouvre sur bon la première fois puis là où on
+ * était pour les suivantes ») : dernière page visitée dans ce mode, mémorisée sur
+ * l'appareil, si elle existe, appartient à ce mode et est permise ; sinon Bon (chauffeur)
+ * ou Tableau de bord (bureau, inchangé). Seul l'onglet est mémorisé, jamais une lettre.
+ */
+export const ACCUEIL_PAR_DEFAUT: Record<ViewMode, RouteId> = { chauffeur: "today", bureau: "dashboard" };
+
+export type DernieresPages = Partial<Record<ViewMode, string>>;
+
+/** Lecture tolérante de la valeur mémorisée (illisible -> rien). */
+export function lireDernieresPages(brut: string | null): DernieresPages {
+  try {
+    const v = JSON.parse(brut ?? "null") as unknown;
+    if (!v || typeof v !== "object" || Array.isArray(v)) return {};
+    const o = v as Record<string, unknown>;
+    const out: DernieresPages = {};
+    for (const m of ["chauffeur", "bureau"] as const) if (typeof o[m] === "string") out[m] = o[m] as string;
+    return out;
+  } catch {
+    return {};
+  }
+}
+
+export function routeAccueil(mode: ViewMode, memo: DernieresPages, roles: readonly string[]): RouteId {
+  const r = memo[mode];
+  if (r && isRouteId(r)) {
+    const scope = getRoute(r).scope;
+    const permis = scope !== "bureau" || roles.includes("bureau");
+    if (permis && (scope === "shared" || scope === mode)) return r;
+  }
+  return ACCUEIL_PAR_DEFAUT[mode];
+}
+
+/**
  * Mode à afficher pour une route donnée (cohérence navigation / contenu) : une
  * route chauffeur bascule en Chauffeur, une route bureau en Bureau, une route
  * commune garde le mode courant. Sans droit de bascule : toujours Chauffeur.

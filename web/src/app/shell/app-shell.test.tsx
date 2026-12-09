@@ -22,10 +22,9 @@ describe("coquille (mode démo)", () => {
     expect(await screen.findByRole("heading", { name: "Application indisponible" }, { timeout: 5000 })).toBeTruthy();
   });
 
-  it("accueil chauffeur par défaut (#/mes-lv), menu chauffeur", async () => {
+  it("accueil chauffeur par défaut : Bon (#/today) la première fois, menu chauffeur", async () => {
     boot("/?demo=1");
-    await waitFor(() => expect(window.location.hash).toBe("#/mes-lv"));
-    expect(await screen.findByRole("heading", { level: 1, name: "Liste" }, { timeout: 5000 })).toBeTruthy();
+    await waitFor(() => expect(window.location.hash).toBe("#/today"));
     const nav = screen.getByRole("navigation", { name: "Sections chauffeur" });
     expect(within(nav).getByRole("link", { name: "Bon" })).toBeTruthy();
     expect(within(nav).queryByRole("link", { name: "Clients" })).toBeNull();
@@ -50,7 +49,7 @@ describe("coquille (mode démo)", () => {
 
   it("route inconnue : retour à l'accueil du mode", async () => {
     boot("/?demo=1#/nimporte-quoi");
-    await waitFor(() => expect(window.location.hash).toBe("#/mes-lv"));
+    await waitFor(() => expect(window.location.hash).toBe("#/today"));
   });
 
   it("?screen= de front/ ouvre l'écran demandé", async () => {

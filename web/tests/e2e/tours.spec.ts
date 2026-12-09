@@ -30,8 +30,13 @@ test.describe("Aujourd'hui : tours aller / retour et lignes (mode démo)", () =>
 
     await tour.getByRole("button", { name: /^Retour chargé : 12 rue du Port → / }).click();
     await expect(tour.getByRole("list", { name: "Marchandises du retour" })).toBeVisible();
-    await expect(tour.getByRole("heading", { name: "Aller" })).toBeVisible();
+    // Plus de titre « Aller » (Manu 09/12/2026) ; « Retour » reste quand il y a un retour.
+    await expect(tour.getByRole("heading", { name: "Aller" })).toHaveCount(0);
+    await expect(tour.getByText(/^Aller$/)).toHaveCount(0);
     await expect(tour.getByRole("heading", { name: "Retour" })).toBeVisible();
+    // Lecteur d'écran : l'itinéraire du tour garde un nom explicite.
+    await expect(tour.getByRole("list", { name: "Itinéraire du tour n°1" })).toBeVisible();
+    await expect(tour.getByRole("list", { name: "Itinéraire du retour" })).toBeVisible();
 
     await tour.getByRole("button", { name: "Inverser chargement et livraison" }).click();
     await expect(tour.getByRole("button", { name: /Lieu de chargement : 12 rue du Port/ })).toBeVisible();

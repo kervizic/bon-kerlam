@@ -63,7 +63,7 @@ test.describe("bureau : référentiels (mode démo)", () => {
   test("compte chauffeur seul : écran bureau inaccessible", async ({ page }) => {
     await page.goto("?demo=1&role=chauffeur#/camions");
     await expect(page.getByRole("heading", { level: 1, name: "Camions" })).toHaveCount(0);
-    await expect(page).toHaveURL(/#\/mes-lv$/);
+    await expect(page).toHaveURL(/#\/today$/); // accueil chauffeur : Bon la première fois
   });
 });
 

@@ -35,3 +35,16 @@ for (const theme of ["clair", "sombre"] as const)
     await page.waitForTimeout(300);
     await page.screenshot({ path: `${DIR}/barre-393-${theme}.png`, clip: { x: 0, y: 0, width: 393, height: 520 } });
   });
+
+for (const theme of ["clair", "sombre"] as const)
+  test(`tour sans « Aller » ${theme}`, async ({ page, isMobile }) => {
+    test.skip(!isMobile, "téléphone");
+    await page.setViewportSize({ width: 393, height: 852 });
+    await page.goto(`/?demo=1&theme=${theme}#/mes-lv`);
+    await page.getByRole("listitem").filter({ hasText: "KER-03042" }).getByRole("button", { name: /^KER-03042/ }).click();
+    const tour = page.getByRole("article", { name: "Tour n°1" });
+    await tour.waitFor();
+    await tour.scrollIntoViewIfNeeded();
+    await page.waitForTimeout(400);
+    await tour.screenshot({ path: `${DIR}/tour-393-${theme}.png` });
+  });
