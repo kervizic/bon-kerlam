@@ -334,3 +334,22 @@ l'ancien dossier.
   (66 fichiers, empreintes OK, sans fichiers parasites), lien basculé.
 - Retour arrière :
   `ln -sfn /opt/bon-kerlam/react-releases/20261209-082031 /opt/bon-kerlam/react`
+
+## Mise en production du partage QR / lien (09/12/2026, 9 h 36 - 9 h 45)
+
+- Accord de Manu (« Ok go »). Sauvegarde : `/opt/bon-kerlam/backups/20261209-093657-avant-0047/bon-db.dump` (68 tables).
+- Migration 0047_partage_documents appliquée (apply.py, conteneur éphémère) :
+  RLS active, aucun accès authenticated, bon_worker en écriture ; documents (21) intacts.
+- Worker : image `ghcr.io/kervizic/bon-kerlam-worker:0.1.0-beta.40-partage` (commit 5f6cb62,
+  construite par archive sur l'entrée standard, rien écrit sur l'hôte), étiquetée
+  `0.1.0-beta.38` (lue par la pile) ; ancienne image gardée en `0.1.0-beta.38-avant-0047`.
+  Redémarré seul à 9 h 38 (sain), aucune signature en cours, KER-03016 inchangée.
+- /react/ : `20261209-093933` (70 fichiers, dont partage.html).
+- Vérifié sur les SPÉCIMEN du compte de Manu (partages de test n° 1 et 2, jetons jamais
+  affichés) : ouverture sans session 200 (noindex, no-store), recto / verso / PDF 200,
+  CACES non coché 404, arrêt 410, expiration forcée 410. UN mail de test vers
+  manu@kervizic.fr (bon@kerlam.fr, Cc contact@kerlam.fr). Aucun partage actif à la fin.
+- Retours arrière :
+  - site : `ln -sfn /opt/bon-kerlam/react-releases/20261209-085856 /opt/bon-kerlam/react`
+  - worker : `docker tag ghcr.io/kervizic/bon-kerlam-worker:0.1.0-beta.38-avant-0047 ghcr.io/kervizic/bon-kerlam-worker:0.1.0-beta.38 && cd /opt/bon-kerlam/deploy && docker compose up -d --no-deps worker`
+  - base : `supabase/down/0047_down.sql` (psql dans bon-db) ; dernier recours : pg_restore de la sauvegarde.
