@@ -7,8 +7,10 @@
  * hors ligne) ; propriétaire = le compte du chauffeur (même e-mail), sinon
  * document de fiche sans compte (chemin c/<fiche>/…).
  */
+import { PartageDialog } from "@/features/documents/partage-dialog";
+import { PartagesJournal } from "@/features/documents/partages-journal";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Eye, Pencil, Plus, Trash2 } from "lucide-react";
+import { Eye, Pencil, Plus, Share2, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { confirm } from "@/components/app/confirm";
 import { FormField, nativeControlClass } from "@/components/app/form-field";
@@ -97,6 +99,7 @@ export function ChauffeurDocuments({ chauffeur }: { chauffeur: Chauffeur }) {
   // comme toute cette section : droits de 0035 inchangés).
   const [voir, setVoir] = useState<DocumentChauffeur | null>(null);
   const [dernier, setDernier] = useState<DocumentChauffeur | null>(null);
+  const [partage, setPartage] = useState(false);
   if (voir && voir !== dernier) setDernier(voir);
   const montre = voir ?? dernier;
   const docs = useQuery({
@@ -175,9 +178,19 @@ export function ChauffeurDocuments({ chauffeur }: { chauffeur: Chauffeur }) {
               })}
             </ul>
           )}
-          <Button variant="secondary" leadingIcon={Plus} className="self-start" onClick={() => setEditing("new")}>
-            Ajouter un document
-          </Button>
+          <span className="flex flex-wrap gap-2">
+            <Button variant="secondary" leadingIcon={Plus} onClick={() => setEditing("new")}>
+              Ajouter un document
+            </Button>
+            {/* Partage par QR / lien 1 h, côté bureau (Manu 09/12/2026). */}
+            {list.length > 0 && (
+              <Button variant="secondary" leadingIcon={Share2} onClick={() => setPartage(true)}>
+                Partager
+              </Button>
+            )}
+          </span>
+          <PartagesJournal chauffeurId={chauffeur.id} />
+          {partage && <PartageDialog open onClose={() => setPartage(false)} docs={list as unknown as Parameters<typeof PartageDialog>[0]["docs"]} chauffeurId={chauffeur.id} />}
         </>
       )}
       <LazyViewer

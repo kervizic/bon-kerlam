@@ -994,3 +994,20 @@ export async function rpcDernieresMesures(chauffeurId: IdLike): Promise<Derniere
   if (error) throw error;
   return (data || []) as DerniereMesure[];
 }
+
+// ------------------------------------------- Partage des documents (0047) --
+// Appels du worker avec la session ; message d'erreur = le détail renvoyé (français).
+export async function workerPartage(path: string, body?: unknown): Promise<JsonObject> {
+  const authHeader = await authHeaderOrEmpty();
+  const res = await fetch(`/worker/partage${path}`, {
+    method: body === undefined ? "GET" : "POST",
+    headers: { "Content-Type": "application/json", ...authHeader },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
+  if (!res.ok) {
+    let detail = "";
+    try { detail = ((await res.json()) as { detail?: string }).detail || ""; } catch { /* corps non JSON */ }
+    throw new Error(detail || `Erreur ${res.status}`);
+  }
+  return res.json() as Promise<JsonObject>;
+}

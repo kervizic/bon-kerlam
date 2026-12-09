@@ -1,0 +1,71 @@
+/**
+ * Journal des partages (7 derniers jours) : création, ouvertures, envois par mail,
+ * arrêt ; « Arrêter » sur un partage encore actif. Chauffeur : les siens ; bureau
+ * (admin) : ceux d'un chauffeur. Rien si aucun partage.
+ */
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { confirm } from "@/components/app/confirm";
+import { Button } from "@/components/ui/button";
+import { loadData } from "@/lib/api/queries";
+import type { PartageResume } from "@/lib/api/data";
+import { TYPO } from "@/lib/typo";
+import { hhmm } from "./partage-dialog";
+
+const plur = (n: number, un: string, plusieurs: string) => `${n} ${n > 1 ? plusieurs : un}`;
+
+function etat(p: PartageResume): string {
+  if (p.actif) return `Valable jusqu'à ${hhmm(p.expire_le)}`;
+  if (p.arrete_le) return `Arrêté à ${hhmm(p.arrete_le)}`;
+  return `Expiré à ${hhmm(p.expire_le)}`;
+}
+
+export function PartagesJournal({ chauffeurId = null }: { chauffeurId?: number | string | null }) {
+  const qc = useQueryClient();
+  const q = useQuery({
+    queryKey: ["partages", chauffeurId ?? "moi"],
+    queryFn: async () => (await loadData()).listePartages(chauffeurId),
+    refetchInterval: 60_000,
+  });
+  const partages = q.data ?? [];
+  if (!partages.length) return null;
+
+  const arreter = async (p: PartageResume) => {
+    if (!(await confirm({ title: "Arrêter le partage ?", description: "Le lien et le QR code ne fonctionneront plus.", confirmLabel: "Arrêter", destructive: true }))) return;
+    await (await loadData()).arreterPartage(p.id);
+    await qc.invalidateQueries({ queryKey: ["partages"] });
+  };
+
+  return (
+    <section aria-labelledby="partages-titre" className="flex flex-col gap-2">
+      <h2 id="partages-titre" className={TYPO.titreSection}>
+        Partages
+      </h2>
+      <ul className="flex flex-col gap-2" aria-label="Journal des partages">
+        {partages.map((p) => {
+          const mails = p.journal.filter((j) => j.evenement === "mail");
+          return (
+            <li key={p.id} className="flex items-start justify-between gap-3 rounded-xl border bg-card px-4 py-3">
+              <span className="min-w-0 text-sm">
+                <span className="block font-medium text-base">
+                  {new Date(p.cree_le).toLocaleDateString("fr-FR", { day: "2-digit", month: "2-digit" })} à {hhmm(p.cree_le)} · {plur(p.nb_documents, "document", "documents")}
+                </span>
+                <span className={p.actif ? "block text-foreground" : "block text-muted-foreground"}>{etat(p)}</span>
+                <span className="block text-muted-foreground">{p.ouvertures ? plur(p.ouvertures, "ouverture", "ouvertures") : "Pas encore ouvert"}</span>
+                {mails.map((m, i) => (
+                  <span key={i} className="block break-all text-muted-foreground">
+                    E-mail à {m.destinataire} ({hhmm(m.le)}{m.par ? `, ${m.par}` : ""})
+                  </span>
+                ))}
+              </span>
+              {p.actif && (
+                <Button variant="ghost" className="shrink-0 text-destructive" onClick={() => void arreter(p)}>
+                  Arrêter
+                </Button>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
+}

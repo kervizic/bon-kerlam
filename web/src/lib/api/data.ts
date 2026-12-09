@@ -1423,3 +1423,49 @@ export async function rpcDernieresMesures(chauffeurId: IdLike): Promise<Derniere
   }
   return live.rpcDernieresMesures(chauffeurId);
 }
+
+/* ------------------------------------- Partage des documents (0047, 09/12/2026) == */
+export interface PartageCree { id: number; jeton: string; lien: string; expire_le: string }
+export interface PartageJournal { evenement: "creation" | "ouverture" | "mail" | "arret"; le: string; destinataire?: string | null; par?: string | null }
+export interface PartageResume {
+  id: number; cree_le: string; expire_le: string; arrete_le: string | null; ouvertures: number;
+  nb_documents: number; actif: boolean; journal: PartageJournal[];
+}
+const demoPartages: (PartageResume & { jeton: string; doc_ids: string[] })[] = [];
+const demoLien = (jeton: string) => `${location.origin}/react/partage.html?demo=1#${jeton}`;
+
+export async function creerPartage(docIds: string[], chauffeurId: IdLike | null = null): Promise<PartageCree> {
+  if (DEMO) {
+    const jeton = Array.from(crypto.getRandomValues(new Uint8Array(43)), (b) => "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_"[b % 64]).join("");
+    const now = new Date();
+    const p = { id: demoPartages.length + 1, cree_le: now.toISOString(), expire_le: new Date(now.getTime() + 3600_000).toISOString(), arrete_le: null, ouvertures: 0, nb_documents: docIds.length, actif: true, journal: [{ evenement: "creation" as const, le: now.toISOString(), par: "Amine Cherif" }], jeton, doc_ids: docIds };
+    demoPartages.unshift(p);
+    void chauffeurId;
+    return { id: p.id, jeton, lien: demoLien(jeton), expire_le: p.expire_le };
+  }
+  return (await live.workerPartage("/creer", { doc_ids: docIds, ...(chauffeurId != null ? { chauffeur_id: chauffeurId } : {}) })) as unknown as PartageCree;
+}
+export async function arreterPartage(id: number): Promise<void> {
+  if (DEMO) {
+    const p = demoPartages.find((x) => x.id === id);
+    if (p && p.actif) Object.assign(p, { actif: false, arrete_le: new Date().toISOString(), journal: [...p.journal, { evenement: "arret", le: new Date().toISOString() }] });
+    return;
+  }
+  await live.workerPartage("/arreter", { id });
+}
+export async function envoyerPartageMail(id: number, jeton: string, destinataire: string): Promise<{ restants: number }> {
+  if (DEMO) {
+    const p = demoPartages.find((x) => x.id === id)!;
+    if (!/^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(destinataire)) throw new Error("Adresse e-mail invalide.");
+    const n = p.journal.filter((j) => j.evenement === "mail").length;
+    if (n >= 5) throw new Error("Limite de 5 envois atteinte pour ce partage.");
+    p.journal = [...p.journal, { evenement: "mail", le: new Date().toISOString(), destinataire, par: "Amine Cherif" }];
+    return { restants: 4 - n };
+  }
+  return (await live.workerPartage("/mail", { id, jeton, destinataire })) as unknown as { restants: number };
+}
+export async function listePartages(chauffeurId: IdLike | null = null): Promise<PartageResume[]> {
+  if (DEMO) return demoPartages.map(({ jeton: _j, doc_ids: _d, ...p }) => ({ ...p }));
+  const r = await live.workerPartage(chauffeurId != null ? `/liste?chauffeur_id=${chauffeurId}` : "/liste");
+  return (r.partages as unknown as PartageResume[]) ?? [];
+}

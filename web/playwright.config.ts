@@ -57,6 +57,7 @@ export default defineConfig({
         "visionneuse.spec.ts",
         "captures-visionneuse.spec.ts",
         "glisser-tactile.spec.ts",
+        "partage.spec.ts",
         "focus-toucher.spec.ts",
         "captures-retouches.spec.ts",
         "captures-documents.spec.ts",

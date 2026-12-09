@@ -16,7 +16,7 @@
  */
 import { InfoPopover } from "@/components/app/info-popover";
 import { useViewMode } from "@/app/view-mode";
-import { ArrowLeft, Clock, FileText, Pencil, Trash2 } from "lucide-react";
+import { Share2, ArrowLeft, Clock, FileText, Pencil, Trash2 } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useSearchParams } from "react-router";
 import { AddTextButton } from "@/components/app/add-text-button";
@@ -48,6 +48,8 @@ import { useProfile } from "@/app/session";
 import { onLogout } from "@/app/session";
 import { useChauffeurQuery } from "@/lib/api/queries";
 import { docsStore, useDocs, type Doc } from "./docs-store";
+import { PartageDialog } from "./partage-dialog";
+import { PartagesJournal } from "./partages-journal";
 import { ScannerDialog, type ScanResult } from "./scanner";
 import { activeEngine } from "./engine-choice";
 import { LazyViewer } from "@/features/viewer/viewer-lazy";
@@ -183,6 +185,7 @@ export function DocumentsPage() {
   const [showing, setShowing] = useState<{ doc: DocLike; side: "recto" | "verso" } | null>(null);
   const [openSwipe, setOpenSwipe] = useState<string | null>(null);
   const coarse = useMediaQuery("(pointer: coarse)");
+  const [partage, setPartage] = useState(false);
   // Titre visible retiré côté chauffeur seulement ; bureau (accès par « Plus ») : gardé.
   const { mode } = useViewMode();
   // Identifiant du propriétaire : profil (id) en ligne ; en démo, la fiche chauffeur.
@@ -240,6 +243,12 @@ export function DocumentsPage() {
         <AddTextButton className="-ml-3" onClick={() => open("nouveau")}>
           Ajouter un document
         </AddTextButton>
+        {/* Partage par QR / lien 1 h (Manu 09/12/2026). */}
+        {docs.length > 0 && (
+          <Button variant="ghost" leadingIcon={Share2} className="ml-auto min-h-12 text-[color:var(--brand-outline)] [&_svg]:text-[color:var(--brand-outline)]" onClick={() => setPartage(true)}>
+            Partager
+          </Button>
+        )}
         {/* Aide du geste, en permanence (Manu 09/12/2026). */}
         <InfoPopover label="Actions des documents" side="bottom" className="mr-3.5">
           {coarse
@@ -263,6 +272,8 @@ export function DocumentsPage() {
           ))}
         </ul>
       )}
+      <PartagesJournal />
+      {partage && <PartageDialog open onClose={() => setPartage(false)} docs={docs} />}
       {viewer}
     </div>
   );

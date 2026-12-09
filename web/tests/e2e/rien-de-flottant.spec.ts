@@ -9,7 +9,8 @@ import { SCREENS, screenUrl } from "./helpers/screens";
  * - le bandeau du haut (en-tête), la barre de navigation du bas (mobile), le menu de
  *   gauche (ordinateur) ;
  * - les fenêtres d'OUTIL MÉTIER : visionneuse plein écran ([data-viewer]), recadrage
- *   d'une photo de document et liste des documents hors réseau de l'écran de connexion
+ *   d'une photo de document, liste des documents hors réseau de l'écran de connexion,
+ *   partage par QR code (data-outil-metier="partage-qr", Manu 09/12/2026)
  *   (fenêtre contenant [data-outil-metier], et son fond assombri tant qu'elle est ouverte) ;
  * - les confirmations (role="alertdialog") ;
  * - les messages temporaires (sonner) et le texte réservé aux lecteurs d'écran (.sr-only).
@@ -74,6 +75,14 @@ test("outils métier : recadrage et documents hors réseau sont nommés", async 
   await (await chooser).setFiles(new URL("./fixtures/document.png", import.meta.url).pathname);
   await expect(page.locator('[role="dialog"] [data-outil-metier="recadrage"], [role="dialog"][data-outil-metier="recadrage"]')).toHaveCount(1);
   await expect(page.getByRole("menu")).toHaveCount(0);
+  await page.waitForTimeout(400);
+  expect(await flottants(page)).toEqual([]);
+});
+
+test("outil métier : fenêtre du QR de partage admise, rien d'autre", async ({ page }) => {
+  await page.goto("?demo=1#/mes-documents");
+  await page.getByRole("button", { name: "Partager" }).click();
+  await expect(page.locator('[role="dialog"] [data-outil-metier="partage-qr"]')).toHaveCount(1);
   await page.waitForTimeout(400);
   expect(await flottants(page)).toEqual([]);
 });

@@ -4,10 +4,9 @@ limites, droits — sans base ni SMTP (accès base et mailer simulés)."""
 from datetime import UTC, datetime, timedelta
 
 import pytest
+from app import partage
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
-
-from app import partage
 
 MOI = {"id": 7, "nom": "Marc DUBREUIL", "roles": ["chauffeur"], "actif": True}
 ADMIN = {"id": 1, "nom": "Manu", "roles": ["bureau", "admin"], "actif": True}

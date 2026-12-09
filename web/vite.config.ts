@@ -28,7 +28,8 @@ function themeBoot(): Plugin {
     generateBundle() {
       this.emitFile({ type: "asset", fileName: "theme-boot.js", source: source() });
     },
-    transformIndexHtml: () => [{ tag: "script", attrs: { src: `${BASE}theme-boot.js` }, injectTo: "head-prepend" }],
+    // Page publique de partage : rien de l'appli (ni thème mémorisé, ni garde de démarrage).
+    transformIndexHtml: (_html, ctx) => (ctx.path.endsWith("partage.html") ? [] : [{ tag: "script", attrs: { src: `${BASE}theme-boot.js` }, injectTo: "head-prepend" }]),
   };
 }
 
@@ -51,7 +52,7 @@ function bootGuard(): Plugin {
     generateBundle() {
       this.emitFile({ type: "asset", fileName: "boot-guard.js", source: source() });
     },
-    transformIndexHtml: () => [{ tag: "script", attrs: { src: `${BASE}boot-guard.js` }, injectTo: "head" }],
+    transformIndexHtml: (_html, ctx) => (ctx.path.endsWith("partage.html") ? [] : [{ tag: "script", attrs: { src: `${BASE}boot-guard.js` }, injectTo: "head" }]),
   };
 }
 
@@ -120,6 +121,8 @@ export default defineConfig(({ mode }) => ({
         globPatterns: ["**/*.{js,mjs,css,html,woff2,png,svg,webmanifest}"],
         navigateFallback: `${BASE}index.html`,
         navigateFallbackAllowlist: [/^\/react\//],
+        // Page publique du partage (Manu 09/12/2026) : jamais remplacée par l'appli.
+        navigateFallbackDenylist: [/\/partage\.html/],
         cleanupOutdatedCaches: true,
         // Jamais de mise en cache de config.js, version.json ni des API (cross-origin).
         runtimeCaching: [],
@@ -132,6 +135,15 @@ export default defineConfig(({ mode }) => ({
       ...(mode === "demo" ? [] : [{ find: /^(?:\.|@\/lib\/api)\/demo-data$/, replacement: fileURLToPath(new URL("./src/lib/api/demo-data.prod.ts", import.meta.url)) }]),
       { find: "@", replacement: fileURLToPath(new URL("./src", import.meta.url)) },
     ],
+  },
+  // Deux pages : l'appli et la page publique de partage des documents (0047).
+  build: {
+    rollupOptions: {
+      input: {
+        main: fileURLToPath(new URL("./index.html", import.meta.url)),
+        partage: fileURLToPath(new URL("./partage.html", import.meta.url)),
+      },
+    },
   },
   server: { port: 5180, strictPort: true },
   preview: { port: 4180, strictPort: true },

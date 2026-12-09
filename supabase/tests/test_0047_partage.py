@@ -9,7 +9,6 @@ import uuid
 
 import psycopg
 import pytest
-
 from conftest import as_postgres, as_user
 
 
@@ -46,8 +45,12 @@ def test_worker_ecrit_et_journalise(conn, actors):
         cur.execute("SET ROLE bon_worker")
     pid = _partage(conn, owner)
     with conn.cursor() as cur:
-        cur.execute("INSERT INTO bon.partages_journal (partage_id, evenement, par) VALUES (%s,'creation',%s)", (pid, owner))
-        cur.execute("UPDATE bon.partages_documents SET ouvertures = ouvertures + 1, arrete_le = now() WHERE id = %s", (pid,))
+        cur.execute(
+            "INSERT INTO bon.partages_journal (partage_id, evenement, par) VALUES (%s,'creation',%s)", (pid, owner)
+        )
+        cur.execute(
+            "UPDATE bon.partages_documents SET ouvertures = ouvertures + 1, arrete_le = now() WHERE id = %s", (pid,)
+        )
         cur.execute("SELECT ouvertures, arrete_le IS NOT NULL FROM bon.partages_documents WHERE id = %s", (pid,))
         assert cur.fetchone() == (1, True)
         cur.execute("RESET ROLE")
