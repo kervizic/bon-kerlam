@@ -32,6 +32,8 @@ export const PRODUCTION_NAMES = {
     lvEtats: "bon_lv_etats",
     /** Nouveau : dernière page visitée par vue ({ chauffeur, bureau }), page d'ouverture. */
     dernieresPages: "bon_dernieres_pages",
+    /** Nouveau : préfixe de la dernière vue connue (listes), cloisonnée par compte. */
+    vueMemorisee: "bon_vue_memorisee",
   },
   session: {
     updated: "bon_updated",

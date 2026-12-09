@@ -1,3 +1,4 @@
+import { nouvelleLettre } from "./helpers/screens";
 import { test, type Page } from "@playwright/test";
 
 /** Captures des lignes répétées (prestations, articles, horaires) :
@@ -8,7 +9,7 @@ const HIDE = 'header{position:static!important}.fixed.inset-x-0.bottom-0,[aria-l
 
 async function bonAvecLignes(page: Page, theme: string) {
   await page.goto(`?demo=1&theme=${theme}#/mes-lv`);
-  await page.getByRole("button", { name: "Nouvelle lettre de voiture" }).click();
+  await nouvelleLettre(page);
   const list = page.getByRole("list", { name: "Prestations de la lettre" });
   for (const i of [1, 2]) {
     await page.getByRole("button", { name: "Ajouter une prestation" }).click();

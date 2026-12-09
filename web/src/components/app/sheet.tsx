@@ -100,10 +100,14 @@ function MobileSheet({
   }
 
   const visible = area ? `${area.height}px` : "100dvh";
+  // Clavier ouvert (zone visible réduite par le bas, Manu 09/12/2026 : « une partie cachée
+  // au-dessus du clavier ») : le panneau occupe TOUTE la zone visible (sous l'encoche) et
+  // perd la marge de sécurité du bas, que le clavier couvre déjà (plus de bande morte).
+  const clavier = !!area && area.bottomInset > 80;
   // Hauteur normale : au plus 80 % de la zone visible ; agrandi : jusque sous l'en-tête.
   const max = `calc(${visible} * 0.8)`;
   // Agrandi : jusque sous l'en-tête de l'appli (3,5 rem + encoche).
-  const plein = `calc(${visible} - 3.5rem - env(safe-area-inset-top))`;
+  const plein = clavier ? `calc(${visible} - env(safe-area-inset-top))` : `calc(${visible} - 3.5rem - env(safe-area-inset-top))`;
   const hauteur = fill || agrandi ? plein : undefined;
 
   const deplacer = (dy: number) => {
@@ -174,7 +178,11 @@ function MobileSheet({
           </div>
           <DrawerDescription className={description ? "text-left" : "sr-only"}>{description ?? title}</DrawerDescription>
         </DrawerHeader>
-        {children && <div className={`flex flex-col gap-4 px-4 ${fill ? "min-h-0 flex-1 overflow-hidden pb-[env(safe-area-inset-bottom)]" : "shrink-0"}`}>{children}</div>}
+        {children && (
+          <div data-panneau-corps="" className={`flex flex-col gap-4 px-4 ${fill ? `min-h-0 flex-1 overflow-hidden ${clavier ? "" : "pb-[env(safe-area-inset-bottom)]"}` : `shrink-0 ${clavier ? "pb-2" : ""}`}`}>
+            {children}
+          </div>
+        )}
         {footer && <DrawerFooter className="shrink-0 pb-[max(1rem,env(safe-area-inset-bottom))]">{footer}</DrawerFooter>}
         </div>
       </DrawerContent>

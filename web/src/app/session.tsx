@@ -13,6 +13,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { DEMO_PROFILE } from "@/lib/api/demo-data";
 import type { Profil } from "@/lib/api/types";
 import { demoScreenParam, isDemoMode } from "@/lib/demo";
+import { viderVuesMemorisees } from "@/lib/offline/vue-memorisee";
 import { writeStorage } from "@/lib/safe-storage";
 import { STORAGE } from "@/lib/storage-keys";
 import { cachedProfil, demoForcedRoles, rememberProfil, rolesOf } from "@/features/auth/auth-logic";
@@ -174,6 +175,8 @@ export function SessionProvider({
     }
     writeStorage(STORAGE.local.viewMode, null);
     writeStorage(STORAGE.local.profilCache, null);
+    // Dernière vue connue : jamais conservée après une déconnexion.
+    viderVuesMemorisees();
     if (demo) {
       window.location.assign(`${window.location.pathname}?demo=1&screen=connexion`);
     } else {

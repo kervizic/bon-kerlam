@@ -16,7 +16,6 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Ban, FileDown, PenLine, Trash2 } from "lucide-react";
 import { lazy, Suspense, useMemo, useState } from "react";
 import { useNavigate } from "react-router";
-import { BrandOutlineButton } from "@/components/app/brand-button";
 import { EmptyState, ErrorState, LoadingState, PageHeader } from "@/components/app/page-state";
 import { Checkbox } from "@/components/ui/checkbox";
 import { formatDateFr } from "@/lib/format";
@@ -89,20 +88,6 @@ export function MesLvPage({ bureau = false }: { bureau?: boolean } = {}) {
     [annulees.data, mode, profile?.email],
   );
   const rows = rowsForEtats(visible, annuleesVues, etats).filter((lv) => correspond(texteRecherche(lv), q));
-  // « Nouvelle lettre » seulement si le bon en cours a au moins un tour (0039 :
-  // un seul bon vierge par chauffeur). On vérifie les tours des seules lettres
-  // « en cours » non préparées du chauffeur (peu nombreuses).
-  const enCours = bureau ? [] : visible.filter((lv) => lv.statut === "en_cours" && !lv.preparee && String(lv.chauffeur_id) === String(chauffeur.data?.id ?? ""));
-  const bonVierge = useQuery({
-    queryKey: ["bon-vierge", enCours.map((lv) => lv.id).join(",")],
-    queryFn: async () => {
-      const d = await loadData();
-      for (const lv of enCours) if ((await d.getTours(lv.id)).length === 0) return true;
-      return false;
-    },
-    enabled: !bureau && enCours.length > 0,
-  });
-  const vierge = !bureau && enCours.length > 0 && bonVierge.data === true;
   const refs = { clients: clients.data ?? [] };
   const signables = rows.filter(estASigner);
   const allChecked = signables.length > 0 && signables.every((lv) => selection.has(lv.id));
@@ -173,13 +158,6 @@ export function MesLvPage({ bureau = false }: { bureau?: boolean } = {}) {
         title={bureau ? "Lettres de voiture" : "Liste"}
         titleId="page-title"
         hideTitle={!bureau}
-        actions={
-          vierge ? undefined : (
-            <BrandOutlineButton onClick={() => navigate("/today", { state: { nouvelle: true } })}>
-              Nouvelle lettre de voiture
-            </BrandOutlineButton>
-          )
-        }
       />
 
       {/* Ligne des états : trois interrupteurs indépendants, ⓘ tout à droite (Manu 09/12/2026). */}
@@ -241,7 +219,7 @@ export function MesLvPage({ bureau = false }: { bureau?: boolean } = {}) {
         ) : (
           <EmptyState
             title={seul === "signees" ? "Aucune lettre signée" : seul === "a-signer" ? "Aucune lettre de voiture à signer" : "Aucune lettre de voiture"}
-            description={seul === "signees" ? "Les lettres signées apparaîtront ici." : "Créez la lettre du jour avec « Nouvelle lettre de voiture »."}
+            description={seul === "signees" ? "Les lettres signées apparaîtront ici." : undefined}
           />
         )
       ) : bureau && wide ? (

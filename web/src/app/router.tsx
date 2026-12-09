@@ -7,7 +7,6 @@ import {
   type LazyExoticComponent,
 } from "react";
 import { HashRouter, Navigate, Route, Routes, useParams } from "react-router";
-import { RoutePage } from "@/features/placeholder/route-page";
 import { PdfViewer } from "@/features/pdf/pdf-viewer";
 import { QuickCreateHost } from "@/features/today/quick-create-host";
 import { demoScreenParam } from "@/lib/demo";
@@ -134,7 +133,8 @@ function RouteById() {
       <Screen key={routeId} />
     </Suspense>
   ) : (
-    <RoutePage key={routeId} routeId={routeId} />
+    // Toute route a son écran ; l'ancienne page générique « Rien pour le moment » est retirée.
+    <HomeRedirect />
   );
 }
 

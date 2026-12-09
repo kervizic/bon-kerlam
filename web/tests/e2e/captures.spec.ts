@@ -1,3 +1,4 @@
+import { nouvelleLettre } from "./helpers/screens";
 import { test, type Page } from "@playwright/test";
 
 /**
@@ -57,7 +58,7 @@ const SHOTS: Shot[] = [
     name: "lieu-recherche",
     url: "#/mes-lv",
     prepare: async (page) => {
-      await page.getByRole("button", { name: "Nouvelle lettre de voiture" }).click();
+      await nouvelleLettre(page);
       await page.getByRole("article", { name: "Tour n°1" }).getByRole("button", { name: /Lieu de déchargement/ }).click();
       await page.getByLabel("Rechercher un lieu").fill("Port");
       await page.getByRole("heading", { name: "Adresses" }).waitFor();
@@ -169,7 +170,7 @@ const SHOTS: Shot[] = [
     name: "aujourdhui-tour",
     url: "#/mes-lv",
     prepare: async (page) => {
-      await page.getByRole("button", { name: "Nouvelle lettre de voiture" }).click();
+      await nouvelleLettre(page);
       const tour = page.getByRole("article", { name: "Tour n°1" });
       await tour.getByRole("button", { name: /Lieu de chargement/ }).click();
       await page.getByRole("dialog").getByRole("listitem").first().getByRole("button").first().click();

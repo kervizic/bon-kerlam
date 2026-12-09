@@ -38,8 +38,8 @@ export function ListToolbar({ label, selectAll, search, actions, className }: { 
       aria-label={label}
       onClick={versLeChamp}
       className={cn(
-        "flex min-h-14 items-center gap-1 rounded-xl border bg-card py-1 pr-1 pl-3 has-[input[type=search]]:cursor-text",
-        "has-[input[type=search]:focus-visible]:ring-1 has-[input[type=search]:focus-visible]:ring-[color:var(--focus-ring)]",
+        // « barre-recherche » : le focus du champ se dessine sur la barre (styles/brand.css).
+        "barre-recherche flex min-h-14 items-center gap-1 rounded-xl border bg-card py-1 pr-1 pl-3 has-[input[type=search]]:cursor-text",
         className,
       )}
     >

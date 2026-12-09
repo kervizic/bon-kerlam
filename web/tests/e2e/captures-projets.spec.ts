@@ -1,3 +1,4 @@
+import { nouvelleLettre } from "./helpers/screens";
 import { test, type Page } from "@playwright/test";
 
 /** Captures projets- / contact- : PROJETS_DIR=/chemin npx playwright test captures-projets --project=iphone */
@@ -21,7 +22,7 @@ test.describe("captures projets et contact", () => {
         await el.screenshot({ path: `${DIR}/${name}-mobile-${theme}.png`, style: HIDE });
       };
       await page.goto(`?demo=1&theme=${theme}#/mes-lv`);
-      await page.getByRole("button", { name: "Nouvelle lettre de voiture" }).click();
+      await nouvelleLettre(page);
       await page.getByRole("region", { name: "En-tête de la lettre" }).waitFor();
       await pickClient(page, "Travaux Publics Chantereine");
       await shot("projets-champ-vide");
@@ -58,7 +59,7 @@ test.describe("captures pastilles de projets", () => {
   for (const theme of ["clair", "sombre"] as const)
     test(`pastilles et fiche modifier ${theme}`, async ({ page }) => {
       await page.goto(`?demo=1&role=chauffeur&theme=${theme}#/mes-lv`);
-      await page.getByRole("button", { name: "Nouvelle lettre de voiture" }).click();
+      await nouvelleLettre(page);
       const entete = page.getByRole("region", { name: "En-tête de la lettre" });
       await entete.waitFor();
       await pickClient(page, "Travaux Publics Chantereine");
@@ -83,7 +84,7 @@ test.describe("captures crayons de la fiche de lieu", () => {
   for (const theme of ["clair", "sombre"] as const)
     test(`lieu crayons ${theme}`, async ({ page }) => {
       await page.goto(`?demo=1&role=chauffeur&theme=${theme}#/mes-lv`);
-      await page.getByRole("button", { name: "Nouvelle lettre de voiture" }).click();
+      await nouvelleLettre(page);
       const tour = page.getByRole("article", { name: "Tour n°1" });
       await tour.waitFor();
       const champ = page.locator("#f_projet_search");
@@ -112,7 +113,7 @@ test.describe("capture retour prérempli", () => {
   test.skip(!DIR, "PROJETS_DIR non défini");
   test("retour ligne préremplie sombre", async ({ page }) => {
     await page.goto("?demo=1&theme=sombre#/mes-lv");
-    await page.getByRole("button", { name: "Nouvelle lettre de voiture" }).click();
+    await nouvelleLettre(page);
     const tour = page.getByRole("article", { name: "Tour n°1" });
     for (const [which, adr] of [["chargement", "5 rue Inconnue, 77000 Melun"], ["déchargement", "8 rue Lointaine, 77000 Melun"]] as const) {
       await tour.getByRole("button", { name: new RegExp(`Lieu de ${which}`) }).click();
@@ -131,7 +132,7 @@ test.describe("captures panneau retour", () => {
   for (const theme of ["clair", "sombre"] as const)
     test(`panneau retour ${theme}`, async ({ page }) => {
       await page.goto(`?demo=1&theme=${theme}#/mes-lv`);
-      await page.getByRole("button", { name: "Nouvelle lettre de voiture" }).click();
+      await nouvelleLettre(page);
       const tour = page.getByRole("article", { name: "Tour n°1" });
       await tour.getByRole("button", { name: /Lieu de chargement/ }).click();
       await page.getByRole("searchbox", { name: "Rechercher un lieu" }).fill("5 rue Inconnue, 77000 Melun");

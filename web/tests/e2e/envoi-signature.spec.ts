@@ -1,3 +1,4 @@
+import { nouvelleLettre } from "./helpers/screens";
 import { expect, test, type Page } from "@playwright/test";
 import { expectNoAxeViolations } from "./helpers/axe";
 
@@ -10,7 +11,7 @@ import { expectNoAxeViolations } from "./helpers/axe";
  */
 async function envoyerDepuisAujourdhui(page: Page) {
   await page.goto("?demo=1#/mes-lv");
-  await page.getByRole("button", { name: "Nouvelle lettre de voiture" }).click();
+  await nouvelleLettre(page);
   await page.locator("#page-title > span:not(.sr-only)").filter({ hasText: /KER-/ }).waitFor();
   const numero = (await page.locator("#page-title > span:not(.sr-only)").textContent()) ?? "";
   await page.getByRole("button", { name: "Ajouter un tour" }).click();

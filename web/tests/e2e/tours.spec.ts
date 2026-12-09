@@ -1,10 +1,11 @@
+import { nouvelleLettre } from "./helpers/screens";
 import { expect, test } from "@playwright/test";
 import { ouvrirFiche } from "./helpers/fiche";
 import { expectNoAxeViolations } from "./helpers/axe";
 
 async function newLetter(page: import("@playwright/test").Page) {
   await page.goto("?demo=1#/mes-lv");
-  await page.getByRole("button", { name: "Nouvelle lettre de voiture" }).click();
+  await nouvelleLettre(page);
   await expect(page.getByRole("heading", { level: 1, name: /^Bon\b/ })).toBeVisible();
 }
 
@@ -136,7 +137,7 @@ test.describe("Aujourd'hui : tours aller / retour et lignes (mode démo)", () =>
   for (const theme of ["clair", "sombre"] as const) {
     test(`axe tours (${theme})`, async ({ page }) => {
       await page.goto(`?demo=1&theme=${theme}#/mes-lv`);
-      await page.getByRole("button", { name: "Nouvelle lettre de voiture" }).click();
+      await nouvelleLettre(page);
       await expect(page.getByRole("article", { name: "Tour n°1" })).toBeVisible();
       await expectNoAxeViolations(page);
     });
@@ -146,7 +147,7 @@ test.describe("Aujourd'hui : tours aller / retour et lignes (mode démo)", () =>
 test.describe("Aujourd'hui : prestations (mode démo)", () => {
   test("ajout : unité jour, unité du catalogue appliquée, suppression annulable", async ({ page }) => {
     await page.goto("?demo=1#/mes-lv");
-    await page.getByRole("button", { name: "Nouvelle lettre de voiture" }).click();
+    await nouvelleLettre(page);
     const bloc = page.getByRole("region", { name: "Prestations" });
     await page.getByRole("button", { name: "Ajouter une prestation" }).click();
     const list = page.getByRole("list", { name: "Prestations de la lettre" });
@@ -251,7 +252,7 @@ test.describe("Dernière mesure (0043) : unité + quantité par chauffeur et art
 test.describe("Suppression des lignes : toujours à droite, 48 px (retour Manu 07/12/2026)", () => {
   test("prestations, lignes d'articles et créneaux : même colonne que la corbeille du tour", async ({ page }) => {
     await page.goto("?demo=1#/mes-lv");
-    await page.getByRole("button", { name: "Nouvelle lettre de voiture" }).click();
+    await nouvelleLettre(page);
     const list = page.getByRole("list", { name: "Prestations de la lettre" });
     await page.getByRole("button", { name: "Ajouter une prestation" }).click();
     const presta = list.getByRole("listitem").last();
@@ -295,7 +296,7 @@ test.describe("Suppression des lignes : toujours à droite, 48 px (retour Manu 0
 test.describe("Prestation : quantité 1 par défaut (Manu 07/12/2026)", () => {
   test("1 au choix, jamais sur une saisie, effacé si la prestation est retirée", async ({ page }) => {
     await page.goto("?demo=1#/mes-lv");
-    await page.getByRole("button", { name: "Nouvelle lettre de voiture" }).click();
+    await nouvelleLettre(page);
     await page.getByRole("button", { name: "Ajouter une prestation" }).click();
     const ligne = page.getByRole("list", { name: "Prestations de la lettre" }).getByRole("listitem").last();
     const qte = ligne.getByLabel(/^Quantité de la prestation/);

@@ -1,3 +1,4 @@
+import { nouvelleLettre } from "./helpers/screens";
 import { expect, test } from "@playwright/test";
 
 /**
@@ -23,8 +24,11 @@ test.beforeEach(async ({ page }) => {
 
 async function ouvrir(page: import("@playwright/test").Page) {
   await page.goto("?demo=1#/mes-lv");
-  await page.getByRole("button", { name: "Nouvelle lettre de voiture" }).click();
+  await nouvelleLettre(page);
   await page.getByRole("heading", { level: 1, name: /^Bon\b/ }).waitFor();
+  // Geste réel de l'utilisateur avant la prise de focus (WebKit ne traite pas un focus par
+  // script sans activation, comme le faisait le clic sur l'ancien bouton « Nouvelle lettre »).
+  await page.getByRole("heading", { level: 1, name: /^Bon\b/ }).click();
 }
 
 test("mobile : barre de navigation masquée pendant la saisie, de retour ensuite", async ({ page, isMobile }) => {

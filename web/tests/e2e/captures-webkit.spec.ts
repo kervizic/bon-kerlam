@@ -1,5 +1,5 @@
 import { test } from "@playwright/test";
-import { SCREENS, screenUrl } from "./helpers/screens";
+import { SCREENS, screenUrl, nouvelleLettre } from "./helpers/screens";
 
 /** Captures WebKit iPhone : WEBKIT_DIR=/chemin npx playwright test captures-webkit --project=iphone */
 const DIR = process.env.WEBKIT_DIR;
@@ -25,7 +25,7 @@ test.describe("captures WebKit", () => {
 
     test(`horaires et lieu ${theme}`, async ({ page }) => {
       await page.goto(`?demo=1&theme=${theme}#/mes-lv`);
-      await page.getByRole("button", { name: "Nouvelle lettre de voiture" }).click();
+      await nouvelleLettre(page);
       const bloc = page.getByRole("region", { name: /^Horaires/ });
       await bloc.waitFor();
       await bloc.getByRole("button", { name: "Ajouter un créneau" }).click();

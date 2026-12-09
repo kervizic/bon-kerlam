@@ -1,10 +1,11 @@
+import { nouvelleLettre } from "./helpers/screens";
 import { expect, test, type Page } from "@playwright/test";
 import { expectNoAxeViolations } from "./helpers/axe";
 
 /** Fiche de choix d'un lieu : modifier un site / un projet (droits migration 0018). */
 async function newLetter(page: Page, role: string) {
   await page.goto(`?demo=1&role=${role}#/mes-lv`);
-  await page.getByRole("button", { name: "Nouvelle lettre de voiture" }).click();
+  await nouvelleLettre(page);
   await page.getByRole("article", { name: "Tour n°1" }).waitFor();
 }
 const tour = (page: Page) => page.getByRole("article", { name: "Tour n°1" });

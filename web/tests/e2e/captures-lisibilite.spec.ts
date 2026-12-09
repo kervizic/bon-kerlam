@@ -1,3 +1,4 @@
+import { nouvelleLettre } from "./helpers/screens";
 import { test } from "@playwright/test";
 
 /** Captures du tour et de la fiche de lieu : LISIBILITE_DIR=/chemin npx playwright test captures-lisibilite --project=mobile */
@@ -8,7 +9,7 @@ test.describe("captures lisibilité", () => {
     test(`tour et lieu ${theme}`, async ({ page, isMobile }) => {
       const suffix = `${isMobile ? "mobile" : "bureau"}-${theme}`;
       await page.goto(`?demo=1&theme=${theme}#/mes-lv`);
-      await page.getByRole("button", { name: "Nouvelle lettre de voiture" }).click();
+      await nouvelleLettre(page);
       const tour = page.getByRole("article", { name: "Tour n°1" });
       await tour.getByRole("button", { name: /Lieu de chargement/ }).click();
       await page.getByRole("dialog").getByRole("listitem").first().getByRole("button").first().click();

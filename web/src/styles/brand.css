@@ -177,3 +177,38 @@ button[role="switch"]::after {
     font-size: 16px;
   }
 }
+
+/* CONTOURS UNIQUES (Manu 09/12/2026 : « le contour n'est pas uniforme ») : tous les champs
+   encadrés (champs natifs .champ, Input et Textarea du registre, cadre du Combobox, barre de
+   recherche de la Liste) et les boutons secondaires.
+   - Repos : 1 px --field-border (≥ 3:1 sur carte, clair et sombre).
+   - Focus d'un champ (toujours visible : on doit voir où l'on écrit) : UN contour de 2 px,
+     couleur du texte (bordure + anneau collé de même couleur) ; plus de bordure grisée
+     doublée d'un anneau blanc.
+   Hors couche : l'emporte sur les utilitaires des composants sans modifier le registre. */
+:root {
+  --champ-bord: var(--field-border);
+  --champ-focus: var(--foreground);
+}
+:is(.champ, input[data-slot="input"], textarea[data-slot="textarea"]) {
+  border-color: var(--champ-bord);
+}
+:is(.champ, input[data-slot="input"], textarea[data-slot="textarea"]):focus,
+:is(.champ, input[data-slot="input"], textarea[data-slot="textarea"])[aria-invalid="true"]:focus {
+  border-color: var(--champ-focus);
+  box-shadow: 0 0 0 1px var(--champ-focus);
+  outline: none;
+}
+div.h-9:has(> input[role="combobox"]):focus-within,
+div.h-9:has(> * > input[role="combobox"]):focus-within {
+  --tw-ring-color: var(--champ-focus);
+  box-shadow: 0 0 0 2px var(--champ-focus);
+}
+.barre-recherche:has(input[type="search"]:focus) {
+  border-color: var(--champ-focus);
+  box-shadow: 0 0 0 1px var(--champ-focus);
+}
+/* Bouton secondaire : contour au repos à la couleur des champs (il disparaissait en sombre). */
+.btn-secondaire > span:first-child {
+  box-shadow: 0 0 0 1px var(--champ-bord);
+}

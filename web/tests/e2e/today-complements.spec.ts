@@ -1,9 +1,10 @@
+import { nouvelleLettre } from "./helpers/screens";
 import { expect, test, type Page } from "@playwright/test";
 import { expectNoAxeViolations } from "./helpers/axe";
 
 async function newLetter(page: Page) {
   await page.goto("?demo=1#/mes-lv");
-  await page.getByRole("button", { name: "Nouvelle lettre de voiture" }).click();
+  await nouvelleLettre(page);
   await expect(page.getByRole("heading", { level: 1, name: /^Bon\b/ })).toBeVisible();
 }
 

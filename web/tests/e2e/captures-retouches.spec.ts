@@ -1,3 +1,4 @@
+import { nouvelleLettre } from "./helpers/screens";
 import { test, type Page } from "@playwright/test";
 
 /** Retouches du 08/12 au soir : RET_DIR=/chemin PHASE=avant|apres npx playwright test captures-retouches --project=iphone. */
@@ -27,7 +28,7 @@ test.describe("captures retouches", () => {
       await shot("01-bon");
       // Tour replié réaliste : nouveau bon, tour 1 rempli, puis « Ajouter un tour » le replie.
       await page.goto(`?demo=1&theme=${theme}#/mes-lv`);
-      await page.getByRole("button", { name: "Nouvelle lettre de voiture" }).click();
+      await nouvelleLettre(page);
       await page.getByRole("region", { name: "En-tête de la lettre" }).waitFor();
       const tour = page.getByRole("article", { name: "Tour n°1" });
       await tour.getByRole("button", { name: /Lieu de chargement/ }).click();

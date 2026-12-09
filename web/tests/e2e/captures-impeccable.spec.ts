@@ -1,3 +1,4 @@
+import { nouvelleLettre } from "./helpers/screens";
 import { test, type Page } from "@playwright/test";
 
 /** Passe impeccable du 08/12/2026 : IMP_DIR=/chemin PHASE=avant|apres npx playwright test captures-impeccable --project=iphone */
@@ -7,7 +8,7 @@ const shot = (page: Page, nom: string, fullPage = false) => page.screenshot({ pa
 
 async function nouveauBon(page: Page) {
   await page.goto("?demo=1#/mes-lv");
-  await page.getByRole("button", { name: "Nouvelle lettre de voiture" }).click();
+  await nouvelleLettre(page);
   await page.locator("#page-title > span:not(.sr-only)").filter({ hasText: /KER-/ }).waitFor();
   await page.getByRole("region", { name: "En-tête de la lettre" }).waitFor();
   await page.waitForTimeout(400);

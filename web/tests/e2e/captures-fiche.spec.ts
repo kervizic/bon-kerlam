@@ -1,3 +1,4 @@
+import { nouvelleLettre } from "./helpers/screens";
 import { test, type Page } from "@playwright/test";
 
 /** Captures « rien de flottant » (v3, Manu 08/12/2026) : FICHE_DIR=/chemin npx playwright test captures-fiche --project=iphone */
@@ -5,7 +6,7 @@ const DIR = process.env.FICHE_DIR;
 
 async function nouveauBon(page: Page, theme: string) {
   await page.goto(`?demo=1&theme=${theme}#/mes-lv`);
-  await page.getByRole("button", { name: "Nouvelle lettre de voiture" }).click();
+  await nouvelleLettre(page);
   await page.locator("#page-title > span:not(.sr-only)").filter({ hasText: /KER-/ }).waitFor();
   await page.getByRole("region", { name: "En-tête de la lettre" }).waitFor();
   await page.waitForTimeout(500);

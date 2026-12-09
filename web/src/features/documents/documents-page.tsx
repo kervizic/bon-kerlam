@@ -30,7 +30,7 @@ import { useSearchParams } from "react-router";
 import { AddTextButton } from "@/components/app/add-text-button";
 import { confirm } from "@/components/app/confirm";
 import { FormField, nativeControlClass } from "@/components/app/form-field";
-import { EmptyState } from "@/components/app/page-state";
+import { EmptyState, LoadingState } from "@/components/app/page-state";
 import { HoverActions, SwipeRow, type RowAction } from "@/components/app/swipe-row";
 import {
   DOC_TYPES,
@@ -54,7 +54,7 @@ import { cn } from "@/lib/utils";
 import { useProfile } from "@/app/session";
 import { onLogout } from "@/app/session";
 import { useChauffeurQuery } from "@/lib/api/queries";
-import { docsStore, useDocs, type Doc } from "./docs-store";
+import { docsStore, useDocs, useDocsCharges, type Doc } from "./docs-store";
 import { PartageDialog } from "./partage-dialog";
 import { PartagesJournal } from "./partages-journal";
 import { ScannerDialog, type ScanResult } from "./scanner";
@@ -220,6 +220,7 @@ export function DocumentsPage() {
   const profile = useProfile();
   const chauffeur = useChauffeurQuery(profile?.email);
   const docs = sortDocs(useDocs());
+  const charges = useDocsCharges();
   const [params, setParams] = useSearchParams();
   const editId = params.get("doc");
   const [showing, setShowing] = useState<{ doc: DocLike; side: "recto" | "verso" } | null>(null);
@@ -273,7 +274,10 @@ export function DocumentsPage() {
         Documents
       </h1>
       <DocumentsBarre onAjouter={() => open("nouveau")} onPartager={docs.length > 0 ? () => setPartage(true) : undefined} partageLabel="Partager mes documents" />
-      {docs.length === 0 ? (
+      {docs.length === 0 && !charges ? (
+        // Première ouverture, cache vide : squelettes jusqu'à la réponse (jamais un faux « Aucun document »).
+        <LoadingState rows={3} />
+      ) : docs.length === 0 ? (
         <EmptyState icon={FileText} title="Aucun document." description="Ajoutez votre permis, votre carte conducteur… Ils restent consultables hors ligne." />
       ) : (
         <DocumentsListe docs={docs} onShow={(d) => setShowing({ doc: d, side: d.recto_path ? "recto" : "verso" })} onModifier={(d) => open(d.id!)} onSupprimer={(d) => void remove(d)} />

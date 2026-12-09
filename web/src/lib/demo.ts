@@ -41,3 +41,10 @@ export function demoPageStateParam(): DemoPageState | null {
   const s = params().get("etat");
   return s === "chargement" || s === "vide" || s === "erreur" ? s : null;
 }
+
+/** Démo uniquement : `&lent=MS` retarde chaque accès aux données (captures « pendant le chargement »). */
+export function demoLatenceParam(): number {
+  if (!isDemoMode()) return 0;
+  const n = Number(params().get("lent") ?? 0);
+  return Number.isFinite(n) && n > 0 ? Math.min(n, 30_000) : 0;
+}

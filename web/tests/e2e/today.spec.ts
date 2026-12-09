@@ -1,4 +1,4 @@
-import { etatsLettres } from "./helpers/screens";
+import { etatsLettres, nouvelleLettre } from "./helpers/screens";
 import { expect, test } from "@playwright/test";
 import { signerLeBon } from "./helpers/fiche";
 import { expectNoAxeViolations } from "./helpers/axe";
@@ -9,7 +9,7 @@ test.describe("Aujourd'hui : en-tête de lettre (mode démo)", () => {
     const list = page.getByRole("list", { name: "Lettres à signer" });
     await expect(list.getByRole("listitem").first()).toBeVisible();
     const before = await list.getByRole("listitem").count();
-    await page.getByRole("button", { name: "Nouvelle lettre de voiture" }).click();
+    await nouvelleLettre(page);
     const sousTitre = page.locator("#page-title > span:not(.sr-only)");
     await expect(sousTitre).toHaveText(/^KER-\d+$/);
     const numero = await sousTitre.textContent();
@@ -27,7 +27,7 @@ test.describe("Aujourd'hui : en-tête de lettre (mode démo)", () => {
 
   test("date qui n'est pas celle du jour : orange + « Aujourd'hui »", async ({ page }) => {
     await page.goto("?demo=1#/mes-lv");
-    await page.getByRole("button", { name: "Nouvelle lettre de voiture" }).click();
+    await nouvelleLettre(page);
     const date = page.locator("#f-date");
     await expect(page.getByText("Ce n'est pas la date du jour.")).toHaveCount(0);
     await date.fill("2026-12-02");
@@ -43,7 +43,7 @@ test.describe("Aujourd'hui : en-tête de lettre (mode démo)", () => {
 
   test("Terminer le bon : à signer, rien envoyé, nouveau bon ; Rouvrir pour corriger (0040)", async ({ page }) => {
     await page.goto("?demo=1#/mes-lv");
-    await page.getByRole("button", { name: "Nouvelle lettre de voiture" }).click();
+    await nouvelleLettre(page);
     const sousTitre = page.locator("#page-title > span:not(.sr-only)");
     await expect(sousTitre).toHaveText(/^KER-\d+$/);
     const numero = (await sousTitre.textContent()) ?? "";
@@ -75,7 +75,7 @@ test.describe("Aujourd'hui : en-tête de lettre (mode démo)", () => {
 
   test("signer avec des champs manquants : bandeau « À compléter » et champs en rouge", async ({ page }) => {
     await page.goto("?demo=1#/mes-lv");
-    await page.getByRole("button", { name: "Nouvelle lettre de voiture" }).click();
+    await nouvelleLettre(page);
     // « Autre destinataire » sans choisir de client : le destinataire manque
     await page.locator("#f-dest-mode").selectOption("autre_client");
     await signerLeBon(page);

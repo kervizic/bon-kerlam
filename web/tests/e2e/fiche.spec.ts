@@ -1,4 +1,4 @@
-import { etatsLettres } from "./helpers/screens";
+import { etatsLettres, nouvelleLettre } from "./helpers/screens";
 import { expect, test, type Page } from "@playwright/test";
 import { expectNoAxeViolations } from "./helpers/axe";
 import { boutonFiche, ouvrirFiche, signerLeBon } from "./helpers/fiche";
@@ -6,7 +6,7 @@ import { boutonFiche, ouvrirFiche, signerLeBon } from "./helpers/fiche";
 /** Fiche du bon repliable (piste D, validée par Manu le 07/12/2026). */
 async function nouveauBon(page: Page) {
   await page.goto("?demo=1#/mes-lv");
-  await page.getByRole("button", { name: "Nouvelle lettre de voiture" }).click();
+  await nouvelleLettre(page);
   await expect(page.getByRole("region", { name: "En-tête de la lettre" })).toBeVisible();
 }
 const ajouterTour = (page: Page) => page.getByRole("button", { name: "Ajouter un tour" }).click();

@@ -1,3 +1,4 @@
+import { nouvelleLettre } from "./helpers/screens";
 import { expect, test, type Page } from "@playwright/test";
 import { ADDRESS_WORDS } from "../../src/components/app/search-words";
 
@@ -8,7 +9,7 @@ import { ADDRESS_WORDS } from "../../src/components/app/search-words";
  */
 async function newLetter(page: Page) {
   await page.goto("?demo=1#/mes-lv");
-  await page.getByRole("button", { name: "Nouvelle lettre de voiture" }).click();
+  await nouvelleLettre(page);
   await page.getByRole("article", { name: "Tour n°1" }).waitFor();
 }
 

@@ -59,8 +59,14 @@ function MessageState({ icon: Icon = Inbox, title, description, action, classNam
   );
 }
 
-export function EmptyState(props: MessageStateProps) {
-  return <MessageState {...props} tone="neutral" />;
+/** État vide = simple texte (Manu 09/12/2026) : ni cadre, ni pictogramme, ni bouton. */
+export function EmptyState({ title, description, className }: MessageStateProps) {
+  return (
+    <div className={cn("flex flex-col gap-1 py-6 text-center", className)}>
+      <h2 className="text-[length:var(--fs-body)] font-medium text-muted-foreground">{title}</h2>
+      {description && <div className="text-sm text-muted-foreground">{description}</div>}
+    </div>
+  );
 }
 
 export function ErrorState({

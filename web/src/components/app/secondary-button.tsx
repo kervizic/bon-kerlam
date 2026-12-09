@@ -9,5 +9,5 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
 export function SecondaryButton({ className, ...props }: Omit<ComponentProps<typeof Button>, "variant">) {
-  return <Button {...props} variant="tertiary" className={cn("min-h-12 font-medium [&_svg]:!size-5", className)} />;
+  return <Button {...props} variant="tertiary" className={cn("btn-secondaire min-h-12 font-medium [&_svg]:!size-5", className)} />;
 }

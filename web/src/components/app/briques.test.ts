@@ -104,4 +104,25 @@ describe("une seule variante par rôle (uniformisation visible)", () => {
     const css = readFileSync(join(SRC, "styles", "brand.css"), "utf8");
     expect(css).toMatch(/select \{[^}]*appearance: none;[^}]*background-image: var\(--chevron-champ\)/s);
   });
+
+  it("contours : un seul style au repos et un seul focus pour les champs encadrés et les boutons secondaires", () => {
+    const css = readFileSync(join(SRC, "styles", "brand.css"), "utf8");
+    expect(css).toMatch(/:is\(\.champ, input\[data-slot="input"\], textarea\[data-slot="textarea"\]\):focus[^{]*\{[^}]*border-color: var\(--champ-focus\);[^}]*box-shadow: 0 0 0 1px var\(--champ-focus\)/s);
+    expect(css).toMatch(/\.btn-secondaire > span:first-child \{[^}]*var\(--champ-bord\)/s);
+    expect(css).toMatch(/\.barre-recherche:has\(input\[type="search"\]:focus\)/);
+    const champ = readFileSync(join(SRC, "components", "app", "form-field.tsx"), "utf8");
+    const natif = champ.slice(champ.indexOf("export const nativeControlClass"), champ.indexOf("export function FormField"));
+    expect(natif).toContain('"champ ');
+    expect(natif).not.toMatch(/focus:border|focus-visible:ring|focus:ring/);
+    // Aucun écran ne redéfinit le contour de focus d'un champ.
+    expect(fautifs(/focus:border-|focus:ring-/)).toEqual([]);
+    // Tout champ de saisie d'un écran passe par la brique (nativeControlClass), sauf cases,
+    // fichiers et la recherche fondue dans la barre d'outils.
+    const hors = sources.flatMap(({ p, s }) =>
+      [...s.matchAll(/<(input|textarea|select)\b([^>]*?)\/?>/gs)]
+        .filter((m) => !/type="(checkbox|radio|file|hidden)"|type=\{[^}]*"(radio|checkbox)"/.test(m[2]!) && !/nativeControlClass/.test(m[2]!))
+        .map(() => p),
+    );
+    expect(hors).toEqual([]);
+  });
 });

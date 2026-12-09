@@ -64,3 +64,16 @@ export async function etatsLettres(page: import("@playwright/test").Page, voulus
   for (const n of voulus) if ((await groupe.getByRole("button", { name: n, exact: true }).getAttribute("aria-pressed")) !== "true") await appuyer(n);
   for (const n of tous) if (!voulus.includes(n) && (await groupe.getByRole("button", { name: n, exact: true }).getAttribute("aria-pressed")) === "true") await appuyer(n);
 }
+
+/**
+ * Ouvre une lettre NEUVE (tests). Le bouton « Nouvelle lettre de voiture » de la Liste est
+ * retiré (Manu 09/12/2026) : on emprunte le même chemin interne que « Terminer le bon »
+ * (navigation vers #/today avec l'état { nouvelle: true }).
+ */
+export async function nouvelleLettre(page: import("@playwright/test").Page) {
+  await page.evaluate(() => {
+    const idx = ((history.state as { idx?: number } | null)?.idx ?? 0) + 1;
+    history.pushState({ usr: { nouvelle: true }, key: Math.random().toString(36).slice(2, 10), idx }, "", "#/today");
+    window.dispatchEvent(new PopStateEvent("popstate", { state: history.state }));
+  });
+}

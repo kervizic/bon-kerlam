@@ -43,9 +43,9 @@ export const DEFAULT_MISSING_TEXT = "À compléter";
 
 /** Habillage d'un contrôle natif (date, heure, select) aligné sur l'Input @fluid. */
 export const nativeControlClass = cn(
-  "h-12 w-full min-w-0 rounded-lg border border-field-border bg-transparent px-3 text-[length:var(--fs-body,13px)] text-foreground",
+  // « champ » : contour et focus uniques de tous les champs encadrés (styles/brand.css).
+  "champ h-12 w-full min-w-0 rounded-lg border border-field-border bg-transparent px-3 text-[length:var(--fs-body,13px)] text-foreground",
   "transition-[border-color,background-color] duration-80 hover:bg-hover outline-none",
-  "focus:border-foreground/40 focus-visible:ring-1 focus-visible:ring-[color:var(--focus-ring)]",
   "aria-invalid:border-destructive/50 disabled:opacity-50",
   // 16 px au toucher : iOS Safari ne zoome pas sur le champ (règle @fluid / front/).
   "pointer-coarse:text-[16px]",

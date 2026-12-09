@@ -1,10 +1,10 @@
-import { etatsLettres } from "./helpers/screens";
+import { etatsLettres, nouvelleLettre } from "./helpers/screens";
 import { expect, test, type Page } from "@playwright/test";
 import { expectNoAxeViolations } from "./helpers/axe";
 
 async function newLetter(page: Page, role = "") {
   await page.goto(`?demo=1${role ? `&role=${role}` : ""}#/mes-lv`);
-  await page.getByRole("button", { name: "Nouvelle lettre de voiture" }).click();
+  await nouvelleLettre(page);
   await page.getByRole("region", { name: "En-tête de la lettre" }).waitFor();
 }
 async function pickClient(page: Page, nom: string) {
@@ -243,7 +243,7 @@ test.describe("Bon neuf : projets du dernier bon repris (décision Manu 07/12/20
     await page.getByRole("dialog").getByRole("listitem").first().getByRole("button").first().click();
     await expect(tour.getByRole("button", { name: /Lieu de chargement : (?!Choisir)/ })).toBeVisible();
     await page.evaluate(() => (window.location.hash = "#/mes-lv"));
-    await page.getByRole("button", { name: "Nouvelle lettre de voiture" }).click();
+    await nouvelleLettre(page);
     await expect(page.locator("#f_client_search")).toHaveValue("Travaux Publics Chantereine");
     await expect(page.getByRole("list", { name: "Projets de la lettre" }).getByText("Réfection voirie Chantereine")).toBeVisible();
   });

@@ -1,3 +1,4 @@
+import { nouvelleLettre } from "./helpers/screens";
 import { test, type Page } from "@playwright/test";
 
 /** Captures du chantier numérotation : NUM_DIR=/chemin npx playwright test captures-numerotation --project=iphone */
@@ -6,7 +7,7 @@ const HIDE = 'header{position:static!important}.fixed.inset-x-0.bottom-0,[aria-l
 
 async function nouveauBon(page: Page, theme: string) {
   await page.goto(`?demo=1&theme=${theme}#/mes-lv`);
-  await page.getByRole("button", { name: "Nouvelle lettre de voiture" }).click();
+  await nouvelleLettre(page);
   await page.locator("#page-title > span:not(.sr-only)").filter({ hasText: /KER-/ }).waitFor();
 }
 

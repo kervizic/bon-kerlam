@@ -1,3 +1,4 @@
+import { demoLatenceParam } from "@/lib/demo";
 /**
  * TanStack Query au-dessus de la façade data.ts (réel / démo). Le module data est
  * chargé à la demande : hors démo sans /assets/config.js, son import échoue (comme
@@ -19,7 +20,13 @@ export function createQueryClient(): QueryClient {
   });
 }
 
-export const loadData = () => import("./data");
+export const loadData = async () => {
+  const m = await import("./data");
+  // Démo seulement (`&lent=MS`) : simule une réponse réseau lente (tests de l'écran de chargement).
+  const ms = demoLatenceParam();
+  if (ms) await new Promise((r) => setTimeout(r, ms));
+  return m;
+};
 
 export const queryKeys = {
   profil: ["profil"] as const,

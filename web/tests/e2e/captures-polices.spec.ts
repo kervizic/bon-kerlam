@@ -1,3 +1,4 @@
+import { nouvelleLettre } from "./helpers/screens";
 import { test, type Page } from "@playwright/test";
 
 /** Échelle typographique (08/12/2026) : POL_DIR=/chemin PHASE=avant|apres npx playwright test captures-polices --project=iphone (et --project=bureau). */
@@ -6,7 +7,7 @@ const PHASE = process.env.PHASE ?? "apres";
 
 async function nouveauBon(page: Page, theme: string) {
   await page.goto(`?demo=1&theme=${theme}#/mes-lv`);
-  await page.getByRole("button", { name: "Nouvelle lettre de voiture" }).click();
+  await nouvelleLettre(page);
   await page.getByRole("region", { name: "En-tête de la lettre" }).waitFor();
   await page.waitForTimeout(400);
 }

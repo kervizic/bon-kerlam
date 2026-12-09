@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { SCREENS, screenUrl } from "./helpers/screens";
+import { SCREENS, screenUrl, nouvelleLettre } from "./helpers/screens";
 
 /**
  * Hauteur uniforme 48 px (Manu 06/12/2026) : boutons, champs, listes, onglets,
@@ -57,7 +57,7 @@ test.describe("lignes de listes et menus à 48 px", () => {
   test("options du Combobox, entrée du menu ⋮, zone tactile des cases", async ({ page, isMobile }) => {
     if (isMobile) await page.setViewportSize({ width: 360, height: 780 });
     await page.goto("?demo=1#/mes-lv");
-    await page.getByRole("button", { name: "Nouvelle lettre de voiture" }).click();
+    await nouvelleLettre(page);
     await page.getByRole("region", { name: "En-tête de la lettre" }).waitFor();
     await page.locator("#f_client_search").click();
     const liste = page.getByRole("listbox");

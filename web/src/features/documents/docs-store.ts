@@ -63,11 +63,15 @@ class DocsStore {
     return () => this.listeners.delete(l);
   };
   snapshot = () => this.docs;
+  /** Vrai dès que le serveur a répondu (ou a échoué) : avant, une liste vide n'est PAS « aucun document ». */
+  charge = false;
+  snapshotCharge = () => this.charge;
   private emit() {
     this.listeners.forEach((l) => l());
   }
 
   setContext(email: string | null, userId: string | number | null) {
+    if (String(email ?? "").toLowerCase() !== this.email) this.charge = false;
     this.email = String(email ?? "").toLowerCase();
     this.userId = userId;
   }
@@ -108,10 +112,11 @@ class DocsStore {
       const rows = (await (await loadData()).listDocumentsChauffeur(this.userId)) as unknown as (DocRow & { id: string })[];
       await syncCache({ cache: this.cache, rows, owner: this.email, fetchFiles: (p) => this.fetchFiles(p) });
       this.docs = await this.localList();
-      this.emit();
     } catch {
       /* hors ligne : on reste sur le cache local */
     }
+    this.charge = true;
+    this.emit();
     void this.queue.flush().catch(() => {});
   }
 
@@ -157,4 +162,9 @@ export const docsStore = new DocsStore();
 
 export function useDocs(): Doc[] {
   return useSyncExternalStore(docsStore.subscribe, docsStore.snapshot, docsStore.snapshot);
+}
+
+/** La liste a-t-elle reçu la réponse du serveur (ou son échec) ? */
+export function useDocsCharges(): boolean {
+  return useSyncExternalStore(docsStore.subscribe, docsStore.snapshotCharge, docsStore.snapshotCharge);
 }
