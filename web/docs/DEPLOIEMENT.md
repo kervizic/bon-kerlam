@@ -382,3 +382,21 @@ l'ancien dossier.
 - Commit 57d9864. Dossier `/opt/bon-kerlam/react-releases/20261209-113832/` (68 fichiers,
   empreintes OK, sans fichiers parasites), lien basculé. Base, worker, nginx non touchés.
 - Retour arrière : `ln -sfn /opt/bon-kerlam/react-releases/20261209-103816 /opt/bon-kerlam/react`
+
+## Lot 09/12/2026 midi (annulation, poubelle, documents, noms, recherche)
+
+- Sauvegarde avant écriture : `/opt/bon-kerlam/backups/20261209-121944-avant-lot-midi/`
+  (`bon-db.dump`, `categories-avant.txt`, `fiches-avant.txt`). Pas de migration (0049 inutile :
+  `annulation_categorie` est un texte libre sans contrainte).
+- Données : catégorie d'annulation mise à NULL sur 4 lettres (KER-03000, 03001, 03011, 03015 ;
+  `updated_at` conservé, trigger `trg_touch` coupé puis rétabli dans la transaction) ;
+  6 fiches renommées « NOM Prénom » ; 10 vignettes `.thumb.jpg` ajoutées pour les PDF existants
+  (aucun original modifié).
+- Interface : commit 9293564, dossier `/opt/bon-kerlam/react-releases/20261209-122548/`
+  (empreintes OK), lien basculé, /react/ et /react/partage.html en 200.
+- Retours arrière :
+  - interface : `ln -sfn /opt/bon-kerlam/react-releases/20261209-113832 /opt/bon-kerlam/react` ;
+  - catégories : UPDATE par id depuis `categories-avant.txt` ;
+  - noms : UPDATE par id depuis `fiches-avant.txt` ;
+  - vignettes : suppression des 10 chemins `*.thumb.jpg` listés au rattrapage ;
+  - en dernier recours : `pg_restore` de `bon-db.dump`.

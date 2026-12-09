@@ -1222,3 +1222,16 @@ Source : kertec-cc-worktrees/ui-refonte-pro/app/src/features/viewer (lecture seu
   écran dans la fiche, sélecteur, partage) ; vignettes et visionneuse par URL signées.
 - Menu « Plus » du bureau : panneau Sheet (croix, poignée).
 - Tableau complet et propositions : KERLAM/Claude/bon-kerlam-uniformisation-2026-12-09.md.
+
+## Lot du 09/12/2026 midi (Manu)
+
+- Annulation : plus de catégorie (Doublon / Erreur / Autre), un seul champ « Motif (facultatif) » ;
+  les catégories existantes sont effacées en base. « Annulées » affiche le motif s'il existe.
+- Poubelle dans l'en-tête de tout bon encore annulable, y compris « terminé, à signer » ;
+  jamais sur un bon signé, annulé ou envoyé en signature.
+- Documents : noms longs partout (liste unique `DOC_TYPES`), nom sur sa propre ligne ;
+  vignette de la page 1 des PDF (`.thumb.jpg`, pdfjs) à l'envoi, dans la liste et le partage ;
+  plus de « Propriétaire » au bureau.
+- Fiches : « NOM Prénom » pour tous.
+- Lettres au bureau : chauffeur sur chaque ligne ; recherche par morceaux (`lib/logic/recherche.ts`),
+  sans accents ni casse, sur chauffeur, client, numéro, date, projet, contact, camion.
