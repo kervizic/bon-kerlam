@@ -65,6 +65,7 @@ export default defineConfig({
         "captures-lot-midi.spec.ts",
         "captures-liste-a.spec.ts",
         "captures-uniformisation-visible.spec.ts",
+        "captures-bascule.spec.ts",
         "captures-uniformisation.spec.ts",
         "focus-toucher.spec.ts",
         "captures-retouches.spec.ts",

@@ -412,3 +412,22 @@ l'ancien dossier.
   /react/ et /react/partage.html en 200. Interface seule (ni base, ni worker, ni migration).
 - Retour : `ln -sfn /opt/bon-kerlam/react-releases/20261209-125741 /opt/bon-kerlam/react` (garde la partie A),
   ou `…/20261209-122548` (avant les deux parties).
+
+## Bascule : React à la racine de bon.kerlam.fr (09/12/2026, 14 h 36 - 14 h 50)
+
+- Accord de Manu (« 1 de suite 2 non vas y drop l'ancienne ! », colonnes « Drop le »).
+- Sauvegardes `/opt/bon-kerlam/backups/20261209-142113-bascule/` : bon-db.dump, bon-db-avant-0049.dump,
+  documents-numero.csv (16 numéros), front.tgz (75 fichiers), front-anciens.tgz, nginx-bon.kerlam.fr.
+- Appli : `react-releases/20261209-143749` (version 1.0.0, noms de stockage définitifs, manifeste
+  de la bêta), servie à la racine ; `/react/…` en 301 vers `/…` ; /assets/config.js depuis
+  `/opt/bon-kerlam/runtime/` ; pages publiques dans `/opt/bon-kerlam/pages-publiques/`.
+  Vhost : deploy/nginx/bon.kerlam.fr.conf (certificats repris), nginx -t puis reload.
+- Ancien front `/opt/bon-kerlam/front` supprimé après archive (front.old / prebeta / rollback
+  laissés en place, jamais servis, archivés).
+- Worker `0.1.0-beta.42-bascule` (lien de partage à la racine), étiqueté `0.1.0-beta.38` ;
+  ancienne image `0.1.0-beta.38-avant-bascule`. Sain. Aucune signature en cours, KER-03016 inchangée.
+- Migration 0049_suppression_colonnes (documents_chauffeur.numero, lettres_voiture.annulation_categorie).
+- Retours arrière :
+  - interface + nginx : `cp /opt/bon-kerlam/backups/20261209-142113-bascule/nginx-bon.kerlam.fr /etc/nginx/sites-available/bon.kerlam.fr && tar -xzf /opt/bon-kerlam/backups/20261209-142113-bascule/front.tgz -C /opt/bon-kerlam && ln -sfn /opt/bon-kerlam/react-releases/20261209-135220 /opt/bon-kerlam/react && nginx -t && systemctl reload nginx`
+  - worker : `docker tag ghcr.io/kervizic/bon-kerlam-worker:0.1.0-beta.38-avant-bascule ghcr.io/kervizic/bon-kerlam-worker:0.1.0-beta.38 && cd /opt/bon-kerlam/deploy && docker compose up -d --no-deps worker`
+  - base : `supabase/down/0049_down.sql` (psql dans bon-db), puis numéros depuis documents-numero.csv ; dernier recours pg_restore de bon-db-avant-0049.dump.
