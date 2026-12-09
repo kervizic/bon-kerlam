@@ -23,7 +23,6 @@ export const SCREENS: Screen[] = [
     ready: async (p) => {
       await p.getByRole("listitem").filter({ hasText: "KER-03042" }).getByRole("checkbox").click();
       await p.getByRole("region", { name: "Sélection" }).getByRole("button", { name: "Signer" }).click();
-      await p.getByRole("dialog", { name: "Signer" }).getByRole("radio").first().check();
       await p.getByRole("button", { name: "Signer sur ce téléphone" }).click();
       await p.getByRole("dialog", { name: "Signature du client" }).getByText("KER-03042").first().waitFor();
     },

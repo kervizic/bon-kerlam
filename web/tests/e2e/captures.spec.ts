@@ -134,7 +134,6 @@ const SHOTS: Shot[] = [
     prepare: async (page) => {
       await page.getByRole("listitem").filter({ hasText: "KER-03042" }).getByRole("checkbox").click();
       await page.getByRole("region", { name: "Sélection" }).getByRole("button", { name: "Signer" }).click();
-      await page.getByRole("dialog", { name: "Signer" }).getByRole("radio").first().check();
     },
   },
   {
@@ -144,7 +143,6 @@ const SHOTS: Shot[] = [
       await page.getByRole("listitem").filter({ hasText: "KER-03042" }).getByRole("checkbox").click();
       await page.getByRole("region", { name: "Sélection" }).getByRole("button", { name: "Signer" }).click();
       const sheet = page.getByRole("dialog", { name: "Signer" });
-      await sheet.getByRole("radio").first().check();
       await sheet.getByRole("button", { name: "Signer sur ce téléphone" }).click();
       await page.getByRole("dialog", { name: "Signature du client" }).waitFor();
       await page.waitForTimeout(600); // fin de l'animation d'ouverture du tiroir
