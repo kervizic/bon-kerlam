@@ -5,13 +5,23 @@ import { SecondaryButton } from "@/components/app/secondary-button";
  * « (4/4) » quand le type est plein), vignettes groupées par type avec
  * indicateur « en attente d'envoi », visionneuse (précédent / suivant, glisser,
  * flèches du clavier, Échap) avec suppression selon les règles.
+ *
+ * POSITION (Manu 09/12/2026, aligné sur KERTEC) : à la première photo de la page ouverte, la
+ * position est demandée au toucher de « Avant » / « Après », AVANT d'ouvrir l'appareil photo
+ * (l'appareil plein écran empêchait l'invite de Safari). L'appareil s'ouvre après la réponse,
+ * directement si le geste est encore actif, sinon par « Prendre la photo ». Une fois une position
+ * obtenue, les photos suivantes ouvrent l'appareil tout de suite. Le panneau « Position non
+ * autorisée » ne s'affiche que sur un refus réel (code 1), avec l'aide du seul appareil utilisé.
  */
 import { IconAction } from "@/components/app/icon-action";
-import { Camera, Clock, ImageIcon } from "lucide-react";
+import { BrandButton } from "@/components/app/brand-button";
+import { Camera, Clock, ImageIcon, Loader2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Sheet } from "@/components/app/sheet";
 import { MAX_PER_TYPE } from "@/lib/logic/photo-queue";
-import { getGpsDetailed, typeLabel, type GpsPosition, type PhotoOrigin } from "@/lib/logic/photo-watermark";
+import { getGps, typeLabel, type GpsPosition, type PhotoOrigin } from "@/lib/logic/photo-watermark";
+import { aideRefusIci, demanderPosition, messageEchecPosition, positionObtenue, type GeoEchec } from "@/lib/logic/geoloc";
+import { notifyInfo } from "@/lib/notify";
 import { linePhotos, thumbPathOf, useLinePhotos, type LinePhoto, type PhotoType } from "./line-photos-store";
 import { TYPO } from "@/lib/typo";
 import { fetchBlob } from "@/lib/file-delivery";
@@ -25,48 +35,13 @@ interface Target {
   tourId: string | number;
 }
 
-/** Fiche d'aide « position refusée » : une seule fois par session (page ouverte). */
-let geoHelpShown = false;
-const geoHelpListeners = new Set<() => void>();
-function showGeoHelp() {
-  if (geoHelpShown) return;
-  geoHelpShown = true;
-  geoHelpListeners.forEach((l) => l());
-}
+/** Étape de la prise quand la position n'est pas encore obtenue dans la page. */
+type Etape = { type: PhotoType; statut: "attente" } | { type: PhotoType; statut: "pret"; echec?: GeoEchec } | { type: PhotoType; statut: "refus" };
 
-/** Autorisation déjà refusée ? (permissions.query là où l'API existe). */
-async function geolocationDenied(): Promise<boolean> {
-  try {
-    const st = await navigator.permissions?.query({ name: "geolocation" as PermissionName });
-    return st?.state === "denied";
-  } catch {
-    return false;
-  }
-}
-
-/** Comment réactiver la localisation (iPhone/Safari, Android/Chrome, ordinateur). Ne bloque jamais la photo. */
-export function GeoHelpSheet() {
-  const [open, setOpen] = useState(false);
-  useEffect(() => {
-    const l = () => setOpen(true);
-    geoHelpListeners.add(l);
-    return () => void geoHelpListeners.delete(l);
-  }, []);
-  return (
-    <Sheet open={open} onOpenChange={setOpen} title="Position non autorisée" description="La photo est enregistrée sans lieu. Pour inscrire le lieu sur les prochaines photos, autorisez la position :">
-      <ul className="flex flex-col gap-3 pb-2 text-sm">
-        <li>
-          <strong className="font-semibold">iPhone (Safari)</strong> : Réglages → Confidentialité et sécurité → Service de localisation → Sites web Safari → « Lorsque l'app est active ». Puis, sur cette page, « aA » → Réglages du site web → Position → Autoriser.
-        </li>
-        <li>
-          <strong className="font-semibold">Android (Chrome)</strong> : touchez l'icône à gauche de l'adresse → Autorisations → Position → Autoriser.
-        </li>
-        <li>
-          <strong className="font-semibold">Ordinateur</strong> : cliquez l'icône à gauche de l'adresse → Position → Autoriser, puis rechargez la page.
-        </li>
-      </ul>
-    </Sheet>
-  );
+/** Le toucher qui a lancé la demande permet-il encore d'ouvrir l'appareil photo ? */
+function gesteActif(): boolean {
+  const ua = (navigator as Navigator & { userActivation?: { isActive: boolean } }).userActivation;
+  return ua ? ua.isActive : true;
 }
 
 /** Bouton « Photos » d'une ligne. `ensure` matérialise la ligne brouillon. */
@@ -74,6 +49,8 @@ export function PhotoButton({ target, ensure, label }: { target: Target | null; 
   const photos = useLinePhotos(target?.ligneId ?? null);
   const [open, setOpen] = useState(false);
   const [resolved, setResolved] = useState<Target | null>(null);
+  const [etape, setEtape] = useState<Etape | null>(null);
+  const demande = useRef(0);
   const gps = useRef<Promise<GpsPosition | null> | null>(null);
   const origin = useRef<PhotoOrigin>("camera");
   const camera = useRef<HTMLInputElement>(null);
@@ -86,23 +63,51 @@ export function PhotoButton({ target, ensure, label }: { target: Target | null; 
     if (!tt && ensure) tt = await ensure();
     if (!tt) return;
     setResolved(tt);
+    demande.current++;
+    setEtape(null);
     setOpen(true);
+  };
+
+  const fermer = (v: boolean) => {
+    if (!v) demande.current++; // une réponse tardive n'ouvre plus l'appareil
+    setOpen(v);
+  };
+
+  /** Ouvre l'appareil photo ou la galerie : DANS un geste utilisateur (exigence iOS). */
+  const ouvrir = (from: PhotoOrigin) => {
+    const input = from === "import" ? gallery.current : camera.current;
+    if (!input) return;
+    demande.current++;
+    input.value = "";
+    input.click();
+    setOpen(false);
   };
 
   const pick = (type: PhotoType, from: PhotoOrigin) => {
     chosen.current = type;
     origin.current = from;
-    const input = from === "import" ? gallery.current : camera.current;
-    if (!input) return;
-    if (from === "camera") {
-      // Sur le geste : demande d'autorisation si elle n'est pas encore donnée.
-      const req = getGpsDetailed();
-      gps.current = req.then((r) => r.pos);
-      void Promise.all([req, geolocationDenied()]).then(([r, denied]) => (r.denied || denied) && showGeoHelp());
-    } else gps.current = null; // import : jamais de position du navigateur
-    input.value = "";
-    input.click(); // dans le geste utilisateur (exigence iOS)
-    setOpen(false);
+    if (from === "import") {
+      gps.current = null; // import : jamais de position du navigateur
+      return ouvrir("import");
+    }
+    if (positionObtenue()) {
+      // Autorisation déjà donnée dans la page : position demandée dans le geste, appareil tout de suite.
+      gps.current = getGps();
+      return ouvrir("camera");
+    }
+    // Première photo : l'invite de position d'abord, l'appareil photo ensuite.
+    const id = ++demande.current;
+    const req = demanderPosition();
+    gps.current = req.then((r) => (r.ok ? r.pos : null));
+    setEtape({ type, statut: "attente" });
+    void req.then((r) => {
+      if (demande.current !== id) return; // fermé ou pris sans attendre
+      if (!r.ok && r.raison === "refus") return setEtape({ type, statut: "refus" });
+      if (gesteActif()) {
+        ouvrir("camera");
+        if (!r.ok) notifyInfo(messageEchecPosition(r.raison), "Photo sans lieu.");
+      } else setEtape({ type, statut: "pret", echec: r.ok ? undefined : r.raison });
+    });
   };
 
   const onFile = (input: HTMLInputElement, from: PhotoOrigin) => {
@@ -127,6 +132,14 @@ export function PhotoButton({ target, ensure, label }: { target: Target | null; 
       );
     });
 
+  const aide = etape?.statut === "refus" ? aideRefusIci() : null;
+  const titre = aide ? "Position non autorisée" : "Photo";
+  const description = aide
+    ? "La photo sera enregistrée sans lieu. Pour inscrire le lieu sur les prochaines photos, autorisez la position :"
+    : etape
+      ? `${typeLabel(etape.type)} : position pour inscrire le lieu sur la photo.`
+      : "Avant ou après le chargement ?";
+
   return (
     <>
       <span className="relative inline-flex">
@@ -139,21 +152,62 @@ export function PhotoButton({ target, ensure, label }: { target: Target | null; 
       </span>
       <input ref={camera} type="file" accept="image/*" capture="environment" hidden onChange={(e) => onFile(e.currentTarget, "camera")} data-testid="photo-input-camera" />
       <input ref={gallery} type="file" accept="image/*" hidden onChange={(e) => onFile(e.currentTarget, "import")} data-testid="photo-input-gallery" />
-      <Sheet open={open} onOpenChange={setOpen} title="Photo" description="Avant ou après le chargement ?">
-        <section aria-labelledby="photo-prendre" className="flex flex-col gap-2">
-          <h3 id="photo-prendre" className={TYPO.titreCarte}>
-            Prendre une photo
-          </h3>
-          <div className="grid grid-cols-2 gap-2">{typeButtons("camera")}</div>
-          <p className="text-sm text-muted-foreground">La position est demandée pour inscrire le lieu sur la photo, avec la date et l'heure.</p>
-        </section>
-        <section aria-labelledby="photo-importer" className="flex flex-col gap-2 pb-2">
-          <h3 id="photo-importer" className={TYPO.titreCarte}>
-            Importer
-          </h3>
-          <div className="grid grid-cols-2 gap-2">{typeButtons("import")}</div>
-          <p className="text-sm text-muted-foreground">Seules la date et la position contenues dans la photo sont inscrites.</p>
-        </section>
+      <Sheet open={open} onOpenChange={fermer} title={titre} description={description}>
+        {aide ? (
+          <div className="flex flex-col gap-3 pb-2">
+            <p className="text-sm font-semibold">{aide.appareil}</p>
+            <ol className="flex list-decimal flex-col gap-2 pl-5 text-sm">
+              {aide.etapes.map((e) => (
+                <li key={e}>{e}</li>
+              ))}
+            </ol>
+            <BrandButton leadingIcon={Camera} onClick={() => ouvrir("camera")}>
+              Prendre la photo sans lieu
+            </BrandButton>
+          </div>
+        ) : etape ? (
+          <div className="flex flex-col gap-3 pb-2">
+            {etape.statut === "attente" ? (
+              <>
+                <p role="status" className="flex items-center gap-2 text-[length:var(--fs-body)]">
+                  <Loader2 aria-hidden="true" className="size-5 animate-spin text-muted-foreground" />
+                  Recherche de la position…
+                </p>
+                <SecondaryButton leadingIcon={Camera} onClick={() => ouvrir("camera")}>
+                  Prendre sans attendre
+                </SecondaryButton>
+              </>
+            ) : (
+              <>
+                {etape.statut === "pret" && etape.echec && (
+                  <p role="status" className="text-sm text-muted-foreground">
+                    {messageEchecPosition(etape.echec)} La photo sera enregistrée sans lieu.
+                  </p>
+                )}
+                <BrandButton leadingIcon={Camera} onClick={() => ouvrir("camera")}>
+                  {`Prendre la photo : ${typeLabel(etape.type)}`}
+                </BrandButton>
+              </>
+            )}
+          </div>
+        ) : (
+          <>
+            <section aria-labelledby="photo-prendre" className="flex flex-col gap-2">
+              <h3 id="photo-prendre" className={TYPO.titreCarte}>
+                Prendre une photo
+              </h3>
+              <div className="grid grid-cols-2 gap-2">{typeButtons("camera")}</div>
+              <p className="text-sm text-muted-foreground">La position est demandée pour inscrire le lieu sur la photo, avec la date et l'heure.</p>
+            </section>
+            <section aria-labelledby="photo-importer" className="flex flex-col gap-2 pb-2">
+              <h3 id="photo-importer" className={TYPO.titreCarte}>
+                Importer
+              </h3>
+              <div className="grid grid-cols-2 gap-2">{typeButtons("import")}</div>
+              <p className="text-sm text-muted-foreground">Seules la date et la position contenues dans la photo sont inscrites.</p>
+            </section>
+          </>
+        )}
       </Sheet>
     </>
   );

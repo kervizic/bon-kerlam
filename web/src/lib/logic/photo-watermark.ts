@@ -10,8 +10,10 @@
  *    JPEG 0,8 + miniature (fonctions internes decode, loadImg, drawBand, toBlob) ;
  *  - `toJpegBlob` (alias exporté de toBlob : canvas -> JPEG sans EXIF/XMP) ;
  *  - `blobToDataUrl(blob)` (FileReader) ;
- *  - `getGps(timeoutMs)` (navigator.geolocation).
+ *  - `getGps(timeoutMs)` (demande partagée, lib/logic/geoloc).
  */
+
+import { demanderPosition } from "@/lib/logic/geoloc";
 
 export const MAX_SIDE = 1600;
 export const THUMB_SIDE = 320;
@@ -205,41 +207,7 @@ export async function watermarkImage(file: Blob, meta: WatermarkMeta): Promise<{
   return { blob, thumb, width, height };
 }
 
-/** Position + motif d'échec (« denied » = autorisation refusée). */
-export function getGpsDetailed(timeoutMs = 8000): Promise<{ pos: GpsPosition | null; denied: boolean }> {
-  return new Promise((resolve) => {
-    if (typeof navigator === "undefined" || !navigator.geolocation) return resolve({ pos: null, denied: false });
-    let done = false;
-    const finish = (v: { pos: GpsPosition | null; denied: boolean }) => {
-      if (!done) {
-        done = true;
-        resolve(v);
-      }
-    };
-    setTimeout(() => finish({ pos: null, denied: false }), timeoutMs + 500);
-    navigator.geolocation.getCurrentPosition(
-      (p) => finish({ pos: { lat: p.coords.latitude, lng: p.coords.longitude, accuracy: p.coords.accuracy }, denied: false }),
-      (e) => finish({ pos: null, denied: e.code === 1 }),
-      { enableHighAccuracy: true, timeout: timeoutMs, maximumAge: 60000 },
-    );
-  });
-}
-
-export function getGps(timeoutMs = 8000): Promise<GpsPosition | null> {
-  return new Promise((resolve) => {
-    if (typeof navigator === "undefined" || !navigator.geolocation) return resolve(null);
-    let done = false;
-    const finish = (v: GpsPosition | null) => {
-      if (!done) {
-        done = true;
-        resolve(v);
-      }
-    };
-    setTimeout(() => finish(null), timeoutMs + 500);
-    navigator.geolocation.getCurrentPosition(
-      (p) => finish({ lat: p.coords.latitude, lng: p.coords.longitude, accuracy: p.coords.accuracy }),
-      () => finish(null),
-      { enableHighAccuracy: true, timeout: timeoutMs, maximumAge: 60000 },
-    );
-  });
+/** Position seule (null si échec), via la demande partagée `demanderPosition` (lib/logic/geoloc). */
+export function getGps(timeoutMs?: number): Promise<GpsPosition | null> {
+  return demanderPosition(timeoutMs).then((r) => (r.ok ? r.pos : null));
 }

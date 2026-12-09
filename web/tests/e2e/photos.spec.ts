@@ -89,15 +89,19 @@ test.describe("filigrane : origine de la photo (règle Manu 05/12/2026)", () => 
     await expect(page.getByRole("dialog", { name: "Position non autorisée" })).toHaveCount(0);
   });
 
-  test("prise sans autorisation : heure seule, aucune ligne GPS, fiche d'aide", async ({ page }) => {
+  test("prise sans autorisation : panneau AVANT l'appareil (appareil utilisé seul), heure seule, aucune ligne GPS", async ({ page, isMobile }) => {
     await openLetter(page);
     await page.getByRole("button", { name: /^Photos de la ligne 1/ }).first().click();
-    await takePhoto(page, "Avant");
+    await page.getByRole("dialog", { name: "Photo" }).getByRole("button", { name: "Prendre une photo : Avant" }).click();
     const help = page.getByRole("dialog", { name: "Position non autorisée" });
     await expect(help).toBeVisible();
-    await expect(help).toContainText("iPhone (Safari)");
+    await expect(help).toContainText(isMobile ? "Android (Chrome)" : "Ordinateur");
+    await expect(help).not.toContainText(isMobile ? "Ordinateur" : "Android");
+    await expect(help).not.toContainText("iPhone");
     await expectNoAxeViolations(page);
-    await page.keyboard.press("Escape");
+    const chooser = page.waitForEvent("filechooser");
+    await help.getByRole("button", { name: "Prendre la photo sans lieu" }).click();
+    await (await chooser).setFiles(PHOTO);
     const thumb = page.getByRole("button", { name: /^Photo avant · \d{2}\/\d{2}\/\d{4} \d{2}:\d{2}/ }).first();
     await expect(thumb).toBeVisible();
     await expect(thumb).not.toHaveAccessibleName(/GPS|°|, \d/);

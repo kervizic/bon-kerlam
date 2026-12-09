@@ -28,7 +28,7 @@ import { stripSocietePrefix } from "@/lib/logic/site-label";
 import { cn } from "@/lib/utils";
 import type { Projet, Site, Tour } from "@/lib/api/types";
 import { addressPatch, buildCompletion, sitePatch, type BanResult, type ChantierUsage, type Which } from "@/lib/logic/tour-address";
-import { getGps } from "@/lib/logic/photo-watermark";
+import { aideRefusIci, demanderPosition, messageEchecPosition, type GeoResultat } from "@/lib/logic/geoloc";
 import { notifyError, notifySuccess } from "@/lib/notify";
 import { projetLabel } from "./today-logic";
 import { openQuickCreate } from "./quick-create-host";
@@ -145,12 +145,21 @@ export function LieuSheet({ open, which, projets, sites, clientId, chauffeurId =
   const choisirProjet = (p: Projet) =>
     choose({ ...(addressPatch(which, { adresse: p.adresse ?? "", lat: p.lat, lon: p.lon }) as Partial<Tour>), projet_id: p.id as number });
 
+  /** Échec de position : aide du seul appareil sur refus réel (code 1), sinon message court. */
+  const echecPosition = (r: Extract<GeoResultat, { ok: false }>, suite?: string) => {
+    const aide = r.raison === "refus" ? aideRefusIci() : null;
+    notifyError([messageEchecPosition(r.raison), suite].filter(Boolean).join(" "), {
+      description: aide ? `${aide.appareil} : ${aide.etapes.join(" ")}` : r.raison === "absent" ? undefined : "Réessayez dans un instant.",
+    });
+  };
+
   const ici = async () => {
     if (!navigator.geolocation) return notifyError("Géolocalisation indisponible sur cet appareil.");
     setLocating(true);
     try {
-      const pos = await getGps(10_000);
-      if (!pos) return notifyError("Position non autorisée.");
+      const r = await demanderPosition();
+      if (!r.ok) return echecPosition(r);
+      const pos = r.pos;
       const adr = await (await loadData()).reverseAddress(pos.lat, pos.lng).catch(() => null);
       if (!adr) return notifyError("Adresse introuvable à cette position.");
       setQ(adr.label); // modifiable, sans valider
@@ -168,8 +177,9 @@ export function LieuSheet({ open, which, projets, sites, clientId, chauffeurId =
     if (!navigator.geolocation) return notifyError("Géolocalisation indisponible sur cet appareil.");
     setLocating(true);
     try {
-      const pos = await getGps(10_000);
-      if (!pos) return notifyError("Position non autorisée.");
+      const r = await demanderPosition();
+      if (!r.ok) return echecPosition(r);
+      const pos = r.pos;
       const adr = await (await loadData()).reverseAddress(pos.lat, pos.lng).catch(() => null);
       if (!adr) return notifyError("Adresse introuvable à cette position.");
       await (await loadData()).updateProjet(p.id, { adresse: adr.label, lat: pos.lat, lon: pos.lng } as Partial<Projet>);
@@ -185,9 +195,9 @@ export function LieuSheet({ open, which, projets, sites, clientId, chauffeurId =
   const toggleNear = async () => {
     if (near) return setNear(null);
     if (!navigator.geolocation) return notifyError("Géolocalisation indisponible sur cet appareil.");
-    const pos = await getGps(10_000);
-    if (!pos) return notifyError("Position non autorisée. Tri par distance indisponible.");
-    setNear({ lat: pos.lat, lon: pos.lng });
+    const r = await demanderPosition();
+    if (!r.ok) return echecPosition(r, "Tri par distance indisponible.");
+    setNear({ lat: r.pos.lat, lon: r.pos.lng });
   };
 
   const garder = async (adresse: string, lat?: number | null, lon?: number | null) => {

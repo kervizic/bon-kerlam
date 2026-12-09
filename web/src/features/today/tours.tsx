@@ -64,7 +64,7 @@ import { trackSave } from "@/lib/sync-status";
 import { LieuSheet } from "./lieu-sheet";
 import { HELP } from "@/lib/help-texts";
 import { openQuickCreate } from "./quick-create-host";
-import { GeoHelpSheet, PhotoButton, PhotoStrip } from "@/features/photos/line-photos";
+import { PhotoButton, PhotoStrip } from "@/features/photos/line-photos";
 import { linePhotos, useLinePhotos } from "@/features/photos/line-photos-store";
 import { TYPO } from "@/lib/typo";
 
@@ -448,7 +448,6 @@ export function Tours({
         />
       ))}
 
-      <GeoHelpSheet />
       <LieuSheet
         open={picker !== null}
         which={picker?.which ?? "chargement"}
