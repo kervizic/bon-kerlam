@@ -405,3 +405,10 @@ l'ancien dossier.
 
 - Commit c5adde9, dossier `/opt/bon-kerlam/react-releases/20261209-125741/` (empreintes OK), lien basculé.
   Interface seule. Retour : `ln -sfn /opt/bon-kerlam/react-releases/20261209-122548 /opt/bon-kerlam/react`
+
+## Uniformisation visible (partie B, 09/12/2026, 13 h 52)
+
+- Commit c90324a, dossier `/opt/bon-kerlam/react-releases/20261209-135220/` (empreintes OK), lien basculé,
+  /react/ et /react/partage.html en 200. Interface seule (ni base, ni worker, ni migration).
+- Retour : `ln -sfn /opt/bon-kerlam/react-releases/20261209-125741 /opt/bon-kerlam/react` (garde la partie A),
+  ou `…/20261209-122548` (avant les deux parties).
