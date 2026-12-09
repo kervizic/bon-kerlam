@@ -40,8 +40,9 @@ test.describe("Fiche du bon repliable (mobile)", () => {
     await expect(btn).toHaveText("Modifier");
     await expect(page.locator("#fiche-contenu")).toBeHidden();
     for (const terme of ["Client", "Camion", "Contact", "Date", "Prestations"]) await expect(resume(page).getByText(terme, { exact: true })).toBeVisible();
-    // Prestations facultatives : « aucune » en gris, jamais une alerte.
-    await expect(resume(page).getByText("aucune", { exact: true })).not.toHaveClass(/text-destructive/);
+    // Bon neuf : la première prestation de la dernière lettre est reprise (rétabli 09/12/2026),
+    // jamais en alerte.
+    await expect(resume(page).getByText("Prestations", { exact: true }).locator("xpath=following-sibling::*[1]")).not.toHaveClass(/text-destructive/);
     await expect(resume(page)).toContainText(/\d{2}:\d{2}/); // horaires dans la ligne Date
     // « Modifier » déplie ; tous les champs restent atteignables.
     await ouvrirFiche(page);
@@ -166,7 +167,10 @@ test.describe("Bon sans tour, prestations dans la fiche (Manu 08/12/2026)", () =
     await page.getByRole("button", { name: "Ajouter un tour" }).click();
     await page.getByRole("article", { name: "Tour n°1" }).waitFor();
     await ouvrirFiche(page); // heures supplémentaires en fin de journée : « Modifier » puis Prestations
+    // Bon neuf : la prestation de la dernière lettre est déjà reprise (une ligne).
+    await expect(fiche.getByRole("list", { name: "Prestations de la lettre" }).getByRole("listitem")).toHaveCount(1);
     await fiche.getByRole("button", { name: "Ajouter une prestation" }).click();
+    await expect(fiche.getByRole("list", { name: "Prestations de la lettre" }).getByRole("listitem")).toHaveCount(2);
     const ligne = fiche.getByRole("list", { name: "Prestations de la lettre" }).getByRole("listitem").last();
     await ligne.getByLabel(/^Prestation \d/).selectOption({ index: 1 });
     await expect(ligne.getByLabel(/^Quantité de la prestation/)).toHaveValue("1");
@@ -175,7 +179,8 @@ test.describe("Bon sans tour, prestations dans la fiche (Manu 08/12/2026)", () =
     if (!isMobile) return;
     await expect(boutonFiche(page)).toHaveAttribute("aria-expanded", "true"); // jamais replié pendant la saisie
     await boutonFiche(page).click();
-    await expect(resume(page)).toContainText(/Prestations.*· 2 /);
+    // Prestation reprise de la dernière lettre + celle ajoutée : deux prestations au résumé.
+    await expect(resume(page)).toContainText(/Prestations\s*2 prestations/);
   });
 
   test("appli rouverte (retour au premier plan) : date décalée => fiche dépliée", async ({ page, isMobile }) => {

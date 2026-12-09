@@ -125,7 +125,9 @@ export function useChauffeurQuery(email: string | null | undefined, enabled = tr
  */
 export function useUsagesHabituels(chauffeurId: number | string | null | undefined) {
   return useQuery({
-    queryKey: ["usages-habituels", chauffeurId == null ? "moi" : String(chauffeurId)],
+    // « v2 » (0051, comptes de test exclus) : le dernier résultat mémorisé sur les appareils
+    // sous l'ancienne clé n'est plus jamais relu.
+    queryKey: ["usages-habituels", "v2", chauffeurId == null ? "moi" : String(chauffeurId)],
     queryFn: async () => (await loadData()).usagesHabituels(chauffeurId ?? null),
     staleTime: 5 * 60_000,
     retry: 0,

@@ -349,6 +349,8 @@ export function UtilisateursPage() {
       { key: "email", label: "E-mail", type: "email" },
       { key: "nom", label: "Nom" },
       { key: "actif", label: "Compte actif", type: "checkbox", wide: true },
+      // 0051 : lettres de ce compte ignorées dans « Les plus utilisés » (comptes de test).
+      { key: "exclu_statistiques", label: "Exclu des statistiques (comptes de test)", type: "checkbox", wide: true },
     ],
     extra: (u, { patch }) => (
       <fieldset className="flex flex-col gap-2 border-t pt-4">

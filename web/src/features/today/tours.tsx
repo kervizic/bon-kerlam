@@ -179,6 +179,15 @@ export function Tours({
     [sites],
   );
 
+  // Lettre neuve : le tour vide propose le chargement du dernier tour de la dernière lettre du
+  // chauffeur (Manu 09/12/2026) ; enregistré avec le tour au premier choix.
+  const brouillonQ = useQuery({
+    queryKey: ["dernier-chargement", lv?.chauffeur_id ?? null, lv?.id ?? null],
+    queryFn: async () => (await loadData()).dernierChargementChauffeur(lv!.chauffeur_id as number, lv?.id ?? null),
+    enabled: entries !== null && entries.length === 0 && !readOnly && lv?.chauffeur_id != null,
+    staleTime: 60_000,
+  });
+
   if (entries === null) return null;
 
   const createTour = async (patch: Partial<Tour> = {}) => {
@@ -239,7 +248,7 @@ export function Tours({
     try {
       let index = target;
       if (target === "draft") {
-        const t = await createTour(patch);
+        const t = await createTour({ ...(brouillon ?? {}), ...patch });
         index = entries?.length ?? 0;
         void t;
       } else {
@@ -298,7 +307,7 @@ export function Tours({
     const cleDe = (t: Tour | null) => (aller ? cleDechargement(t) : cleChargement(t, sens));
     const cle = cleDe(before.tour);
     const rows = await (aller
-      ? d.dernierAllerVersLignes(lieu.siteId as Tour["id"] | null, lieu.adresse, tourId) // articles + unité, jamais la quantité
+      ? d.dernierAllerVersLignes(lieu.siteId as Tour["id"] | null, lieu.adresse, tourId) // articles, quantité et unité (rétabli le 09/12/2026)
       : d.rpcDernierChargementLignes(lieu.siteId as Tour["id"] | null, lieu.adresse, tourId)
     ).catch(() => []);
     const reprises = lignesReprises(rows);
@@ -373,6 +382,7 @@ export function Tours({
   // Tours du plus récent au plus ancien ; numéro chronologique.
   const ordered = entries.map((e, i) => ({ e, i })).reverse();
   const showDraft = entries.length === 0 && !readOnly;
+  const brouillon = showDraft ? (brouillonQ.data ?? null) : null;
 
   return (
     <section aria-labelledby="tours-title" className="flex flex-col gap-3">
@@ -407,8 +417,9 @@ export function Tours({
           onDelete={() => {}}
           onLignesChanged={() => {}}
           onFirstLine={async () => {
-            await createTour();
+            await createTour((brouillon ?? {}) as Partial<Tour>);
           }}
+          brouillon={brouillon}
         />
       )}
 
@@ -483,6 +494,8 @@ interface TourCardProps {
   onRetourAdded?: () => void;
   hints?: { aller?: string; retour?: string };
   onTouched?: (id: TourLigne["id"]) => void;
+  /** Tour vide d'ouverture : lieux déjà proposés (dernier chargement du chauffeur), non enregistrés. */
+  brouillon?: Partial<Tour> | null;
 }
 
 function TourCard({
@@ -503,9 +516,10 @@ function TourCard({
   onRetourAdded,
   hints,
   onTouched,
+  brouillon,
 }: TourCardProps) {
   const label = (which: Which) =>
-    endpointLabel(tour, which, siteLabel, "Choisir…");
+    endpointLabel((tour ?? brouillon ?? null) as Tour | null, which, siteLabel, "Choisir…");
   const filled = (which: Which) =>
     !!tour && (tour[`site_${which}_id`] != null || !!tour[`${which}_adresse`]);
   const both = filled("chargement") && filled("dechargement");

@@ -898,6 +898,7 @@ export function TodayPage() {
         camions={camions.data ?? []}
         embedded
         onResume={setPrestaResume}
+        reprendre={editor.source === "nouveau" || editor.source === "vierge"}
       />
         </div>
         </DisclosurePanel>

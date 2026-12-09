@@ -14,7 +14,8 @@ test.describe("Aujourd'hui : tours aller / retour et lignes (mode démo)", () =>
     await newLetter(page);
     const tour = page.getByRole("article", { name: "Tour n°1" });
     await expect(tour).toBeVisible();
-    await expect(tour.getByRole("button", { name: /Lieu de chargement : Choisir…/ })).toBeVisible();
+    // Lettre neuve : le chargement du dernier tour de la dernière lettre est proposé (09/12/2026).
+    await expect(tour.getByRole("button", { name: /Lieu de chargement : (?!Choisir)/ })).toBeVisible();
     // pas de retour possible sur le tour vide
     await expect(tour.getByRole("button", { name: /Retour chargé/ })).toHaveCount(0);
 
@@ -119,9 +120,9 @@ test.describe("Aujourd'hui : tours aller / retour et lignes (mode démo)", () =>
     // Mêmes lieux que le tour précédent (chargement ET déchargement).
     await expect(t2.getByRole("button", { name: /Lieu de chargement : Site Nord Valoris/ })).toBeVisible();
     await expect(t2.getByRole("button", { name: /Lieu de déchargement : Plateforme recyclage Démo/ })).toBeVisible();
-    // Articles : ceux du dernier aller vers ce site (le tour 1), jamais sa quantité.
+    // Articles : ceux du dernier aller vers ce site (le tour 1), AVEC leur quantité (rétabli 09/12/2026).
     await expect(t2.getByLabel("Article de la ligne 1")).toHaveValue(article);
-    await expect(t2.getByLabel("Quantité de la ligne 1")).not.toHaveValue("7");
+    await expect(t2.getByLabel("Quantité de la ligne 1")).toHaveValue("7");
     // Ancien tour replié d'office, résumé lisible ; un toucher le déplie.
     const toggle = tour.getByRole("button", { name: "Tour n°1 : replier ou déplier" });
     await expect(toggle).toHaveAttribute("aria-expanded", "false");

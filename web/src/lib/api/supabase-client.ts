@@ -938,6 +938,25 @@ export async function usagesHabituels(chauffeurId: IdLike | null): Promise<Usage
   return (data || []) as UsageHabituel[];
 }
 
+/** Voir data.ts dernierChargementChauffeur (droits de l'utilisateur). */
+export async function dernierChargementChauffeur(chauffeurId: IdLike, excludeLvId: IdLike | null): Promise<Partial<Tour> | null> {
+  const c = requireClient();
+  let q = c.from("lettres_voiture").select("id").eq("chauffeur_id", chauffeurId).is("deleted_at", null).neq("statut", "annulee")
+    .order("date_etablissement", { ascending: false }).order("created_at", { ascending: false }).limit(5);
+  if (excludeLvId != null) q = q.neq("id", excludeLvId);
+  const { data: lvs, error } = await q;
+  if (error) throw error;
+  for (const lv of (lvs || []) as { id: number }[]) {
+    const { data: tours, error: e2 } = await c.from("tours")
+      .select("site_chargement_id, chargement_adresse, chargement_lat, chargement_lon")
+      .eq("lv_id", lv.id).is("deleted_at", null).order("ordre", { ascending: false }).limit(1);
+    if (e2) throw e2;
+    const t = ((tours || []) as Partial<Tour>[])[0];
+    if (t && (t.site_chargement_id != null || t.chargement_adresse)) return t;
+  }
+  return null;
+}
+
 /** Règle des articles : voir data.ts dernierAllerVersLignes (droits de l'utilisateur, RLS). */
 export async function dernierAllerVersLignes(
   siteId: IdLike | null | undefined,
@@ -969,11 +988,11 @@ export async function dernierAllerVersLignes(
     });
   const cible = tri[0];
   if (!cible) return [];
-  const { data: lignes, error: e3 } = await c.from("tour_lignes").select("id, article_id, unite, sens").eq("tour_id", cible.id).order("id", { ascending: true });
+  const { data: lignes, error: e3 } = await c.from("tour_lignes").select("id, article_id, quantite, unite, sens").eq("tour_id", cible.id).order("id", { ascending: true });
   if (e3) throw e3;
-  return ((lignes || []) as { article_id: number | null; unite: string | null; sens: string | null }[])
+  return ((lignes || []) as { article_id: number | null; quantite: number | null; unite: string | null; sens: string | null }[])
     .filter((l) => (l.sens ?? "aller") !== "retour" && l.article_id != null)
-    .map((l) => ({ article_id: l.article_id, article_nom: null, quantite: null, unite: l.unite }));
+    .map((l) => ({ article_id: l.article_id, article_nom: null, quantite: l.quantite, unite: l.unite }));
 }
 
 export async function rpcDernierChargementLignes(

@@ -75,6 +75,7 @@ export default defineConfig({
         "listes-choix.spec.ts",
         "retour-charge.spec.ts",
         "panneaux-formulaire.spec.ts",
+        "reprises.spec.ts",
         "captures-uniformisation.spec.ts",
         "focus-toucher.spec.ts",
         "captures-retouches.spec.ts",

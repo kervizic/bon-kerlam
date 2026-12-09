@@ -66,6 +66,8 @@ interface Props {
   embedded?: boolean;
   /** Résumé pour la fiche repliée (null : aucune prestation). */
   onResume?: (resume: string | null) => void;
+  /** Bon neuf ou vierge : reprendre la première prestation de la dernière lettre du chauffeur. */
+  reprendre?: boolean;
 }
 
 /** Résumé d'une liste de prestations : « Jour de régie · 1 jour », « 2 prestations », ou null. */
@@ -89,7 +91,7 @@ export function prestationsSansQuantite<T extends Pick<LvPrestation, "prestation
   return rows.filter((r) => r.prestation_id != null && r.quantite == null);
 }
 
-export function Prestations({ lv, camionId, chauffeurId, readOnly, ensureLv, prestations, materiels, camions, embedded, onResume }: Props) {
+export function Prestations({ lv, camionId, chauffeurId, readOnly, ensureLv, prestations, materiels, camions, embedded, onResume, reprendre = false }: Props) {
   const [rows, setRows] = useState<LvPrestation[]>([]);
   const [pending, setPending] = useState<Pending | null>(null);
   const lvId = lv?.id ?? null;
@@ -101,7 +103,27 @@ export function Prestations({ lv, camionId, chauffeurId, readOnly, ensureLv, pre
     const mine = ++seq.current;
     const d = await loadData();
     if (lvId != null) {
-      const list = await d.getPrestationsLv(lvId).catch(() => null);
+      let list = await d.getPrestationsLv(lvId).catch(() => null);
+      // Bon neuf ou vierge sans prestation (depuis la numérotation du 07/12, la lettre existe dès
+      // l'ouverture : la reprise « lettre pas encore créée » ne se déclenchait plus) : la PREMIÈRE
+      // prestation de la dernière lettre du chauffeur est reprise et enregistrée (comme front/
+      // promotePendingPrestation), avec sa quantité, son unité et son matériel.
+      if (list && list.length === 0 && reprendre && !readOnly && chauffeurId != null && mine === seq.current) {
+        const prefill = await d.rpcDernierePrestation(chauffeurId).catch(() => null);
+        if (prefill && (prefill.prestation_id != null || prefill.unite) && mine === seq.current) {
+          await d
+            .createPrestationLigne({
+              lv_id: lvId,
+              prestation_id: prefill.prestation_id ?? null,
+              quantite: prefill.quantite ?? (prefill.prestation_id != null ? 1 : null),
+              unite: prefill.unite ?? null,
+              materiel_id: prefill.materiel_id ?? defaultMateriel(camionId, camions),
+              ordre: 1,
+            })
+            .catch(() => undefined);
+          list = await d.getPrestationsLv(lvId).catch(() => list);
+        }
+      }
       if (list && mine === seq.current) {
         const aCompleter = readOnly ? [] : prestationsSansQuantite(list);
         for (const r of aCompleter) void patchRemote("lv_prestations", r.id, { quantite: 1 }).catch(() => undefined);
@@ -125,7 +147,7 @@ export function Prestations({ lv, camionId, chauffeurId, readOnly, ensureLv, pre
     }
     // camionId / camions : seulement à l'ouverture
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [lvId, chauffeurId, readOnly]);
+  }, [lvId, chauffeurId, readOnly, reprendre]);
 
   // Résumé remonté à la fiche du bon (ligne « Prestations » quand elle est repliée).
   const resume = resumePrestations(rows, prestations);

@@ -1260,8 +1260,8 @@ export async function rpcDernierChargementLignes(
 }
 
 /**
- * Règle des articles (Manu 09/12/2026) : articles + unité du DERNIER aller vers ce lieu de
- * DÉCHARGEMENT (jamais la quantité ni les photos), sur les lettres visibles de l'utilisateur
+ * Règle des articles (Manu 09/12/2026) : articles, quantité et unité du DERNIER aller vers ce lieu de
+ * DÉCHARGEMENT (jamais les photos), sur les lettres visibles de l'utilisateur
  * (non mutualisé), lettres supprimées ou annulées exclues.
  */
 export async function dernierAllerVersLignes(
@@ -1290,7 +1290,7 @@ export async function dernierAllerVersLignes(
     return (d.tour_lignes || [])
       .filter((l) => String(l.tour_id) === String(cible.id) && (l.sens ?? "aller") !== "retour" && l.article_id != null)
       .sort((a, b) => (a.id || 0) - (b.id || 0))
-      .map((l) => ({ article_id: l.article_id ?? null, article_nom: artById.get(l.article_id!)?.nom || null, quantite: null, unite: l.unite || null }));
+      .map((l) => ({ article_id: l.article_id ?? null, article_nom: artById.get(l.article_id!)?.nom || null, quantite: l.quantite ?? null, unite: l.unite || null }));
   }
   return live.dernierAllerVersLignes(siteId, adresse, excludeTourId);
 }
@@ -1533,4 +1533,29 @@ export async function usagesHabituels(chauffeurId: IdLike | null): Promise<Usage
     if (l.projet_id != null) add(l.client_id!, "projet", l.projet_id, l.chauffeur_id);
   }
   return [...cpt.values()];
+}
+
+/**
+ * Lieu de chargement du premier tour d'une lettre neuve (Manu 09/12/2026 : « ni le dernier site
+ * de chargement ») : celui du dernier tour de la DERNIÈRE lettre du chauffeur (règle « dernière
+ * lettre du chauffeur », front/ ne le faisait pas). Lettres annulées ou supprimées exclues.
+ */
+export async function dernierChargementChauffeur(chauffeurId: IdLike, excludeLvId: IdLike | null): Promise<Partial<Tour> | null> {
+  const champs = (t: Partial<Tour>): Partial<Tour> | null =>
+    t.site_chargement_id != null || t.chargement_adresse
+      ? { site_chargement_id: t.site_chargement_id ?? null, chargement_adresse: t.chargement_adresse ?? null, chargement_lat: t.chargement_lat ?? null, chargement_lon: t.chargement_lon ?? null }
+      : null;
+  if (DEMO) {
+    const d = db();
+    const lvs = (d.lettres_voiture || [])
+      .filter((l) => String(l.chauffeur_id) === String(chauffeurId) && !l.deleted_at && l.statut !== "annulee" && (excludeLvId == null || String(l.id) !== String(excludeLvId)))
+      .sort((a, b) => String(b.date_etablissement || "").localeCompare(String(a.date_etablissement || "")) || String(b.created_at || "").localeCompare(String(a.created_at || "")));
+    for (const lv of lvs) {
+      const t = (d.tours || []).filter((x) => String(x.lv_id) === String(lv.id) && !x.deleted_at).sort((a, b) => (b.ordre || 0) - (a.ordre || 0))[0];
+      const c = t ? champs(t) : null;
+      if (c) return c;
+    }
+    return null;
+  }
+  return live.dernierChargementChauffeur(chauffeurId, excludeLvId);
 }

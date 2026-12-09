@@ -223,6 +223,8 @@ export interface Utilisateur extends Timestamps {
   roles: string[];
   nom: string | null;
   actif: boolean;
+  /** 0051 : lettres de ce compte ignorées dans « Les plus utilisés » (comptes de test). */
+  exclu_statistiques?: boolean;
   auth_uid?: string | null;
 }
 
