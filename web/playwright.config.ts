@@ -66,6 +66,7 @@ export default defineConfig({
         "captures-liste-a.spec.ts",
         "captures-uniformisation-visible.spec.ts",
         "captures-bascule.spec.ts",
+        "barre-cliquable.spec.ts",
         "captures-uniformisation.spec.ts",
         "focus-toucher.spec.ts",
         "captures-retouches.spec.ts",

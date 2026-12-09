@@ -8,16 +8,41 @@
  * semi-gras quand l'état est affiché, gris sinon, sans pastille ni cadre.
  */
 import { Search, X, type LucideIcon } from "lucide-react";
-import { useRef, type ReactNode } from "react";
+import { useRef, type MouseEvent, type ReactNode } from "react";
 import { IconAction } from "@/components/app/icon-action";
 import { SearchForm, searchInputProps } from "@/components/app/search-field";
 import { cn } from "@/lib/utils";
 
 /** `search` : champ de recherche (ou, sans recherche, un court texte d'état : planning). */
+/**
+ * Toute la barre, hors case, poubelle et « Signer », place le curseur dans le champ (Manu
+ * 09/12/2026 : « rendre cliquable toute la barre hors signer et poubelle pour atterrir dans le
+ * champ »). Pointeur seulement : le clavier et le lecteur d'écran passent toujours par le champ
+ * lui-même (même libellé, même ordre de tabulation, aucun rôle bouton ajouté).
+ */
+function versLeChamp(e: MouseEvent<HTMLDivElement>) {
+  const cible = e.target as Element;
+  if (cible.closest("button, a, input, select, textarea, label, [role=checkbox]")) return;
+  const champ = e.currentTarget.querySelector<HTMLInputElement>("input[type=search]");
+  if (!champ) return;
+  champ.focus();
+  const fin = champ.value.length;
+  champ.setSelectionRange?.(fin, fin);
+}
+
 export function ListToolbar({ label, selectAll, search, actions, className }: { label: string; selectAll?: ReactNode; search: ReactNode; actions?: ReactNode; className?: string }) {
   return (
-    <div role="region" aria-label={label} // L'anneau de focus est porté par la barre : le champ de recherche s'y fond (Manu 09/12/2026).
-      className={cn("flex min-h-14 items-center gap-1 rounded-xl border bg-card py-1 pr-1 pl-3 has-[input[type=search]:focus-visible]:ring-1 has-[input[type=search]:focus-visible]:ring-[color:var(--focus-ring)]", className)}>
+    // L'anneau de focus est porté par la BARRE entière : le champ de recherche s'y fond.
+    <div
+      role="region"
+      aria-label={label}
+      onClick={versLeChamp}
+      className={cn(
+        "flex min-h-14 items-center gap-1 rounded-xl border bg-card py-1 pr-1 pl-3 has-[input[type=search]]:cursor-text",
+        "has-[input[type=search]:focus-visible]:ring-1 has-[input[type=search]:focus-visible]:ring-[color:var(--focus-ring)]",
+        className,
+      )}
+    >
       {selectAll && <span className="flex shrink-0 items-center pr-1">{selectAll}</span>}
       <div className="min-w-0 flex-1">{search}</div>
       {actions && <span className="flex shrink-0 items-center">{actions}</span>}

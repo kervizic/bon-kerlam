@@ -21,3 +21,17 @@ for (const theme of ["clair", "sombre"] as const)
     await page.waitForTimeout(600);
     await page.screenshot({ path: `${DIR}/documents-393-${theme}.png` });
   });
+
+for (const theme of ["clair", "sombre"] as const)
+  test(`barre cliquable ${theme}`, async ({ page, isMobile }) => {
+    test.skip(!isMobile, "téléphone");
+    await page.setViewportSize({ width: 393, height: 852 });
+    await page.goto(`/?demo=1&theme=${theme}#/mes-lv`);
+    const barre = page.getByRole("region", { name: "Sélection" });
+    await barre.waitFor();
+    const b = (await barre.boundingBox())!;
+    const c = (await barre.getByRole("searchbox").boundingBox())!;
+    await page.mouse.click(c.x + c.width / 2, b.y + 2); // zone vide -> curseur dans le champ
+    await page.waitForTimeout(300);
+    await page.screenshot({ path: `${DIR}/barre-393-${theme}.png`, clip: { x: 0, y: 0, width: 393, height: 520 } });
+  });
