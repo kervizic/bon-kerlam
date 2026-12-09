@@ -16,7 +16,21 @@ import { FormField } from "@/components/app/form-field";
 import { Logo } from "@/components/app/logo";
 import { Input } from "@/components/ui/input";
 import { readConfig } from "@/lib/api/config";
-import { isDemoMode } from "@/lib/demo";
+import { demoFaceIdDelai, demoFaceIdEnAttente, isDemoMode } from "@/lib/demo";
+import { markBusy } from "@/lib/app-update";
+
+/** Limite de temps de la demande Face ID (au-delà : bouton réactivé et message). */
+export const FACE_ID_DELAI_MS = 60_000;
+class DelaiDepasse extends Error {}
+function avecDelai(travail: () => Promise<void>, ms: number): Promise<void> {
+  return new Promise<void>((resolve, reject) => {
+    const t = setTimeout(() => reject(new DelaiDepasse("délai dépassé")), ms);
+    travail().then(
+      () => (clearTimeout(t), resolve()),
+      (e: unknown) => (clearTimeout(t), reject(e)),
+    );
+  });
+}
 import { useSession, type AuthApi } from "@/app/session";
 import { OfflineDocsButton } from "@/features/documents/offline-docs";
 import { OTP_RESEND_SECONDS, otpErrorMessage, passkeyLoginErrorMessage } from "./auth-logic";
@@ -26,7 +40,7 @@ type Step = "choice" | "otp-request" | "otp-verify";
 
 /** `?demo=1&faceid=1` : affiche l'option Face ID en démo (captures). */
 function demoFaceId(): boolean {
-  return isDemoMode() && new URLSearchParams(window.location.search).get("faceid") === "1";
+  return isDemoMode() && ["1", "attente"].includes(new URLSearchParams(window.location.search).get("faceid") ?? "");
 }
 
 export function LoginScreen() {
@@ -84,11 +98,15 @@ export function LoginScreen() {
     if (!authApi) return;
     setError(null);
     setBusy(true);
+    // Connexion en cours (Face ID, code, Google) : aucune mise à jour de l'appli ne doit
+    // recharger la page pendant ce temps (cause du blocage Face ID, 09/12/2026).
+    const liberer = markBusy("connexion");
     try {
       await work();
     } catch (err) {
       setError(onError(err));
     } finally {
+      liberer();
       setBusy(false);
     }
   };
@@ -117,10 +135,16 @@ export function LoginScreen() {
   };
 
   const passkeyLogin = () =>
-    void run(async () => {
-      if (isDemoMode()) throw new Error("NotAllowedError");
-      await authApi!.signInWithPasskey();
-    }, passkeyLoginErrorMessage);
+    void run(
+      () =>
+        // Limite de temps : sans réponse de Face ID, bouton réactivé et message court.
+        avecDelai(async () => {
+          if (demoFaceIdEnAttente()) return new Promise<void>(() => {}); // fenêtre Face ID restée ouverte
+          if (isDemoMode()) throw new Error("NotAllowedError");
+          await authApi!.signInWithPasskey();
+        }, demoFaceIdDelai() ?? FACE_ID_DELAI_MS),
+      (err) => (err instanceof DelaiDepasse ? "Face ID n'a pas répondu. Réessayez." : passkeyLoginErrorMessage(err)),
+    );
 
   return (
     <main id="main" className="flex min-h-svh flex-col items-center justify-between gap-8 px-6 pt-[max(3rem,env(safe-area-inset-top))] pb-[max(1.5rem,env(safe-area-inset-bottom))]">

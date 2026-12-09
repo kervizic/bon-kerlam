@@ -1,3 +1,4 @@
+import { cleSessionDefinitive, recupererAncienneSession } from "@/lib/session-recuperation";
 /* supabase-client.ts - portage TypeScript de front/assets/supabase-client.js
  * (client Supabase configuré + helpers d'accès aux données), logique inchangée.
  *
@@ -71,6 +72,8 @@ import type {
 const cfg = readConfig();
 
 function createBonClient() {
+  const cleDefinitive = STORAGE.supabaseAuth ?? cleSessionDefinitive(cfg.API_URL ?? "");
+  recupererAncienneSession(cleDefinitive);
   return createSupabaseClient(cfg.API_URL ?? "", cfg.ANON_KEY ?? "", {
     db: { schema: "api" },
     auth: {

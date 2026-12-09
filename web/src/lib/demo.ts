@@ -48,3 +48,24 @@ export function demoLatenceParam(): number {
   const n = Number(params().get("lent") ?? 0);
   return Number.isFinite(n) && n > 0 ? Math.min(n, 30_000) : 0;
 }
+
+/** Démo uniquement : `&maj=MS` simule une mise à jour en attente annoncée après MS ms (tests). */
+export function demoMajParam(): number | null {
+  if (!isDemoMode()) return null;
+  const v = params().get("maj");
+  if (v == null) return null;
+  const n = Number(v);
+  return Number.isFinite(n) && n >= 0 ? n : 0;
+}
+
+/** Démo uniquement : `&faceid=attente` = demande Face ID qui ne répond jamais (fenêtre système ouverte). */
+export function demoFaceIdEnAttente(): boolean {
+  return isDemoMode() && params().get("faceid") === "attente";
+}
+
+/** Démo uniquement : `&faceidDelai=MS` raccourcit la limite de temps de Face ID (tests). */
+export function demoFaceIdDelai(): number | null {
+  if (!isDemoMode()) return null;
+  const n = Number(params().get("faceidDelai") ?? NaN);
+  return Number.isFinite(n) && n > 0 ? n : null;
+}

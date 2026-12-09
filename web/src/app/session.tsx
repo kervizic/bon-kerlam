@@ -14,6 +14,17 @@ import { DEMO_PROFILE } from "@/lib/api/demo-data";
 import type { Profil } from "@/lib/api/types";
 import { demoScreenParam, isDemoMode } from "@/lib/demo";
 import { viderVuesMemorisees } from "@/lib/offline/vue-memorisee";
+import { markBusy } from "@/lib/app-update";
+import { consommerDeconnexionVolontaire, noterArriveeConnexion, noterDeconnexionVolontaire } from "@/lib/journal-connexion";
+
+/** Une session (définitive, ou ancienne de test) était-elle enregistrée au démarrage ? */
+const sessionPresenteAuDemarrage = (() => {
+  try {
+    return Object.keys(window.localStorage).some((k) => /^sb-.+-auth-token$/.test(k) || k === "bonr-auth-token");
+  } catch {
+    return false;
+  }
+})();
 import { writeStorage } from "@/lib/safe-storage";
 import { STORAGE } from "@/lib/storage-keys";
 import { cachedProfil, demoForcedRoles, rememberProfil, rolesOf } from "@/features/auth/auth-logic";
@@ -94,18 +105,29 @@ export function SessionProvider({
   });
   const [offerPasskey, setOfferPasskey] = useState(false);
   const otpJustNow = useRef(false);
+  // Ouverture de session (retour Google compris, code d'échange dans l'adresse) : jamais de
+  // rechargement pour mise à jour pendant ce temps.
+  useEffect(() => (state.status === "loading" ? markBusy("ouverture-session") : undefined), [state.status]);
   const lastUserId = useRef<string | null | undefined>(undefined);
+  const deconnexionEnCours = useRef(false);
 
   useEffect(() => {
     if (demo || forcedProfile !== undefined) return;
     let cancelled = false;
     let unsubscribe: (() => void) | undefined;
 
-    const handle = async (a: AuthApi, session: { user: { id: string; email?: string | null } } | null) => {
+    const handle = async (a: AuthApi, session: { user: { id: string; email?: string | null } } | null, demarrage?: { erreur: boolean }) => {
       const userId = session?.user.id ?? null;
       if (userId === lastUserId.current) return; // simple rafraîchissement de jeton
+      const avant = lastUserId.current;
       lastUserId.current = userId;
       if (!session) {
+        // Journal local de la raison (sans donnée personnelle).
+        if (demarrage) {
+          if (consommerDeconnexionVolontaire()) {
+            /* déjà notée par la déconnexion */
+          } else noterArriveeConnexion(demarrage.erreur ? "erreur-reseau" : sessionPresenteAuDemarrage ? "session-expiree" : "pas-de-session");
+        } else if (avant && !deconnexionEnCours.current) noterArriveeConnexion("session-expiree");
         if (!cancelled) setState({ status: "signed-out", profile: null, email: null });
         return;
       }
@@ -135,12 +157,13 @@ export function SessionProvider({
         const sub = a.onAuthStateChange((_e, s) => void handle(a, s));
         unsubscribe = () => sub.data.subscription.unsubscribe();
         let session = null;
+        let erreur = false;
         try {
           session = await a.getSession();
         } catch {
-          /* traité comme non connecté */
+          erreur = true; // traité comme non connecté
         }
-        await handle(a, session);
+        await handle(a, session, { erreur });
       })
       .catch(() => {
         if (!cancelled) setState({ status: "config-error", profile: null, email: null });
@@ -159,6 +182,8 @@ export function SessionProvider({
   }, [demo]);
 
   const logout = useCallback(async () => {
+    deconnexionEnCours.current = true;
+    if (!demo) noterDeconnexionVolontaire();
     for (const hook of logoutHooks) {
       try {
         await hook();

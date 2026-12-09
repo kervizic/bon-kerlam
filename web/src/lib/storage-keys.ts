@@ -34,6 +34,8 @@ export const PRODUCTION_NAMES = {
     dernieresPages: "bon_dernieres_pages",
     /** Nouveau : préfixe de la dernière vue connue (listes), cloisonnée par compte. */
     vueMemorisee: "bon_vue_memorisee",
+    /** Nouveau : journal local des arrivées sur l'écran de connexion (date + raison). */
+    journalConnexion: "bon_journal_connexion",
   },
   session: {
     updated: "bon_updated",

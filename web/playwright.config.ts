@@ -71,6 +71,7 @@ export default defineConfig({
         "chargement.spec.ts",
         "captures-contours.spec.ts",
         "clavier-panneau.spec.ts",
+        "faceid-maj.spec.ts",
         "captures-uniformisation.spec.ts",
         "focus-toucher.spec.ts",
         "captures-retouches.spec.ts",
