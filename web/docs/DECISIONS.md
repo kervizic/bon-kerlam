@@ -1351,3 +1351,10 @@ menu (hauteur mesurée, encoche comprise), qui reste visible ; le prolongement d
 sous le panneau est retiré dans ce cas (il recouvrait la barre). Inchangés : signature du client
 en plein écran, clavier ouvert (barre masquée), ordinateur. Retour chargé v2 : filet pleine
 largeur identique à celui du bloc Retour, icône de retour (↩) à la place du « + ».
+
+## Barre de menu nette sous un panneau (09/12/2026)
+
+Manu, capture iPhone : « Le paneau masque le menu ? » (barre floutée et assombrie par le voile).
+`components/app/sheet.tsx` arrête le voile au bord haut de la barre et pose sur la barre un calque
+transparent sans filtre : un toucher ferme le panneau sans changer d'onglet. Calque et voile
+raccourci gardés 600 ms après la fermeture (animation). Inchangés : plein écran, clavier, ordinateur.

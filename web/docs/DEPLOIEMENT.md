@@ -492,3 +492,8 @@ l'ancien dossier.
 
 - Commit 968a14a, `/opt/bon-kerlam/react-releases/20261209-211243/`, lien basculé. Interface seule.
 - Retour : `ln -sfn /opt/bon-kerlam/react-releases/20261209-205336 /opt/bon-kerlam/react` (garde la position photo).
+
+## Barre de menu nette sous un panneau (09/12/2026, 22 h 16)
+
+- Commit 3af9360, `/opt/bon-kerlam/react-releases/20261209-221604/`, lien basculé. Interface seule.
+- Retour : `ln -sfn /opt/bon-kerlam/react-releases/20261209-211243 /opt/bon-kerlam/react`
