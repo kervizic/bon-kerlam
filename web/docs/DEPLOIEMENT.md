@@ -465,3 +465,9 @@ l'ancien dossier.
 - Retours arrière :
   - interface : `ln -sfn /opt/bon-kerlam/react-releases/20261209-165427 /opt/bon-kerlam/react`
   - base : `supabase/down/0050_down.sql` (psql dans bon-db) ; dernier recours : pg_restore de bon-db-frais.dump.
+
+## Retour chargé en action texte, récapitulatif sans « Aller » (09/12/2026, 17 h 54)
+
+- Commit 81e9820, `/opt/bon-kerlam/react-releases/20261209-175417/`, lien basculé. Interface seule ;
+  worker (donc PDF) inchangé : aucune différence dans worker/ depuis l'image en service.
+- Retour : `ln -sfn /opt/bon-kerlam/react-releases/20261209-172950 /opt/bon-kerlam/react`
