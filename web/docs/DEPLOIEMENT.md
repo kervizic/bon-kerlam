@@ -436,3 +436,8 @@ l'ancien dossier.
 
 - Commit d1a1d3b, dossier `/opt/bon-kerlam/react-releases/20261209-145344/` (empreintes OK), lien basculé.
   Interface seule. Retour : `ln -sfn /opt/bon-kerlam/react-releases/20261209-143749 /opt/bon-kerlam/react`
+
+## Ouverture sur Bon, tours sans « Aller » (09/12/2026, 15 h 19)
+
+- Commit f0e2a66, dossier `/opt/bon-kerlam/react-releases/20261209-151901/` (empreintes OK), lien basculé.
+  Interface seule. Retour : `ln -sfn /opt/bon-kerlam/react-releases/20261209-145344 /opt/bon-kerlam/react`

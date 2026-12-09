@@ -1257,3 +1257,12 @@ sans apparence du navigateur, chevron dessiné (brand.css) ; `CARTE` / `LIGNE` (
 `ListSearch` + `StateToggles` ; `Sheet`, `confirm`, toasts inchangés. Pages : pile `gap-4`, cartes `p-4`,
 lignes `px-4 py-3`, côté chauffeur largeur `max-w-2xl`. Garde : `briques.test.ts` (« une seule variante
 par rôle »).
+
+## Page d'ouverture et tours (Manu 09/12/2026)
+
+- Ouverture : Bon la première fois (rien de mémorisé, valeur illisible ou inconnue), puis la dernière
+  page visitée dans la vue (`STORAGE.local.dernieresPages`, { chauffeur, bureau }, onglet seulement).
+  Bureau : Tableau de bord par défaut, même reprise. Un lien direct (#/…) reste prioritaire ; la
+  bascule Chauffeur / Bureau garde son accueil (inchangée).
+- Tours : plus de titre « Aller » ; Chargement / Déchargement directement sous « Tour n°N », « Retour »
+  inchangé. Le PDF et le récapitulatif de signature gardent « Aller / Retour » (tour avec retour).
