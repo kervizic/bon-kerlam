@@ -1,3 +1,4 @@
+import { etatsLettres } from "./helpers/screens";
 import { expect, test, type Page } from "@playwright/test";
 import { fileURLToPath } from "node:url";
 import { expectNoAxeViolations } from "./helpers/axe";
@@ -54,7 +55,7 @@ test.describe("photos par ligne (mode démo)", () => {
 
   test("lettre signée : ajout possible, suppression interdite", async ({ page }) => {
     await page.goto("?demo=1#/mes-lv");
-    await page.getByRole("tab", { name: "Signées" }).click();
+    await etatsLettres(page, ["Signées"]);
     await page.getByRole("list", { name: "Lettres signées" }).getByRole("listitem").first().getByRole("button").first().click();
     await expect(page.getByText("Lettre signée : elle n'est plus modifiable.")).toBeVisible();
     const btn = page.getByRole("button", { name: /^Photos de la ligne 1/ }).first();

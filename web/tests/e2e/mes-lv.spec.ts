@@ -1,19 +1,19 @@
 import { expect, test } from "@playwright/test";
 import { expectNoAxeViolations } from "./helpers/axe";
 import { glisserAGauche } from "./helpers/glisser";
+import { etatsLettres } from "./helpers/screens";
 
 test.describe("Mes lettres (mode démo)", () => {
   test("liste à signer, filtres, ouverture d'une lettre", async ({ page }) => {
     await page.goto("?demo=1#/mes-lv");
     const list = page.getByRole("list", { name: "Lettres à signer" });
     await expect(list.getByRole("listitem").first()).toBeVisible();
-    await page.getByRole("tab", { name: "Signées" }).click();
+    await etatsLettres(page, ["Signées"]);
     await expect(page.getByRole("list", { name: "Lettres signées" }).getByRole("listitem")).toHaveCount(1);
-    // 0041 : plus de corbeille, un onglet « Annulées ».
-    await expect(page.getByRole("tab", { name: "Corbeille" })).toHaveCount(0);
-    await page.getByRole("tab", { name: "Annulées" }).click();
+    await expect(page.getByRole("button", { name: "Corbeille" })).toHaveCount(0);
+    await etatsLettres(page, ["Annulées"]);
     await expect(page.getByRole("heading", { name: "Aucune lettre annulée" })).toBeVisible();
-    await page.getByRole("tab", { name: "À signer" }).click();
+    await etatsLettres(page, ["À signer"]);
     await list.getByRole("listitem").first().getByRole("button", { name: /^(KER-|Bon du)/ }).click();
     await expect(page).toHaveURL(/#\/today$/);
   });
@@ -23,14 +23,13 @@ test.describe("Mes lettres (mode démo)", () => {
     const boxes = page.getByRole("checkbox", { name: /^Sélectionner/ });
     await boxes.first().click();
     const bar = page.getByRole("region", { name: "Sélection" });
-    await expect(bar).toContainText("1 lettre sélectionnée");
+    await expect(bar.getByRole("button", { name: "Signer 1 lettre" })).toHaveText("Signer 1");
     await expect(bar.getByRole("button", { name: "Exporter en PDF" })).toBeVisible();
     await page.getByRole("checkbox", { name: "Tout sélectionner" }).click();
-    await expect(bar).toContainText(/lettres sélectionnées/);
+    await expect(bar.getByRole("button", { name: /^Signer \d+ lettres$/ })).toBeVisible();
     await expect(bar.getByRole("button", { name: "Exporter en PDF" })).toBeHidden();
     await page.getByRole("checkbox", { name: "Tout sélectionner" }).click();
     // Barre DANS la page, toujours présente (rien de flottant, Manu 08/12/2026) : actions inactives.
-    await expect(bar).toContainText("Aucune lettre sélectionnée");
     await expect(bar.getByRole("button", { name: "Signer" })).toBeDisabled();
     await expect(bar.getByRole("button", { name: "Annuler la sélection" })).toBeDisabled();
   });
@@ -54,7 +53,7 @@ test.describe("Mes lettres (mode démo)", () => {
     await sheet.getByRole("button", { name: "Annuler la lettre" }).click();
     await expect(page.getByText("1 lettre annulée.")).toBeVisible();
     await expect(list.getByRole("listitem")).toHaveCount(before - 1);
-    await page.getByRole("tab", { name: "Annulées" }).click();
+    await etatsLettres(page, ["Annulées"]);
     const annulee = page.getByRole("list", { name: "Lettres annulées" }).getByRole("listitem").filter({ hasText: numero });
     await expect(annulee).toContainText("Annulée : mauvais client");
     // Ouverte depuis « Annulées » : lecture seule, motif rappelé.
@@ -99,4 +98,34 @@ test.describe("Mes lettres (mode démo)", () => {
       await expectNoAxeViolations(page);
     });
   }
+
+  test("états : interrupteurs indépendants, au moins un allumé, mémorisés ; état de chaque ligne", async ({ page }) => {
+    await page.goto("?demo=1#/mes-lv");
+    const groupe = page.getByRole("group", { name: "États affichés" });
+    const b = (n: string) => groupe.getByRole("button", { name: n, exact: true });
+    await expect(b("À signer")).toHaveAttribute("aria-pressed", "true");
+    await expect(b("Signées")).toHaveAttribute("aria-pressed", "false");
+    await expect(b("Annulées")).toHaveAttribute("aria-pressed", "false");
+    // Le dernier allumé ne s'éteint pas.
+    await b("À signer").click();
+    await expect(b("À signer")).toHaveAttribute("aria-pressed", "true");
+    // Mélange : chaque ligne dit son état ; la case n'existe que sur les lettres à signer.
+    await b("Signées").click();
+    const liste = page.getByRole("list", { name: "Lettres" });
+    const signee = liste.getByRole("listitem").filter({ hasText: "Signée" }).first();
+    await expect(signee).toBeVisible();
+    await expect(signee.getByRole("checkbox")).toHaveCount(0);
+    await page.getByRole("checkbox", { name: "Tout sélectionner" }).click();
+    const n = await liste.getByRole("checkbox", { checked: true }).count();
+    expect(n).toBeGreaterThan(0);
+    await expect(page.getByRole("region", { name: "Sélection" }).getByRole("button", { name: `Signer ${n} lettre${n > 1 ? "s" : ""}` })).toHaveText(`Signer ${n}`);
+    // Mémorisé sur l'appareil.
+    await page.reload();
+    await expect(b("Signées")).toHaveAttribute("aria-pressed", "true");
+    await expect(b("À signer")).toHaveAttribute("aria-pressed", "true");
+    // Recherche (toujours visible côté chauffeur) sur ce qui est allumé.
+    await page.getByRole("searchbox", { name: "Rechercher une lettre" }).fill("zzz-introuvable");
+    await expect(page.getByRole("heading", { name: "Aucune lettre trouvée" })).toBeVisible();
+    await expectNoAxeViolations(page);
+  });
 });

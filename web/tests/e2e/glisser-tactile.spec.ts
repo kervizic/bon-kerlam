@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { glisserAGauche } from "./helpers/glisser";
+import { etatsLettres } from "./helpers/screens";
 
 /**
  * Décision de Manu (08/12/2026) : plus de « ⋮ » ni de menu flottant dans les listes sur
@@ -43,9 +44,9 @@ test.describe("listes : glisser vers la gauche, sans « ⋮ »", () => {
     await expect(page).toHaveURL(/#\/mes-lv$/);
     await expect(l2).not.toHaveAttribute("data-ouvert");
     // Les onglets répondent toujours, rien ne reste par-dessus la page.
-    await page.getByRole("tab", { name: "Signées" }).tap();
+    await etatsLettres(page, ["Signées"], { tap: true });
     await expect(page.getByRole("list", { name: "Lettres signées" })).toBeVisible();
-    await page.getByRole("tab", { name: "À signer" }).tap();
+    await etatsLettres(page, ["À signer"], { tap: true });
     // Action révélée : Annuler ouvre la confirmation (motif).
     await glisserAGauche(page, l1);
     await l1.locator('[data-action="annuler"]').tap();
@@ -68,12 +69,12 @@ test.describe("listes : glisser vers la gauche, sans « ⋮ »", () => {
     await aucunMenu(page);
     await glisserAGauche(page, l);
     await expect(l.locator('[data-action="pdf"]')).toBeInViewport();
-    await page.getByRole("tab", { name: "Annulées" }).tap();
-    await page.getByRole("tab", { name: "À signer" }).tap();
-    await expect(page.getByRole("tab", { name: "À signer" })).toHaveAttribute("aria-selected", "true");
+    await etatsLettres(page, ["Annulées"], { tap: true });
+    await etatsLettres(page, ["À signer"], { tap: true });
+    await expect(page.getByRole("button", { name: "À signer", exact: true })).toHaveAttribute("aria-pressed", "true");
   });
 
-  test("lettres bureau à 360 px : onglets, loupe et ⓘ sur une seule ligne", async ({ page }) => {
+  test("lettres bureau à 360 px : états et ⓘ sur une ligne, barre d'outils sur une ligne", async ({ page }) => {
     await page.setViewportSize({ width: 360, height: 780 });
     await page.goto("?demo=1#/lv");
     await page.getByText("KER-03042").first().waitFor();
@@ -81,9 +82,14 @@ test.describe("listes : glisser vers la gauche, sans « ⋮ »", () => {
       const b = (await l.boundingBox())!;
       return Math.round(b.y + b.height / 2);
     };
-    const c = await centre(page.getByRole("tablist", { name: "Filtrer les lettres" }));
-    expect(await centre(page.getByRole("button", { name: "Rechercher une lettre" }))).toBe(c);
+    const c = await centre(page.getByRole("group", { name: "États affichés" }));
     expect(await centre(page.getByRole("button", { name: "Aide : Actions des lettres" }))).toBe(c);
+    const bar = page.getByRole("region", { name: "Sélection" });
+    await bar.getByRole("checkbox", { name: "Tout sélectionner" }).tap();
+    const b = await centre(bar);
+    for (const l of [bar.getByRole("checkbox", { name: "Tout sélectionner" }), bar.getByRole("searchbox", { name: "Rechercher une lettre" }), bar.getByRole("button", { name: "Annuler la sélection" }), bar.getByRole("button", { name: /^Signer \d+ lettres$/ })])
+      expect(Math.abs((await centre(l)) - b)).toBeLessThanOrEqual(1);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
   });
 
   test("documents : toucher = visionneuse ; glisser = Modifier puis Supprimer (rouge, à droite)", async ({ page }) => {

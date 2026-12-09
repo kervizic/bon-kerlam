@@ -56,7 +56,8 @@ test.describe("champs de recherche à l'abri du pré-remplissage", () => {
     test(`recherche de liste ${route}`, async ({ page, isMobile }) => {
       await page.goto(`?demo=1${route}`);
       await page.getByRole("heading", { level: 1 }).waitFor();
-      if (isMobile) await page.getByRole("button", { name: /^Rechercher/ }).first().click();
+      const loupe = page.getByRole("button", { name: /^Rechercher/ });
+      if (isMobile && (await loupe.count())) await loupe.first().click();
       await page.getByRole("searchbox").first().waitFor();
       expect(await searchFieldProblems(page)).toEqual([]);
     });

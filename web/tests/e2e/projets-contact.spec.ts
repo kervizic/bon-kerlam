@@ -1,3 +1,4 @@
+import { etatsLettres } from "./helpers/screens";
 import { expect, test, type Page } from "@playwright/test";
 import { expectNoAxeViolations } from "./helpers/axe";
 
@@ -221,7 +222,7 @@ test.describe("Projets au changement de client (décision Manu 07/12/2026)", () 
 
   test("lettre signée : client non modifiable, rien ne bouge", async ({ page }) => {
     await page.goto("?demo=1#/mes-lv");
-    await page.getByRole("tab", { name: "Signées" }).click();
+    await etatsLettres(page, ["Signées"]);
     await page.getByRole("list", { name: "Lettres signées" }).getByRole("listitem").first().getByRole("button").filter({ hasText: /KER-/ }).click();
     await expect(page.locator("#f_client_search")).toBeDisabled();
     await expect(page.locator("#f_projet_search")).toBeDisabled();

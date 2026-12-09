@@ -28,9 +28,11 @@ const TONES = { signer: "marque", pdf: "neutre", annuler: "danger" } as const;
  * (Manu 06/12/2026, « épure au max »), sur les cartes ET dans le tableau. Rien
  * sur un brouillon : le titre le dit déjà (« Brouillon du JJ/MM - client »).
  */
-export function LvStatusText({ lv, className }: { lv: Parameters<typeof lvBadge>[0]; className?: string }) {
+export function LvStatusText({ lv, className }: { lv: Parameters<typeof lvBadge>[0] & { annulation_motif?: string | null }; className?: string }) {
   const badge = lvBadge(lv);
-  if (badge.cls === "brouillon") return null;
+  if (badge.cls === "brouillon" && lv.statut !== "annulee") return null;
+  // Annulée : le texte du motif s'il existe, rien sinon (Manu 09/12/2026).
+  if (lv.statut === "annulee") return <span className={cn("text-sm text-muted-foreground italic", className)}>Annulée{lv.annulation_motif ? ` : ${lv.annulation_motif}` : ""}</span>;
   return <span className={cn("text-sm whitespace-nowrap text-muted-foreground italic", className)}>{badge.label}</span>;
 }
 
@@ -55,7 +57,8 @@ interface LvRowProps {
 
 export function LvRow({ lv, title, lines, signable, aCompleter, selected, onSelect, onOpen, onAction, swipeEnabled, isOpen, onSwipeOpenChange, hint }: LvRowProps) {
   // Ordre Manu 09/12/2026 : poubelle (annuler), PDF, signer au bord droit.
-  const actions: RowAction[] = [...swipeActionsFor({ statut: lv.statut }, { signable })].reverse().map((a) => ({
+  // Lettre annulée : consultable seulement (aucune action, comme l'ancien onglet « Annulées »).
+  const actions: RowAction[] = lv.statut === "annulee" ? [] : [...swipeActionsFor({ statut: lv.statut }, { signable })].reverse().map((a) => ({
     key: a.key,
     label: LABELS[a.key],
     ariaLabel: `${ARIA[a.key]} ${lv.numero ?? ""}`.trim(),

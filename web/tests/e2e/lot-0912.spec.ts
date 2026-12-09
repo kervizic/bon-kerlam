@@ -1,3 +1,4 @@
+import { etatsLettres } from "./helpers/screens";
 import { expect, test } from "@playwright/test";
 import { expectNoAxeViolations } from "./helpers/axe";
 
@@ -30,7 +31,7 @@ test("bon terminé : poubelle en tête ; bon signé : aucune", async ({ page }) 
   await expect(page.getByText(/Bon terminé, à signer/)).toBeVisible();
   await expect(page.getByRole("button", { name: "Annuler la lettre" })).toBeVisible();
   await page.goto("?demo=1#/mes-lv");
-  await page.getByRole("tab", { name: "Signées" }).click();
+  await etatsLettres(page, ["Signées"]);
   await page.getByRole("list", { name: "Lettres signées" }).getByRole("listitem").first().getByRole("button").first().click();
   await expect(page.getByText(/Lettre signée/)).toBeVisible();
   await expect(page.getByRole("button", { name: "Annuler la lettre" })).toHaveCount(0);
@@ -60,7 +61,6 @@ test("bureau : chauffeur sur chaque ligne ; recherche par morceaux dans les deux
   await page.getByText("KER-03042").first().waitFor();
   if (isMobile) await expect(page.getByRole("list", { name: "Lettres à signer" }).getByRole("listitem").filter({ hasText: /Dubreuil|Diallo/ }).first()).toBeVisible();
   else await expect(page.getByRole("columnheader", { name: /^Chauffeur/ })).toBeVisible();
-  if (isMobile) await page.getByRole("button", { name: "Rechercher une lettre" }).click();
   const champ = page.getByRole("searchbox", { name: "Rechercher une lettre" });
   const lignes = () => (isMobile ? page.getByRole("list", { name: "Lettres à signer" }).getByRole("listitem") : page.getByRole("row").filter({ hasText: /KER-|Bon du/ }));
   for (const saisie of ["dubr chant", "CHANT dubr", "ubreu antere"]) {

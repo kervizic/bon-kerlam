@@ -37,7 +37,7 @@ export const SCREENS: Screen[] = [
     url: "#/lv",
     ready: async (p) => {
       await p.getByText("KER-03042").first().waitFor();
-      if ((p.viewportSize()?.width ?? 1440) < 900) await p.getByRole("button", { name: "Rechercher une lettre" }).click();
+      // Recherche des lettres toujours visible (barre d'outils, Manu 09/12/2026).
       await p.getByRole("searchbox", { name: "Rechercher une lettre" }).waitFor();
     },
   },
@@ -54,4 +54,13 @@ export const SCREENS: Screen[] = [
 
 export function screenUrl(s: Screen, theme: "clair" | "sombre"): string {
   return s.url.startsWith("#") ? `?demo=1&theme=${theme}${s.url}` : `?demo=1&theme=${theme}${s.url}`;
+}
+
+/** Liste : affiche exactement ces états (interrupteurs « À signer / Signées / Annulées »). */
+export async function etatsLettres(page: import("@playwright/test").Page, voulus: Array<"À signer" | "Signées" | "Annulées">, opts: { tap?: boolean } = {}) {
+  const groupe = page.getByRole("group", { name: "États affichés" });
+  const appuyer = (n: string) => (opts.tap ? groupe.getByRole("button", { name: n, exact: true }).tap() : groupe.getByRole("button", { name: n, exact: true }).click());
+  const tous = ["À signer", "Signées", "Annulées"] as const;
+  for (const n of voulus) if ((await groupe.getByRole("button", { name: n, exact: true }).getAttribute("aria-pressed")) !== "true") await appuyer(n);
+  for (const n of tous) if (!voulus.includes(n) && (await groupe.getByRole("button", { name: n, exact: true }).getAttribute("aria-pressed")) === "true") await appuyer(n);
 }

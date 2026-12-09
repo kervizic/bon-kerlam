@@ -63,6 +63,7 @@ export default defineConfig({
         "poignee.spec.ts",
         "lot-0912.spec.ts",
         "captures-lot-midi.spec.ts",
+        "captures-liste-a.spec.ts",
         "captures-uniformisation.spec.ts",
         "focus-toucher.spec.ts",
         "captures-retouches.spec.ts",

@@ -1,3 +1,4 @@
+import { etatsLettres } from "./helpers/screens";
 import { expect, test, type Page } from "@playwright/test";
 import { expectNoAxeViolations } from "./helpers/axe";
 import { boutonFiche, ouvrirFiche, signerLeBon } from "./helpers/fiche";
@@ -124,7 +125,7 @@ test.describe("Fiche du bon repliable (mobile)", () => {
 
   test("lettre signée : fiche en lecture seule, « Détails », ni menu ni barre", async ({ page }) => {
     await page.goto("?demo=1#/mes-lv");
-    await page.getByRole("tab", { name: "Signées" }).click();
+    await etatsLettres(page, ["Signées"]);
     await page.getByRole("list", { name: "Lettres signées" }).getByRole("listitem").first().getByRole("button").first().click();
     await expect(page.getByText("Lettre signée : elle n'est plus modifiable.")).toBeVisible();
     await expect(boutonFiche(page)).toHaveText("Détails");

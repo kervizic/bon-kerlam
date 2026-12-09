@@ -30,7 +30,6 @@ test.describe("bureau : tableau de bord, lettres, planning, réglages (mode dém
       await expect(list.getByRole("listitem").filter({ hasText: "KER-03042" })).toContainText("Travaux Publics Chantereine");
       // Manu 09/12/2026 (remplace l'épure du 06/12) : le chauffeur sous le client ; pas de camion.
       await expect(list.getByRole("listitem").filter({ hasText: "KER-03042" })).toContainText("Fatou Diallo");
-      await page.getByRole("button", { name: "Rechercher une lettre" }).click();
       await page.getByRole("searchbox", { name: "Rechercher une lettre" }).fill("KER-03042");
       await expect(list.getByRole("listitem")).toHaveCount(1);
       await expectNoAxeViolations(page);
@@ -48,8 +47,7 @@ test.describe("bureau : tableau de bord, lettres, planning, réglages (mode dém
     await row.getByRole("checkbox").click();
     await expect(page.getByText("Tout sélectionner", { exact: true })).toHaveCount(0); // seule la case d'en-tête
     const sel = page.getByRole("region", { name: "Sélection" });
-    await expect(sel).toContainText("1 lettre sélectionnée");
-    await expect(sel.getByRole("button", { name: "Signer" })).toBeVisible();
+    await expect(sel.getByRole("button", { name: "Signer 1 lettre" })).toBeVisible();
     // Actions DANS la ligne (icônes), plus de menu « ⋮ » flottant (Manu 08/12/2026).
     await expect(row.getByRole("button", { name: /^Exporter en PDF : / })).toBeVisible();
     await expect(row.getByRole("button", { name: /^Actions/ })).toHaveCount(0);

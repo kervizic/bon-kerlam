@@ -1,3 +1,4 @@
+import { etatsLettres } from "./helpers/screens";
 import { expect, test } from "@playwright/test";
 import { signerLeBon } from "./helpers/fiche";
 import { expectNoAxeViolations } from "./helpers/axe";
@@ -91,7 +92,7 @@ test.describe("Aujourd'hui : en-tête de lettre (mode démo)", () => {
 
   test("lettre signée : immuable", async ({ page }) => {
     await page.goto("?demo=1#/mes-lv");
-    await page.getByRole("tab", { name: "Signées" }).click();
+    await etatsLettres(page, ["Signées"]);
     await page.getByRole("list", { name: "Lettres signées" }).getByRole("listitem").first().getByRole("button").first().click();
     await expect(page.getByText("Lettre signée : elle n'est plus modifiable.")).toBeVisible();
     await expect(page.locator("#f-date")).toBeDisabled();

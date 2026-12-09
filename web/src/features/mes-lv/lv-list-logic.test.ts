@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it } from "vitest";
-import { deletionDoneText, describeSelectionDeletion, isSignable, lvRowTitle, plur, rowsForFilter, signatureManageState } from "./lv-list-logic";
+import { basculerEtat, deletionDoneText, describeSelectionDeletion, estASigner, isSignable, lireEtats, lvRowTitle, plur, rowsForEtats, rowsForFilter, signatureManageState } from "./lv-list-logic";
 
 const lv = (o: Record<string, unknown>) => ({ id: 1, numero: null, statut: "en_cours", date_etablissement: "2026-12-03", ...o }) as never;
 
@@ -36,5 +36,31 @@ describe("Mes lettres : règles de front/", () => {
     const data = [lv({ statut: "signee" }), lv({ statut: "annulee" }), ...Array.from({ length: 70 }, () => lv({}))];
     expect(rowsForFilter(data, "a-signer")).toHaveLength(60);
     expect(rowsForFilter(data, "signees")).toHaveLength(1);
+  });
+});
+
+describe("états de la Liste (interrupteurs)", () => {
+  const lv = (id: number, statut: string, date: string) => ({ id, numero: `KER-${id}`, statut, date_etablissement: date }) as never;
+  it("lecture tolérante : défaut « À signer » seul", () => {
+    expect(lireEtats(null)).toEqual(["a-signer"]);
+    expect(lireEtats("pas du json")).toEqual(["a-signer"]);
+    expect(lireEtats("[]")).toEqual(["a-signer"]);
+    expect(lireEtats('["annulees","inconnu","a-signer"]')).toEqual(["a-signer", "annulees"]);
+  });
+  it("au moins un état reste allumé, ordre stable", () => {
+    expect(basculerEtat(["a-signer"], "a-signer")).toEqual(["a-signer"]);
+    expect(basculerEtat(["annulees"], "a-signer")).toEqual(["a-signer", "annulees"]);
+    expect(basculerEtat(["a-signer", "signees"], "a-signer")).toEqual(["signees"]);
+  });
+  it("mélange par date, plus récente d'abord", () => {
+    const data = [lv(1, "en_cours", "2026-12-08"), lv(2, "signee", "2026-12-09"), lv(3, "annulee", "2026-12-10")];
+    const ann = [lv(4, "annulee", "2026-12-07")];
+    expect(rowsForEtats(data, ann, ["a-signer"]).map((x: { id: number }) => x.id)).toEqual([1]);
+    expect(rowsForEtats(data, ann, ["a-signer", "signees", "annulees"]).map((x: { id: number }) => x.id)).toEqual([2, 1, 4]);
+  });
+  it("à signer : ni signée ni annulée", () => {
+    expect(estASigner(lv(1, "annulee", ""))).toBe(false);
+    expect(estASigner(lv(1, "signee", ""))).toBe(false);
+    expect(estASigner(lv(1, "en_cours", ""))).toBe(true);
   });
 });

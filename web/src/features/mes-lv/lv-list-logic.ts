@@ -95,3 +95,50 @@ export function rowsForFilter<T extends LvLike>(data: T[], filter: Exclude<MesLv
     .filter((lv) => (filter === "signees" ? lv.statut === "signee" : lv.statut !== "signee"))
     .slice(0, 60);
 }
+
+/**
+ * États affichés de la Liste (Manu 09/12/2026) : trois interrupteurs indépendants,
+ * au moins un allumé, « À signer » seul par défaut, mémorisés sur l'appareil.
+ */
+export const ETATS_LV: Array<{ id: MesLvFilter; label: string }> = [
+  { id: "a-signer", label: "À signer" },
+  { id: "signees", label: "Signées" },
+  { id: "annulees", label: "Annulées" },
+];
+export const ETATS_LV_DEFAUT: MesLvFilter[] = ["a-signer"];
+
+/** Lecture tolérante du choix mémorisé (valeur absente, illisible ou vide -> défaut). */
+export function lireEtats(brut: string | null): MesLvFilter[] {
+  try {
+    const v = JSON.parse(brut ?? "null") as unknown;
+    if (!Array.isArray(v)) return ETATS_LV_DEFAUT;
+    const ok = ETATS_LV.map((e) => e.id).filter((id) => v.includes(id));
+    return ok.length ? ok : ETATS_LV_DEFAUT;
+  } catch {
+    return ETATS_LV_DEFAUT;
+  }
+}
+
+/** Allume / éteint un état ; le dernier allumé ne s'éteint pas. */
+export function basculerEtat(etats: MesLvFilter[], id: MesLvFilter): MesLvFilter[] {
+  if (!etats.includes(id)) return ETATS_LV.map((e) => e.id).filter((x) => x === id || etats.includes(x));
+  return etats.length > 1 ? etats.filter((x) => x !== id) : etats;
+}
+
+/** Lettre à signer : ni signée, ni annulée, ni déjà envoyée en signature. */
+export function estASigner(lv: LvLike): boolean {
+  return lv.statut !== "annulee" && isSignable(lv);
+}
+
+/** Lignes des états allumés, mélangées par date (plus récente d'abord), 60 par état au plus. */
+export function rowsForEtats<T extends LvLike>(data: T[], annulees: T[], etats: MesLvFilter[]): T[] {
+  const out: T[] = [];
+  if (etats.includes("a-signer")) out.push(...rowsForFilter(data, "a-signer"));
+  if (etats.includes("signees")) out.push(...rowsForFilter(data, "signees"));
+  if (etats.includes("annulees")) out.push(...annulees.slice(0, 60));
+  if (etats.length === 1) return out;
+  return out
+    .map((lv, i) => ({ lv, i }))
+    .sort((a, b) => (b.lv.date_etablissement ?? "").localeCompare(a.lv.date_etablissement ?? "") || a.i - b.i)
+    .map((x) => x.lv);
+}

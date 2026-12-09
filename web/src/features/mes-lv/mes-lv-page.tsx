@@ -1,20 +1,24 @@
 /**
  * « Mes lettres de voiture » (accueil du chauffeur, port de front/ loadMesLv,
  * sélection, barre de sélection, glisser, annulation avec motif).
- * Filtres en onglets segmentés (À signer / Signées / Annulées ; 0041 : plus de corbeille).
+ * États « À signer / Signées / Annulées » : trois interrupteurs indépendants, mémorisés
+ * sur l'appareil (Manu 09/12/2026) ; barre d'outils de liste : tout cocher, recherche
+ * toujours visible, annuler, « Signer N » (n'agit que sur les lettres à signer).
  */
 import { correspond } from "@/lib/logic/recherche";
 import { IconAction } from "@/components/app/icon-action";
 import { InfoPopover } from "@/components/app/info-popover";
-import { ONGLETS_SANS_PASTILLE } from "@/lib/tabs-style";
+import { ListSearch, ListToolbar, StateToggles } from "@/components/app/list-toolbar";
+import { TextAction } from "@/components/app/text-action";
+import { readStorage, writeStorage } from "@/lib/safe-storage";
+import { STORAGE } from "@/lib/storage-keys";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Ban, FileDown, PenLine, Trash2 } from "lucide-react";
 import { lazy, Suspense, useMemo, useState } from "react";
 import { useNavigate } from "react-router";
-import { BrandButton, BrandOutlineButton } from "@/components/app/brand-button";
+import { BrandOutlineButton } from "@/components/app/brand-button";
 import { EmptyState, ErrorState, LoadingState, PageHeader } from "@/components/app/page-state";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Tabs, TabsItem } from "@/components/ui/tabs";
 import { formatDateFr } from "@/lib/format";
 import { filterLettresForView } from "@/lib/logic/lv-visibility";
 import { notifyInfo, notifySuccess } from "@/lib/notify";
@@ -26,22 +30,13 @@ import { useProfile } from "@/app/session";
 import { useViewMode } from "@/app/view-mode";
 import { exportLvPdf } from "@/features/pdf/lv-pdf";
 import { startSignature } from "@/features/signature/sign-launcher";
-import { deletionDoneText, isSignable, lvClientName, lvRowTitle, plur, rowsForFilter, signatureManageState, type MesLvFilter } from "./lv-list-logic";
+import { basculerEtat, deletionDoneText, estASigner, ETATS_LV, lireEtats, lvClientName, lvRowTitle, plur, rowsForEtats, signatureManageState, type MesLvFilter } from "./lv-list-logic";
 import { AnnulationSheet } from "./annulation-sheet";
 import { LvRow, LvStatusText } from "./lv-row";
-import { useCollapsibleSearch } from "@/components/app/collapsible-search";
 import { TABLE_QUERY } from "./lv-tone";
 // Tableau (DataTable @fluid) chargé seulement en vue Bureau sur ordinateur : le chauffeur ne le télécharge pas.
 const EntityList = lazy(async () => ({ default: (await import("@/components/app/entity-list")).EntityList })) as unknown as typeof import("@/components/app/entity-list").EntityList;
 import { lvBadge } from "@/lib/logic/status-labels";
-
-/** Statut -> teinte de pastille (mêmes familles que les cartes). */
-
-const FILTERS: Array<{ id: MesLvFilter; label: string }> = [
-  { id: "a-signer", label: "À signer" },
-  { id: "signees", label: "Signées" },
-  { id: "annulees", label: "Annulées" },
-];
 
 
 /** `bureau` : écran « Lettres de voiture » de la vue Bureau (toutes les lettres, recherche). */
@@ -50,7 +45,7 @@ export function MesLvPage({ bureau = false }: { bureau?: boolean } = {}) {
   const qc = useQueryClient();
   const profile = useProfile();
   const { mode } = useViewMode();
-  const [filter, setFilter] = useState<MesLvFilter>("a-signer");
+  const [etats, setEtats] = useState<MesLvFilter[]>(() => lireEtats(readStorage(STORAGE.local.lvEtats)));
   const [selection, setSelection] = useState<Map<LettreVoiture["id"], LettreVoiture>>(new Map());
   const [openSwipe, setOpenSwipe] = useState<LettreVoiture["id"] | null>(null);
   const [deletion, setDeletion] = useState<LettreVoiture[] | null>(null);
@@ -63,7 +58,7 @@ export function MesLvPage({ bureau = false }: { bureau?: boolean } = {}) {
   const camionImmat = (lv: LettreVoiture) => camions.data?.find((c) => String(c.id) === String(lv.camion_id))?.immatriculation ?? "";
 
   const lettres = useLettresQuery();
-  const annulees = useAnnuleesQuery(filter === "annulees");
+  const annulees = useAnnuleesQuery(etats.includes("annulees"));
   const clients = useClientsQuery();
   const contacts = useContactsQuery();
   const chauffeur = useChauffeurQuery(profile?.email);
@@ -73,7 +68,6 @@ export function MesLvPage({ bureau = false }: { bureau?: boolean } = {}) {
     [lettres.data, mode, profile?.email],
   );
   const [q, setQ] = useState("");
-  const search = useCollapsibleSearch({ value: q, onChange: setQ, label: "Rechercher une lettre", placeholder: "Chauffeur, client, numéro…", className: "max-w-xs" });
   const refsForSearch = { clients: clients.data ?? [] };
   const projets = useProjetsQuery();
   // Recherche par morceaux (Manu 09/12/2026) : chauffeur (bureau), client, numéro, date,
@@ -90,11 +84,11 @@ export function MesLvPage({ bureau = false }: { bureau?: boolean } = {}) {
       contacts.data?.find((c) => String(c.id) === String(lv.contact_id))?.nom ?? "",
       camionImmat(lv),
     ].join(" ");
-  const rows = (filter === "annulees" ? [] : rowsForFilter(visible, filter)).filter((lv) => correspond(texteRecherche(lv), q));
   const annuleesVues = useMemo(
     () => filterLettresForView(annulees.data ?? [], { mode, email: profile?.email ?? null }),
     [annulees.data, mode, profile?.email],
   );
+  const rows = rowsForEtats(visible, annuleesVues, etats).filter((lv) => correspond(texteRecherche(lv), q));
   // « Nouvelle lettre » seulement si le bon en cours a au moins un tour (0039 :
   // un seul bon vierge par chauffeur). On vérifie les tours des seules lettres
   // « en cours » non préparées du chauffeur (peu nombreuses).
@@ -110,11 +104,13 @@ export function MesLvPage({ bureau = false }: { bureau?: boolean } = {}) {
   });
   const vierge = !bureau && enCours.length > 0 && bonVierge.data === true;
   const refs = { clients: clients.data ?? [] };
-  const signables = rows.filter(isSignable);
+  const signables = rows.filter(estASigner);
   const allChecked = signables.length > 0 && signables.every((lv) => selection.has(lv.id));
 
-  const changeFilter = (f: MesLvFilter) => {
-    setFilter(f);
+  const basculer = (id: MesLvFilter) => {
+    const next = basculerEtat(etats, id);
+    setEtats(next);
+    writeStorage(STORAGE.local.lvEtats, JSON.stringify(next));
     setSelection(new Map()); // recharger la liste vide la sélection
     setOpenSwipe(null);
   };
@@ -165,7 +161,11 @@ export function MesLvPage({ bureau = false }: { bureau?: boolean } = {}) {
   };
 
   const selected = [...selection.values()];
-  const hasSelection = selected.length > 0 && filter === "a-signer";
+  const hasSelection = selected.length > 0;
+  const seul = etats.length === 1 ? etats[0] : null;
+  const listeLabel = seul === "signees" ? "Lettres signées" : seul === "annulees" ? "Lettres annulées" : seul === "a-signer" ? "Lettres à signer" : "Lettres";
+  const chargement = lettres.isPending || (etats.includes("annulees") && annulees.isPending);
+  const erreur = lettres.isError || (etats.includes("annulees") && annulees.isError);
 
   return (
     <div className={`mx-auto flex flex-col gap-4 ${bureau ? "max-w-6xl" : "max-w-3xl"}`}>
@@ -182,102 +182,74 @@ export function MesLvPage({ bureau = false }: { bureau?: boolean } = {}) {
         }
       />
 
-      {/* 360 px (bureau : onglets + loupe + ⓘ sur une ligne, Manu 09/12/2026) : marges
-          internes des onglets et espacements réduits sous 380 px ; la zone tactile du ⓘ
-          s'étend vers la droite sans sortir de l'écran ni empiéter sur la loupe (40 × 48 px). */}
-      <div className="flex flex-wrap items-center justify-between gap-3 max-[379px]:gap-1">
-        <Tabs className={`${ONGLETS_SANS_PASTILLE} max-[379px]:[&_[role=tab]]:!px-2`} aria-label="Filtrer les lettres" selectedIndex={FILTERS.findIndex((f) => f.id === filter)} onSelect={(i) => changeFilter(FILTERS[i]!.id)}>
-          {FILTERS.map((f, i) => (
-            <TabsItem key={f.id} index={i} label={f.label} />
-          ))}
-        </Tabs>
-        <span className="ml-auto flex items-center gap-3 max-[379px]:gap-1">
-          {bureau && filter !== "annulees" && wide && search.trigger}
-          {bureau && filter !== "annulees" && !wide && search.trigger}
-          {/* Aide du geste, en permanence (Manu 09/12/2026), tout à droite de la ligne des onglets. */}
-          <InfoPopover label="Actions des lettres" side="bottom" className="max-[379px]:after:-left-1 max-[379px]:after:-right-4">
-            {coarse
-              ? "Glissez une lettre vers la gauche pour la signer, l'exporter en PDF ou l'annuler."
-              : bureau && wide
-                ? "Les icônes au bout de chaque ligne permettent d'annuler, d'exporter en PDF ou de signer."
-                : "Survolez une lettre pour afficher ses actions : annuler, exporter en PDF, signer."}
-          </InfoPopover>
-        </span>
+      {/* Ligne des états : trois interrupteurs indépendants, ⓘ tout à droite (Manu 09/12/2026). */}
+      <div className="flex items-center justify-between gap-2">
+        <StateToggles label="États affichés" items={ETATS_LV} actifs={etats} onBasculer={basculer} className="-ml-3 max-[379px]:-ml-2" />
+        <InfoPopover label="Actions des lettres" side="bottom" className="max-[379px]:after:-left-1 max-[379px]:after:-right-4">
+          {coarse
+            ? "Glissez une lettre vers la gauche pour la signer, l'exporter en PDF ou l'annuler."
+            : bureau && wide
+              ? "Les icônes au bout de chaque ligne permettent d'annuler, d'exporter en PDF ou de signer."
+              : "Survolez une lettre pour afficher ses actions : annuler, exporter en PDF, signer."}
+        </InfoPopover>
       </div>
-      {bureau && filter !== "annulees" && search.panel}
 
-      {filter === "a-signer" && signables.length > 0 && (
-        // Sélection DANS la page, au-dessus de la liste (Manu 08/12/2026 : rien de
-        // flottant). Toujours présente quand on peut signer : cocher une lettre ne
-        // fait pas bouger la liste sous le doigt ; actions inactives sans sélection.
-        // Passe impeccable : « Tout sélectionner » rangé DANS la barre (une ligne de
-        // moins avant les lettres) ; tableau du bureau : sa propre case d'en-tête.
-        <div role="region" aria-label="Sélection" className="flex min-h-12 items-center gap-2 rounded-xl border bg-card py-1.5 pr-2 pl-4">
-          {!(bureau && wide) && (
+      {/* Barre d'outils DANS la page (rien de flottant) : tout cocher, recherche, annuler,
+          « Signer N » ; n'agit que sur les lettres à signer. */}
+      <ListToolbar
+        label="Sélection"
+        selectAll={
+          bureau && wide ? undefined : (
             <Checkbox
               aria-label="Tout sélectionner"
+              disabled={signables.length === 0}
               checked={allChecked}
               indeterminate={!allChecked && selection.size > 0}
               onCheckedChange={(c) => setSelection(c ? new Map(signables.map((lv) => [lv.id, lv])) : new Map())}
             />
-          )}
-          <span className="min-w-0 text-sm leading-tight text-muted-foreground">{selected.length ? plur(selected.length, "lettre sélectionnée", "lettres sélectionnées") : "Aucune lettre sélectionnée"}</span>
-          <span className="ml-auto flex items-center gap-1">
+          )
+        }
+        search={<ListSearch value={q} onChange={setQ} label="Rechercher une lettre" placeholder="Rechercher…" name="liste" />}
+        actions={
+          <>
             {selected.length === 1 && (
               <IconAction icon={FileDown} label="Exporter en PDF" onClick={() => void exportLvPdf(selected[0]!, chauffeur.data?.id ?? null)} />
             )}
             <IconAction icon={Trash2} label="Annuler la sélection" className="disabled:text-destructive" disabled={!hasSelection} onClick={() => openDeletion(selected)} tone="danger" />
-            {/* Même forme grisée et active : contour, sans fond plein (passe impeccable). */}
-            <BrandButton leadingIcon={PenLine} disabled={!hasSelection} className="disabled:bg-card" onClick={() => sign(selected)}>Signer</BrandButton>
-          </span>
-        </div>
-      )}
+            <TextAction
+              icon={PenLine}
+              disabled={!hasSelection}
+              aria-label={hasSelection ? `Signer ${plur(selected.length, "lettre", "lettres")}` : "Signer"}
+              className="px-2"
+              onClick={() => sign(selected)}
+            >
+              {hasSelection ? `Signer ${selected.length}` : "Signer"}
+            </TextAction>
+          </>
+        }
+      />
 
-      {filter === "annulees" ? (
-        annulees.isPending ? (
-          <LoadingState rows={2} />
-        ) : annulees.isError ? (
-          <ErrorState title="Impossible de charger les lettres annulées" onRetry={() => void annulees.refetch()} />
-        ) : annuleesVues.length === 0 ? (
+      {chargement ? (
+        <LoadingState />
+      ) : erreur ? (
+        <ErrorState title="Impossible de charger vos lettres" description="Vous êtes peut-être hors ligne. Réessayez quand le réseau revient." onRetry={() => void (lettres.refetch(), annulees.refetch())} />
+      ) : rows.length === 0 ? (
+        q.trim() ? (
+          <EmptyState title="Aucune lettre trouvée" description="Essayez un autre mot, ou affichez d'autres états." />
+        ) : seul === "annulees" ? (
           <EmptyState icon={Ban} title="Aucune lettre annulée" description="Une lettre annulée garde son numéro et reste consultable ici." />
         ) : (
-          <ul className="flex flex-col gap-2" aria-label="Lettres annulées">
-            {annuleesVues.map((lv) => (
-              <li key={lv.id}>
-                <button
-                  type="button"
-                  onClick={() => navigate("/today", { state: { lvId: lv.id } })}
-                  className="flex min-h-12 w-full flex-col gap-0.5 rounded-xl border bg-card px-4 py-3 text-left outline-none hover:bg-hover focus-visible:ring-1 focus-visible:ring-[color:var(--focus-ring)]"
-                >
-                  <span className="flex w-full items-baseline justify-between gap-3">
-                    <span className="font-medium">{lv.numero ?? lvRowTitle(lv, refs)}</span>
-                    <span className="text-sm text-muted-foreground tabular-nums">{formatDateFr(lv.date_etablissement)}</span>
-                  </span>
-                  <span className="text-sm">{lvClientName(lv, refs)}</span>
-                  <span className="text-sm text-muted-foreground italic">
-                    {/* Manu 09/12/2026 : le texte du motif s'il existe, rien sinon. */}
-                    Annulée{lv.annulation_motif ? ` : ${lv.annulation_motif}` : ""}
-                  </span>
-                </button>
-              </li>
-            ))}
-          </ul>
+          <EmptyState
+            title={seul === "signees" ? "Aucune lettre signée" : seul === "a-signer" ? "Aucune lettre de voiture à signer" : "Aucune lettre de voiture"}
+            description={seul === "signees" ? "Les lettres signées apparaîtront ici." : "Créez la lettre du jour avec « Nouvelle lettre de voiture »."}
+          />
         )
-      ) : lettres.isPending ? (
-        <LoadingState />
-      ) : lettres.isError ? (
-        <ErrorState title="Impossible de charger vos lettres" description="Vous êtes peut-être hors ligne. Réessayez quand le réseau revient." onRetry={() => void lettres.refetch()} />
-      ) : rows.length === 0 ? (
-        <EmptyState
-          title={filter === "signees" ? "Aucune lettre signée" : "Aucune lettre de voiture à signer"}
-          description={filter === "signees" ? "Les lettres signées apparaîtront ici." : "Créez la lettre du jour avec « Nouvelle lettre de voiture »."}
-        />
       ) : bureau && wide ? (
         // Vue Bureau sur ordinateur : tableau (décision Manu), mêmes actions que les cartes.
         <div>
           <Suspense fallback={<LoadingState />}>
           <EntityList<LettreVoiture>
-            label={filter === "signees" ? "Lettres signées" : "Lettres à signer"}
+            label={listeLabel}
             rows={rows}
             rowKey={(lv) => lv.id}
             columns={[
@@ -291,19 +263,19 @@ export function MesLvPage({ bureau = false }: { bureau?: boolean } = {}) {
             cardTitle={(lv) => lvRowTitle(lv, refs)}
             onOpen={(lv) => navigate("/today", { state: { lvId: lv.id } })}
             openLabel={(lv) => lvRowTitle(lv, refs)}
-            select={{ can: (lv) => filter === "a-signer" && isSignable(lv), is: (lv) => selection.has(lv.id), onChange: (lv, c) => toggle(lv, c) }}
+            select={{ can: estASigner, is: (lv) => selection.has(lv.id), onChange: (lv, c) => toggle(lv, c) }}
             // Même ordre que le glisser (Manu 09/12/2026) : annuler, PDF, signer à droite.
             actions={[
-              { label: "Annuler la lettre", icon: Trash2, destructive: true, onSelect: (lv) => onAction(lv, "annuler"), hidden: (lv) => lv.statut === "signee" },
-              { label: "Exporter en PDF", icon: FileDown, onSelect: (lv) => onAction(lv, "pdf") },
-              { label: "Signer", icon: PenLine, onSelect: (lv) => onAction(lv, "signer"), hidden: (lv) => !(filter === "a-signer" && isSignable(lv)) && !signatureManageState(lv) },
+              { label: "Annuler la lettre", icon: Trash2, destructive: true, onSelect: (lv) => onAction(lv, "annuler"), hidden: (lv) => lv.statut === "signee" || lv.statut === "annulee" },
+              { label: "Exporter en PDF", icon: FileDown, onSelect: (lv) => onAction(lv, "pdf"), hidden: (lv) => lv.statut === "annulee" },
+              { label: "Signer", icon: PenLine, onSelect: (lv) => onAction(lv, "signer"), hidden: (lv) => !estASigner(lv) && !signatureManageState(lv) },
             ]}
             emptyTitle="Aucune lettre de voiture."
           />
           </Suspense>
         </div>
       ) : (
-        <ul className="flex flex-col gap-2" aria-label={filter === "signees" ? "Lettres signées" : "Lettres à signer"}>
+        <ul className="flex flex-col gap-2" aria-label={listeLabel}>
           {rows.map((lv, i) => (
             <LvRow
               key={lv.id}
@@ -311,16 +283,16 @@ export function MesLvPage({ bureau = false }: { bureau?: boolean } = {}) {
               title={bureau ? (lv.numero ?? lvRowTitle(lv, refs)) : lvRowTitle(lv, refs)}
               // Bureau : le chauffeur sous le client (Manu 09/12/2026 : « on ne voit pas le chauffeur »).
               lines={bureau ? [lvClientName(lv, refs), chauffeurNom(lv)] : undefined}
-              signable={filter === "a-signer" && isSignable(lv)}
-              aCompleter={filter === "a-signer" && aCompleter(lv)}
+              signable={estASigner(lv)}
+              aCompleter={estASigner(lv) && aCompleter(lv)}
               selected={selection.has(lv.id)}
               onSelect={(c) => toggle(lv, c)}
               onOpen={() => navigate("/today", { state: { lvId: lv.id } })}
               onAction={(k) => onAction(lv, k)}
-              swipeEnabled={coarse}
+              swipeEnabled={coarse && lv.statut !== "annulee"}
               isOpen={openSwipe === lv.id}
               onSwipeOpenChange={(o) => setOpenSwipe(o ? lv.id : null)}
-              hint={i === 0 && coarse}
+              hint={i === 0 && coarse && lv.statut !== "annulee"}
             />
           ))}
         </ul>

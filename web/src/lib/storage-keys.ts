@@ -28,6 +28,8 @@ export const PRODUCTION_NAMES = {
     recentsPrefix: "bon_recents",
     /** Nouveau (pas d'équivalent dans front/) : menu latéral replié ou non. */
     sidebarOpen: "bon_sidebar_open",
+    /** Nouveau : états affichés de la Liste (À signer / Signées / Annulées). */
+    lvEtats: "bon_lv_etats",
   },
   session: {
     updated: "bon_updated",
