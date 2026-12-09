@@ -343,6 +343,7 @@ def _send_signed_mail(doc_id: int, signed_pdf: bytes) -> None:
     body = (
         f"Bonjour,\n\nVeuillez trouver ci-joint {quoi}"
         f" ({', '.join(numeros) if numeros else 'KERLAM'}).\n\nCordialement,\nKERLAM"
+        f"\n\n{mailer.signature_kerlam()}"
     )
     mailer.send_mail(
         to=to, subject=subject, body=body,

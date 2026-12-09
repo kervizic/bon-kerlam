@@ -301,6 +301,9 @@ def test_send_signed_mail_objet_et_copie(monkeypatch):
     assert sent["subject"] == "Lettres de voiture signées : KER-03003 à KER-03007"
     assert sent["attachment"][1] == b"%PDF-signed"
     assert sent["attachment"][2] == "application/pdf"
+    # Pied de mail : adresse actuelle du siège (plus l'ancienne adresse de Claye).
+    assert "2 rue des Plantes, 77410 Villevaudé" in sent["body"]
+    assert "Drouet" not in sent["body"] and "Claye" not in sent["body"]
 
 
 def test_create_document_pose_champs_en_un_appel(monkeypatch):
