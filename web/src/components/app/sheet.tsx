@@ -136,10 +136,11 @@ function MobileSheet({
   // déjà la marge de l'encoche du bas, le panneau ne la répète pas.
   const barre = clavier ? 0 : barreMesuree;
   const zone = barre ? `(${visible} - ${barre}px)` : visible;
-  // Barre de menu NETTE (Manu 09/12/2026 : « Le panneau masque le menu ? ») : le voile (flou +
-  // assombrissement) s'arrête au bord haut de la barre, et un calque TRANSPARENT, sans filtre,
-  // couvre la barre : le toucher ferme le panneau sans changer d'onglet. Gardés le temps de
-  // l'animation de fermeture (sinon le voile repasse un instant sur la barre).
+  // Barre de menu NETTE et CLIQUABLE (Manu 09/12/2026 : « Le panneau masque le menu ? », puis
+  // « Le menu doit rester cliquable ! ») : le voile (flou + assombrissement) s'arrête au bord haut
+  // de la barre ; un toucher sur un onglet est un toucher hors du panneau (fermeture habituelle)
+  // ET change d'onglet. Réglage gardé le temps de l'animation de fermeture (sinon le voile repasse
+  // un instant sur la barre). La barre elle-même reste active : voir app/shell/bottom-bar.tsx.
   const [barreVoile, setBarreVoile] = useState(0);
   // Ajustement pendant le rendu (panneau ouvert : suit la barre ; clavier ouvert = 0).
   if ((open || barre) && barreVoile !== barre) setBarreVoile(barre);
@@ -179,27 +180,7 @@ function MobileSheet({
 
   return (
     <Drawer open={open} onOpenChange={onOpenChange} repositionInputs={false}>
-      {barreVoile > 0 &&
-        createPortal(
-          <>
-            <style>{`[data-vaul-overlay]{bottom:${barreVoile}px}`}</style>
-            <div
-              aria-hidden="true"
-              data-barre-capte=""
-              className="fixed inset-x-0 bottom-0 z-50"
-              style={{ height: barreVoile, pointerEvents: "auto" }}
-              onPointerDown={(e) => {
-                e.preventDefault();
-                onOpenChange(false);
-              }}
-              onClick={(e) => {
-                e.preventDefault();
-                e.stopPropagation();
-              }}
-            />
-          </>,
-          document.body,
-        )}
+      {barreVoile > 0 && createPortal(<style>{`[data-vaul-overlay]{bottom:${barreVoile}px}`}</style>, document.body)}
       <DrawerContent
         ref={panneau}
         // La poignée du registre (simple trait décoratif) est remplacée par la nôtre.

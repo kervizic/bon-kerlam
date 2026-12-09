@@ -29,10 +29,15 @@ export function BottomBar() {
   const moreIndex = items.length;
 
   return (
+    // Barre ACTIVE même sous un panneau du bas (Manu 09/12/2026 : « Le menu doit rester
+    // cliquable ! ») : la modale du panneau rend la page inerte (aria-hidden sur tout ce qui
+    // n'est pas aria-live, pointer-events none sur body). aria-live="off" (aucune annonce) la
+    // garde lisible aux lecteurs d'écran, pointer-events-auto la garde touchable.
     <nav
       aria-label="Navigation rapide"
+      aria-live="off"
       className={cn(
-        "fixed inset-x-0 bottom-0 z-[var(--z-sticky,30)] border-t bg-surface-3 px-2 pt-1.5 pb-[max(0.375rem,env(safe-area-inset-bottom))] md:hidden in-data-[clavier=ouvert]:hidden",
+        "pointer-events-auto fixed inset-x-0 bottom-0 z-[var(--z-sticky,30)] border-t bg-surface-3 px-2 pt-1.5 pb-[max(0.375rem,env(safe-area-inset-bottom))] md:hidden in-data-[clavier=ouvert]:hidden",
         ONGLETS_SANS_PASTILLE,
         ONGLETS_TAILLES,
       )}

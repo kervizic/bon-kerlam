@@ -6,6 +6,7 @@
  */
 import { expect, test, type Page } from "@playwright/test";
 import { nouvelleLettre } from "./helpers/screens";
+import { expectNoAxeViolations } from "./helpers/axe";
 
 const DIR = process.env.PM_DIR;
 
@@ -48,38 +49,78 @@ test("téléphone : « Signer » et photo se posent au-dessus de la barre de men
   expect(Math.abs(p.basPanneau - p.hautBarre)).toBeLessThanOrEqual(1);
 });
 
-test("téléphone : barre NETTE sous un panneau ouvert ; toucher la barre ferme le panneau sans changer d'onglet", async ({ page, isMobile }) => {
+/** Pile d'éléments au point : aucun voile ni flou ; la barre (ou un de ses enfants) est dessus. */
+async function barreDessus(page: Page, x: number, y: number) {
+  return page.evaluate(([xx, yy]) => {
+    const pile = document.elementsFromPoint(xx, yy);
+    return {
+      barreEnHaut: !!pile[0]?.closest('nav[aria-label="Navigation rapide"]'),
+      voile: pile.some((el) => el.hasAttribute("data-vaul-overlay")),
+      flou: pile.filter((el) => el.closest('nav[aria-label="Navigation rapide"]') == null && el !== document.body && el !== document.documentElement).some((el) => !["none", ""].includes(getComputedStyle(el).backdropFilter)),
+    };
+  }, [x, y]);
+}
+
+test("téléphone : barre NETTE et CLIQUABLE sous un panneau ; « Bon » depuis la Liste = panneau fermé ET page Bon", async ({ page, isMobile }) => {
   test.skip(!isMobile, "téléphone seulement");
   await page.goto("?demo=1#/mes-lv");
   const signer = await ouvrirSigner(page);
-  const nav = page.locator('nav[aria-label="Navigation rapide"]');
+  const nav = page.getByRole("navigation", { name: "Navigation rapide" });
+  // Plus inerte : lisible aux lecteurs d'écran pendant le panneau.
+  await expect(nav).toBeVisible();
   const n = (await nav.boundingBox())!;
-  // Au centre de la barre puis en bas (zone de l'encoche) : le calque du dessus est le calque
-  // transparent sans filtre ; aucun voile ni flou dans la pile (elementsFromPoint ignore la page,
-  // rendue inerte par la modale, mais pas le voile).
-  for (const y of [n.y + n.height / 2, n.y + n.height - 2]) {
-    const pile = await page.evaluate(([x, yy]) =>
-      document.elementsFromPoint(x, yy).map((el) => {
-        const st = getComputedStyle(el);
-        return { capte: el.hasAttribute("data-barre-capte"), voile: el.hasAttribute("data-vaul-overlay"), fond: st.backgroundColor, flou: st.backdropFilter, filtre: st.filter };
-      }), [n.x + n.width / 2, y]);
-    expect(pile[0]?.capte).toBe(true);
-    expect(pile[0]?.fond).toBe("rgba(0, 0, 0, 0)");
-    expect(pile[0]?.filtre).toBe("none");
-    for (const c of pile) {
-      expect(c.voile).toBe(false);
-      expect(["none", ""]).toContain(c.flou);
-    }
-  }
-  // Le voile s'arrête au bord haut de la barre.
+  for (const y of [n.y + n.height / 2, n.y + n.height - 2]) expect(await barreDessus(page, n.x + n.width / 2, y)).toEqual({ barreEnHaut: true, voile: false, flou: false });
   const voile = (await page.locator("[data-vaul-overlay]").boundingBox())!;
   expect(voile.y + voile.height).toBeLessThanOrEqual(n.y + 1);
-  // Toucher l'onglet « Bon » (inactif) : le panneau se ferme, on reste sur la Liste.
-  const bon = (await nav.locator("[role=tab]").first().boundingBox())!; // modale : hors arbre accessible
+  await expectNoAxeViolations(page);
+  // Un seul toucher sur « Bon » : le panneau se ferme et la page passe sur Bon.
+  const bon = (await nav.getByRole("tab").first().boundingBox())!;
   await page.mouse.click(bon.x + bon.width / 2, bon.y + bon.height / 2);
   await expect(signer).toBeHidden();
-  await page.waitForTimeout(800);
+  await expect.poll(() => new URL(page.url()).hash).toBe("#/today");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+});
+
+test("téléphone : onglet ACTIF touché sous un panneau = panneau fermé, on reste sur la page", async ({ page, isMobile }) => {
+  test.skip(!isMobile, "téléphone seulement");
+  await page.goto("?demo=1#/mes-lv");
+  const signer = await ouvrirSigner(page);
+  const liste = (await page.getByRole("navigation", { name: "Navigation rapide" }).getByRole("tab", { selected: true }).boundingBox())!;
+  await page.mouse.click(liste.x + liste.width / 2, liste.y + liste.height / 2);
+  await expect(signer).toBeHidden();
+  await page.waitForTimeout(500);
   expect(new URL(page.url()).hash).toBe("#/mes-lv");
+});
+
+test("téléphone : panneau à formulaire (motif d'annulation) : changer d'onglet = même effet qu'un toucher en dehors", async ({ page, isMobile }) => {
+  test.skip(!isMobile, "téléphone seulement");
+  const ouvrir = async () => {
+    const caseLettre = page.getByRole("listitem").filter({ hasText: "KER-03042" }).getByRole("checkbox");
+    if ((await caseLettre.getAttribute("aria-checked")) !== "true") await caseLettre.click();
+    await page.getByRole("region", { name: "Sélection" }).getByRole("button", { name: "Annuler la sélection" }).click();
+    const fiche = page.getByRole("dialog", { name: /^Annuler/ });
+    await expect(fiche).toBeVisible();
+    await page.waitForTimeout(500);
+    return fiche;
+  };
+  await page.goto("?demo=1#/mes-lv");
+  // Référence : toucher en dehors (le voile) = panneau fermé, motif effacé, rien d'annulé.
+  let fiche = await ouvrir();
+  await fiche.getByLabel("Motif (facultatif)").fill("essai dehors");
+  await page.mouse.click(200, 120);
+  await expect(fiche).toBeHidden();
+  fiche = await ouvrir();
+  await expect(fiche.getByLabel("Motif (facultatif)")).toHaveValue("");
+  // Même saisie, puis toucher « Documents » : panneau fermé, page Documents, rien d'annulé.
+  await fiche.getByLabel("Motif (facultatif)").fill("essai onglet");
+  const docs = (await page.getByRole("navigation", { name: "Navigation rapide" }).getByRole("tab").nth(2).boundingBox())!;
+  await page.mouse.click(docs.x + docs.width / 2, docs.y + docs.height / 2);
+  await expect(fiche).toBeHidden();
+  await expect.poll(() => new URL(page.url()).hash).toBe("#/mes-documents");
+  await page.goto("?demo=1#/mes-lv");
+  await expect(page.getByRole("listitem").filter({ hasText: "KER-03042" })).toBeVisible();
+  fiche = await ouvrir();
+  await expect(fiche.getByLabel("Motif (facultatif)")).toHaveValue("");
 });
 
 test("téléphone : la signature du client reste en plein écran (jusqu'au bas de l'écran)", async ({ page, isMobile }) => {
