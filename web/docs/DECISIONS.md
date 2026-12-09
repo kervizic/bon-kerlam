@@ -1299,3 +1299,20 @@ par rôle »).
   peut servir l'ancienne interface de test depuis son cache. Remède proposé : dans le vhost, AVANT
   la redirection de /react/, `location = /react/sw.js` servant (no-cache) un petit script qui se
   désinscrit (`self.registration.unregister()`), vide ses caches et renvoie ses fenêtres vers `/`.
+
+## Tours et listes de choix (Manu 09/12/2026)
+
+- « + Ajouter un tour » : chargement ET déchargement du tour précédent (site, adresse, position,
+  chantier), jamais le retour ni les lignes.
+- Articles : ceux (article + unité, jamais la quantité ni les photos) du DERNIER aller vers le site
+  de déchargement choisi, sur les lettres de l'utilisateur ; changer le site de déchargement les
+  remplace. Le choix du chargement ne reprend plus rien pour l'aller (la reprise du retour est
+  inchangée). Une adresse sans chantier nommé ne sert jamais de référence.
+- Listes de choix : « Les plus utilisés » (5 au plus) en tête, mutualisés par client (compteurs
+  0050 : le chauffeur d'abord, puis les collègues pour ce client ; sans client ou sans historique :
+  ses plus utilisés tous clients) ; client / contact / projets du Bon et lieux des tours ;
+  chauffeur de la lettre au bureau ; mémorisés hors ligne (dernière vue). Articles non mutualisés.
+- Adresses posées sans chantier : propres à leur bon (plus de « Chantiers récents », plus
+  d'adresses libres dans la complétion, donc plus d'étoile « Garder comme site ») ; chantier nommé
+  sans adresse : « Ici » enregistre l'adresse de la position sur le chantier.
+- « Inverser » : icône seule à droite de « Chargement ». Licences : fichier généré à la construction.

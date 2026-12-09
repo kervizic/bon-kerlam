@@ -453,3 +453,15 @@ l'ancien dossier.
   Interface seule. Retour : `ln -sfn /opt/bon-kerlam/react-releases/20261209-161342 /opt/bon-kerlam/react`
 - À décider (nginx, non fait) : servir à `/react/sw.js` un service worker de désinstallation pour
   l'ancienne installation de test (voir DECISIONS.md).
+
+## Tours et listes de choix, migration 0050 (09/12/2026, 17 h 29)
+
+- Sauvegardes : `/opt/bon-kerlam/backups/20261209-171322-avant-0050/` (bon-db.dump, bon-db-frais.dump juste avant 0050).
+- 0050_usages_habituels (additive) : fonction api.usages_habituels, compteurs seulement ; essai à
+  blanc et test de droits (chauffeur sans rôle bureau : sa demande pour un collègue est ignorée,
+  5 colonnes de compteurs, aucune lettre du collègue visible ; anonyme : refusé).
+- Interface : commit ffd9327, `/opt/bon-kerlam/react-releases/20261209-172950/`, lien basculé ;
+  /LICENSES-THIRD-PARTY.txt en 200 text/plain (sans changement nginx).
+- Retours arrière :
+  - interface : `ln -sfn /opt/bon-kerlam/react-releases/20261209-165427 /opt/bon-kerlam/react`
+  - base : `supabase/down/0050_down.sql` (psql dans bon-db) ; dernier recours : pg_restore de bon-db-frais.dump.
