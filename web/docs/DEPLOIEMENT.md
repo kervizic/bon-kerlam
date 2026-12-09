@@ -353,3 +353,9 @@ l'ancien dossier.
   - site : `ln -sfn /opt/bon-kerlam/react-releases/20261209-085856 /opt/bon-kerlam/react`
   - worker : `docker tag ghcr.io/kervizic/bon-kerlam-worker:0.1.0-beta.38-avant-0047 ghcr.io/kervizic/bon-kerlam-worker:0.1.0-beta.38 && cd /opt/bon-kerlam/deploy && docker compose up -d --no-deps worker`
   - base : `supabase/down/0047_down.sql` (psql dans bon-db) ; dernier recours : pg_restore de la sauvegarde.
+
+## Retouches icônes / partage / panneaux du bas (09/12/2026, 10 h 11)
+
+- Commit 030d774. Dossier `/opt/bon-kerlam/react-releases/20261209-101055/` (70 fichiers,
+  empreintes OK, sans fichiers parasites), lien basculé. Base, worker, nginx non touchés.
+- Retour arrière : `ln -sfn /opt/bon-kerlam/react-releases/20261209-093933 /opt/bon-kerlam/react`
