@@ -35,7 +35,7 @@ test.describe("Mes lettres (mode démo)", () => {
     await expect(bar.getByRole("button", { name: "Annuler la sélection" })).toBeDisabled();
   });
 
-  test("annuler une lettre : motif + précision, puis visible dans « Annulées » (jamais effacée)", async ({ page }) => {
+  test("annuler une lettre : motif facultatif en texte, puis visible dans « Annulées » (jamais effacée)", async ({ page }) => {
     await page.goto("?demo=1#/mes-lv");
     const list = page.getByRole("list", { name: "Lettres à signer" });
     await expect(list.getByRole("listitem").first()).toBeVisible();
@@ -46,20 +46,20 @@ test.describe("Mes lettres (mode démo)", () => {
     await page.getByRole("region", { name: "Sélection" }).getByRole("button", { name: "Annuler la sélection" }).click();
     const sheet = page.getByRole("dialog", { name: `Annuler ${numero} ?` });
     await expect(sheet).toContainText("1 lettre sera annulée : numéro conservé, visible dans « Annulées ».");
-    await expect(sheet.getByRole("radio", { name: "Doublon" })).toHaveAttribute("aria-checked", "true");
-    await sheet.getByRole("radio", { name: "Erreur" }).click();
-    await expect(sheet.getByRole("radio", { name: "Erreur" })).toHaveAttribute("aria-checked", "true");
-    await sheet.getByLabel("Précision (facultatif)").fill("mauvais client");
+    // Manu 09/12/2026 : plus de Doublon / Erreur / Autre, un seul motif facultatif en texte.
+    await expect(sheet.getByRole("radio")).toHaveCount(0);
+    await expect(sheet.getByText(/^(Doublon|Erreur)$/)).toHaveCount(0);
+    await sheet.getByLabel("Motif (facultatif)").fill("mauvais client");
     await expectNoAxeViolations(page);
     await sheet.getByRole("button", { name: "Annuler la lettre" }).click();
     await expect(page.getByText("1 lettre annulée.")).toBeVisible();
     await expect(list.getByRole("listitem")).toHaveCount(before - 1);
     await page.getByRole("tab", { name: "Annulées" }).click();
     const annulee = page.getByRole("list", { name: "Lettres annulées" }).getByRole("listitem").filter({ hasText: numero });
-    await expect(annulee).toContainText("Annulée - Erreur : mauvais client");
+    await expect(annulee).toContainText("Annulée : mauvais client");
     // Ouverte depuis « Annulées » : lecture seule, motif rappelé.
     await annulee.getByRole("button").click();
-    await expect(page.getByText(/Lettre annulée \(Erreur : mauvais client\)/)).toBeVisible();
+    await expect(page.getByText(/Lettre annulée \(mauvais client\)/)).toBeVisible();
     await expect(page.getByRole("button", { name: "Signer" })).toHaveCount(0);
   });
 

@@ -9,9 +9,12 @@ import { useEffect, useState } from "react";
 import { Logo } from "@/components/app/logo";
 import { LazyViewer } from "@/features/viewer/viewer-lazy";
 import type { ViewerItem } from "@/features/viewer/viewer-types";
-import { expiryStatus, formatDateFr } from "@/lib/logic/doc-store";
+import { docTitle, expiryStatus, formatDateFr } from "@/lib/logic/doc-store";
 import { cn } from "@/lib/utils";
 import { chargerContenu, chargerFichier, ErreurPartage, type ContenuPartage, type DocPartage } from "./api";
+
+/** Nom du document : la liste unique des types (doc-store) ; « Autre » : son nom libre s'il est transmis. */
+const nomDoc = (d: DocPartage) => docTitle({ type: d.type, libelle: d.libelle ?? null });
 
 type Etat = { kind: "chargement" } | { kind: "ok"; contenu: ContenuPartage } | { kind: "erreur"; titre: string; texte: string };
 
@@ -56,8 +59,8 @@ export function PartagePublic() {
   const items: ViewerItem[] = montre
     ? montre.faces.map((f) => ({
         id: `${montre.id}:${f.face}`,
-        name: `${montre.type_libelle} - ${f.face === "recto" ? "recto" : "verso"}.${f.pdf ? "pdf" : "jpg"}`,
-        title: `${montre.type_libelle} · ${f.face === "recto" ? "Recto" : "Verso"}`,
+        name: `${nomDoc(montre)} - ${f.face === "recto" ? "recto" : "verso"}.${f.pdf ? "pdf" : "jpg"}`,
+        title: `${nomDoc(montre)} · ${f.face === "recto" ? "Recto" : "Verso"}`,
         deletable: false,
         load: async () => {
           try {
@@ -101,7 +104,7 @@ export function PartagePublic() {
                     className="flex min-h-16 w-full items-center justify-between gap-3 rounded-xl border bg-card px-4 py-3 text-left outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--focus-ring)]"
                   >
                     <span className="min-w-0">
-                      <span className="block font-medium">{d.type_libelle}</span>
+                      <span className="block font-medium">{nomDoc(d)}</span>
                       <span className="block text-sm text-muted-foreground">
                         {d.expiration ? `${st === "expired" ? "Expiré depuis le" : "Valable jusqu'au"} ${formatDateFr(d.expiration)}` : "Sans date de fin"}
                       </span>
@@ -126,9 +129,9 @@ export function PartagePublic() {
         open={ouvert !== null}
         items={items}
         startId={montre ? `${montre.id}:${montre.faces[0]?.face ?? "recto"}` : null}
-        title={montre ? montre.type_libelle : "Document"}
+        title={montre ? nomDoc(montre) : "Document"}
         noun="document"
-        zipName={montre ? montre.type_libelle : "Documents"}
+        zipName={montre ? nomDoc(montre) : "Documents"}
         onClose={() => setOuvert(null)}
       />
     </main>

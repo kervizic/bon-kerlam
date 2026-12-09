@@ -78,8 +78,8 @@ test.describe("Documents (mode démo)", () => {
 
   test("écran d'un document : type fixe, verso retiré par une action libellée", async ({ page }) => {
     await page.goto("?demo=1#/mes-documents");
-    await activerSansGeste(page.getByRole("button", { name: "Modifier : Permis" }));
-    await expect(page.getByRole("heading", { level: 1, name: "Permis" })).toBeVisible();
+    await activerSansGeste(page.getByRole("button", { name: "Modifier : Permis de conduire" }));
+    await expect(page.getByRole("heading", { level: 1, name: "Permis de conduire" })).toBeVisible();
     await expect(page.getByRole("button", { name: /Changer de type/ })).toHaveCount(0);
     await expect(page.getByText("date de fin de validité au verso")).toBeVisible();
     await page.getByRole("button", { name: "Voir le verso" }).click();
@@ -132,8 +132,8 @@ test.describe("Documents (mode démo)", () => {
       await page.getByRole("list", { name: "Documents" }).waitFor();
       await page.waitForTimeout(400);
       await expectNoAxeViolations(page);
-      await activerSansGeste(page.getByRole("button", { name: "Modifier : Permis" }));
-      await page.getByRole("heading", { level: 1, name: "Permis" }).waitFor();
+      await activerSansGeste(page.getByRole("button", { name: "Modifier : Permis de conduire" }));
+      await page.getByRole("heading", { level: 1, name: "Permis de conduire" }).waitFor();
       await expectNoAxeViolations(page);
       await page.goto("?demo=1#/mes-documents?doc=nouveau");
       await page.getByRole("heading", { level: 1, name: "Nouveau document" }).waitFor();

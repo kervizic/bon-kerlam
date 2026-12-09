@@ -34,7 +34,8 @@ describe("doc-store", () => {
     const p = filePath(12, D, F, "jpg");
     expect(p).toBe(`u/12/${D}/${F}.jpg`);
     expect(thumbOf(p)).toBe(`u/12/${D}/${F}.thumb.jpg`);
-    expect(thumbOf(filePath(12, D, F, "pdf"))).toBe(null);
+    expect(thumbOf(filePath(12, D, F, "pdf"))).toBe(`u/12/${D}/${F}.thumb.jpg`); // vignette PDF (09/12/2026)
+    expect(thumbOf(`u/12/${D}/${F}.thumb.jpg`)).toBe(null);
     expect(isPdfPath(filePath(12, D, F, "pdf"))).toBeTruthy();
     // Ni numéro ni libellé envoyés (valeurs gardées en base) ; « Autre » : son nom.
     expect(rowOf({ id: D, type: "permis", recto_path: p, libelle: "SPÉCIMEN", numero: "12", extra: 1 })).toStrictEqual({
@@ -43,7 +44,8 @@ describe("doc-store", () => {
     expect(rowOf({ id: D, type: "autre", recto_path: p, libelle: "ADR", numero: "12" })).toStrictEqual({
       id: D, type: "autre", libelle: "ADR", expiration: null, recto_path: p, verso_path: null,
     });
-    expect(wantedFiles({ recto_path: p, verso_path: filePath(12, D, F, "pdf") })).toStrictEqual([p, thumbOf(p), filePath(12, D, F, "pdf")]);
+    // PDF : sa vignette (1re page) est aussi gardée hors ligne (09/12/2026).
+    expect(wantedFiles({ recto_path: p, verso_path: filePath(12, D, F, "pdf") })).toStrictEqual([p, thumbOf(p), filePath(12, D, F, "pdf"), thumbOf(filePath(12, D, F, "pdf"))]);
     const s = sortDocs([{ type: "autre", libelle: "Z" }, { type: "caces", libelle: "R489" }, { type: "permis" }]);
     expect(s.map((d) => d.type)).toStrictEqual(["permis", "caces", "autre"]);
   });
@@ -58,7 +60,7 @@ describe("doc-store", () => {
     const r1 = { id: "d1", type: "permis", recto_path: "u/1/d1/a.jpg", verso_path: "u/1/d1/b.pdf" };
     const r2 = { id: "d2", type: "caces", recto_path: "u/1/d2/c.jpg" };
     await syncCache({ cache, rows: [r1, r2], owner: "a@k.fr", fetchFiles });
-    expect(fetched.length).toBe(5);
+    expect(fetched.length).toBe(6); // + vignette du PDF (09/12/2026)
     // 2e passage : rien à télécharger ; d2 a disparu côté serveur, d1 a un nouveau recto.
     fetched.length = 0;
     const r1b = { ...r1, recto_path: "u/1/d1/z.jpg" };
@@ -66,7 +68,7 @@ describe("doc-store", () => {
     expect(fetched.sort()).toStrictEqual(["u/1/d1/z.jpg", "u/1/d1/z.thumb.jpg"]);
     const all = await cache.getAll();
     expect(all.map((c) => c.id)).toStrictEqual(["d1"]);
-    expect(Object.keys(all[0].files).sort()).toStrictEqual(["u/1/d1/b.pdf", "u/1/d1/z.jpg", "u/1/d1/z.thumb.jpg"]);
+    expect(Object.keys(all[0].files).sort()).toStrictEqual(["u/1/d1/b.pdf", "u/1/d1/b.thumb.jpg", "u/1/d1/z.jpg", "u/1/d1/z.thumb.jpg"]);
     // Autre propriétaire (changement de compte) : le cache précédent est vidé.
     await syncCache({ cache, rows: [], owner: "b@k.fr", fetchFiles });
     expect((await cache.getAll()).length).toBe(0);
@@ -155,10 +157,10 @@ describe("AIPR (Manu 08/12/2026)", () => {
 describe("docShortTitle (liste Documents, 09/12/2026)", () => {
   it("type court seul ; nom facultatif seulement pour « Autre »", async () => {
     const { docShortTitle } = await import("./doc-store");
-    expect(docShortTitle({ type: "permis" })).toBe("Permis");
-    expect(docShortTitle({ type: "fco_fimo" })).toBe("FCO / FIMO");
+    expect(docShortTitle({ type: "permis" })).toBe("Permis de conduire");
+    expect(docShortTitle({ type: "fco_fimo" })).toBe("Carte CQC (FCO/FIMO)");
     expect(docShortTitle({ type: "caces", libelle: "R482 cat. A" })).toBe("CACES");
-    expect(docShortTitle({ type: "permis", libelle: "SPÉCIMEN permis" })).toBe("Permis");
+    expect(docShortTitle({ type: "permis", libelle: "SPÉCIMEN permis" })).toBe("Permis de conduire");
     expect(docShortTitle({ type: "autre", libelle: "Visite médicale" })).toBe("Visite médicale");
     expect(docShortTitle({ type: "autre" })).toBe("Autre");
   });

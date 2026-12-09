@@ -14,6 +14,7 @@
  *   automatique, état d'envoi lisible ; suppression confirmée.
  * Données : cache hors ligne + file d'envoi (docs-store), inchangés.
  */
+import { vignettePdf } from "./pdf-vignette";
 import { rememberOpener } from "@/features/viewer/viewer-types";
 import { SectionHeader } from "@/components/app/section-header";
 import { BackAction } from "@/components/app/back-action";
@@ -88,7 +89,7 @@ function useBlobUrl(blob: Blob | null | undefined): string | null {
  */
 export const DocFichiers = createContext<((path: string) => Promise<Blob | null>) | null>(null);
 
-function useFichierDistant(path: string | null, local: Blob | null | undefined): Blob | null {
+function useFichierDistant(path: string | null, local: Blob | null | undefined, originalSiAbsent = true): Blob | null {
   const charger = useContext(DocFichiers);
   const [distant, setDistant] = useState<{ path: string; blob: Blob | null } | null>(null);
   useEffect(() => {
@@ -96,22 +97,25 @@ function useFichierDistant(path: string | null, local: Blob | null | undefined):
     let vivant = true;
     // Vignette (.thumb.jpg) si elle existe, sinon l'original.
     void (async () => {
-      const b = (thumbOf(path) ? await charger(thumbOf(path)!) : null) ?? (await charger(path));
+      const t = thumbOf(path);
+      const b = (t ? await charger(t) : null) ?? (originalSiAbsent ? await charger(path) : null);
       if (vivant) setDistant({ path, blob: b });
     })();
     return () => {
       vivant = false;
     };
-  }, [charger, path, local]);
+  }, [charger, path, local, originalSiAbsent]);
   return local ?? (distant?.path === path ? distant.blob : null);
 }
 
 function Thumb({ doc, side, className }: { doc: DocLike; side: "recto" | "verso"; className?: string }) {
   const p = doc[`${side}_path`] ?? null;
-  const image = p && !isPdfPath(p) ? p : null;
-  const src = useBlobUrl(useFichierDistant(image, image ? (doc.files[thumbOf(image) ?? ""] ?? doc.files[image]) : null));
+  const pdf = isPdfPath(p);
+  // PDF : sa vignette (1re page) si elle existe, jamais l'original ; image : vignette ou original.
+  const local = p ? (doc.files[thumbOf(p) ?? ""] ?? (pdf ? null : doc.files[p])) : null;
+  const src = useBlobUrl(useFichierDistant(p, local, !pdf));
   const box = cn("h-11 w-16 shrink-0 rounded-md border bg-muted", className);
-  if (isPdfPath(p))
+  if (pdf && !src)
     return (
       <span className={cn(box, "flex items-center justify-center text-muted-foreground")}>
         <FileText className="size-5" aria-hidden="true" />
@@ -122,7 +126,7 @@ function Thumb({ doc, side, className }: { doc: DocLike; side: "recto" | "verso"
 }
 
 /** Recto devant, verso décalé derrière : une seule place, les deux faces se devinent. */
-function ThumbStack({ doc }: { doc: DocLike }) {
+export function ThumbStack({ doc }: { doc: DocLike }) {
   return (
     <span className="relative h-12 w-[72px] shrink-0" aria-hidden="true">
       {doc.verso_path && <Thumb doc={doc} side="verso" className="absolute top-0 right-0 opacity-90" />}
@@ -186,7 +190,8 @@ export function DocLine({
             <ThumbStack doc={doc} />
             <span className="flex min-w-0 flex-col gap-0.5">
               {/* Nom accessible = « Voir » + texte visible (WCAG 2.5.3). */}
-              <span className="truncate font-medium">
+              {/* Nom long sur sa propre ligne, jamais tronqué ; échéance et état dessous (Manu 09/12/2026). */}
+              <span className="block font-medium break-words">
                 <span className="sr-only">Voir </span>
                 {titre}
               </span>
@@ -428,7 +433,9 @@ export function DocEditor({
     if (!file) return;
     if (file.type === "application/pdf" || /\.pdf$/i.test(file.name)) {
       if (file.size > MAX_PDF_BYTES) return notifyError("PDF trop volumineux (10 Mo maximum).");
-      await setFace(side.current, new Blob([await file.arrayBuffer()], { type: "application/pdf" }), null, "pdf");
+      const pdfBlob = new Blob([await file.arrayBuffer()], { type: "application/pdf" });
+      // Vignette de la 1re page, enregistrée avec le PDF (comme celles des photos).
+      await setFace(side.current, pdfBlob, await vignettePdf(pdfBlob), "pdf");
       return;
     }
     setScan({ file, side: side.current }); // une image passe toujours par le recadrage

@@ -101,10 +101,10 @@ test.describe("listes : glisser vers la gauche, sans « ⋮ »", () => {
     // Ordre Manu 09/12/2026 : supprimer, puis modifier au bord droit ; icônes seules.
     expect((await modifier.boundingBox())!.x).toBeGreaterThan((await supprimer.boundingBox())!.x);
     await expect(modifier).toHaveText("");
-    await expect(modifier).toHaveAttribute("aria-label", "Modifier : Permis");
+    await expect(modifier).toHaveAttribute("aria-label", "Modifier : Permis de conduire");
     await modifier.tap();
     await expect(page).toHaveURL(/#\/mes-documents\?doc=/);
-    await expect(page.getByRole("heading", { level: 1, name: "Permis" })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: "Permis de conduire" })).toBeVisible();
     await page.goBack();
     await expect(page.getByRole("heading", { level: 1, name: "Documents" })).toBeVisible();
     await glisserAGauche(page, ligne);
@@ -115,8 +115,8 @@ test.describe("listes : glisser vers la gauche, sans « ⋮ »", () => {
 
   test("lecteur d'écran : actions de la ligne atteignables sans geste", async ({ page }) => {
     await page.goto("?demo=1#/mes-documents");
-    await expect(page.getByRole("button", { name: "Modifier : Permis" })).toBeAttached();
-    await expect(page.getByRole("button", { name: "Supprimer : Permis" })).toBeAttached();
+    await expect(page.getByRole("button", { name: "Modifier : Permis de conduire" })).toBeAttached();
+    await expect(page.getByRole("button", { name: "Supprimer : Permis de conduire" })).toBeAttached();
     await page.goto("?demo=1#/mes-lv");
     await expect(page.getByRole("button", { name: "Exporter en PDF KER-03042" })).toBeAttached();
   });

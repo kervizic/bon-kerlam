@@ -5,6 +5,7 @@
  * envoi par e-mail (une adresse), copier / envoyer le lien, arrêter le partage.
  * Le jeton n'existe qu'ici, en mémoire : le serveur n'en garde que le haché.
  */
+import { ThumbStack } from "./documents-page";
 import { useQueryClient } from "@tanstack/react-query";
 import { Copy, Mail, Send, Share2, StopCircle } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -120,8 +121,9 @@ export function PartageDialog({
                         onCheckedChange={(c) => setCoches((s) => { const n = new Set(s); if (c) n.add(id); else n.delete(id); return n; })}
                         aria-label={docShortTitle(d)}
                       />
+                      <ThumbStack doc={{ ...d, files: (d as { files?: Record<string, Blob> }).files ?? {} }} />
                       <span className="min-w-0 flex-1">
-                        <span className="block font-medium">{docShortTitle(d)}</span>
+                        <span className="block font-medium break-words">{docShortTitle(d)}</span>
                         <span className={cn("block text-sm", st === "expired" ? "text-status-expired" : "text-muted-foreground")}>
                           {d.expiration ? `${st === "expired" ? "Expiré depuis le" : "Valable jusqu'au"} ${formatDateFr(d.expiration)}` : "Sans date de fin"}
                         </span>

@@ -73,7 +73,6 @@ export function ChauffeurDocuments({ chauffeur }: { chauffeur: Chauffeur }) {
   };
 
   const exp = (type: string) => liste.find((d) => d.type === type)?.expiration ?? null;
-  const proprietaire = owner == null ? "Fiche sans compte : documents rattachés à la fiche." : `Propriétaire : ${compte.data?.email ?? ""}`;
   const visionneuse = <DocViewer doc={montre?.doc ?? null} side={montre?.side} fetchSigned={urlSignee} onClose={() => setMontre(null)} />;
 
   let corps;
@@ -106,7 +105,6 @@ export function ChauffeurDocuments({ chauffeur }: { chauffeur: Chauffeur }) {
     <DocFichiers.Provider value={chargerFichier}>
       <section aria-labelledby={`docs-${chauffeur.id}`} className="flex flex-col gap-2">
         {!edition && <SectionHeader as="h3" id={`docs-${chauffeur.id}`} title="Documents" />}
-        <p className="text-sm text-muted-foreground">{proprietaire}</p>
         {corps}
         {visionneuse}
       </section>

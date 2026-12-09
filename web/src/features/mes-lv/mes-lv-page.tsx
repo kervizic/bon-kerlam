@@ -3,6 +3,7 @@
  * sélection, barre de sélection, glisser, annulation avec motif).
  * Filtres en onglets segmentés (À signer / Signées / Annulées ; 0041 : plus de corbeille).
  */
+import { correspond } from "@/lib/logic/recherche";
 import { IconAction } from "@/components/app/icon-action";
 import { InfoPopover } from "@/components/app/info-popover";
 import { ONGLETS_SANS_PASTILLE } from "@/lib/tabs-style";
@@ -17,7 +18,7 @@ import { Tabs, TabsItem } from "@/components/ui/tabs";
 import { formatDateFr } from "@/lib/format";
 import { filterLettresForView } from "@/lib/logic/lv-visibility";
 import { notifyInfo, notifySuccess } from "@/lib/notify";
-import { loadData, queryKeys, useChauffeurQuery, useClientsQuery, useContactsQuery, useAnnuleesQuery, useLettresQuery, useCamionsQuery } from "@/lib/api/queries";
+import { loadData, queryKeys, useChauffeurQuery, useClientsQuery, useContactsQuery, useAnnuleesQuery, useLettresQuery, useCamionsQuery, useProjetsQuery } from "@/lib/api/queries";
 import { lvCompleteness } from "@/lib/logic/completeness";
 import type { LettreVoiture } from "@/lib/api/types";
 import { COARSE_QUERY, useMediaQuery } from "@/lib/use-media-query";
@@ -26,7 +27,7 @@ import { useViewMode } from "@/app/view-mode";
 import { exportLvPdf } from "@/features/pdf/lv-pdf";
 import { startSignature } from "@/features/signature/sign-launcher";
 import { deletionDoneText, isSignable, lvClientName, lvRowTitle, plur, rowsForFilter, signatureManageState, type MesLvFilter } from "./lv-list-logic";
-import { AnnulationSheet, motifLabel } from "./annulation-sheet";
+import { AnnulationSheet } from "./annulation-sheet";
 import { LvRow, LvStatusText } from "./lv-row";
 import { useCollapsibleSearch } from "@/components/app/collapsible-search";
 import { TABLE_QUERY } from "./lv-tone";
@@ -35,7 +36,6 @@ const EntityList = lazy(async () => ({ default: (await import("@/components/app/
 import { lvBadge } from "@/lib/logic/status-labels";
 
 /** Statut -> teinte de pastille (mêmes familles que les cartes). */
-import { normalizeText } from "@/features/today/today-logic";
 
 const FILTERS: Array<{ id: MesLvFilter; label: string }> = [
   { id: "a-signer", label: "À signer" },
@@ -73,10 +73,24 @@ export function MesLvPage({ bureau = false }: { bureau?: boolean } = {}) {
     [lettres.data, mode, profile?.email],
   );
   const [q, setQ] = useState("");
-  const search = useCollapsibleSearch({ value: q, onChange: setQ, label: "Rechercher une lettre", placeholder: "Numéro, client…", className: "max-w-xs" });
+  const search = useCollapsibleSearch({ value: q, onChange: setQ, label: "Rechercher une lettre", placeholder: "Chauffeur, client, numéro…", className: "max-w-xs" });
   const refsForSearch = { clients: clients.data ?? [] };
-  const nq = normalizeText(q);
-  const rows = (filter === "annulees" ? [] : rowsForFilter(visible, filter)).filter((lv) => !nq || normalizeText(`${lvRowTitle(lv, refsForSearch)} ${lv.numero ?? ""}`).includes(nq));
+  const projets = useProjetsQuery();
+  // Recherche par morceaux (Manu 09/12/2026) : chauffeur (bureau), client, numéro, date,
+  // projet, contact, camion ; chaque morceau doit se retrouver quelque part.
+  const texteRecherche = (lv: LettreVoiture) =>
+    [
+      bureau ? chauffeurNom(lv) : "",
+      lvRowTitle(lv, refsForSearch),
+      lvClientName(lv, refsForSearch),
+      lv.numero ?? "",
+      formatDateFr(lv.date_etablissement),
+      lv.date_etablissement ?? "",
+      projets.data?.find((p) => String(p.id) === String(lv.projet_id))?.nom ?? "",
+      contacts.data?.find((c) => String(c.id) === String(lv.contact_id))?.nom ?? "",
+      camionImmat(lv),
+    ].join(" ");
+  const rows = (filter === "annulees" ? [] : rowsForFilter(visible, filter)).filter((lv) => correspond(texteRecherche(lv), q));
   const annuleesVues = useMemo(
     () => filterLettresForView(annulees.data ?? [], { mode, email: profile?.email ?? null }),
     [annulees.data, mode, profile?.email],
@@ -241,8 +255,8 @@ export function MesLvPage({ bureau = false }: { bureau?: boolean } = {}) {
                   </span>
                   <span className="text-sm">{lvClientName(lv, refs)}</span>
                   <span className="text-sm text-muted-foreground italic">
-                    Annulée{lv.annulation_categorie ? ` - ${motifLabel(lv.annulation_categorie)}` : ""}
-                    {lv.annulation_motif ? ` : ${lv.annulation_motif}` : ""}
+                    {/* Manu 09/12/2026 : le texte du motif s'il existe, rien sinon. */}
+                    Annulée{lv.annulation_motif ? ` : ${lv.annulation_motif}` : ""}
                   </span>
                 </button>
               </li>
@@ -295,7 +309,8 @@ export function MesLvPage({ bureau = false }: { bureau?: boolean } = {}) {
               key={lv.id}
               lv={lv}
               title={bureau ? (lv.numero ?? lvRowTitle(lv, refs)) : lvRowTitle(lv, refs)}
-              lines={bureau ? [lvClientName(lv, refs), ""] : undefined}
+              // Bureau : le chauffeur sous le client (Manu 09/12/2026 : « on ne voit pas le chauffeur »).
+              lines={bureau ? [lvClientName(lv, refs), chauffeurNom(lv)] : undefined}
               signable={filter === "a-signer" && isSignable(lv)}
               aCompleter={filter === "a-signer" && aCompleter(lv)}
               selected={selection.has(lv.id)}

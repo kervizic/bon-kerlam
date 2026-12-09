@@ -19,7 +19,7 @@ import { AddTextButton } from "@/components/app/add-text-button";
 import { InfoPopover } from "@/components/app/info-popover";
 import { ErrorState, LoadingState } from "@/components/app/page-state";
 import { Sheet } from "@/components/app/sheet";
-import { AnnulationSheet, motifLabel } from "@/features/mes-lv/annulation-sheet";
+import { AnnulationSheet } from "@/features/mes-lv/annulation-sheet";
 import { SyncBadge } from "@/components/app/sync-badge";
 import { Button } from "@/components/ui/button";
 import { DisclosurePanel } from "@/components/app/disclosure-panel";
@@ -494,10 +494,11 @@ export function TodayPage() {
         <div className="flex items-center gap-1 max-[379px]:gap-0">
           <SyncBadge />
           <IconAction icon={FileDown} label="Exporter en PDF" disabled={!lv} onClick={() => void exportLvPdf(lv, (chauffeur.data?.id as number | undefined) ?? null)} />
-          {lv && !readOnly && (
+          {lv && !enSignature && lv.statut !== "signee" && lv.statut !== "annulee" && (!readOnly || termine) && (
             // Manu 08/12/2026 : le menu « … » n'avait qu'« Annuler la lettre » dans tous les
             // états : action directe, poubelle (Manu 09/12/2026, même dessin que dans la liste), annulation avec motif
-            // confirmée ; masquée quand l'annulation n'est pas permise (lecture seule).
+            // confirmée. Visible tant que la Liste permet d'annuler, bon terminé compris (Manu
+            // 09/12/2026) ; jamais sur un bon signé, annulé ou parti en signature.
             <IconAction icon={Trash2} label="Annuler la lettre" onClick={() => setDeleteOpen(true)} tone="danger" />
           )}
         </div>
@@ -513,7 +514,7 @@ export function TodayPage() {
         <p className="flex items-center gap-2 rounded-xl border bg-card px-4 py-3 text-sm text-muted-foreground">
           <Ban className="size-4 shrink-0" aria-hidden="true" />
           <span>
-            Lettre annulée{lv.annulation_categorie ? ` (${motifLabel(lv.annulation_categorie)}${lv.annulation_motif ? ` : ${lv.annulation_motif}` : ""})` : ""} : elle n'est plus modifiable.
+            Lettre annulée{lv.annulation_motif ? ` (${lv.annulation_motif})` : ""} : elle n'est plus modifiable.
           </span>
         </p>
       )}

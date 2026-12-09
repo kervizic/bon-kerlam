@@ -7,6 +7,8 @@ export interface DocPartage {
   id: string;
   type: string;
   type_libelle: string;
+  /** Nom libre d'un document « Autre » (si le serveur le transmet). */
+  libelle?: string | null;
   expiration: string | null;
   faces: { face: "recto" | "verso"; pdf: boolean }[];
 }

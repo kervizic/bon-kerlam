@@ -23,9 +23,14 @@ export interface DocType {
   label: string;
 }
 
+/**
+ * LA liste des types de documents et de leurs noms (Manu 09/12/2026 : « laisse les noms
+ * longs ») : seule source utilisée partout (listes chauffeur et bureau, écran d'un
+ * document, partage, page publique). « Autre » affiche son nom libre s'il en a un.
+ */
 export const DOC_TYPES: readonly DocType[] = [
   { value: "permis", label: "Permis de conduire" },
-  { value: "carte_conducteur", label: "Carte conducteur (chronotachygraphe)" },
+  { value: "carte_conducteur", label: "Carte conducteur" },
   { value: "fco_fimo", label: "Carte CQC (FCO/FIMO)" },
   { value: "caces", label: "CACES" },
   { value: "aipr", label: "AIPR" },
@@ -42,16 +47,6 @@ export const TYPE_HINTS: Readonly<Record<string, string>> = {
   autre: "Autre document (visite médicale…).",
 };
 
-// Liste « Documents » (Manu 08/12/2026) : type COURT sur la ligne.
-export const SHORT_TYPE: Readonly<Record<string, string>> = {
-  permis: "Permis",
-  carte_conducteur: "Carte conducteur",
-  fco_fimo: "FCO / FIMO",
-  caces: "CACES",
-  aipr: "AIPR",
-  autre: "Autre",
-};
-
 // Aide de l'échéance, propre au type (écran d'un document).
 export const EXPIRY_HINTS: Readonly<Record<string, string>> = {
   permis: "Catégories C et CE : date de fin de validité au verso (renouvelée avec la visite médicale).",
@@ -62,11 +57,9 @@ export const EXPIRY_HINTS: Readonly<Record<string, string>> = {
   autre: "Seulement si le document a une date de fin de validité.",
 };
 
-/** Titre d'une ligne : le TYPE seul (Manu 09/12/2026) ; « Autre » : son nom facultatif, sinon « Autre ». */
+/** Titre d'un document : le nom du type (DOC_TYPES) ; « Autre » : son nom libre, sinon « Autre ». */
 export function docShortTitle(doc: DocRow | null | undefined): string {
-  const type = doc?.type ?? "";
-  if (type === "autre") return (doc?.libelle ? String(doc.libelle).trim() : "") || "Autre";
-  return SHORT_TYPE[type] ?? "Document";
+  return docTitle(doc);
 }
 
 const TYPE_RANK: Record<string, number> = Object.fromEntries(DOC_TYPES.map((t, i) => [t.value, i]));
@@ -170,8 +163,10 @@ export function filePath(
   const prefix = chauffeurId != null ? `c/${chauffeurId}` : `u/${ownerId}`;
   return `${prefix}/${docId}/${fileId}.${ext === "pdf" ? "pdf" : "jpg"}`;
 }
+/** Vignette d'un fichier : « x.jpg » -> « x.thumb.jpg » ; PDF (Manu 09/12/2026) : « x.pdf » -> « x.thumb.jpg ». */
 export function thumbOf(path: string | null | undefined): string | null {
-  return path && /\.jpg$/.test(path) ? path.replace(/\.jpg$/, ".thumb.jpg") : null;
+  if (!path || /\.thumb\.jpg$/.test(path)) return null;
+  return /\.(jpg|pdf)$/.test(path) ? path.replace(/\.(jpg|pdf)$/, ".thumb.jpg") : null;
 }
 export function isPdfPath(path: string | null | undefined): boolean {
   return /\.pdf$/.test(String(path || ""));

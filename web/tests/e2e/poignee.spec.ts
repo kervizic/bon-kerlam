@@ -31,8 +31,8 @@ test.describe("panneaux du bas : poignée, croix, un seul bouton", () => {
   test("annulation : motifs visibles, croix 48 px, plus de « Garder », un seul bouton", async ({ page }) => {
     const p = await ouvrirAnnulation(page);
     await expect(p.getByRole("button", { name: "Garder" })).toHaveCount(0);
-    await expect(p.getByText("Motif", { exact: true })).toBeVisible();
-    for (const m of ["Doublon", "Erreur", "Autre"]) await expect(p.getByRole("radio", { name: m })).toBeInViewport({ ratio: 1 });
+    await expect(p.getByRole("radio")).toHaveCount(0); // plus de motifs à choisir (Manu 09/12/2026)
+    await expect(p.getByLabel("Motif (facultatif)")).toBeInViewport({ ratio: 1 });
     const croix = (await p.getByRole("button", { name: "Fermer" }).boundingBox())!;
     expect(croix.width).toBeGreaterThanOrEqual(48);
     expect(croix.height).toBeGreaterThanOrEqual(48);
