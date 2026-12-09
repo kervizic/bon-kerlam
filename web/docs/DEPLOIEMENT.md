@@ -441,3 +441,8 @@ l'ancien dossier.
 
 - Commit f0e2a66, dossier `/opt/bon-kerlam/react-releases/20261209-151901/` (empreintes OK), lien basculé.
   Interface seule. Retour : `ln -sfn /opt/bon-kerlam/react-releases/20261209-145344 /opt/bon-kerlam/react`
+
+## Corrections iPhone : chargement, dernière vue, contours, clavier (09/12/2026, 16 h 13)
+
+- Commit e594471, dossier `/opt/bon-kerlam/react-releases/20261209-161342/` (empreintes OK), lien basculé.
+  Interface seule. Retour : `ln -sfn /opt/bon-kerlam/react-releases/20261209-151901 /opt/bon-kerlam/react`

@@ -1266,3 +1266,19 @@ par rôle »).
   bascule Chauffeur / Bureau garde son accueil (inchangée).
 - Tours : plus de titre « Aller » ; Chargement / Déchargement directement sous « Tour n°N », « Retour »
   inchangé. Le PDF et le récapitulatif de signature gardent « Aller / Retour » (tour avec retour).
+
+## Chargement, dernière vue, contours, clavier (Manu 09/12/2026, iPhone)
+
+- Bouton « Nouvelle lettre de voiture » de la Liste supprimé (chauffeur et bureau, tous états) : il
+  n'était masqué qu'une fois le bon vierge détecté, donc visible pendant le chargement. État vide =
+  simple texte (EmptyState sans cadre ni pictogramme). Page générique « Rien pour le moment » retirée
+  (jamais atteinte). Documents : squelettes tant que le serveur n'a pas répondu (plus de faux
+  « Aucun document »). Démo : `&lent=MS` simule une réponse lente (tests « pendant le chargement »).
+- Dernière vue : lettres, annulées, clients, contacts, projets, camions, chauffeurs (bureau) copiés
+  dans le stockage local à chaque succès réseau, clé = empreinte du compte ; réinjectés périmés à
+  l'ouverture (affichage immédiat, rafraîchissement silencieux) ; vues des autres comptes effacées à
+  l'ouverture d'un compte ; tout effacé à la déconnexion. Documents : cache IndexedDB existant.
+- Contours : champs encadrés (.champ, Input / Textarea / Combobox du registre, barre de recherche)
+  1 px --field-border au repos, focus = un contour de 2 px couleur du texte ; bouton secondaire au
+  contour des champs. Garde : briques.test.ts.
+- Panneau du bas : clavier ouvert = hauteur de toute la zone visible, sans marge de sécurité du bas.
