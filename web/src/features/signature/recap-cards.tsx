@@ -68,7 +68,8 @@ export function RecapCard({ letter, recap }: { letter: RecapLv; recap: LvRecap |
       })}
       {(recap?.tours ?? []).map((t, i) => (
         <div key={`t${i}`} className="flex flex-col gap-1 rounded-xl border bg-card px-4 py-3 text-sm">
-          {t.sens_aff && <span className="text-sm font-medium text-muted-foreground">{t.sens_aff}</span>}
+          {/* « Aller » retiré de l'écran (Manu 09/12/2026) ; « Retour » gardé. Le PDF (worker) n'est pas touché. */}
+          {t.sens_aff && t.sens_aff !== "Aller" && <span className="text-sm font-medium text-muted-foreground">{t.sens_aff}</span>}
           <span className="flex flex-wrap items-center gap-1">
             {join(t.chargement_nom, t.chargement_adresse) || "-"}
             <ArrowRight className="size-3.5 shrink-0" aria-label="vers" />

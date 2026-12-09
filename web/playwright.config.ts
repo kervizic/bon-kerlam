@@ -73,6 +73,7 @@ export default defineConfig({
         "clavier-panneau.spec.ts",
         "faceid-maj.spec.ts",
         "listes-choix.spec.ts",
+        "retour-charge.spec.ts",
         "captures-uniformisation.spec.ts",
         "focus-toucher.spec.ts",
         "captures-retouches.spec.ts",

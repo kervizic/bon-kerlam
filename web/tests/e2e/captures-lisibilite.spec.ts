@@ -16,7 +16,7 @@ test.describe("captures lisibilité", () => {
       await tour.getByRole("button", { name: /Lieu de déchargement/ }).click();
       await page.getByRole("searchbox", { name: "Rechercher un lieu" }).fill("12 rue du Port, 93460 Gournay-sur-Marne");
       await page.getByRole("button", { name: /Utiliser cette adresse/ }).click();
-      await tour.getByRole("button", { name: /^Retour chargé : / }).click();
+      await tour.getByRole("button", { name: /^Ajouter un retour chargé vers / }).click();
       await page.waitForTimeout(450);
       // Bandeau et barres fixes hors champ : sinon ils recouvrent la carte capturée.
       await tour.screenshot({ path: `${DIR}/tour-${suffix}.png`, style: "header{position:static!important}.fixed.inset-x-0.bottom-0,[aria-label=\"Fin du bon\"]{display:none!important}" });

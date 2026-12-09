@@ -1,4 +1,3 @@
-import { SecondaryButton } from "@/components/app/secondary-button";
 /**
  * Tours Aller / Retour et lignes d'articles (port de front/ beta.37-38) :
  * - un tour vide « Tour n°1 » d'office, enregistré seulement au premier choix
@@ -8,7 +7,7 @@ import { SecondaryButton } from "@/components/app/secondary-button";
  *   avait un retour), calculé par le serveur à la création ;
  * - choisir un lieu de chargement reprend les lignes du dernier chargement à ce
  *   lieu (si les lignes du sens sont vides) ;
- * - inversion chargement / livraison ; « + Retour chargé : B → A » ;
+ * - inversion chargement / livraison ; « + Ajouter un retour chargé vers A » ;
  * - ligne d'article d'office, unité « benne » par défaut, quantité à virgule.
  * Sélecteur de lieu simplifié (projets de la lettre, sites, adresse saisie) :
  * la recherche d'adresses BAN, « Ici », « Près de moi » et « Garder comme site »
@@ -728,24 +727,15 @@ function TourCard({
               />
             </div>
           ) : (
+            // Manu 09/12/2026 (proposition 1 d'impeccable) : action en texte « + », même
+            // brique que « + Ajouter une ligne », juste dessous ; MASQUÉE tant que chargement et
+            // déchargement ne sont pas tous deux remplis. Nom long : retour à la ligne propre.
             !readOnly &&
-            tour && (
-              <SecondaryButton
-                leadingIcon={Undo2}
-                // Noms de lieux longs : le libellé revient à la ligne au lieu de déborder.
-                className="h-auto min-h-12 w-full py-2 whitespace-normal text-left"
-                disabled={!both}
-                title={
-                  both
-                    ? undefined
-                    : "Remplir d'abord le chargement et le déchargement"
-                }
-                onClick={() => void addRetour()}
-              >
-                {both
-                  ? `Retour chargé : ${short("dechargement")} → ${short("chargement")}`
-                  : "Retour chargé (vers le lieu de départ)"}
-              </SecondaryButton>
+            tour &&
+            both && (
+              <AddTextButton className="-mt-2 -ml-3 h-auto min-h-12 self-start py-2 text-left whitespace-normal [&_svg]:mt-0.5 [&_svg]:shrink-0 [&>span:last-child]:items-start" onClick={() => void addRetour()}>
+                {`Ajouter un retour chargé vers ${short("chargement")}`}
+              </AddTextButton>
             )
           )}
         </>

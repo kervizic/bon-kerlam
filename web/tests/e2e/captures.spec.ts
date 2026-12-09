@@ -177,7 +177,7 @@ const SHOTS: Shot[] = [
       await tour.getByRole("button", { name: /Lieu de déchargement/ }).click();
       await page.getByLabel("Rechercher un lieu").fill("12 rue du Port, 93460 Gournay-sur-Marne");
       await page.getByRole("button", { name: /Utiliser cette adresse/ }).click();
-      await tour.getByRole("button", { name: /^Retour chargé : / }).click();
+      await tour.getByRole("button", { name: /^Ajouter un retour chargé vers / }).click();
       await tour.scrollIntoViewIfNeeded();
       await tour.evaluate((el) => el.scrollIntoView({ block: "start" }));
     },

@@ -21,15 +21,15 @@ test.describe("Aujourd'hui : tours aller / retour et lignes (mode démo)", () =>
     await tour.getByRole("button", { name: /Lieu de chargement/ }).click();
     await page.getByRole("dialog").getByRole("listitem").first().getByRole("button").first().click();
     await expect(tour.getByRole("button", { name: /Lieu de chargement : (?!Choisir)/ })).toBeVisible();
-    const retour = tour.getByRole("button", { name: "Retour chargé (vers le lieu de départ)" });
-    await expect(retour).toBeDisabled();
+    // Action « + Ajouter un retour chargé vers … » MASQUÉE tant que les deux lieux ne sont pas remplis.
+    await expect(tour.getByRole("button", { name: /retour chargé/i })).toHaveCount(0);
 
     await tour.getByRole("button", { name: /Lieu de déchargement/ }).click();
     await page.getByLabel("Rechercher un lieu").fill("12 rue du Port, 93460 Gournay-sur-Marne");
     await page.getByRole("button", { name: /Utiliser cette adresse/ }).click();
     await expect(tour.getByRole("button", { name: /Lieu de déchargement : 12 rue du Port/ })).toBeVisible();
 
-    await tour.getByRole("button", { name: /^Retour chargé : 12 rue du Port → / }).click();
+    await tour.getByRole("button", { name: /^Ajouter un retour chargé vers / }).click();
     await expect(tour.getByRole("list", { name: "Marchandises du retour" })).toBeVisible();
     // Plus de titre « Aller » (Manu 09/12/2026) ; « Retour » reste quand il y a un retour.
     await expect(tour.getByRole("heading", { name: "Aller" })).toHaveCount(0);
@@ -175,7 +175,7 @@ test.describe("Retour : quantité et unité préremplies comme l'aller (Manu 07/
     const tour = page.getByRole("article", { name: "Tour n°1" });
     await lieu(page, tour, "chargement", "5 rue Inconnue, 77000 Melun");
     await lieu(page, tour, "déchargement", "8 rue Lointaine, 77000 Melun");
-    await tour.getByRole("button", { name: /^Retour chargé : / }).click();
+    await tour.getByRole("button", { name: /^Ajouter un retour chargé vers / }).click();
     await expect(retour(tour).getByLabel("Quantité de la ligne 1")).toHaveValue("1");
     await expect(retour(tour).getByLabel("Unité de la ligne 1")).toHaveValue("benne");
     await tour.getByRole("button", { name: "Ajouter une ligne" }).last().click();
@@ -192,7 +192,7 @@ test.describe("Retour : quantité et unité préremplies comme l'aller (Manu 07/
     await lieu(page, tour, "chargement", "5 rue Inconnue, 77000 Melun");
     await tour.getByRole("button", { name: /Lieu de déchargement/ }).click();
     await page.getByRole("dialog").getByRole("button", { name: /Site Nord Valoris/ }).first().click();
-    await tour.getByRole("button", { name: /^Retour chargé : / }).click();
+    await tour.getByRole("button", { name: /^Ajouter un retour chargé vers / }).click();
     await expect(tour.getByText(/^Repris du dernier chargement à Site Nord Valoris/)).toBeVisible();
     await expect(retour(tour).getByLabel("Article de la ligne 1")).not.toHaveValue("");
     await expect(retour(tour).getByLabel("Quantité de la ligne 1")).not.toHaveValue("");
@@ -211,7 +211,7 @@ test.describe("Retour : quantité et unité préremplies comme l'aller (Manu 07/
     await page.getByRole("button", { name: "Ajouter un tour" }).click();
     const t2 = page.getByRole("article", { name: "Tour n°2" });
     await lieu(page, t2, "déchargement", "5 rue Inconnue, 77000 Melun");
-    await t2.getByRole("button", { name: /^Retour chargé : / }).click();
+    await t2.getByRole("button", { name: /^Ajouter un retour chargé vers / }).click();
     await expect(t2.getByText(/^Repris du dernier chargement/)).toBeVisible();
     const q = retour(t2).getByLabel("Quantité de la ligne 1");
     await expect(q).toHaveValue("1");
