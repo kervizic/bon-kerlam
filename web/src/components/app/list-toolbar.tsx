@@ -11,13 +11,13 @@ import { Search, X, type LucideIcon } from "lucide-react";
 import { useRef, type ReactNode } from "react";
 import { IconAction } from "@/components/app/icon-action";
 import { SearchForm, searchInputProps } from "@/components/app/search-field";
-import { nativeControlClass } from "@/components/app/form-field";
 import { cn } from "@/lib/utils";
 
 /** `search` : champ de recherche (ou, sans recherche, un court texte d'état : planning). */
 export function ListToolbar({ label, selectAll, search, actions, className }: { label: string; selectAll?: ReactNode; search: ReactNode; actions?: ReactNode; className?: string }) {
   return (
-    <div role="region" aria-label={label} className={cn("flex min-h-14 items-center gap-1 rounded-xl border bg-card py-1 pr-1 pl-3", className)}>
+    <div role="region" aria-label={label} // L'anneau de focus est porté par la barre : le champ de recherche s'y fond (Manu 09/12/2026).
+      className={cn("flex min-h-14 items-center gap-1 rounded-xl border bg-card py-1 pr-1 pl-3 has-[input[type=search]:focus-visible]:ring-1 has-[input[type=search]:focus-visible]:ring-[color:var(--focus-ring)]", className)}>
       {selectAll && <span className="flex shrink-0 items-center pr-1">{selectAll}</span>}
       <div className="min-w-0 flex-1">{search}</div>
       {actions && <span className="flex shrink-0 items-center">{actions}</span>}
@@ -36,8 +36,13 @@ export function ListSearch({ value, onChange, label, placeholder = "Rechercher�
         {...searchInputProps(name)}
         aria-label={label}
         placeholder={placeholder}
-        // Même champ que tous les autres (une seule apparence de champ de saisie).
-        className={cn(nativeControlClass, "pl-10 [&::-webkit-search-cancel-button]:hidden", value ? "pr-12" : "pr-3")}
+        // Fondu dans la barre (Manu 09/12/2026 : « on ne peut pas le fondre dans la barre ? pourquoi
+        // le griser ? ») : ni cadre ni fond propres ; la barre porte le cadre et l'anneau de focus.
+        className={cn(
+          "h-12 w-full min-w-0 border-0 bg-transparent pl-10 text-[length:var(--fs-body)] text-foreground outline-none placeholder:text-muted-foreground",
+          "pointer-coarse:text-[16px] [&::-webkit-search-cancel-button]:hidden",
+          value ? "pr-12" : "pr-2",
+        )}
         value={value}
         onChange={(e) => onChange(e.target.value)}
       />

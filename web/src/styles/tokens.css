@@ -88,7 +88,8 @@
   --status-ok-bg: #e4ece4;
   --status-soon: #8a4300;
   --status-soon-bg: #ffe8d3;
-  --status-expired: #b71c1c;
+  /* Un seul rouge (09/12/2026) : « Périmé / Expiré » = jeton destructif. */
+  --status-expired: var(--destructive);
   --status-expired-bg: #f6e4e4;
   --info: #1565c0;
 
@@ -128,15 +129,17 @@
     --secondary-foreground: #f1f0ee;
     --accent: #31312f;
     --accent-foreground: #f1f0ee;
-    --destructive: #ff8a80;
+    /* Sombre (Manu 09/12/2026 : « le rouge ressemble plus au orange ») : rouge carmin froid,
+       teinte 355° contre 35° pour l'orange #ff9300 ; 5,5:1 sur carte, 6,3:1 sur fond, 4,7:1 sur muted. */
+    --destructive: #ff6b78;
     --ring: #fd8008;
 
     --status-ok: #81c784;
     --status-ok-bg: #354034;
     --status-soon: #ffb060;
     --status-soon-bg: #4d3620;
-    --status-expired: #ff8a80;
-    --status-expired-bg: #493634;
+    --status-expired: var(--destructive);
+    --status-expired-bg: #47292e;
     --info: #90caf9;
 
     --sidebar: #222221;
