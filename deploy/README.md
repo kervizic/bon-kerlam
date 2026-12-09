@@ -131,8 +131,21 @@ docker compose up -d auth        # recharge GoTrue
 ```
 
 - Expéditeur des codes : **« KERLAM <bon@kerlam.fr> »** (alias de `sign@kerlam.fr`).
-- Modèle FR du code : `email/otp_fr.html` (monté sur `/etc/gotrue/otp_fr.html`,
-  référencé par `GOTRUE_MAILER_TEMPLATES_MAGIC_LINK=file:///etc/gotrue/otp_fr.html`).
+- Modèle FR du code : `email/otp_fr.html`. GoTrue (v2.190.0) ne gère pas le schéma
+  `file://` : le modèle est servi par nginx sur `https://api.kerlam.fr/email/otp_fr.html`
+  (alias vers `/opt/bon-kerlam/deploy/email/`) et référencé par
+  `GOTRUE_MAILER_TEMPLATES_MAGIC_LINK` et `GOTRUE_MAILER_TEMPLATES_CONFIRMATION`.
+  Sujet : `GOTRUE_MAILER_SUBJECTS_MAGIC_LINK="Votre code de connexion KERLAM"`.
+  Le modèle est du « magic link » réutilisé pour afficher le code `{{ .Token }}`.
+  GoTrue garde le modèle en cache 10 min (`GOTRUE_MAILER_TEMPLATE_MAX_AGE`) : remplacer
+  le fichier suffit, sans redémarrer `bon-auth`.
+- Règles anti-indésirables (Hotmail/Outlook, décembre 2026) : **aucun commentaire HTML**
+  dans les modèles (il part tel quel dans chaque mail), pas de bouton, un seul lien
+  texte vers `https://bon.kerlam.fr/`, pas de formule d'urgence, adresse postale et
+  contact en pied de page. Cette version de GoTrue envoie du HTML seul (pas de partie
+  texte) et ne sait ajouter que des en-têtes fixes (`GOTRUE_SMTP_HEADERS`) : un
+  `Message-ID` fixe serait identique pour tous les mails, donc on ne le fait pas ;
+  Gmail en génère un.
 - Hook de refus des e-mails hors liste blanche (optionnel) : mettre
   `GOTRUE_HOOK_BEFORE_USER_CREATED_ENABLED=true` et
   `GOTRUE_HOOK_BEFORE_USER_CREATED_URI=pg-functions://postgres/bon/gotrue_before_user_created`

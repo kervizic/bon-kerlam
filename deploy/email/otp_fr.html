@@ -1,45 +1,42 @@
 <!DOCTYPE html>
-<!--
-  Modèle d'e-mail GoTrue (type « magic link ») détourné pour afficher un CODE à
-  6 chiffres ({{ .Token }}) plutôt qu'un lien. Référencé par
-  GOTRUE_MAILER_TEMPLATES_MAGIC_LINK=file:///etc/gotrue/otp_fr.html
-  Sujet : GOTRUE_MAILER_SUBJECTS_MAGIC_LINK="Votre code de connexion KERLAM".
--->
 <html lang="fr">
-<body style="margin:0;background:#F4F4F2;font-family:Helvetica,Arial,sans-serif;color:#2B2B2B">
-  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="padding:24px 0">
-    <tr><td align="center">
-      <table role="presentation" width="440" cellpadding="0" cellspacing="0"
-             style="background:#fff;border-radius:12px;padding:28px 32px">
-        <tr><td style="font-family:Arial,Helvetica,sans-serif;font-weight:800;font-size:22px;letter-spacing:0.5px">
-          <span style="color:#808080">KER</span><span style="color:#FD8008">LAM</span>
-        </td></tr>
-        <tr><td style="padding-top:12px;font-size:15px">Bonjour,</td></tr>
-        <tr><td style="padding-top:8px;font-size:15px;line-height:1.5">
-          Voici votre code de connexion à l'application des lettres de voiture :
-        </td></tr>
-        <tr><td align="center" style="padding:20px 0">
-          <div style="display:inline-block;font-size:30px;letter-spacing:8px;font-weight:bold;
-                      color:#2B2B2B;background:#F4F4F2;border-radius:10px;padding:14px 22px;
-                      font-variant-numeric:tabular-nums">{{ .Token }}</div>
-        </td></tr>
-        <tr><td align="center" style="padding:4px 0 8px">
-          <a href="https://bon.kerlam.fr/" style="display:inline-block;font-size:15px;font-weight:bold;
-             color:#2B2B2B;background:#FD8008;border-radius:10px;padding:12px 24px;text-decoration:none">
-             Ouvrir l'application</a>
-        </td></tr>
-        <tr><td align="center" style="font-size:13px;line-height:1.5">
-          Saisissez le code ci-dessus sur <a href="https://bon.kerlam.fr/" style="color:#D46B06">bon.kerlam.fr</a>.
-        </td></tr>
-        <tr><td style="font-size:13px;color:#595959;line-height:1.5;padding-top:8px">
-          Ce code expire dans 10 minutes. Si vous n'êtes pas à l'origine de cette
-          demande, ignorez ce message.
-        </td></tr>
-        <tr><td style="padding-top:18px;border-top:1px solid #eee;font-size:12px;color:#595959">
-          KERLAM — 2 rue des Plantes, 77410 Villevaudé
-        </td></tr>
-      </table>
-    </td></tr>
-  </table>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Votre code de connexion KERLAM</title>
+</head>
+<body style="margin:0;padding:0;background-color:#ffffff;font-family:Helvetica,Arial,sans-serif;color:#2b2b2b;font-size:15px;line-height:1.5">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+<tr>
+<td style="padding:24px 16px">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:520px">
+<tr>
+<td style="font-family:Arial,Helvetica,sans-serif;font-weight:bold;font-size:20px;padding-bottom:16px"><span style="color:#808080">KER</span><span style="color:#FD8008">LAM</span></td>
+</tr>
+<tr>
+<td style="padding-bottom:12px">Bonjour,</td>
+</tr>
+<tr>
+<td style="padding-bottom:12px">Vous avez demandé à vous connecter à l'application des lettres de voiture de KERLAM. Voici votre code de connexion :</td>
+</tr>
+<tr>
+<td style="padding:8px 0 16px 0;font-family:Arial,Helvetica,sans-serif;font-size:26px;font-weight:bold;letter-spacing:4px;color:#2b2b2b">{{ .Token }}</td>
+</tr>
+<tr>
+<td style="padding-bottom:12px">Saisissez ce code dans l'application, sur l'écran où vous avez indiqué votre adresse e-mail. Il ne peut servir qu'une seule fois.</td>
+</tr>
+<tr>
+<td style="padding-bottom:12px">Application : <a href="https://bon.kerlam.fr/" style="color:#b35a00">https://bon.kerlam.fr/</a></td>
+</tr>
+<tr>
+<td style="padding-bottom:20px;color:#595959">Si vous n'avez pas demandé ce code, vous pouvez ignorer ce message : aucune connexion n'a lieu sans lui.</td>
+</tr>
+<tr>
+<td style="border-top:1px solid #e5e5e5;padding-top:12px;font-size:12px;color:#595959">KERLAM - 2 rue des Plantes, 77410 Villevaudé<br>contact@kerlam.fr - +33 7 64 16 22 22</td>
+</tr>
+</table>
+</td>
+</tr>
+</table>
 </body>
 </html>
