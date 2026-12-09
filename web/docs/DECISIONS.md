@@ -1330,3 +1330,15 @@ par rôle »).
   lettre du chauffeur proposé sur le tour vide ; articles du dernier aller vers le site de
   déchargement AVEC quantité et unité. Ne plus retirer une reprise sans demande explicite.
 - 0051 : `utilisateurs.exclu_statistiques` (compte n° 1), lettres ignorées dans « Les plus utilisés ».
+
+## Position demandée avant l'appareil photo (09/12/2026)
+
+Retour de Manu sur iPhone : « Il m'affiche ça après la prise sans me demander de débloquer le gps ».
+La demande de position partait dans le même toucher que l'ouverture de l'appareil photo, qui
+recouvrait la page : pas d'invite. Le panneau s'ouvrait aussi sur l'état annoncé par
+`navigator.permissions` (peu fiable sur Safari iPhone). Aligné sur KERTEC : `lib/logic/geoloc.ts`
+(demande dans le geste, aucun délai externe autour de l'invite, rien de « refusé » mémorisé, seule
+une position obtenue est retenue le temps de la page). Première photo : invite, puis appareil
+(directement si le geste est actif, sinon « Prendre la photo »). Refus réel (code 1) : panneau avec
+l'aide du seul appareil (Safari ou appli de l'écran d'accueil, Android, ordinateur). Délai ou
+indisponible : photo sans lieu, message discret. « Ici » et « Près de moi » : message selon le code.

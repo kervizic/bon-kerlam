@@ -482,3 +482,8 @@ l'ancien dossier.
   - interface : `ln -sfn /opt/bon-kerlam/react-releases/20261209-182706 /opt/bon-kerlam/react` (garde A+B),
     `…/20261209-175417` (avant la mission) ;
   - base : `supabase/down/0051_down.sql` ; dernier recours : pg_restore de la sauvegarde.
+
+## Position à la prise de photo (09/12/2026, 20 h 53)
+
+- Commit 0126e8d, `/opt/bon-kerlam/react-releases/20261209-205336/`, lien basculé. Interface seule.
+- Retour : `ln -sfn /opt/bon-kerlam/react-releases/20261209-185655 /opt/bon-kerlam/react`
