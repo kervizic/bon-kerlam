@@ -359,3 +359,20 @@ l'ancien dossier.
 - Commit 030d774. Dossier `/opt/bon-kerlam/react-releases/20261209-101055/` (70 fichiers,
   empreintes OK, sans fichiers parasites), lien basculé. Base, worker, nginx non touchés.
 - Retour arrière : `ln -sfn /opt/bon-kerlam/react-releases/20261209-093933 /opt/bon-kerlam/react`
+
+## Adresse, civilité, nom officiel (09/12/2026, 10 h 36 - 10 h 40)
+
+- Accord de Manu (adresse « 2 rue des Plantes », civilité « Mets-le pour tout le monde »).
+- Sauvegarde : `/opt/bon-kerlam/backups/20261209-103623-avant-0048/bon-db.dump` (70 tables).
+- 0048_civilite_chauffeur : colonne `civilite` (avant : absente, 7 fiches ; après : 7 fiches
+  « M. »), en fin de vue api.chauffeurs ; API rechargée (cache de schéma relu).
+- Worker : `0.1.0-beta.41-civilite` (commit 0e8958f), étiqueté `0.1.0-beta.38` ; ancienne
+  image gardée en `0.1.0-beta.38-avant-0048`. Sain, signature inchangée, aucun mail.
+- /react/ : `20261209-103816`. Vérifié : nom officiel « M. Emmanuel » (la fiche de Manu
+  ne contient que « Emmanuel »), adresse « 2 rue des Plantes, 77410 Villevaudé »,
+  partage arrêté = « Lien expiré » (410), jeton jamais créé = « Lien inconnu » (404).
+  Partage de test n° 4 arrêté ; le partage n° 3 (créé par Manu à 9 h 58) n'a pas été touché.
+- Retours arrière :
+  - site : `ln -sfn /opt/bon-kerlam/react-releases/20261209-101055 /opt/bon-kerlam/react`
+  - worker : `docker tag ghcr.io/kervizic/bon-kerlam-worker:0.1.0-beta.38-avant-0048 ghcr.io/kervizic/bon-kerlam-worker:0.1.0-beta.38 && cd /opt/bon-kerlam/deploy && docker compose up -d --no-deps worker`
+  - base : `supabase/down/0048_down.sql` ; dernier recours : pg_restore de la sauvegarde.
