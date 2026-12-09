@@ -471,3 +471,14 @@ l'ancien dossier.
 - Commit 81e9820, `/opt/bon-kerlam/react-releases/20261209-175417/`, lien basculé. Interface seule ;
   worker (donc PDF) inchangé : aucune différence dans worker/ depuis l'image en service.
 - Retour : `ln -sfn /opt/bon-kerlam/react-releases/20261209-172950 /opt/bon-kerlam/react`
+
+## Mission urgente iPhone (09/12/2026, 18 h 27 et 18 h 56)
+
+- A + B (panneaux à formulaire, signature) : commit 9bb34f7, `react-releases/20261209-182706`.
+- C + E (reprises sur lettre neuve, comptes exclus des statistiques) : commits deae179 / c84c34c,
+  `react-releases/20261209-185655` ; migration 0051_exclu_statistiques (sauvegarde
+  `/opt/bon-kerlam/backups/20261209-183702-avant-0051/`). Worker et PDF inchangés.
+- Retours arrière :
+  - interface : `ln -sfn /opt/bon-kerlam/react-releases/20261209-182706 /opt/bon-kerlam/react` (garde A+B),
+    `…/20261209-175417` (avant la mission) ;
+  - base : `supabase/down/0051_down.sql` ; dernier recours : pg_restore de la sauvegarde.

@@ -1316,3 +1316,17 @@ par rôle »).
   d'adresses libres dans la complétion, donc plus d'étoile « Garder comme site ») ; chantier nommé
   sans adresse : « Ici » enregistre l'adresse de la position sur le chantier.
 - « Inverser » : icône seule à droite de « Chargement ». Licences : fichier généré à la construction.
+
+## Mission urgente iPhone (Manu 09/12/2026)
+
+- Panneaux du bas : contenu défilant hors du glisser du tiroir (`data-vaul-no-drag`), poignée vers
+  le haut = agrandir toujours, pied (boutons) hors de la zone qui défile, clavier ouvert = toute la
+  zone visible ; autoremplissage iOS aux couleurs du thème.
+- Signature : depuis un bon, aucun choix (contact du bon sur une ligne) ; choix seulement pour une
+  signature groupée aux contacts différents. « Signature du client » en plein écran, récapitulatif
+  entier, « Valider » inactif sans tracé.
+- Reprises (lettre neuve) : première prestation de la dernière lettre (quantité, unité, matériel),
+  enregistrée sur un bon neuf ou vierge sans prestation ; chargement du dernier tour de la dernière
+  lettre du chauffeur proposé sur le tour vide ; articles du dernier aller vers le site de
+  déchargement AVEC quantité et unité. Ne plus retirer une reprise sans demande explicite.
+- 0051 : `utilisateurs.exclu_statistiques` (compte n° 1), lettres ignorées dans « Les plus utilisés ».
