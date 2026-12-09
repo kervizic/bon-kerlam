@@ -5,7 +5,7 @@
  */
 import { ONGLETS_SANS_PASTILLE } from "@/lib/tabs-style";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Ban, FileDown, PenLine } from "lucide-react";
+import { Ban, FileDown, PenLine, Trash2 } from "lucide-react";
 import { lazy, Suspense, useMemo, useState } from "react";
 import { useNavigate } from "react-router";
 import { BrandButton, BrandOutlineButton } from "@/components/app/brand-button";
@@ -201,7 +201,7 @@ export function MesLvPage({ bureau = false }: { bureau?: boolean } = {}) {
               </Button>
             )}
             <Button variant="ghost" size="icon" aria-label="Annuler la sélection" title="Annuler la sélection" className="text-destructive disabled:text-muted-foreground" disabled={!hasSelection} onClick={() => openDeletion(selected)}>
-              <Ban />
+              <Trash2 />
             </Button>
             {/* Même forme grisée et active : contour, sans fond plein (passe impeccable). */}
             <BrandButton disabled={!hasSelection} className="disabled:bg-card" onClick={() => sign(selected)}>Signer</BrandButton>
@@ -271,7 +271,7 @@ export function MesLvPage({ bureau = false }: { bureau?: boolean } = {}) {
             actions={[
               { label: "Signer", icon: PenLine, onSelect: (lv) => onAction(lv, "signer"), hidden: (lv) => !(filter === "a-signer" && isSignable(lv)) && !signatureManageState(lv) },
               { label: "Exporter en PDF", icon: FileDown, onSelect: (lv) => onAction(lv, "pdf") },
-              { label: "Annuler la lettre", icon: Ban, destructive: true, onSelect: (lv) => onAction(lv, "annuler"), hidden: (lv) => lv.statut === "signee" },
+              { label: "Annuler la lettre", icon: Trash2, destructive: true, onSelect: (lv) => onAction(lv, "annuler"), hidden: (lv) => lv.statut === "signee" },
             ]}
             emptyTitle="Aucune lettre de voiture."
           />

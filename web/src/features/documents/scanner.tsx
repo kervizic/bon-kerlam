@@ -146,7 +146,7 @@ export function ScannerDialog({ file, engine = maisonEngine, onDone }: ScannerPr
 
   return (
     <Dialog open onOpenChange={(o) => !o && finish(null)}>
-      <DialogContent size="xl" className="flex h-[min(94dvh,56rem)] flex-col gap-3">
+      <DialogContent size="xl" className="flex h-[min(94dvh,56rem)] flex-col gap-3" data-outil-metier="recadrage">
         <DialogHeader>
           <DialogTitle>Recadrer le document</DialogTitle>
           <DialogDescription>Ajustez les 4 coins sur les bords du document, puis validez.</DialogDescription>

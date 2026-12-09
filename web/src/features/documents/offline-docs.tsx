@@ -33,7 +33,7 @@ export function OfflineDocsButton() {
         Mes documents (sans réseau)
       </Button>
       <Sheet open={open} onOpenChange={setOpen} title="Mes documents" description="Consultation sans réseau, en lecture seule.">
-        <ul className="flex max-h-[60dvh] flex-col gap-2 overflow-y-auto pb-2" aria-label="Documents en cache">
+        <ul className="flex max-h-[60dvh] flex-col gap-2 overflow-y-auto pb-2" aria-label="Documents en cache" data-outil-metier="documents-hors-reseau">
           {docs.map((d) => (
             <DocLine key={d.id} doc={d} onShow={() => setShowing(d)} />
           ))}

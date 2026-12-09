@@ -6,7 +6,7 @@
  *   menu flottant ; les mêmes actions restent sur la page de la lettre ;
  * - ordinateur : petites icônes révélées au survol ou au focus.
  */
-import { Ban, FileDown, PenLine } from "lucide-react";
+import { FileDown, PenLine, Trash2 } from "lucide-react";
 import { Checkbox } from "@/components/ui/checkbox";
 import { HoverActions, SwipeRow, type RowAction } from "@/components/app/swipe-row";
 import { swipeActionsFor, type SwipeActionKey } from "@/lib/logic/swipe-actions";
@@ -17,7 +17,8 @@ import type { LettreVoiture } from "@/lib/api/types";
 
 export { SWIPE_ACTION_WIDTH, SWIPE_OPEN_RATIO } from "@/components/app/swipe-row";
 
-const ICONS = { signer: PenLine, pdf: FileDown, annuler: Ban } as const;
+// Manu 09/12/2026 : « Annuler la lettre » = poubelle (la lettre garde son numéro, reste dans « Annulées »).
+const ICONS = { signer: PenLine, pdf: FileDown, annuler: Trash2 } as const;
 const LABELS = { signer: "Signer", pdf: "PDF", annuler: "Annuler" } as const;
 const ARIA = { signer: "Signer", pdf: "Exporter en PDF", annuler: "Annuler la lettre" } as const;
 const TONES = { signer: "marque", pdf: "neutre", annuler: "danger" } as const;

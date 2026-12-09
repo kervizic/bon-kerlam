@@ -6,7 +6,7 @@
  * manquants en rouge, blocage seulement à la signature, lettre signée immuable.
  */
 import { useQueryClient } from "@tanstack/react-query";
-import { Ban, CalendarCheck, CheckCheck, ChevronDown, ChevronUp, Clock, Pencil, FileDown, Lock, PenLine, RotateCcw, X } from "lucide-react";
+import { Ban, CalendarCheck, CheckCheck, ChevronDown, ChevronUp, Clock, Pencil, FileDown, Lock, PenLine, RotateCcw, Trash2, X } from "lucide-react";
 import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router";
 import { BrandButton } from "@/components/app/brand-button";
@@ -495,10 +495,10 @@ export function TodayPage() {
           </Button>
           {lv && !readOnly && (
             // Manu 08/12/2026 : le menu « … » n'avait qu'« Annuler la lettre » dans tous les
-            // états : action directe (même dessin que dans la liste), annulation avec motif
+            // états : action directe, poubelle (Manu 09/12/2026, même dessin que dans la liste), annulation avec motif
             // confirmée ; masquée quand l'annulation n'est pas permise (lecture seule).
             <Button variant="ghost" size="icon" aria-label="Annuler la lettre" title="Annuler la lettre" className="text-destructive" onClick={() => setDeleteOpen(true)}>
-              <Ban />
+              <Trash2 />
             </Button>
           )}
         </div>

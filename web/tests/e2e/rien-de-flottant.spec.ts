@@ -3,28 +3,33 @@ import { glisserAGauche } from "./helpers/glisser";
 import { SCREENS, screenUrl } from "./helpers/screens";
 
 /**
- * Règle de Manu (08/12/2026) : « tout reste dans la page, rien par-dessus tout ».
- * Resserrée le 08/12 au soir (listes sans « ⋮ ») : ce que le test ADMET encore, et rien d'autre :
- * - le bandeau du haut (en-tête) et la barre de navigation du bas (mobile) ;
- * - le menu de gauche (ordinateur) ;
- * - la visionneuse plein écran ([data-viewer]), exception voulue par Manu ;
- * - les confirmations (role="alertdialog" : supprimer, se déconnecter…) ;
- * - les messages temporaires (sonner) ;
- * - le texte réservé aux lecteurs d'écran (.sr-only, invisible).
- * Plus admis : menus (role="menu"), listes déroulantes flottantes, info-bulles, calques Radix.
+ * Règle de Manu (08/12/2026), précisée le 09/12 : « ce sont des trucs métier pas du
+ * cosmétique ». Interdits : les MENUS et les BARRES D'ACTION flottants. Admis, et rien
+ * d'autre (liste nommée) :
+ * - le bandeau du haut (en-tête), la barre de navigation du bas (mobile), le menu de
+ *   gauche (ordinateur) ;
+ * - les fenêtres d'OUTIL MÉTIER : visionneuse plein écran ([data-viewer]), recadrage
+ *   d'une photo de document et liste des documents hors réseau de l'écran de connexion
+ *   (fenêtre contenant [data-outil-metier], et son fond assombri tant qu'elle est ouverte) ;
+ * - les confirmations (role="alertdialog") ;
+ * - les messages temporaires (sonner) et le texte réservé aux lecteurs d'écran (.sr-only).
  */
 const ADMIS =
-  'header, nav[aria-label="Navigation rapide"], [data-sidebar], [data-slot="sidebar"], [data-viewer], [role="alertdialog"], [data-sonner-toaster], .sr-only';
+  'header, nav[aria-label="Navigation rapide"], [data-sidebar], [data-slot="sidebar"], [data-viewer], [role="dialog"]:has([data-outil-metier]), [data-outil-metier], [role="alertdialog"], [data-sonner-toaster], .sr-only';
 
 async function flottants(page: Page) {
   return page.evaluate((admisSel) => {
     const out: string[] = [];
+    // Fond assombri d'une fenêtre d'outil métier : admis seulement quand cet outil est ouvert.
+    const fondDOutil = (el: Element) =>
+      !!el.parentElement?.querySelector(':scope > [role="dialog"] [data-outil-metier], :scope > [role="dialog"][data-outil-metier], :scope > [data-viewer]');
     for (const el of document.body.querySelectorAll("*")) {
       const st = getComputedStyle(el);
       if (st.position !== "fixed" && st.position !== "sticky") continue;
       const r = el.getBoundingClientRect();
       if (r.width === 0 || r.height === 0 || st.visibility === "hidden" || st.display === "none") continue;
       if (el.closest(admisSel)) continue;
+      if (fondDOutil(el)) continue;
       out.push(`${el.tagName.toLowerCase()}[${el.getAttribute("aria-label") ?? el.className.toString().slice(0, 60)}] ${st.position}`);
     }
     for (const m of document.querySelectorAll('[role="menu"], [data-radix-popper-content-wrapper], [data-slot="popup-shield"]')) out.push(`menu flottant ${m.tagName.toLowerCase()}`);
@@ -59,3 +64,16 @@ for (const [nom, url, ligne] of LISTES) {
     expect(await flottants(page)).toEqual([]);
   });
 }
+
+// Outils métier admis (Manu 09/12/2026) : ils portent leur marque, la garde les reconnaît par leur nom.
+test("outils métier : recadrage et documents hors réseau sont nommés", async ({ page }) => {
+  await page.goto("?demo=1#/mes-documents?doc=nouveau");
+  await page.getByRole("button", { name: /^Autre/ }).click();
+  const chooser = page.waitForEvent("filechooser");
+  await page.getByRole("button", { name: "Ajouter le recto" }).click();
+  await (await chooser).setFiles(new URL("./fixtures/document.png", import.meta.url).pathname);
+  await expect(page.locator('[role="dialog"] [data-outil-metier="recadrage"], [role="dialog"][data-outil-metier="recadrage"]')).toHaveCount(1);
+  await expect(page.getByRole("menu")).toHaveCount(0);
+  await page.waitForTimeout(400);
+  expect(await flottants(page)).toEqual([]);
+});

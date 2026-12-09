@@ -61,6 +61,7 @@ export default defineConfig({
         "captures-retouches.spec.ts",
         "captures-documents.spec.ts",
         "captures-barre-titres.spec.ts",
+        "captures-poubelle.spec.ts",
       ],
     },
   ],

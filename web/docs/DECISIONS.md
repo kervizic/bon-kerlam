@@ -1162,3 +1162,17 @@ Source : kertec-cc-worktrees/ui-refonte-pro/app/src/features/viewer (lecture seu
   les états modifiables) devient une icône directe (rond barré, comme dans la
   liste), masquée en lecture seule.
 - Icônes : Bon = notebook-pen (aussi sur la carte du tableau de bord), Documents = id-card.
+
+## « Annuler la lettre » = poubelle ; « rien de flottant » précisé (Manu 09/12/2026)
+
+- L'action « Annuler la lettre » est dessinée par une POUBELLE rouge partout (tête du
+  bon, glisser chauffeur et bureau, survol, tableaux, barre de sélection). Le
+  comportement ne change pas : annulation avec motif et confirmation, numéro conservé,
+  lettre visible dans « Annulées », rien de supprimé en base. Libellés inchangés
+  (« Annuler la lettre » / « Annuler ») : « Supprimer » reste réservé aux vraies
+  suppressions. Le rond barré ne marque plus que l'ÉTAT annulé (bandeau, liste vide).
+- « Rien de flottant » : interdit = menus et barres d'action flottants. Admis, liste
+  nommée du test de garde : en-tête, barre du bas, menu de gauche ; fenêtres d'outil
+  métier (visionneuse plein écran, recadrage d'une photo de document, documents hors
+  réseau de l'écran de connexion, marqués data-outil-metier / data-viewer, et leur fond
+  tant qu'elles sont ouvertes) ; confirmations ; messages temporaires.
