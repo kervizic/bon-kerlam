@@ -431,3 +431,8 @@ l'ancien dossier.
   - interface + nginx : `cp /opt/bon-kerlam/backups/20261209-142113-bascule/nginx-bon.kerlam.fr /etc/nginx/sites-available/bon.kerlam.fr && tar -xzf /opt/bon-kerlam/backups/20261209-142113-bascule/front.tgz -C /opt/bon-kerlam && ln -sfn /opt/bon-kerlam/react-releases/20261209-135220 /opt/bon-kerlam/react && nginx -t && systemctl reload nginx`
   - worker : `docker tag ghcr.io/kervizic/bon-kerlam-worker:0.1.0-beta.38-avant-bascule ghcr.io/kervizic/bon-kerlam-worker:0.1.0-beta.38 && cd /opt/bon-kerlam/deploy && docker compose up -d --no-deps worker`
   - base : `supabase/down/0049_down.sql` (psql dans bon-db), puis numéros depuis documents-numero.csv ; dernier recours pg_restore de bon-db-avant-0049.dump.
+
+## Barre de la Liste cliquable (09/12/2026, 14 h 53)
+
+- Commit d1a1d3b, dossier `/opt/bon-kerlam/react-releases/20261209-145344/` (empreintes OK), lien basculé.
+  Interface seule. Retour : `ln -sfn /opt/bon-kerlam/react-releases/20261209-143749 /opt/bon-kerlam/react`
