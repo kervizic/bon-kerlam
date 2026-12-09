@@ -4,13 +4,18 @@ Unique usage : après signature complète, envoyer AU NOM DE KERLAM un seul mail
 contact signataire (KERLAM en copie si configurée) avec le PDF signé en pièce
 jointe. Les identifiants SMTP sont lus dans l'environnement (cf. config.Settings),
 jamais journalisés. Best-effort : renvoie True/False sans lever.
+
+Décembre 2026 (indésirables Hotmail/Outlook) : chaque mail porte un Message-ID
+sur le domaine de l'expéditeur (kerlam.fr) et un en-tête Date, et part en
+multipart/alternative (texte + HTML sobre généré depuis le texte).
 """
 
 from __future__ import annotations
 
+import html
 import smtplib
 from email.message import EmailMessage
-from email.utils import formataddr
+from email.utils import formataddr, formatdate, make_msgid
 
 from .config import settings
 
@@ -20,6 +25,35 @@ def is_configured() -> bool:
     return bool(settings.smtp_host)
 
 
+def _msgid_domain(sender: str) -> str:
+    """Domaine du Message-ID : celui de l'expéditeur (bon@kerlam.fr -> kerlam.fr)."""
+    _, _, domain = (sender or "").rpartition("@")
+    return domain.strip().lower() or "kerlam.fr"
+
+
+def signature_kerlam() -> str:
+    """Pied de mail KERLAM (texte) : adresse du siège et contact."""
+    contact = (settings.kerlam_contact_email or "contact@kerlam.fr").strip()
+    return f"KERLAM - {settings.kerlam_adresse}\n{contact} - +33 7 64 16 22 22"
+
+
+def text_to_html(body: str) -> str:
+    """Version HTML sobre d'un corps texte : paragraphes séparés par une ligne vide,
+    retours à la ligne conservés, contenu échappé. Ni lien, ni bouton, ni image."""
+    paragraphs = [p for p in (body or "").replace("\r\n", "\n").split("\n\n") if p.strip()]
+    inner = "\n".join(
+        '<p style="margin:0 0 12px 0">' + html.escape(p.strip("\n")).replace("\n", "<br>") + "</p>"
+        for p in paragraphs
+    )
+    return (
+        '<!DOCTYPE html>\n<html lang="fr">\n<head>\n<meta charset="utf-8">\n'
+        "<title>KERLAM</title>\n</head>\n"
+        '<body style="margin:0;padding:16px;font-family:Helvetica,Arial,sans-serif;'
+        'font-size:15px;line-height:1.5;color:#2b2b2b">\n'
+        f"{inner}\n</body>\n</html>\n"
+    )
+
+
 def send_mail(
     to: str,
     subject: str,
@@ -27,7 +61,7 @@ def send_mail(
     *,
     attachment: tuple[str, bytes, str] | None = None,
 ) -> bool:
-    """Envoie un mail texte avec pièce jointe optionnelle (nom, données, mime).
+    """Envoie un mail texte + HTML (généré depuis le texte) avec pièce jointe optionnelle (nom, données, mime).
     KERLAM (settings.kerlam_contact_email) est mis en copie s'il est défini et
     différent du destinataire. Renvoie True si l'envoi a abouti, False sinon."""
     if not is_configured() or not to:
@@ -40,7 +74,10 @@ def send_mail(
     if cc and cc.lower() != to.strip().lower():
         msg["Cc"] = cc
     msg["Subject"] = subject
+    msg["Date"] = formatdate(localtime=True)
+    msg["Message-ID"] = make_msgid(domain=_msgid_domain(settings.smtp_from))
     msg.set_content(body)
+    msg.add_alternative(text_to_html(body), subtype="html")
 
     if attachment:
         name, data, mime = attachment
