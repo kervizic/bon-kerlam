@@ -320,3 +320,10 @@ l'ancien dossier.
   Réglages et Documents perdaient aussi leur titre en vue Bureau).
 - Retour arrière vers la version de départ de la mission :
   `ln -sfn /opt/bon-kerlam/react-releases/20261208-224554 /opt/bon-kerlam/react`
+
+## Poubelle « Annuler la lettre » (09/12/2026, 8 h 20)
+
+- Commit 878e836. Dossier `/opt/bon-kerlam/react-releases/20261209-082031/`
+  (66 fichiers, empreintes OK, sans fichiers parasites), lien basculé.
+- Retour arrière :
+  `ln -sfn /opt/bon-kerlam/react-releases/20261208-234610 /opt/bon-kerlam/react`
