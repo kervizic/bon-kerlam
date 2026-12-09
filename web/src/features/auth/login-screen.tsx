@@ -5,8 +5,10 @@
  * en avant (bouton marque) : Face ID si disponible, sinon le code par mail
  * (point M6 de l'audit). Mêmes mécanismes serveur que front/.
  */
+import { TextAction } from "@/components/app/text-action";
+import { BackAction } from "@/components/app/back-action";
 import { InstallButton } from "@/features/install/install-button";
-import { ArrowLeft, KeyRound, Mail } from "lucide-react";
+import { KeyRound, Mail } from "lucide-react";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { BrandButton } from "@/components/app/brand-button";
 import { FormField } from "@/components/app/form-field";
@@ -180,9 +182,7 @@ export function LoginScreen() {
               <BrandButton type="submit" className="w-full" loading={busy} disabled={!email.trim()}>
                 Recevoir le code
               </BrandButton>
-              <Button variant="ghost" leadingIcon={ArrowLeft} className="self-start" onClick={() => go("choice")}>
-                Retour
-              </Button>
+              <BackAction onClick={() => go("choice")}>Retour</BackAction>
             </form>
           )}
 
@@ -208,12 +208,12 @@ export function LoginScreen() {
                 Valider
               </BrandButton>
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <Button variant="ghost" leadingIcon={ArrowLeft} onClick={() => go("otp-request")}>
+                <BackAction className="ml-0" onClick={() => go("otp-request")}>
                   Changer d'adresse
-                </Button>
-                <Button variant="ghost" disabled={countdown > 0 || busy} onClick={() => sendCode()}>
+                </BackAction>
+                <TextAction className="-mr-3" disabled={countdown > 0 || busy} onClick={() => sendCode()}>
                   {countdown > 0 ? `Renvoyer le code (${countdown} s)` : "Renvoyer le code"}
-                </Button>
+                </TextAction>
               </div>
             </form>
           )}

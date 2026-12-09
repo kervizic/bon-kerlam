@@ -2,10 +2,10 @@
  * Feuille (décision Manu) : Drawer shadcn (vaul) sur mobile, Dialog @fluid sur
  * ordinateur, même contenu. Remplace les `.sheet-overlay` de front/.
  */
+import { IconAction } from "@/components/app/icon-action";
 import { X } from "lucide-react";
 import { useRef, useState, type ReactNode } from "react";
 import { useReducedMotion } from "motion/react";
-import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Drawer, DrawerContent, DrawerDescription, DrawerFooter, DrawerHeader, DrawerTitle } from "@/components/ui/drawer";
 import { DESKTOP_QUERY, useMediaQuery } from "@/lib/use-media-query";
@@ -32,9 +32,7 @@ export interface SheetProps {
 function CloseButton({ onClose }: { onClose: () => void }) {
   return (
     // Croix agrandie (Manu 09/12/2026) : cible 48 px, icône 24 px, décollée du bord.
-    <Button variant="ghost" size="icon" aria-label="Fermer" title="Fermer" className="-my-2 shrink-0" onClick={onClose}>
-      <X />
-    </Button>
+    <IconAction icon={X} label="Fermer" className="-my-2 shrink-0" onClick={onClose} />
   );
 }
 

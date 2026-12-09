@@ -3,9 +3,9 @@
  * recherche sans accents sur un texte dédié (raison sociale + alias pour un
  * client). Remplace front/assets/combobox.js. Valeur "" = aucun choix.
  */
+import { IconAction } from "@/components/app/icon-action";
 import { Combobox, ComboboxContent, ComboboxEmpty, ComboboxInput, ComboboxItem, ComboboxList } from "@/components/ui/combobox";
 import { Check, EllipsisVertical, Pencil } from "lucide-react";
-import { Button } from "@/components/ui/button";
 import { DropdownContent, DropdownMenu, DropdownTrigger } from "@/components/ui/dropdown";
 import { MenuItem } from "@/components/ui/menu-item";
 import { normalizeText } from "./today-logic";
@@ -145,9 +145,7 @@ export function EntityCombobox({
       <DropdownMenu>
         <DropdownTrigger
           render={
-            <Button variant="ghost" size="icon" aria-label={`Actions sur ${entityName}`} title={`Actions sur ${entityName}`}>
-              <EllipsisVertical />
-            </Button>
+            <IconAction icon={EllipsisVertical} label={`Actions sur ${entityName}`} />
           }
         />
         <DropdownContent align="end">

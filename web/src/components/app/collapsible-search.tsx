@@ -6,11 +6,11 @@
  *   prend le focus ; croix = vider, chevron = replier, Échap = replier. Replié avec
  *   un texte saisi : le filtre reste actif et la loupe porte une pastille orange.
  */
+import { IconAction } from "@/components/app/icon-action";
 import { ChevronUp, Search, X } from "lucide-react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { nativeControlClass } from "@/components/app/form-field";
-import { Button } from "@/components/ui/button";
 import { useMediaQuery } from "@/lib/use-media-query";
 import { SearchForm, searchInputProps } from "./search-field";
 import { cn } from "@/lib/utils";
@@ -54,14 +54,10 @@ export function useCollapsibleSearch({ value, onChange, label, placeholder = "Re
       />
       <span className="absolute top-1/2 right-1 flex -translate-y-1/2 items-center">
         {value && (
-          <Button variant="ghost" size="icon" aria-label="Effacer la recherche" onClick={() => (onChange(""), input.current?.focus())}>
-            <X />
-          </Button>
+          <IconAction icon={X} label="Effacer la recherche" onClick={() => (onChange(""), input.current?.focus())} />
         )}
         {!wide && (
-          <Button variant="ghost" size="icon" aria-label="Replier la recherche" onClick={close}>
-            <ChevronUp />
-          </Button>
+          <IconAction icon={ChevronUp} label="Replier la recherche" onClick={close} />
         )}
       </span>
     </SearchForm>
@@ -71,18 +67,7 @@ export function useCollapsibleSearch({ value, onChange, label, placeholder = "Re
 
   const trigger = (
     <span className="relative ml-auto inline-flex">
-      <Button
-        ref={btn}
-        variant="ghost"
-        size="icon"
-        className="size-12"
-        aria-label={value && !open ? `${label} (filtre actif)` : label}
-        aria-expanded={open}
-        aria-controls={id}
-        onClick={() => (open ? close() : setOpen(true))}
-      >
-        <Search />
-      </Button>
+      <IconAction icon={Search} ref={btn} className="size-12" label={value && !open ? `${label} (filtre actif)` : label} aria-expanded={open} aria-controls={id} onClick={() => (open ? close() : setOpen(true))} />
       {value && !open && <span aria-hidden="true" className="pointer-events-none absolute top-2 right-2 size-2.5 rounded-full bg-brand ring-2 ring-background" />}
     </span>
   );

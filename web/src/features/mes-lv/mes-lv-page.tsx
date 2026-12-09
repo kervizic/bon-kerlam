@@ -3,6 +3,7 @@
  * sélection, barre de sélection, glisser, annulation avec motif).
  * Filtres en onglets segmentés (À signer / Signées / Annulées ; 0041 : plus de corbeille).
  */
+import { IconAction } from "@/components/app/icon-action";
 import { InfoPopover } from "@/components/app/info-popover";
 import { ONGLETS_SANS_PASTILLE } from "@/lib/tabs-style";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -11,7 +12,6 @@ import { lazy, Suspense, useMemo, useState } from "react";
 import { useNavigate } from "react-router";
 import { BrandButton, BrandOutlineButton } from "@/components/app/brand-button";
 import { EmptyState, ErrorState, LoadingState, PageHeader } from "@/components/app/page-state";
-import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Tabs, TabsItem } from "@/components/ui/tabs";
 import { formatDateFr } from "@/lib/format";
@@ -210,13 +210,9 @@ export function MesLvPage({ bureau = false }: { bureau?: boolean } = {}) {
           <span className="min-w-0 text-sm leading-tight text-muted-foreground">{selected.length ? plur(selected.length, "lettre sélectionnée", "lettres sélectionnées") : "Aucune lettre sélectionnée"}</span>
           <span className="ml-auto flex items-center gap-1">
             {selected.length === 1 && (
-              <Button variant="ghost" size="icon" aria-label="Exporter en PDF" onClick={() => void exportLvPdf(selected[0]!, chauffeur.data?.id ?? null)}>
-                <FileDown />
-              </Button>
+              <IconAction icon={FileDown} label="Exporter en PDF" onClick={() => void exportLvPdf(selected[0]!, chauffeur.data?.id ?? null)} />
             )}
-            <Button variant="ghost" size="icon" aria-label="Annuler la sélection" title="Annuler la sélection" className="text-destructive disabled:text-destructive" disabled={!hasSelection} onClick={() => openDeletion(selected)}>
-              <Trash2 />
-            </Button>
+            <IconAction icon={Trash2} label="Annuler la sélection" className="disabled:text-destructive" disabled={!hasSelection} onClick={() => openDeletion(selected)} tone="danger" />
             {/* Même forme grisée et active : contour, sans fond plein (passe impeccable). */}
             <BrandButton leadingIcon={PenLine} disabled={!hasSelection} className="disabled:bg-card" onClick={() => sign(selected)}>Signer</BrandButton>
           </span>

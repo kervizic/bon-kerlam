@@ -13,10 +13,10 @@
  * principale au bord droit, sous le pouce. Icônes seules, sans texte (nom accessible).
  * Indice du geste : voir lib/swipe-hint.ts.
  */
+import { IconAction } from "./icon-action";
 import { animate, motion, useMotionValue, useReducedMotion } from "motion/react";
 import type { LucideIcon } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
-import { Button } from "@/components/ui/button";
 import { spring } from "@/lib/springs";
 import { cn } from "@/lib/utils";
 import { glisserDejaReussi, noterGlisserReussi, saisieEnCours } from "@/lib/swipe-hint";
@@ -183,17 +183,7 @@ export function HoverActions({ actions, onAction }: { actions: RowAction[]; onAc
   return (
     <span className="hidden shrink-0 items-center gap-1 opacity-0 transition-opacity duration-80 group-focus-within:opacity-100 group-hover:opacity-100 pointer-fine:flex">
       {actions.map((a) => (
-        <Button
-          key={a.key}
-          variant="ghost"
-          size="icon"
-          aria-label={a.ariaLabel}
-          title={a.label}
-          className={a.tone === "danger" ? "text-destructive" : undefined}
-          onClick={() => onAction(a.key)}
-        >
-          <a.icon />
-        </Button>
+        <IconAction key={a.key} icon={a.icon} label={a.ariaLabel} tone={a.tone === "danger" ? "danger" : a.tone === "marque" ? "marque" : "neutre"} onClick={() => onAction(a.key)} />
       ))}
     </span>
   );

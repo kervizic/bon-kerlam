@@ -14,10 +14,15 @@
  *   automatique, état d'envoi lisible ; suppression confirmée.
  * Données : cache hors ligne + file d'envoi (docs-store), inchangés.
  */
+import { rememberOpener } from "@/features/viewer/viewer-types";
+import { SectionHeader } from "@/components/app/section-header";
+import { BackAction } from "@/components/app/back-action";
+import { TextAction } from "@/components/app/text-action";
+import { IconAction } from "@/components/app/icon-action";
 import { InfoPopover } from "@/components/app/info-popover";
 import { useViewMode } from "@/app/view-mode";
-import { Share2, ArrowLeft, Clock, FileText, Pencil, Trash2 } from "lucide-react";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { Share2, Clock, FileText, Pencil, Trash2 } from "lucide-react";
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { useSearchParams } from "react-router";
 import { AddTextButton } from "@/components/app/add-text-button";
 import { confirm } from "@/components/app/confirm";
@@ -77,9 +82,34 @@ function useBlobUrl(blob: Blob | null | undefined): string | null {
 }
 
 /** Vignette d'une face, format carte (64 × 44). */
+/**
+ * Chargeur de fichiers distants (bureau : URL signées courtes) pour les vignettes et la
+ * visionneuse ; absent côté chauffeur (fichiers en cache local, hors ligne).
+ */
+export const DocFichiers = createContext<((path: string) => Promise<Blob | null>) | null>(null);
+
+function useFichierDistant(path: string | null, local: Blob | null | undefined): Blob | null {
+  const charger = useContext(DocFichiers);
+  const [distant, setDistant] = useState<{ path: string; blob: Blob | null } | null>(null);
+  useEffect(() => {
+    if (!charger || !path || local) return;
+    let vivant = true;
+    // Vignette (.thumb.jpg) si elle existe, sinon l'original.
+    void (async () => {
+      const b = (thumbOf(path) ? await charger(thumbOf(path)!) : null) ?? (await charger(path));
+      if (vivant) setDistant({ path, blob: b });
+    })();
+    return () => {
+      vivant = false;
+    };
+  }, [charger, path, local]);
+  return local ?? (distant?.path === path ? distant.blob : null);
+}
+
 function Thumb({ doc, side, className }: { doc: DocLike; side: "recto" | "verso"; className?: string }) {
   const p = doc[`${side}_path`] ?? null;
-  const src = useBlobUrl(p && !isPdfPath(p) ? (doc.files[thumbOf(p) ?? ""] ?? doc.files[p]) : null);
+  const image = p && !isPdfPath(p) ? p : null;
+  const src = useBlobUrl(useFichierDistant(image, image ? (doc.files[thumbOf(image) ?? ""] ?? doc.files[image]) : null));
   const box = cn("h-11 w-16 shrink-0 rounded-md border bg-muted", className);
   if (isPdfPath(p))
     return (
@@ -144,9 +174,11 @@ export function DocLine({
         <div className="flex items-center gap-2 pr-2" data-doc-id={doc.id}>
           <button
             type="button"
-            onClick={() => {
+            onClick={(e) => {
               if (consumeDrag()) return;
               if (swipe?.isOpen) return swipe.onOpenChange(false);
+              // Le focus revient sur cette ligne à la fermeture, même dans une fenêtre (bureau).
+              rememberOpener(e.currentTarget);
               onShow();
             }}
             className="flex min-h-[72px] min-w-0 flex-1 items-center gap-3 rounded-xl py-2.5 pl-3 text-left outline-none focus-visible:ring-1 focus-visible:ring-[color:var(--focus-ring)]"
@@ -183,8 +215,6 @@ export function DocumentsPage() {
   const [params, setParams] = useSearchParams();
   const editId = params.get("doc");
   const [showing, setShowing] = useState<{ doc: DocLike; side: "recto" | "verso" } | null>(null);
-  const [openSwipe, setOpenSwipe] = useState<string | null>(null);
-  const coarse = useMediaQuery("(pointer: coarse)");
   const [partage, setPartage] = useState(false);
   // Titre visible retiré côté chauffeur seulement ; bureau (accès par « Plus ») : gardé.
   const { mode } = useViewMode();
@@ -220,17 +250,12 @@ export function DocumentsPage() {
       );
     return (
       <>
-        <DocEditor key={editId} doc={doc} userId={userId} onDone={() => open(null)} onShow={(d, side) => setShowing({ doc: d, side })} />
+        <DocEditor key={editId} doc={doc} adaptateur={adaptateurChauffeur(userId)} onDone={() => open(null)} onShow={(d, side) => setShowing({ doc: d, side })} />
         {viewer}
       </>
     );
   }
 
-  const actionsOf = (d: Doc): RowAction[] => [
-    // Ordre Manu 09/12/2026 : supprimer, puis modifier au bord droit.
-    { key: "supprimer", label: "Supprimer", ariaLabel: `Supprimer : ${docShortTitle(d)}`, icon: Trash2, tone: "danger" },
-    { key: "modifier", label: "Modifier", ariaLabel: `Modifier : ${docShortTitle(d)}`, icon: Pencil, tone: "neutre" },
-  ];
 
   return (
     <div className="mx-auto flex max-w-2xl flex-col gap-4">
@@ -239,41 +264,11 @@ export function DocumentsPage() {
       <h1 id="page-title" className={mode === "chauffeur" ? "sr-only" : TYPO.titrePage}>
         Documents
       </h1>
-      <div className="flex items-center justify-between gap-1">
-        <span className="flex items-center gap-1">
-          <AddTextButton className="-ml-3" onClick={() => open("nouveau")}>
-            Ajouter un document
-          </AddTextButton>
-          {/* Partage QR / lien 1 h : icône seule à droite de « Ajouter » (choix du skill
-              impeccable : regrouper les deux actions, l'aide ⓘ à part). */}
-          {docs.length > 0 && (
-            <Button variant="ghost" size="icon" aria-label="Partager mes documents" title="Partager mes documents" className="text-[color:var(--brand-outline)]" onClick={() => setPartage(true)}>
-              <Share2 />
-            </Button>
-          )}
-        </span>
-        {/* Aide du geste, en permanence (Manu 09/12/2026). */}
-        <InfoPopover label="Actions des documents" side="bottom" className="mr-1.5">
-          {coarse
-            ? "Touchez un document pour l'afficher. Glissez-le vers la gauche pour le modifier ou le supprimer."
-            : "Cliquez sur un document pour l'afficher. Survolez-le pour le modifier ou le supprimer."}
-        </InfoPopover>
-      </div>
+      <DocumentsBarre onAjouter={() => open("nouveau")} onPartager={docs.length > 0 ? () => setPartage(true) : undefined} partageLabel="Partager mes documents" />
       {docs.length === 0 ? (
         <EmptyState icon={FileText} title="Aucun document." description="Ajoutez votre permis, votre carte conducteur… Ils restent consultables hors ligne." />
       ) : (
-        <ul className="flex flex-col gap-2" aria-label="Documents">
-          {docs.map((d, i) => (
-            <DocLine
-              key={d.id}
-              doc={d}
-              onShow={() => setShowing({ doc: d, side: d.recto_path ? "recto" : "verso" })}
-              actions={actionsOf(d)}
-              onAction={(k) => (k === "modifier" ? open(d.id!) : void remove(d))}
-              swipe={{ enabled: coarse, isOpen: openSwipe === d.id, onOpenChange: (o) => setOpenSwipe(o ? d.id! : null), hint: i === 0 }}
-            />
-          ))}
-        </ul>
+        <DocumentsListe docs={docs} onShow={(d) => setShowing({ doc: d, side: d.recto_path ? "recto" : "verso" })} onModifier={(d) => open(d.id!)} onSupprimer={(d) => void remove(d)} />
       )}
       <PartagesJournal />
       {partage && <PartageDialog open onClose={() => setPartage(false)} docs={docs} />}
@@ -282,24 +277,102 @@ export function DocumentsPage() {
   );
 }
 
-function BackToList({ onBack }: { onBack: () => void }) {
+/**
+ * Barre de la liste des documents (chauffeur ET bureau, Manu 09/12/2026) : « + Ajouter un
+ * document », icône de partage juste à droite (choix du skill impeccable), ⓘ du geste à droite.
+ */
+export function DocumentsBarre({ onAjouter, onPartager, partageLabel }: { onAjouter: () => void; onPartager?: () => void; partageLabel: string }) {
+  const coarse = useMediaQuery("(pointer: coarse)");
   return (
-    <Button variant="ghost" leadingIcon={ArrowLeft} className="-ml-3 min-h-12 self-start" onClick={onBack}>
-      Documents
-    </Button>
+    <div className="flex items-center justify-between gap-1">
+      <span className="flex items-center gap-1">
+        <AddTextButton className="-ml-3" onClick={onAjouter}>
+          Ajouter un document
+        </AddTextButton>
+        {onPartager && <IconAction icon={Share2} label={partageLabel} tone="marque" onClick={onPartager} />}
+      </span>
+      {/* Aide du geste, en permanence (Manu 09/12/2026). */}
+      <InfoPopover label="Actions des documents" side="bottom" className="mr-1.5">
+        {coarse
+          ? "Touchez un document pour l'afficher. Glissez-le vers la gauche pour le modifier ou le supprimer."
+          : "Cliquez sur un document pour l'afficher. Survolez-le pour le modifier ou le supprimer."}
+      </InfoPopover>
+    </div>
   );
+}
+
+/** Liste des documents (chauffeur ET bureau) : toucher = visionneuse ; glisser = supprimer, modifier. */
+export function DocumentsListe({
+  docs,
+  onShow,
+  onModifier,
+  onSupprimer,
+}: {
+  docs: Doc[];
+  onShow: (d: Doc) => void;
+  onModifier: (d: Doc) => void;
+  onSupprimer: (d: Doc) => void;
+}) {
+  const coarse = useMediaQuery("(pointer: coarse)");
+  const [ouverte, setOuverte] = useState<string | null>(null);
+  const actionsOf = (d: Doc): RowAction[] => [
+    // Ordre Manu 09/12/2026 : supprimer, puis modifier au bord droit.
+    { key: "supprimer", label: "Supprimer", ariaLabel: `Supprimer : ${docShortTitle(d)}`, icon: Trash2, tone: "danger" },
+    { key: "modifier", label: "Modifier", ariaLabel: `Modifier : ${docShortTitle(d)}`, icon: Pencil, tone: "neutre" },
+  ];
+  return (
+    <ul className="flex flex-col gap-2" aria-label="Documents">
+      {docs.map((d, i) => (
+        <DocLine
+          key={d.id}
+          doc={d}
+          onShow={() => onShow(d)}
+          actions={actionsOf(d)}
+          onAction={(k) => (k === "modifier" ? onModifier(d) : onSupprimer(d))}
+          swipe={{ enabled: coarse, isOpen: ouverte === d.id, onOpenChange: (o) => setOuverte(o ? d.id! : null), hint: i === 0 }}
+        />
+      ))}
+    </ul>
+  );
+}
+
+export function BackToList({ onBack }: { onBack: () => void }) {
+  return <BackAction onClick={onBack}>Documents</BackAction>;
 }
 
 type Draft = DocRow & { id: string; files: Record<string, Blob> };
 
-function DocEditor({
+/** Où et comment enregistrer un document (même écran pour le chauffeur et le bureau). */
+export interface DocAdaptateur {
+  /** Chemin d'un nouveau fichier ; null si le propriétaire est inconnu. */
+  chemin: (docId: string, ext: "jpg" | "pdf") => string | null;
+  /** Enregistre ; « attente » = gardé sur le téléphone, envoi au retour du réseau. */
+  enregistrer: (d: DocRow & { id: string; files: Record<string, Blob> }, fichiers: Record<string, Blob>) => Promise<"ok" | "attente">;
+  supprimer: (id: string) => Promise<void>;
+}
+
+export function adaptateurChauffeur(userId: string | number | null): DocAdaptateur {
+  return {
+    chemin: (docId, ext) => (userId == null ? null : filePath(userId, docId, crypto.randomUUID(), ext)),
+    enregistrer: async (d, fichiers) => {
+      await docsStore.upsert(d, fichiers);
+      return navigator.onLine === false ? "attente" : "ok";
+    },
+    supprimer: (id) => docsStore.remove(id, true),
+  };
+}
+
+export function DocEditor({
   doc,
-  userId,
+  adaptateur,
   onDone,
   onShow,
+  titreNiveau = "h1",
 }: {
   doc: Doc | null;
-  userId: string | number | null;
+  adaptateur: DocAdaptateur;
+  /** h1 : page Documents du chauffeur ; h3 : dans la fiche d'un chauffeur (bureau). */
+  titreNiveau?: "h1" | "h3";
   onDone: () => void;
   onShow: (d: DocLike, side: "recto" | "verso") => void;
 }) {
@@ -318,8 +391,13 @@ function DocEditor({
     if (!d.recto_path) return;
     setExists(true);
     setState("Enregistrement…");
-    await docsStore.upsert(d, files);
-    setState(navigator.onLine === false ? "Enregistré sur le téléphone, envoi au retour du réseau." : "Enregistré.");
+    try {
+      const r = await adaptateur.enregistrer(d, files);
+      setState(r === "attente" ? "Enregistré sur le téléphone, envoi au retour du réseau." : "Enregistré.");
+    } catch {
+      setState("");
+      notifyError("Enregistrement impossible. Vérifiez le réseau puis réessayez.");
+    }
   };
 
   const change = (patch: Partial<Draft>, immediate: boolean) => {
@@ -331,8 +409,8 @@ function DocEditor({
   };
 
   const setFace = async (s: "recto" | "verso", blob: Blob, thumb: Blob | null, ext: "jpg" | "pdf") => {
-    if (userId == null) return notifyError("Profil indisponible.");
-    const path = filePath(userId, draft.id, crypto.randomUUID(), ext);
+    const path = adaptateur.chemin(draft.id, ext);
+    if (path == null) return notifyError("Profil indisponible.");
     const files: Record<string, Blob> = { [path]: blob };
     if (thumb) files[thumbOf(path)!] = thumb;
     const next: Draft = { ...draft, [`${s}_path`]: path, files: { ...draft.files, ...files } };
@@ -378,10 +456,20 @@ function DocEditor({
   return (
     <div className="mx-auto flex max-w-2xl flex-col gap-5">
       <div className="flex flex-col gap-1">
-        <BackToList onBack={back} />
-        <h1 id="page-title" className={TYPO.titrePage}>
-          {titre}
-        </h1>
+        {titreNiveau === "h1" ? (
+          <>
+            <BackToList onBack={back} />
+            <h1 id="page-title" className={TYPO.titrePage}>
+              {titre}
+            </h1>
+          </>
+        ) : (
+          // Bureau : écran dans la fiche du chauffeur.
+          <>
+            <BackToList onBack={back} />
+            <h3 className={TYPO.titreSection}>{titre}</h3>
+          </>
+        )}
         <p className="min-h-5 text-sm text-muted-foreground" role="status" aria-live="polite">
           {state}
         </p>
@@ -408,9 +496,9 @@ function DocEditor({
           {!exists && (
             <p className="-mt-3 flex flex-wrap items-center gap-x-2 text-sm text-muted-foreground">
               {TYPE_HINTS[type]}
-              <Button variant="ghost" className="-ml-3 min-h-12" onClick={() => change({ type: null }, false)}>
+              <TextAction className="-ml-3" onClick={() => change({ type: null }, false)}>
                 Changer de type
-              </Button>
+              </TextAction>
             </p>
           )}
 
@@ -422,9 +510,7 @@ function DocEditor({
           )}
 
           <section aria-labelledby="doc-fichiers" className="flex flex-col gap-3">
-            <h2 id="doc-fichiers" className={TYPO.titreSection}>
-              Fichiers
-            </h2>
+            <SectionHeader id="doc-fichiers" title="Fichiers" />
             <Face draft={draft} side="recto" titre="Recto" onPick={() => pick("recto")} onShow={() => onShow(draft, "recto")} />
             <Face
               draft={draft}
@@ -449,7 +535,7 @@ function DocEditor({
               onClick={async () => {
                 if (!(await confirm({ title: `Supprimer : ${docShortTitle(draft)} ?`, description: "Le document et ses fichiers seront supprimés.", confirmLabel: "Supprimer", destructive: true }))) return;
                 if (timer.current) clearTimeout(timer.current);
-                await docsStore.remove(draft.id, true);
+                await adaptateur.supprimer(draft.id);
                 onDone();
               }}
             >
@@ -512,9 +598,9 @@ function Face({
         </Button>
       </div>
       {present && onRemove && (
-        <Button variant="ghost" className="-ml-3 min-h-12 self-start text-destructive" onClick={onRemove}>
+        <TextAction tone="danger" className="-ml-3 self-start" onClick={onRemove}>
           Retirer le verso
-        </Button>
+        </TextAction>
       )}
     </div>
   );
@@ -525,7 +611,18 @@ function Face({
  * verso = deux éléments « ‹ 1 / 2 › ». Toujours montée (`doc` null = fermée) : animation de
  * fermeture et retour du focus sur l'élément touché.
  */
-export function DocViewer({ doc, side, onClose }: { doc: DocLike | null; side?: "recto" | "verso"; onClose: () => void }) {
+export function DocViewer({
+  doc,
+  side,
+  onClose,
+  fetchSigned,
+}: {
+  doc: DocLike | null;
+  side?: "recto" | "verso";
+  onClose: () => void;
+  /** Bureau : URL signée d'un fichier distant (lu en mémoire par la visionneuse). */
+  fetchSigned?: (path: string) => Promise<string | null>;
+}) {
   const [last, setLast] = useState<DocLike | null>(doc);
   if (doc && doc !== last) setLast(doc);
   const shown = doc ?? last;
@@ -533,7 +630,7 @@ export function DocViewer({ doc, side, onClose }: { doc: DocLike | null; side?: 
   return (
     <LazyViewer
       open={doc !== null}
-      items={shown ? docViewerItems(shown) : []}
+      items={shown ? docViewerItems(shown, fetchSigned) : []}
       startId={shown ? `${shown.id}:${start}` : null}
       title={shown ? docTitle(shown) : "Document"}
       noun="document"

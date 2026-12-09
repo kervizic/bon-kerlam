@@ -7,7 +7,7 @@ import { LogOut } from "lucide-react";
 import { NavLink, useLocation } from "react-router";
 import { confirm } from "@/components/app/confirm";
 import { Button } from "@/components/ui/button";
-import { Drawer, DrawerContent, DrawerDescription, DrawerHeader, DrawerTitle } from "@/components/ui/drawer";
+import { Sheet } from "@/components/app/sheet";
 import { cn } from "@/lib/utils";
 import { routesForMode } from "../routes";
 import { useSession } from "../session";
@@ -19,13 +19,9 @@ export function MoreDrawer({ open, onOpenChange }: { open: boolean; onOpenChange
   const { pathname } = useLocation();
   const current = pathname.replace(/^\//, "");
   return (
-    <Drawer open={open} onOpenChange={onOpenChange}>
-      <DrawerContent>
-        <DrawerHeader className="text-left">
-          <DrawerTitle>Menu</DrawerTitle>
-          <DrawerDescription className="sr-only">Toutes les sections</DrawerDescription>
-        </DrawerHeader>
-        <div className="flex flex-col gap-3 px-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
+    // Même panneau que les autres (croix, poignée fonctionnelle) : brique Sheet.
+    <Sheet open={open} onOpenChange={onOpenChange} title="Menu">
+        <div className="flex flex-col gap-3 pb-[max(1rem,env(safe-area-inset-bottom))]">
           <nav aria-label="Toutes les sections">
             <ul className="scroll-fade flex max-h-[58dvh] flex-col gap-0.5 overflow-y-auto">
               {routesForMode(mode).map((r) => {
@@ -68,7 +64,6 @@ export function MoreDrawer({ open, onOpenChange }: { open: boolean; onOpenChange
             Se déconnecter
           </Button>
         </div>
-      </DrawerContent>
-    </Drawer>
+    </Sheet>
   );
 }

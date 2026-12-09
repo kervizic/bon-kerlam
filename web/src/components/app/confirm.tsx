@@ -9,6 +9,7 @@
  *
  * `<ConfirmHost />` est monté une fois dans les fournisseurs racine.
  */
+import { IconAction } from "@/components/app/icon-action";
 import { useSyncExternalStore, type ReactNode } from "react";
 import { X } from "lucide-react";
 import { AlertDialog as AD } from "radix-ui";
@@ -78,9 +79,7 @@ export function ConfirmHost() {
                 </AD.Description>
               </div>
               <AD.Cancel asChild>
-                <Button variant="ghost" size="icon" aria-label="Fermer" title="Fermer" className="-mt-2 -mr-2 shrink-0" onClick={() => settle(false)}>
-                  <X />
-                </Button>
+                <IconAction icon={X} label="Fermer" className="-mt-2 -mr-2 shrink-0" onClick={() => settle(false)} />
               </AD.Cancel>
             </div>
             <AD.Action asChild>

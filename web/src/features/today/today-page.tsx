@@ -5,6 +5,9 @@
  * DESSUS des champs (mobile), enregistrement automatique sans bouton, champs
  * manquants en rouge, blocage seulement à la signature, lettre signée immuable.
  */
+import { SectionHeader } from "@/components/app/section-header";
+import { TextAction } from "@/components/app/text-action";
+import { IconAction } from "@/components/app/icon-action";
 import { useQueryClient } from "@tanstack/react-query";
 import { Ban, CalendarCheck, CheckCheck, ChevronDown, ChevronUp, Clock, Pencil, FileDown, Lock, PenLine, RotateCcw, Trash2, X } from "lucide-react";
 import { Fragment, useEffect, useMemo, useRef, useState } from "react";
@@ -490,16 +493,12 @@ export function TodayPage() {
         </div>
         <div className="flex items-center gap-1 max-[379px]:gap-0">
           <SyncBadge />
-          <Button variant="ghost" size="icon" aria-label="Exporter en PDF" disabled={!lv} onClick={() => void exportLvPdf(lv, (chauffeur.data?.id as number | undefined) ?? null)}>
-            <FileDown />
-          </Button>
+          <IconAction icon={FileDown} label="Exporter en PDF" disabled={!lv} onClick={() => void exportLvPdf(lv, (chauffeur.data?.id as number | undefined) ?? null)} />
           {lv && !readOnly && (
             // Manu 08/12/2026 : le menu « … » n'avait qu'« Annuler la lettre » dans tous les
             // états : action directe, poubelle (Manu 09/12/2026, même dessin que dans la liste), annulation avec motif
             // confirmée ; masquée quand l'annulation n'est pas permise (lecture seule).
-            <Button variant="ghost" size="icon" aria-label="Annuler la lettre" title="Annuler la lettre" className="text-destructive" onClick={() => setDeleteOpen(true)}>
-              <Trash2 />
-            </Button>
+            <IconAction icon={Trash2} label="Annuler la lettre" onClick={() => setDeleteOpen(true)} tone="danger" />
           )}
         </div>
       </div>
@@ -555,23 +554,23 @@ export function TodayPage() {
       {/* Manu 09/12/2026 : « Informations », même mise en page que « Tours » : titre de
           section hors de la carte, Replier / Déplier à droite sur la même ligne. */}
       <section aria-label="En-tête de la lettre" className="flex flex-col gap-3">
-        <div className="flex min-h-12 items-center justify-between gap-2">
-          <h2 id="fiche-title" className={TYPO.titreSection}>
-            Informations
-          </h2>
-          {!deuxColonnes && (
-            <Button
-              variant="ghost"
-              trailingIcon={ficheOuverte ? ChevronUp : ChevronDown}
-              aria-expanded={ficheOuverte}
-              aria-controls="fiche-contenu"
-              className="-mr-2"
-              onClick={() => setFicheOuverte(!ficheOuverte)}
-            >
-              {ficheOuverte ? "Replier" : readOnly ? "Détails" : "Modifier"}
-            </Button>
-          )}
-        </div>
+        <SectionHeader
+          id="fiche-title"
+          title="Informations"
+          action={
+            !deuxColonnes && (
+              <TextAction
+                trailingIcon={ficheOuverte ? ChevronUp : ChevronDown}
+                aria-expanded={ficheOuverte}
+                aria-controls="fiche-contenu"
+                className="-mr-3"
+                onClick={() => setFicheOuverte(!ficheOuverte)}
+              >
+                {ficheOuverte ? "Replier" : readOnly ? "Détails" : "Modifier"}
+              </TextAction>
+            )
+          }
+        />
         <div className="flex flex-col gap-3 rounded-xl border bg-card p-4 md:p-5">
         {!ficheOuverte && <FicheResume lignes={resumeFiche()} rouge={showMissing} onOpen={() => setFicheOuverte(true)} />}
         <DisclosurePanel id="fiche-contenu" open={ficheOuverte}>
@@ -620,17 +619,16 @@ export function TodayPage() {
           // garde toute la largeur du champ (il était tronqué par le menu « ⋮ »).
           action={
             clientId != null && !readOnly ? (
-              <Button
-                variant="ghost"
+              <TextAction
                 aria-label="Modifier le client"
-                className="min-h-12 px-3 text-muted-foreground"
+                className="-mr-3"
                 onClick={() => {
                   const c = (clients.data ?? []).find((x) => String(x.id) === String(clientId));
                   if (c) void openQuickCreate({ entity: "client", edit: { id: c.id, values: { raison_sociale: c.raison_sociale, adresse: c.adresse, siren: c.siren } } });
                 }}
               >
                 Modifier
-              </Button>
+              </TextAction>
             ) : undefined
           }
         >
@@ -726,16 +724,7 @@ export function TodayPage() {
                         <span className="min-w-0 py-1 pl-3 break-words">{projetLabel(pr)}</span>
                       )}
                       {!readOnly && (
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          className="-my-1 shrink-0 rounded-full"
-                          aria-label={`Retirer le projet ${projetLabel(pr)} de la lettre`}
-                          title="Retirer de la lettre"
-                          onClick={() => void toggleProjet(String(pr.id), false)}
-                        >
-                          <X />
-                        </Button>
+                        <IconAction icon={X} className="-my-1 shrink-0 rounded-full" label={`Retirer le projet ${projetLabel(pr)} de la lettre`} onClick={() => void toggleProjet(String(pr.id), false)} />
                       )}
                     </li>
                   ))}
@@ -753,17 +742,16 @@ export function TodayPage() {
           info={HELP.contact}
           action={
             draft.contact_id != null && !readOnly ? (
-              <Button
-                variant="ghost"
+              <TextAction
                 aria-label="Modifier le contact"
-                className="min-h-12 px-3 text-muted-foreground"
+                className="-mr-3"
                 onClick={() => {
                   const c = (contacts.data ?? []).find((x) => String(x.id) === String(draft.contact_id));
                   if (c) void openQuickCreate({ entity: "contact", edit: { id: c.id, values: { nom: c.nom, email: c.email, tel: c.tel } } });
                 }}
               >
                 Modifier
-              </Button>
+              </TextAction>
             ) : undefined
           }
         >

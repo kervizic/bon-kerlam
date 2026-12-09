@@ -12,7 +12,9 @@
  *   recherche, modifiable, SANS valider ; « Près de moi » : tri par distance ;
  * - étoile « Garder comme site » sur une adresse de chantier ; « + Créer un site ».
  */
-import { ChevronRight, LocateFixed, Navigation2, Pencil, Plus, Star, X } from "lucide-react";
+import { AddTextButton } from "@/components/app/add-text-button";
+import { IconAction } from "@/components/app/icon-action";
+import { ChevronRight, LocateFixed, Navigation2, Pencil, Star, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { nativeControlClass } from "@/components/app/form-field";
 import { SearchForm, searchInputProps } from "@/components/app/search-field";
@@ -142,9 +144,7 @@ export function LieuSheet({ open, which, projets, sites, clientId, current, nume
   };
   const crayon = (entity: "site" | "projet", row: { id: string | number; nom?: string | null; adresse?: string | null; created_by?: string | null }, nom: string) =>
     peutModifier(row, profile) ? (
-      <Button variant="ghost" size="icon" aria-label={`Modifier le ${entity} ${nom}`} title="Modifier" onClick={() => modifier(entity, row)}>
-        <Pencil />
-      </Button>
+      <IconAction icon={Pencil} label={`Modifier le ${entity} ${nom}`} onClick={() => modifier(entity, row)} />
     ) : undefined;
   const choisirProjet = (p: Projet) =>
     choose({ ...(addressPatch(which, { adresse: p.adresse ?? "", lat: p.lat, lon: p.lon }) as Partial<Tour>), projet_id: p.id as number });
@@ -206,9 +206,7 @@ export function LieuSheet({ open, which, projets, sites, clientId, current, nume
       title={adresse}
       onClick={() => choose(addressPatch(which, { adresse, lat, lon }) as Partial<Tour>)}
       action={
-        <Button variant="ghost" size="icon" aria-label="Garder comme site" onClick={() => void garder(adresse, lat, lon)}>
-          <Star />
-        </Button>
+        <IconAction icon={Star} label="Garder comme site" onClick={() => void garder(adresse, lat, lon)} />
       }
     />
   );
@@ -238,9 +236,7 @@ export function LieuSheet({ open, which, projets, sites, clientId, current, nume
           />
         </div>
         {q && (
-          <Button variant="ghost" size="icon" aria-label="Effacer la recherche" onClick={() => (setQ(""), input.current?.focus())}>
-            <X />
-          </Button>
+          <IconAction icon={X} label="Effacer la recherche" onClick={() => (setQ(""), input.current?.focus())} />
         )}
       </SearchForm>
       <div className="flex shrink-0 flex-wrap items-center gap-2">
@@ -250,9 +246,7 @@ export function LieuSheet({ open, which, projets, sites, clientId, current, nume
         <Button variant="secondary" leadingIcon={Navigation2} aria-pressed={!!near} title="Trier les sites du plus proche au plus loin" onClick={() => void toggleNear()}>
           Près de moi
         </Button>
-        <Button
-          variant="ghost"
-          leadingIcon={Plus}
+        <AddTextButton
           className="ml-auto"
           onClick={() => {
             const text = typed;
@@ -262,7 +256,7 @@ export function LieuSheet({ open, which, projets, sites, clientId, current, nume
           }}
         >
           Créer un site
-        </Button>
+        </AddTextButton>
       </div>
       <div data-lieu-liste className="-mx-1 flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto overscroll-contain px-1 pb-2" onScroll={() => input.current?.blur()}>
         {typed ? (

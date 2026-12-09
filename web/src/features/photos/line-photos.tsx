@@ -5,6 +5,7 @@
  * indicateur « en attente d'envoi », visionneuse (précédent / suivant, glisser,
  * flèches du clavier, Échap) avec suppression selon les règles.
  */
+import { IconAction } from "@/components/app/icon-action";
 import { Camera, Clock, ImageIcon } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Sheet } from "@/components/app/sheet";
@@ -130,9 +131,7 @@ export function PhotoButton({ target, ensure, label }: { target: Target | null; 
   return (
     <>
       <span className="relative inline-flex">
-        <Button variant="ghost" size="icon" aria-label={`${label}${photos.length ? ` (${photos.length})` : ""}`} onClick={() => void openSheet()}>
-          <Camera />
-        </Button>
+        <IconAction icon={Camera} label={`${label}${photos.length ? ` (${photos.length})` : ""}`} onClick={() => void openSheet()} />
         {photos.length > 0 && (
           <span aria-hidden="true" className="pointer-events-none absolute -top-1 -right-1 flex size-4 items-center justify-center rounded-full bg-brand text-[10px] font-semibold text-brand-foreground">
             {photos.length}

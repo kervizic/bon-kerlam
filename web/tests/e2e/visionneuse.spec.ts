@@ -13,7 +13,7 @@ const dialog = (page: Page) => page.getByRole("dialog", { name: /Permis de condu
 async function ficheMarc(page: Page) {
   await page.goto("?demo=1&role=admin#/chauffeurs"); // documents d'un chauffeur : admin seul (0035)
   await page.getByRole("button", { name: /^Ouvrir Marc Dubreuil/ }).click();
-  await page.getByRole("button", { name: "Voir Permis de conduire" }).waitFor();
+  await page.getByRole("button", { name: /^Voir Permis/ }).waitFor();
 }
 
 test.describe("visionneuse", () => {
@@ -22,7 +22,7 @@ test.describe("visionneuse", () => {
     const url = page.url();
     const popups: string[] = [];
     page.on("popup", (p) => popups.push(p.url()));
-    const voir = page.getByRole("button", { name: "Voir Permis de conduire" });
+    const voir = page.getByRole("button", { name: /^Voir Permis/ });
     await voir.click();
     const d = dialog(page);
     await expect(d.getByRole("heading")).toHaveText(/Permis de conduire · Recto/);
@@ -69,7 +69,7 @@ test.describe("visionneuse", () => {
 
   test("fichier unique PDF de 3 pages : ni flèches ni compteur, pages qui défilent sans changer de fichier", async ({ page }) => {
     await ficheMarc(page);
-    await page.getByRole("button", { name: "Voir Attestation de formation" }).click();
+    await page.getByRole("button", { name: /^Voir Attestation de formation/ }).click();
     const d = dialog(page);
     await expect(d.getByRole("heading")).toHaveText(/Attestation de formation/);
     await expect(page.getByTestId("viewer-nav")).toHaveCount(0);
@@ -87,7 +87,7 @@ test.describe("visionneuse", () => {
   test("téléchargement : l'original, sans quitter la page", async ({ page, isMobile }) => {
     test.skip(isMobile, "téléchargement de fichier : ordinateur (le mobile passe par la feuille de partage)");
     await ficheMarc(page);
-    await page.getByRole("button", { name: "Voir Permis de conduire" }).click();
+    await page.getByRole("button", { name: /^Voir Permis/ }).click();
     const d = dialog(page);
     await expect.poll(() => d.locator("img").evaluate((el: HTMLImageElement) => el.complete && el.naturalWidth > 1)).toBe(true);
     await d.getByRole("button", { name: "Télécharger", exact: true }).click();
@@ -108,7 +108,7 @@ test.describe("visionneuse", () => {
       });
     });
     await ficheMarc(page);
-    await page.getByRole("button", { name: "Voir Attestation de formation" }).click();
+    await page.getByRole("button", { name: /^Voir Attestation de formation/ }).click();
     await expect(dialog(page).getByRole("img", { name: /^Page 1 sur 3$/ })).toBeVisible();
     let downloads = 0;
     page.on("download", () => downloads++);
@@ -120,7 +120,7 @@ test.describe("visionneuse", () => {
   test("fenêtre étroite (320 px) : le titre se tronque, jamais les boutons", async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 640 });
     await ficheMarc(page);
-    await page.getByRole("button", { name: "Voir Permis de conduire" }).click();
+    await page.getByRole("button", { name: /^Voir Permis/ }).click();
     const d = dialog(page);
     await expect(page.getByTestId("viewer-position")).toHaveText("1 / 2");
     const t = (await d.getByRole("heading").boundingBox())!;
@@ -136,7 +136,7 @@ test.describe("visionneuse", () => {
   test("glisser vers la gauche (document non zoomé) : fichier suivant", async ({ page, browserName }) => {
     test.skip(browserName === "webkit", "geste à la souris : Chromium");
     await ficheMarc(page);
-    await page.getByRole("button", { name: "Voir Permis de conduire" }).click();
+    await page.getByRole("button", { name: /^Voir Permis/ }).click();
     const img = dialog(page).locator("img");
     await expect.poll(() => img.evaluate((el: HTMLImageElement) => el.complete && el.naturalWidth > 1)).toBe(true);
     await page.waitForTimeout(300);

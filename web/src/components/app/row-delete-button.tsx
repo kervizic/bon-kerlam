@@ -1,5 +1,5 @@
 import { Trash2 } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { IconAction } from "@/components/app/icon-action";
 import { cn } from "@/lib/utils";
 
 /**
@@ -16,15 +16,6 @@ import { cn } from "@/lib/utils";
  */
 export function RowDeleteButton({ label, onClick, className }: { label: string; onClick: () => void; className?: string }) {
   return (
-    <Button
-      variant="ghost"
-      size="icon"
-      aria-label={label}
-      title={label}
-      className={cn("size-12 justify-self-end text-muted-foreground hover:text-destructive", className)}
-      onClick={onClick}
-    >
-      <Trash2 />
-    </Button>
+    <IconAction icon={Trash2} label={label} tone="danger" className={cn("justify-self-end", className)} onClick={onClick} />
   );
 }

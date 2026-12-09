@@ -13,6 +13,9 @@
  * la recherche d'adresses BAN, « Ici », « Près de moi » et « Garder comme site »
  * restent à porter.
  */
+import { SectionHeader } from "@/components/app/section-header";
+import { TextAction } from "@/components/app/text-action";
+import { IconAction } from "@/components/app/icon-action";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   ArrowDownUp,
@@ -60,7 +63,6 @@ import { notifyDeleted, notifyError } from "@/lib/notify";
 import { patchRemote } from "@/lib/offline/sync";
 import { trackSave } from "@/lib/sync-status";
 import { LieuSheet } from "./lieu-sheet";
-import { InfoPopover } from "@/components/app/info-popover";
 import { HELP } from "@/lib/help-texts";
 import { openQuickCreate } from "./quick-create-host";
 import { GeoHelpSheet, PhotoButton, PhotoStrip } from "@/features/photos/line-photos";
@@ -367,23 +369,21 @@ export function Tours({
 
   return (
     <section aria-labelledby="tours-title" className="flex flex-col gap-3">
-      <div className="flex items-center justify-between">
-        <h2
-          id="tours-title"
-          className={`flex items-center gap-2 ${TYPO.titreSection}`}
-        >
-          Tours
-          <InfoPopover label="Tours">{HELP.tours}</InfoPopover>
-        </h2>
-        {/* Manu 08/12/2026 : « on a déjà le + » : l'ajout reste ici, mobile compris. */}
-        {!readOnly && (
+      <SectionHeader
+        id="tours-title"
+        title="Tours"
+        info={{ label: "Tours", text: HELP.tours }}
+        action={
+          // Manu 08/12/2026 : « on a déjà le + » : l'ajout reste ici, mobile compris.
+          !readOnly && (
           // Manu 08/12/2026 : texte orange du bouton « Signer », ni contour ni fond
           // (modèle commun de tous les « ajouter », components/app/add-text-button).
           <AddTextButton className="-mr-3" onClick={() => void addTour()}>
             Ajouter un tour
           </AddTextButton>
-        )}
-      </div>
+        )
+        }
+      />
 
       {showDraft && (
         <TourCard
@@ -620,16 +620,7 @@ function TourCard({
           )}
         </h3>
         {!readOnly && tour && (
-          <Button
-            variant="ghost"
-            size="icon"
-            aria-label={`Supprimer le tour n°${numero}`}
-            title={`Supprimer le tour n°${numero}`}
-            className="size-12 text-destructive"
-            onClick={onDelete}
-          >
-            <Trash2 />
-          </Button>
+          <IconAction icon={Trash2} label={`Supprimer le tour n°${numero}`} className="size-12" onClick={onDelete} tone="danger" />
         )}
       </div>
 
@@ -642,14 +633,9 @@ function TourCard({
                 Aller
               </h4>
               {!readOnly && tour && (
-                <Button
-                  variant="ghost"
-                  leadingIcon={ArrowDownUp}
-                  aria-label="Inverser chargement et livraison"
-                  onClick={onSwap}
-                >
+                <TextAction icon={ArrowDownUp} aria-label="Inverser chargement et livraison" className="-mr-3" onClick={onSwap}>
                   Inverser
-                </Button>
+                </TextAction>
               )}
             </div>
             <ol className="flex flex-col gap-3" aria-label="Itinéraire de l'aller">
@@ -674,17 +660,11 @@ function TourCard({
                         )}
                       </button>
                       {url && (
-                        <Button variant="ghost" size="icon" asChild className="size-12">
-                          <a
-                            href={url}
-                            target="_blank"
-                            rel="noreferrer"
-                            aria-label={`Itinéraire vers le lieu de ${nom.toLowerCase()} (ouvre l'app de navigation)`}
-                            title="Itinéraire (app de navigation)"
-                          >
+                        <IconAction asChild label={`Itinéraire vers le lieu de ${nom.toLowerCase()} (ouvre l'app de navigation)`}>
+                          <a href={url} target="_blank" rel="noreferrer">
                             <Navigation />
                           </a>
-                        </Button>
+                        </IconAction>
                       )}
                     </div>
                   </Etape>
@@ -715,16 +695,7 @@ function TourCard({
                   Retour
                 </h4>
                 {!readOnly && (
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    className="size-12 text-destructive"
-                    aria-label="Supprimer le retour"
-                    title="Supprimer le retour"
-                    onClick={() => void removeRetour()}
-                  >
-                    <Trash2 />
-                  </Button>
+                  <IconAction icon={Trash2} className="size-12" label="Supprimer le retour" onClick={() => void removeRetour()} tone="danger" />
                 )}
               </div>
               <ol className="flex flex-col gap-3" aria-label="Itinéraire du retour">

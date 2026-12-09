@@ -3,6 +3,7 @@
  * adresses, contacts signataires, SIREN, fusion réversible des doublons ;
  * sites (portée, client de chantier, GPS, « Ma position », « Près de moi »).
  */
+import { TextAction } from "@/components/app/text-action";
 import { ONGLETS_SANS_PASTILLE } from "@/lib/tabs-style";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { LocateFixed, Navigation2, Plus, RotateCcw, Trash2 } from "lucide-react";
@@ -54,10 +55,10 @@ function ContactsSection({ client }: { client: Client }) {
             <AutoField label="E-mail (obligatoire)" type="email" required value={c.email} missing={m.includes("E-mail")} onSave={(v) => save(c, { email: (v as string) ?? "" })} />
             <AutoField label="Fonction" value={c.fonction} onSave={(v) => save(c, { fonction: v as string | null })} />
             <AutoField label="Habilité à signer" type="checkbox" value={!!c.signataire} onSave={(v) => save(c, { signataire: v === true })} />
-            <Button
-              variant="ghost"
-              leadingIcon={Trash2}
-              className="self-center justify-self-start text-destructive md:justify-self-end"
+            <TextAction
+              icon={Trash2}
+              tone="danger"
+              className="self-center justify-self-start md:justify-self-end"
               onClick={async () => {
                 if (!(await confirm({ title: `Supprimer le contact ${c.nom} ?`, confirmLabel: "Supprimer", destructive: true }))) return;
                 try {
@@ -69,7 +70,7 @@ function ContactsSection({ client }: { client: Client }) {
               }}
             >
               Supprimer ce contact
-            </Button>
+            </TextAction>
           </div>
         );
       })}

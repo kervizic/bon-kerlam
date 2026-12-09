@@ -1,11 +1,11 @@
 /** Tableau des listes bureau sur ordinateur (DataTable @fluid, sans retouche). */
+import { IconAction } from "./icon-action";
 import type { ReactNode } from "react";
 import type { Column as TanColumn } from "@tanstack/react-table";
 import { ArrowDown, ArrowUp, ArrowUpDown } from "lucide-react";
 import { DataTable, useDataTable, type ColumnDef } from "@/components/ui/data-table";
 import { Checkbox } from "@/components/ui/checkbox";
 import { cn } from "@/lib/utils";
-import { Button } from "@/components/ui/button";
 import type { Column, EntityListProps, RowAction } from "./entity-list";
 
 /**
@@ -163,17 +163,7 @@ function InlineRowActions<T>({ row, actions, name }: { row: T; actions: RowActio
   return (
     <span className="flex items-center justify-end gap-1">
       {list.map((a) => (
-        <Button
-          key={a.label}
-          variant="ghost"
-          size="icon"
-          aria-label={`${a.label} : ${name}`}
-          title={a.label}
-          className={a.destructive ? "text-destructive" : undefined}
-          onClick={() => a.onSelect(row)}
-        >
-          {a.icon ? <a.icon /> : null}
-        </Button>
+        <IconAction key={a.label} icon={a.icon} label={`${a.label} : ${name}`} tone={a.destructive ? "danger" : "neutre"} onClick={() => a.onSelect(row)} />
       ))}
     </span>
   );

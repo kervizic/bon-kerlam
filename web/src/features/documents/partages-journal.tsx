@@ -3,12 +3,12 @@
  * arrêt ; « Arrêter » sur un partage encore actif. Chauffeur : les siens ; bureau
  * (admin) : ceux d'un chauffeur. Rien si aucun partage.
  */
+import { SectionHeader } from "@/components/app/section-header";
+import { TextAction } from "@/components/app/text-action";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { confirm } from "@/components/app/confirm";
-import { Button } from "@/components/ui/button";
 import { loadData } from "@/lib/api/queries";
 import type { PartageResume } from "@/lib/api/data";
-import { TYPO } from "@/lib/typo";
 import { hhmm } from "./partage-dialog";
 
 const plur = (n: number, un: string, plusieurs: string) => `${n} ${n > 1 ? plusieurs : un}`;
@@ -37,9 +37,7 @@ export function PartagesJournal({ chauffeurId = null }: { chauffeurId?: number |
 
   return (
     <section aria-labelledby="partages-titre" className="flex flex-col gap-2">
-      <h2 id="partages-titre" className={TYPO.titreSection}>
-        Partages
-      </h2>
+      <SectionHeader id="partages-titre" title="Partages" />
       <ul className="flex flex-col gap-2" aria-label="Journal des partages">
         {partages.map((p) => {
           const mails = p.journal.filter((j) => j.evenement === "mail");
@@ -58,9 +56,9 @@ export function PartagesJournal({ chauffeurId = null }: { chauffeurId?: number |
                 ))}
               </span>
               {p.actif && (
-                <Button variant="ghost" className="shrink-0 text-destructive" onClick={() => void arreter(p)}>
+                <TextAction tone="danger" className="-mr-3 shrink-0" onClick={() => void arreter(p)}>
                   Arrêter
-                </Button>
+                </TextAction>
               )}
             </li>
           );

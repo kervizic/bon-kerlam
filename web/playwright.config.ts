@@ -61,6 +61,7 @@ export default defineConfig({
         "captures-partage.spec.ts",
         "captures-retouches-0912.spec.ts",
         "poignee.spec.ts",
+        "captures-uniformisation.spec.ts",
         "focus-toucher.spec.ts",
         "captures-retouches.spec.ts",
         "captures-documents.spec.ts",

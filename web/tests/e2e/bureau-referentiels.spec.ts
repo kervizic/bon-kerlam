@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { activerSansGeste } from "./helpers/glisser";
 import { expectNoAxeViolations } from "./helpers/axe";
 
 const SCREENS = [
@@ -105,24 +106,31 @@ test("clavier : tri au clavier, ouverture d'une fiche par Entrée, fermeture par
   await expect.poll(() => page.evaluate(() => document.activeElement?.closest("tr")?.textContent ?? "")).not.toBe("");
 });
 
-test("Chauffeurs (admin) : ajouter puis supprimer un document du chauffeur", async ({ page }) => {
+test("Chauffeurs (admin) : documents avec les briques du chauffeur (écran dans la fiche, sélecteur, glisser)", async ({ page }) => {
   await page.goto("?demo=1&role=admin#/chauffeurs");
   await page.getByRole("button", { name: /^Ouvrir / }).first().click();
   const fiche = page.getByRole("dialog").first();
+  // Même liste que le chauffeur : vignette + type + échéance, partage en icône.
+  await expect(fiche.getByRole("list", { name: "Documents" })).toBeVisible();
+  await expect(fiche.getByRole("button", { name: "Partager les documents" })).toBeVisible();
   await fiche.getByRole("button", { name: "Ajouter un document" }).click();
-  const sheet = page.getByRole("dialog", { name: "Nouveau document" });
-  await sheet.getByLabel("Type").selectOption("caces");
-  // Manu 09/12/2026 : plus de numéro ; le formulaire n'a plus de champ « N° ».
-  await expect(sheet.getByLabel("N° (facultatif)")).toHaveCount(0);
-  await sheet.getByLabel("Date d'expiration (facultatif)").fill("2027-03-01");
-  await sheet.getByLabel("Recto (obligatoire)").setInputFiles(new URL("./fixtures/document.png", import.meta.url).pathname);
-  await page.keyboard.press("Escape");
-  const row = page.getByRole("listitem").filter({ hasText: "CACES" });
-  await expect(row).toContainText("Exp. 01/03/2027");
-  await expect(row).not.toContainText("N°");
-  await row.getByRole("button", { name: /^Supprimer/ }).click();
+  // Écran du document DANS la fiche (plus de panneau par-dessus un panneau).
+  await expect(page.getByRole("dialog")).toHaveCount(1);
+  await fiche.getByRole("button", { name: /^CACES/ }).click();
+  await expect(fiche.getByLabel("N° (facultatif)")).toHaveCount(0);
+  await expect(fiche.locator('input[type="file"]:visible')).toHaveCount(0); // plus de champ fichier brut
+  const chooser = page.waitForEvent("filechooser");
+  await fiche.getByRole("button", { name: "Ajouter le recto" }).click();
+  await (await chooser).setFiles({ name: "caces.pdf", mimeType: "application/pdf", buffer: Buffer.from("%PDF-1.4\n%%EOF\n") });
+  await expect(fiche.getByRole("button", { name: "Remplacer" })).toBeVisible();
+  await fiche.getByLabel("Valable jusqu'au").fill("2027-03-01");
+  await expect(fiche.getByRole("status").filter({ hasText: /^Enregistré/ })).toBeVisible();
+  await fiche.getByRole("button", { name: "Documents" }).first().click();
+  const ligne = fiche.getByRole("list", { name: "Documents" }).getByRole("listitem").filter({ hasText: "CACES" });
+  await expect(ligne).toContainText("Valable jusqu'au 01/03/2027");
+  await activerSansGeste(fiche.getByRole("button", { name: "Supprimer : CACES" }).first());
   await page.getByRole("alertdialog").getByRole("button", { name: "Supprimer" }).click();
-  await expect(page.getByRole("listitem").filter({ hasText: "Exp. 01/03/2027" })).toHaveCount(0);
+  await expect(fiche.getByRole("list", { name: "Documents" }).getByText("Valable jusqu'au 01/03/2027")).toHaveCount(0);
 });
 
 test("ancienne adresse « Documents des chauffeurs » : admin -> Chauffeurs, sinon Mes documents", async ({ page }) => {

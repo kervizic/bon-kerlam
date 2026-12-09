@@ -1210,3 +1210,15 @@ Source : kertec-cc-worktrees/ui-refonte-pro/app/src/features/viewer (lecture seu
   le contenu dépasse, sinon léger rebond (avis du skill impeccable) ; croix agrandie.
 - Confirmations : croix pour renoncer, un seul bouton d'action (annulation des lettres,
   « Terminer », confirm() : supprimer, arrêter un partage, se déconnecter…).
+
+## Uniformisation par briques partagées (Manu + skill impeccable, 09/12/2026)
+
+- Briques uniques (src/components/app) : SectionHeader, TextAction (orange ; « danger »
+  rouge), AddTextButton, BackAction (retour, neutre), IconAction (24 px, neutre / marque /
+  danger), Sheet, SwipeRow, confirm(). Test de garde : components/app/briques.test.ts.
+- « Replier / Modifier / Détails », « Modifier » (client, contact), « Inverser »,
+  « Changer de type », « Renvoyer le code » : orange (même brique que « + Ajouter un tour »).
+- Documents du bureau : mêmes briques que l'onglet Documents du chauffeur (liste, glisser,
+  écran dans la fiche, sélecteur, partage) ; vignettes et visionneuse par URL signées.
+- Menu « Plus » du bureau : panneau Sheet (croix, poignée).
+- Tableau complet et propositions : KERLAM/Claude/bon-kerlam-uniformisation-2026-12-09.md.
