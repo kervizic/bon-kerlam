@@ -7,6 +7,7 @@ import { TYPO } from "@/lib/typo";
 import { IconAction } from "@/components/app/icon-action";
 import { X } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { useReducedMotion } from "motion/react";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Drawer, DrawerContent, DrawerDescription, DrawerFooter, DrawerHeader, DrawerTitle } from "@/components/ui/drawer";
@@ -135,6 +136,18 @@ function MobileSheet({
   // déjà la marge de l'encoche du bas, le panneau ne la répète pas.
   const barre = clavier ? 0 : barreMesuree;
   const zone = barre ? `(${visible} - ${barre}px)` : visible;
+  // Barre de menu NETTE (Manu 09/12/2026 : « Le panneau masque le menu ? ») : le voile (flou +
+  // assombrissement) s'arrête au bord haut de la barre, et un calque TRANSPARENT, sans filtre,
+  // couvre la barre : le toucher ferme le panneau sans changer d'onglet. Gardés le temps de
+  // l'animation de fermeture (sinon le voile repasse un instant sur la barre).
+  const [barreVoile, setBarreVoile] = useState(0);
+  // Ajustement pendant le rendu (panneau ouvert : suit la barre ; clavier ouvert = 0).
+  if ((open || barre) && barreVoile !== barre) setBarreVoile(barre);
+  useEffect(() => {
+    if (open || !barreVoile) return;
+    const t = setTimeout(() => setBarreVoile(0), 600);
+    return () => clearTimeout(t);
+  }, [open, barreVoile]);
   // Hauteur normale : au plus 80 % de la zone visible ; agrandi : jusque sous l'en-tête.
   // Clavier ouvert : la zone visible est petite, tout panneau peut la prendre entière.
   const max = clavier ? `calc(${visible} - env(safe-area-inset-top))` : `calc(${zone} * 0.8)`;
@@ -166,6 +179,27 @@ function MobileSheet({
 
   return (
     <Drawer open={open} onOpenChange={onOpenChange} repositionInputs={false}>
+      {barreVoile > 0 &&
+        createPortal(
+          <>
+            <style>{`[data-vaul-overlay]{bottom:${barreVoile}px}`}</style>
+            <div
+              aria-hidden="true"
+              data-barre-capte=""
+              className="fixed inset-x-0 bottom-0 z-50"
+              style={{ height: barreVoile, pointerEvents: "auto" }}
+              onPointerDown={(e) => {
+                e.preventDefault();
+                onOpenChange(false);
+              }}
+              onClick={(e) => {
+                e.preventDefault();
+                e.stopPropagation();
+              }}
+            />
+          </>,
+          document.body,
+        )}
       <DrawerContent
         ref={panneau}
         // La poignée du registre (simple trait décoratif) est remplacée par la nôtre.

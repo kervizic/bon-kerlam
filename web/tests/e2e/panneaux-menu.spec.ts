@@ -48,6 +48,40 @@ test("téléphone : « Signer » et photo se posent au-dessus de la barre de men
   expect(Math.abs(p.basPanneau - p.hautBarre)).toBeLessThanOrEqual(1);
 });
 
+test("téléphone : barre NETTE sous un panneau ouvert ; toucher la barre ferme le panneau sans changer d'onglet", async ({ page, isMobile }) => {
+  test.skip(!isMobile, "téléphone seulement");
+  await page.goto("?demo=1#/mes-lv");
+  const signer = await ouvrirSigner(page);
+  const nav = page.locator('nav[aria-label="Navigation rapide"]');
+  const n = (await nav.boundingBox())!;
+  // Au centre de la barre puis en bas (zone de l'encoche) : le calque du dessus est le calque
+  // transparent sans filtre ; aucun voile ni flou dans la pile (elementsFromPoint ignore la page,
+  // rendue inerte par la modale, mais pas le voile).
+  for (const y of [n.y + n.height / 2, n.y + n.height - 2]) {
+    const pile = await page.evaluate(([x, yy]) =>
+      document.elementsFromPoint(x, yy).map((el) => {
+        const st = getComputedStyle(el);
+        return { capte: el.hasAttribute("data-barre-capte"), voile: el.hasAttribute("data-vaul-overlay"), fond: st.backgroundColor, flou: st.backdropFilter, filtre: st.filter };
+      }), [n.x + n.width / 2, y]);
+    expect(pile[0]?.capte).toBe(true);
+    expect(pile[0]?.fond).toBe("rgba(0, 0, 0, 0)");
+    expect(pile[0]?.filtre).toBe("none");
+    for (const c of pile) {
+      expect(c.voile).toBe(false);
+      expect(["none", ""]).toContain(c.flou);
+    }
+  }
+  // Le voile s'arrête au bord haut de la barre.
+  const voile = (await page.locator("[data-vaul-overlay]").boundingBox())!;
+  expect(voile.y + voile.height).toBeLessThanOrEqual(n.y + 1);
+  // Toucher l'onglet « Bon » (inactif) : le panneau se ferme, on reste sur la Liste.
+  const bon = (await nav.locator("[role=tab]").first().boundingBox())!; // modale : hors arbre accessible
+  await page.mouse.click(bon.x + bon.width / 2, bon.y + bon.height / 2);
+  await expect(signer).toBeHidden();
+  await page.waitForTimeout(800);
+  expect(new URL(page.url()).hash).toBe("#/mes-lv");
+});
+
 test("téléphone : la signature du client reste en plein écran (jusqu'au bas de l'écran)", async ({ page, isMobile }) => {
   test.skip(!isMobile, "téléphone seulement");
   await page.goto("?demo=1#/mes-lv");
@@ -84,6 +118,12 @@ test.describe("captures 393 sombre", () => {
     await ouvrirSigner(page);
     await page.screenshot({ path: `${DIR}/signer-393-sombre.png` });
   });
+  for (const theme of ["sombre", "clair"] as const)
+    test(`v2 : barre nette sous le panneau Signer (${theme})`, async ({ page }) => {
+      await page.goto(`?demo=1&theme=${theme}#/mes-lv`);
+      await ouvrirSigner(page);
+      await page.screenshot({ path: `${DIR}/signer-393-${theme}-v2.png` });
+    });
   test("panneau Photo au-dessus du menu", async ({ page }) => {
     await page.goto("?demo=1&theme=sombre#/mes-lv");
     await page.getByRole("listitem").filter({ hasText: "KER-03042" }).getByRole("button", { name: /^KER-03042/ }).click();
