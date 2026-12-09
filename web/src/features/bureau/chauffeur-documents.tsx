@@ -20,7 +20,7 @@ import type { DocumentChauffeur } from "@/lib/api/types";
 import { PillBadge, type Pill } from "@/components/app/entity-list";
 import { loadData } from "@/lib/api/queries";
 import type { Chauffeur } from "@/lib/api/types";
-import { docTitle, expiryStatus, formatDateFr, sortDocs } from "@/lib/logic/doc-store";
+import { docTitle, expiryStatus, formatDateFr, rowOf, sortDocs } from "@/lib/logic/doc-store";
 import { TYPO } from "@/lib/typo";
 import { LazyViewer } from "@/features/viewer/viewer-lazy";
 import { docViewerItems } from "@/features/viewer/sources";
@@ -44,7 +44,7 @@ function AdminDocSheet({ chauffeur, doc, onClose }: { chauffeur: Chauffeur; doc:
   const send = async (next: Draft, files?: Record<string, Blob>) => {
     if (!next.recto_path) return; // recto obligatoire : rien n'est créé avant
     try {
-      await (await loadData()).sendDocumentOp({ kind: "upsert", docId: next.id, row: { ...next, owner_id: owner, chauffeur_id: owner == null ? chauffeur.id : null }, files });
+      await (await loadData()).sendDocumentOp({ kind: "upsert", docId: next.id, row: { ...(rowOf(next) as Partial<DocumentChauffeur> & { id: string }), owner_id: owner, chauffeur_id: owner == null ? chauffeur.id : null }, files });
       await qc.invalidateQueries({ queryKey: ["bureau", "documents-chauffeur", chauffeur.id] });
     } catch (e) {
       notifyError(`Échec : ${e instanceof Error ? e.message : String(e)}`);
@@ -78,8 +78,8 @@ function AdminDocSheet({ chauffeur, doc, onClose }: { chauffeur: Chauffeur; doc:
             </select>
           )}
         </FormField>
-        {d.type === "autre" && <FormField label="Libellé">{(p) => <input {...p} className={nativeControlClass} defaultValue={d.libelle ?? ""} onBlur={(e) => change({ libelle: e.target.value.trim() || null })} />}</FormField>}
-        <FormField label="N° (facultatif)">{(p) => <input {...p} className={nativeControlClass} defaultValue={d.numero ?? ""} onBlur={(e) => change({ numero: e.target.value.trim() || null })} />}</FormField>
+        {/* Manu 09/12/2026 : ni numéro ni libellé ; « Autre » garde un nom facultatif. */}
+        {d.type === "autre" && <FormField label="Nom (facultatif)">{(p) => <input {...p} className={nativeControlClass} defaultValue={d.libelle ?? ""} onBlur={(e) => change({ libelle: e.target.value.trim() || null })} />}</FormField>}
         <FormField label="Date d'expiration (facultatif)">{(p) => <input {...p} type="date" className={nativeControlClass} defaultValue={d.expiration ?? ""} onChange={(e) => change({ expiration: e.target.value || null })} />}</FormField>
         <FormField label={d.recto_path ? "Recto (remplacer)" : "Recto (obligatoire)"} required>
           {(p) => <input {...p} type="file" accept="image/*,application/pdf" className="text-sm" onChange={(e) => pick("recto", e.target.files?.[0])} />}
@@ -135,7 +135,6 @@ export function ChauffeurDocuments({ chauffeur }: { chauffeur: Chauffeur }) {
                   <li key={d.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border px-3 py-2 text-sm">
                     <span className="font-medium">{docTitle(d as unknown as Parameters<typeof docTitle>[0])}</span>
                     <span className="flex items-center gap-2 text-muted-foreground">
-                      {d.numero ? `N° ${d.numero}` : null}
                       {d.expiration ? ` Exp. ${formatDateFr(d.expiration)}` : null}
                       {pill && <PillBadge pill={pill} />}
                       <Button

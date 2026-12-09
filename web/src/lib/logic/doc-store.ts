@@ -37,9 +37,9 @@ export const TYPE_HINTS: Readonly<Record<string, string>> = {
   permis: "Permis de conduire, recto et verso.",
   carte_conducteur: "Carte à puce du chronotachygraphe (temps de conduite).",
   fco_fimo: "Carte de qualification conducteur (CQC), délivrée après la FIMO / FCO.",
-  caces: "Certificat de conduite d'engin (grue, chariot…) : précisez la catégorie.",
+  caces: "Certificat de conduite d'engin (grue, chariot…).",
   aipr: "Autorisation d'intervention à proximité des réseaux : valable 5 ans, indiquez la date de fin de validité.",
-  autre: "Autre document (visite médicale…) : précisez un libellé.",
+  autre: "Autre document (visite médicale…).",
 };
 
 // Liste « Documents » (Manu 08/12/2026) : type COURT sur la ligne.
@@ -49,7 +49,7 @@ export const SHORT_TYPE: Readonly<Record<string, string>> = {
   fco_fimo: "FCO / FIMO",
   caces: "CACES",
   aipr: "AIPR",
-  autre: "Autre document",
+  autre: "Autre",
 };
 
 // Aide de l'échéance, propre au type (écran d'un document).
@@ -62,13 +62,11 @@ export const EXPIRY_HINTS: Readonly<Record<string, string>> = {
   autre: "Seulement si le document a une date de fin de validité.",
 };
 
-/** Titre court d'une ligne : « Permis », « CACES R482 cat. A », libellé libre pour « Autre ». */
+/** Titre d'une ligne : le TYPE seul (Manu 09/12/2026) ; « Autre » : son nom facultatif, sinon « Autre ». */
 export function docShortTitle(doc: DocRow | null | undefined): string {
-  const lib = doc && doc.libelle ? String(doc.libelle).trim() : "";
   const type = doc?.type ?? "";
-  if (type === "autre") return lib || SHORT_TYPE.autre!;
-  const court = SHORT_TYPE[type] ?? "Document";
-  return lib ? `${court} ${lib}` : court;
+  if (type === "autre") return (doc?.libelle ? String(doc.libelle).trim() : "") || "Autre";
+  return SHORT_TYPE[type] ?? "Document";
 }
 
 const TYPE_RANK: Record<string, number> = Object.fromEntries(DOC_TYPES.map((t, i) => [t.value, i]));
@@ -90,8 +88,8 @@ export interface DocRow {
 export interface DocSqlRow {
   id: string | undefined;
   type: string | null | undefined;
-  libelle: string | null;
-  numero: string | null;
+  /** Seulement pour « Autre » (nom facultatif) ; absent sinon : la valeur en base est gardée. */
+  libelle?: string | null;
   expiration: string | null;
   recto_path: string | null | undefined;
   verso_path: string | null;
@@ -126,11 +124,10 @@ export function typeLabel(type: string | null | undefined): string {
   return t ? t.label : "Document";
 }
 
-/** Titre de carte : « CACES R482 », libellé libre pour « Autre ». */
+/** Titre complet (visionneuse, bureau) : le type seul ; « Autre » : son nom facultatif, sinon « Autre ». */
 export function docTitle(doc: DocRow | null | undefined): string {
-  const lib = (doc && doc.libelle ? String(doc.libelle).trim() : "");
-  if (doc && doc.type === "autre") return lib || "Autre document";
-  return lib ? `${typeLabel(doc ? doc.type : undefined)} ${lib}` : typeLabel(doc && doc.type);
+  if (doc && doc.type === "autre") return (doc.libelle ? String(doc.libelle).trim() : "") || "Autre";
+  return typeLabel(doc && doc.type);
 }
 
 /** Jours entiers jusqu'à l'échéance (date locale). */
@@ -181,12 +178,17 @@ export function isPdfPath(path: string | null | undefined): boolean {
 }
 
 /** Ligne SQL (api.documents_chauffeur) à partir d'un document local. */
+/**
+ * Ligne envoyée (Manu 09/12/2026, « un truc simple ») : type, échéance, fichiers ; le nom
+ * libre seulement pour « Autre ». Le NUMÉRO n'est plus envoyé, ni le libellé des autres
+ * types : les colonnes restent en base (la bêta tourne dessus) et leurs valeurs ne sont
+ * pas effacées (champ absent d'une mise à jour = valeur gardée).
+ */
 export function rowOf(doc: DocRow): DocSqlRow {
   return {
     id: doc.id,
     type: doc.type,
-    libelle: doc.libelle || null,
-    numero: doc.numero || null,
+    ...(doc.type === "autre" ? { libelle: doc.libelle || null } : {}),
     expiration: doc.expiration || null,
     recto_path: doc.recto_path,
     verso_path: doc.verso_path || null,

@@ -552,10 +552,12 @@ export function TodayPage() {
       )}
 
       <div className="flex flex-col gap-4 lg:grid lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:items-start lg:gap-6">
-      <section aria-label="En-tête de la lettre" className="flex flex-col gap-3 rounded-xl border bg-card p-4 md:p-5">
-        <div className="-my-1 flex min-h-12 items-center justify-between gap-2">
+      {/* Manu 09/12/2026 : « Informations », même mise en page que « Tours » : titre de
+          section hors de la carte, Replier / Déplier à droite sur la même ligne. */}
+      <section aria-label="En-tête de la lettre" className="flex flex-col gap-3">
+        <div className="flex min-h-12 items-center justify-between gap-2">
           <h2 id="fiche-title" className={TYPO.titreSection}>
-            Fiche du bon
+            Informations
           </h2>
           {!deuxColonnes && (
             <Button
@@ -570,6 +572,7 @@ export function TodayPage() {
             </Button>
           )}
         </div>
+        <div className="flex flex-col gap-3 rounded-xl border bg-card p-4 md:p-5">
         {!ficheOuverte && <FicheResume lignes={resumeFiche()} rouge={showMissing} onOpen={() => setFicheOuverte(true)} />}
         <DisclosurePanel id="fiche-contenu" open={ficheOuverte}>
         <div className="flex flex-col gap-4 pt-1">
@@ -899,7 +902,8 @@ export function TodayPage() {
       />
         </div>
         </DisclosurePanel>
-      </section>
+              </div>
+</section>
 
       <div className="flex min-w-0 flex-col gap-4">
       <Tours

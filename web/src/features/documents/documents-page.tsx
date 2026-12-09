@@ -14,6 +14,7 @@
  *   automatique, état d'envoi lisible ; suppression confirmée.
  * Données : cache hors ligne + file d'envoi (docs-store), inchangés.
  */
+import { InfoPopover } from "@/components/app/info-popover";
 import { useViewMode } from "@/app/view-mode";
 import { ArrowLeft, Clock, FileText, Pencil, Trash2 } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
@@ -124,7 +125,7 @@ export function DocLine({
   onShow: () => void;
   actions?: RowAction[];
   onAction?: (key: string) => void;
-  swipe?: { enabled: boolean; isOpen: boolean; onOpenChange: (o: boolean) => void; hint?: string };
+  swipe?: { enabled: boolean; isOpen: boolean; onOpenChange: (o: boolean) => void; hint?: boolean };
 }) {
   const titre = docShortTitle(doc);
   return (
@@ -223,8 +224,9 @@ export function DocumentsPage() {
   }
 
   const actionsOf = (d: Doc): RowAction[] => [
-    { key: "modifier", label: "Modifier", ariaLabel: `Modifier : ${docShortTitle(d)}`, icon: Pencil, tone: "neutre" },
+    // Ordre Manu 09/12/2026 : supprimer, puis modifier au bord droit.
     { key: "supprimer", label: "Supprimer", ariaLabel: `Supprimer : ${docShortTitle(d)}`, icon: Trash2, tone: "danger" },
+    { key: "modifier", label: "Modifier", ariaLabel: `Modifier : ${docShortTitle(d)}`, icon: Pencil, tone: "neutre" },
   ];
 
   return (
@@ -234,9 +236,17 @@ export function DocumentsPage() {
       <h1 id="page-title" className={mode === "chauffeur" ? "sr-only" : TYPO.titrePage}>
         Documents
       </h1>
-      <AddTextButton className="-ml-3 self-start" onClick={() => open("nouveau")}>
-        Ajouter un document
-      </AddTextButton>
+      <div className="flex items-center justify-between gap-3">
+        <AddTextButton className="-ml-3" onClick={() => open("nouveau")}>
+          Ajouter un document
+        </AddTextButton>
+        {/* Aide du geste, en permanence (Manu 09/12/2026). */}
+        <InfoPopover label="Actions des documents" side="bottom" className="mr-3.5">
+          {coarse
+            ? "Touchez un document pour l'afficher. Glissez-le vers la gauche pour le modifier ou le supprimer."
+            : "Cliquez sur un document pour l'afficher. Survolez-le pour le modifier ou le supprimer."}
+        </InfoPopover>
+      </div>
       {docs.length === 0 ? (
         <EmptyState icon={FileText} title="Aucun document." description="Ajoutez votre permis, votre carte conducteur… Ils restent consultables hors ligne." />
       ) : (
@@ -248,7 +258,7 @@ export function DocumentsPage() {
               onShow={() => setShowing({ doc: d, side: d.recto_path ? "recto" : "verso" })}
               actions={actionsOf(d)}
               onAction={(k) => (k === "modifier" ? open(d.id!) : void remove(d))}
-              swipe={{ enabled: coarse, isOpen: openSwipe === d.id, onOpenChange: (o) => setOpenSwipe(o ? d.id! : null), hint: i === 0 ? "documents" : undefined }}
+              swipe={{ enabled: coarse, isOpen: openSwipe === d.id, onOpenChange: (o) => setOpenSwipe(o ? d.id! : null), hint: i === 0 }}
             />
           ))}
         </ul>
@@ -300,7 +310,6 @@ function DocEditor({
 
   const change = (patch: Partial<Draft>, immediate: boolean) => {
     const next = { ...draft, ...patch };
-    if (next.type !== "caces" && next.type !== "autre") next.libelle = null;
     setDraft(next);
     if (timer.current) clearTimeout(timer.current);
     if (immediate) void persist(next);
@@ -350,14 +359,14 @@ function DocEditor({
   };
 
   const type = draft.type ?? null;
-  const titre = exists || type ? docShortTitle({ ...draft, libelle: type === "autre" ? draft.libelle : null }) : "Nouveau document";
+  const titre = exists || type ? docShortTitle(draft) : "Nouveau document";
 
   return (
     <div className="mx-auto flex max-w-2xl flex-col gap-5">
       <div className="flex flex-col gap-1">
         <BackToList onBack={back} />
         <h1 id="page-title" className={TYPO.titrePage}>
-          {exists && type === "autre" ? docShortTitle(draft) : titre}
+          {titre}
         </h1>
         <p className="min-h-5 text-sm text-muted-foreground" role="status" aria-live="polite">
           {state}
@@ -391,9 +400,10 @@ function DocEditor({
             </p>
           )}
 
-          {(type === "caces" || type === "autre") && (
-            <FormField label={type === "caces" ? "Catégorie (ex. R482 cat. A)" : "Nom du document"}>
-              {(p) => <input {...p} maxLength={80} className={nativeControlClass} value={draft.libelle ?? ""} onChange={(e) => change({ libelle: e.target.value || null }, false)} />}
+          {/* Manu 09/12/2026 : type + échéance + photos ; « Autre » seul garde un nom facultatif. */}
+          {type === "autre" && (
+            <FormField label="Nom (facultatif)">
+              {(p) => <input {...p} maxLength={80} placeholder="Autre" className={nativeControlClass} value={draft.libelle ?? ""} onChange={(e) => change({ libelle: e.target.value || null }, false)} />}
             </FormField>
           )}
 
@@ -417,10 +427,6 @@ function DocEditor({
           <FormField label="Valable jusqu'au" help={EXPIRY_HINTS[type]}>
             {(p) => <input {...p} type="date" className={cn(nativeControlClass, "max-w-xs")} value={draft.expiration ?? ""} onChange={(e) => change({ expiration: e.target.value || null }, true)} />}
           </FormField>
-          <FormField label="Numéro (facultatif)">
-            {(p) => <input {...p} maxLength={60} className={cn(nativeControlClass, "max-w-xs")} value={draft.numero ?? ""} onChange={(e) => change({ numero: e.target.value || null }, false)} />}
-          </FormField>
-
           {exists && (
             <Button
               variant="destructive"

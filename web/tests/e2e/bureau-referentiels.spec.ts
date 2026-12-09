@@ -112,15 +112,17 @@ test("Chauffeurs (admin) : ajouter puis supprimer un document du chauffeur", asy
   await fiche.getByRole("button", { name: "Ajouter un document" }).click();
   const sheet = page.getByRole("dialog", { name: "Nouveau document" });
   await sheet.getByLabel("Type").selectOption("caces");
-  await sheet.getByLabel("N° (facultatif)").fill("CAC-42");
-  await sheet.getByLabel("N° (facultatif)").blur();
+  // Manu 09/12/2026 : plus de numéro ; le formulaire n'a plus de champ « N° ».
+  await expect(sheet.getByLabel("N° (facultatif)")).toHaveCount(0);
+  await sheet.getByLabel("Date d'expiration (facultatif)").fill("2027-03-01");
   await sheet.getByLabel("Recto (obligatoire)").setInputFiles(new URL("./fixtures/document.png", import.meta.url).pathname);
   await page.keyboard.press("Escape");
   const row = page.getByRole("listitem").filter({ hasText: "CACES" });
-  await expect(row).toContainText("N° CAC-42");
+  await expect(row).toContainText("Exp. 01/03/2027");
+  await expect(row).not.toContainText("N°");
   await row.getByRole("button", { name: /^Supprimer/ }).click();
   await page.getByRole("alertdialog").getByRole("button", { name: "Supprimer" }).click();
-  await expect(page.getByRole("listitem").filter({ hasText: "CAC-42" })).toHaveCount(0);
+  await expect(page.getByRole("listitem").filter({ hasText: "Exp. 01/03/2027" })).toHaveCount(0);
 });
 
 test("ancienne adresse « Documents des chauffeurs » : admin -> Chauffeurs, sinon Mes documents", async ({ page }) => {

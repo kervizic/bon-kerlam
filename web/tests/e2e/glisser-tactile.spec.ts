@@ -24,6 +24,16 @@ test.describe("listes : glisser vers la gauche, sans « ⋮ »", () => {
     await aucunMenu(page);
     await glisserAGauche(page, l1);
     for (const a of ["signer", "pdf", "annuler"]) await expect(l1.locator(`[data-action="${a}"]`)).toBeInViewport();
+    // Ordre Manu 09/12/2026 : poubelle, PDF, signer au bord droit ; icônes seules, nom accessible.
+    const xs = await Promise.all(["annuler", "pdf", "signer"].map(async (a) => (await l1.locator(`[data-action="${a}"]`).boundingBox())!.x));
+    expect(xs[0]).toBeLessThan(xs[1]!);
+    expect(xs[1]).toBeLessThan(xs[2]!);
+    for (const a of ["annuler", "pdf", "signer"]) {
+      await expect(l1.locator(`[data-action="${a}"]`)).toHaveText("");
+      expect((await l1.locator(`[data-action="${a}"]`).boundingBox())!.width).toBeGreaterThanOrEqual(48);
+    }
+    await expect(l1.locator('[data-action="annuler"]')).toHaveAttribute("aria-label", "Annuler la lettre KER-03042");
+    await expect(page.getByRole("button", { name: "Aide : Actions des lettres" })).toBeVisible();
     // Une seule ligne ouverte : ouvrir l2 referme l1.
     await glisserAGauche(page, l2);
     await expect(l2.locator('[data-action="annuler"]')).toBeInViewport();
@@ -63,6 +73,19 @@ test.describe("listes : glisser vers la gauche, sans « ⋮ »", () => {
     await expect(page.getByRole("tab", { name: "À signer" })).toHaveAttribute("aria-selected", "true");
   });
 
+  test("lettres bureau à 360 px : onglets, loupe et ⓘ sur une seule ligne", async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 780 });
+    await page.goto("?demo=1#/lv");
+    await page.getByText("KER-03042").first().waitFor();
+    const centre = async (l: import("@playwright/test").Locator) => {
+      const b = (await l.boundingBox())!;
+      return Math.round(b.y + b.height / 2);
+    };
+    const c = await centre(page.getByRole("tablist", { name: "Filtrer les lettres" }));
+    expect(await centre(page.getByRole("button", { name: "Rechercher une lettre" }))).toBe(c);
+    expect(await centre(page.getByRole("button", { name: "Aide : Actions des lettres" }))).toBe(c);
+  });
+
   test("documents : toucher = visionneuse ; glisser = Modifier puis Supprimer (rouge, à droite)", async ({ page }) => {
     await page.goto("?demo=1#/mes-documents");
     const ligne = page.getByRole("list", { name: "Documents" }).getByRole("listitem").filter({ hasText: "Permis" });
@@ -75,7 +98,10 @@ test.describe("listes : glisser vers la gauche, sans « ⋮ »", () => {
     const modifier = ligne.locator('[data-action="modifier"]');
     const supprimer = ligne.locator('[data-action="supprimer"]');
     await expect(modifier).toBeInViewport();
-    expect((await supprimer.boundingBox())!.x).toBeGreaterThan((await modifier.boundingBox())!.x);
+    // Ordre Manu 09/12/2026 : supprimer, puis modifier au bord droit ; icônes seules.
+    expect((await modifier.boundingBox())!.x).toBeGreaterThan((await supprimer.boundingBox())!.x);
+    await expect(modifier).toHaveText("");
+    await expect(modifier).toHaveAttribute("aria-label", "Modifier : Permis");
     await modifier.tap();
     await expect(page).toHaveURL(/#\/mes-documents\?doc=/);
     await expect(page.getByRole("heading", { level: 1, name: "Permis" })).toBeVisible();
@@ -93,5 +119,30 @@ test.describe("listes : glisser vers la gauche, sans « ⋮ »", () => {
     await expect(page.getByRole("button", { name: "Supprimer : Permis" })).toBeAttached();
     await page.goto("?demo=1#/mes-lv");
     await expect(page.getByRole("button", { name: "Exporter en PDF KER-03042" })).toBeAttached();
+  });
+});
+
+test.describe("indice du glisser (Manu 09/12/2026)", () => {
+  test.beforeEach(({ isMobile }) => test.skip(!isMobile, "écran tactile"));
+
+  test("sursaut à chaque ouverture tant qu'aucun glisser n'a réussi, plus jamais ensuite", async ({ page }) => {
+    await page.addInitScript(() => ((window as { __indiceGlisser?: boolean }).__indiceGlisser = true));
+    const premiere = () => page.getByRole("list", { name: "Lettres à signer" }).getByRole("listitem").first();
+    await page.goto("?demo=1#/mes-lv");
+    await expect(premiere()).toHaveAttribute("data-indice-joue", "true");
+    // 2e ouverture sans glisser : rejoué.
+    await page.goto("?demo=1#/mes-documents");
+    await expect(page.getByRole("list", { name: "Documents" }).getByRole("listitem").first()).toHaveAttribute("data-indice-joue", "true");
+    await page.goto("?demo=1#/mes-lv");
+    await expect(premiere()).toHaveAttribute("data-indice-joue", "true");
+    // Un glisser réussi (sur n'importe quelle ligne) : plus jamais.
+    await page.waitForTimeout(1500);
+    await glisserAGauche(page, page.getByRole("list", { name: "Lettres à signer" }).getByRole("listitem").nth(1));
+    expect(await page.evaluate(() => localStorage.getItem("kerlam.glisser-reussi"))).toBe("1");
+    await page.goto("?demo=1#/mes-documents");
+    await page.goto("?demo=1#/mes-lv");
+    await premiere().waitFor();
+    await page.waitForTimeout(1500);
+    await expect(premiere()).not.toHaveAttribute("data-indice-joue");
   });
 });

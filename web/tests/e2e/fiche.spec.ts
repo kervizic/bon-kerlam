@@ -11,6 +11,19 @@ async function nouveauBon(page: Page) {
 const ajouterTour = (page: Page) => page.getByRole("button", { name: "Ajouter un tour" }).click();
 const resume = (page: Page) => page.getByRole("region", { name: "En-tête de la lettre" }).locator("dl");
 
+test("« Informations » : même mise en page que « Tours » (titre hors de la carte, même style)", async ({ page }) => {
+  await nouveauBon(page);
+  const info = page.getByRole("heading", { level: 2, name: "Informations" });
+  const tours = page.getByRole("heading", { level: 2, name: /^Tours/ });
+  await expect(info).toBeVisible();
+  await expect(page.getByText("Fiche du bon", { exact: true })).toHaveCount(0);
+  const style = (h: typeof info) => h.evaluate((el) => [getComputedStyle(el).fontSize, getComputedStyle(el).fontWeight].join(" "));
+  expect(await style(info)).toBe(await style(tours));
+  // Titre hors de la carte : son parent n'a pas de bordure de carte.
+  expect(await info.evaluate((el) => !!el.closest(".rounded-xl.border"))).toBe(false);
+  expect(await tours.evaluate((el) => !!el.closest(".rounded-xl.border"))).toBe(false);
+});
+
 test.describe("Fiche du bon repliable (mobile)", () => {
   test.beforeEach(({ isMobile }) => test.skip(!isMobile, "mobile : la fiche se replie"));
 

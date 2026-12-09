@@ -109,9 +109,11 @@ export function sortRows<T>(rows: T[], columns: Column<T>[], sort: SortState): T
 
 /** Actions d'une carte au format des lignes à glisser (une seule ouverte à la fois). */
 function swipeActions<T>(row: T, actions: RowAction<T>[], name: string): RowActionSwipe[] {
+  // Destructif à gauche, principal au bord droit (Manu 09/12/2026).
   return actions
     .filter((a) => !a.hidden?.(row))
-    .map((a, i) => ({ key: String(i), label: a.label, ariaLabel: `${a.label} : ${name}`, icon: a.icon ?? Ellipsis, tone: a.destructive ? "danger" : "neutre" }));
+    .map((a, i): RowActionSwipe => ({ key: String(i), label: a.label, ariaLabel: `${a.label} : ${name}`, icon: a.icon ?? Ellipsis, tone: a.destructive ? "danger" : "neutre" }))
+    .sort((a, b) => Number(b.tone === "danger") - Number(a.tone === "danger"));
 }
 
 const textOf = (n: ReactNode): string => (typeof n === "string" || typeof n === "number" ? String(n) : "");
@@ -167,8 +169,8 @@ export function EntityList<T>(props: EntityListProps<T>) {
   else
     body = (
       <ul className="flex flex-col gap-2" aria-label={label}>
-        {visible.map((r) => (
-          <EntityCard key={rowKey(r)} row={r} {...{ cardTitle, cardSubtitle, pills, onOpen }} name={name(r)} actions={actions} coarse={coarse} isOpen={openKey === rowKey(r)} onOpenChange={(o) => setOpenKey(o ? rowKey(r) : null)} />
+        {visible.map((r, i) => (
+          <EntityCard key={rowKey(r)} hint={i === 0} row={r} {...{ cardTitle, cardSubtitle, pills, onOpen }} name={name(r)} actions={actions} coarse={coarse} isOpen={openKey === rowKey(r)} onOpenChange={(o) => setOpenKey(o ? rowKey(r) : null)} />
         ))}
       </ul>
     );
@@ -202,7 +204,9 @@ function EntityCard<T>({
   coarse,
   isOpen,
   onOpenChange,
+  hint,
 }: Pick<EntityListProps<T>, "cardTitle" | "cardSubtitle" | "pills" | "onOpen"> & {
+  hint?: boolean;
   row: T;
   name: string;
   actions: RowAction<T>[];
@@ -213,7 +217,7 @@ function EntityCard<T>({
   const list = swipeActions(row, actions, name);
   const run = (key: string) => actions.filter((a) => !a.hidden?.(row))[Number(key)]?.onSelect(row);
   return (
-    <SwipeRow actions={list} onAction={run} enabled={coarse && list.length > 0} isOpen={isOpen} onOpenChange={onOpenChange}>
+    <SwipeRow actions={list} onAction={run} enabled={coarse && list.length > 0} isOpen={isOpen} onOpenChange={onOpenChange} hint={hint}>
       {({ consumeDrag }) => (
         <div className="flex items-start gap-2 p-3">
           <button

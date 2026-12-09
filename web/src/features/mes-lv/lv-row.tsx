@@ -49,12 +49,13 @@ interface LvRowProps {
   swipeEnabled: boolean;
   isOpen: boolean;
   onSwipeOpenChange: (open: boolean) => void;
-  /** Indice du geste (première ligne de la liste, une fois par appareil). */
-  hint?: string;
+  /** Indice du geste (première ligne de la liste, tant qu'aucun glisser n'a réussi). */
+  hint?: boolean;
 }
 
 export function LvRow({ lv, title, lines, signable, aCompleter, selected, onSelect, onOpen, onAction, swipeEnabled, isOpen, onSwipeOpenChange, hint }: LvRowProps) {
-  const actions: RowAction[] = swipeActionsFor({ statut: lv.statut }, { signable }).map((a) => ({
+  // Ordre Manu 09/12/2026 : poubelle (annuler), PDF, signer au bord droit.
+  const actions: RowAction[] = [...swipeActionsFor({ statut: lv.statut }, { signable })].reverse().map((a) => ({
     key: a.key,
     label: LABELS[a.key],
     ariaLabel: `${ARIA[a.key]} ${lv.numero ?? ""}`.trim(),

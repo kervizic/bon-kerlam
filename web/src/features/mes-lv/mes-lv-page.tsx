@@ -3,6 +3,7 @@
  * sélection, barre de sélection, glisser, annulation avec motif).
  * Filtres en onglets segmentés (À signer / Signées / Annulées ; 0041 : plus de corbeille).
  */
+import { InfoPopover } from "@/components/app/info-popover";
 import { ONGLETS_SANS_PASTILLE } from "@/lib/tabs-style";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Ban, FileDown, PenLine, Trash2 } from "lucide-react";
@@ -167,14 +168,27 @@ export function MesLvPage({ bureau = false }: { bureau?: boolean } = {}) {
         }
       />
 
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <Tabs className={ONGLETS_SANS_PASTILLE} aria-label="Filtrer les lettres" selectedIndex={FILTERS.findIndex((f) => f.id === filter)} onSelect={(i) => changeFilter(FILTERS[i]!.id)}>
+      {/* 360 px (bureau : onglets + loupe + ⓘ sur une ligne, Manu 09/12/2026) : marges
+          internes des onglets et espacements réduits sous 380 px ; la zone tactile du ⓘ
+          s'étend vers la droite sans sortir de l'écran ni empiéter sur la loupe (40 × 48 px). */}
+      <div className="flex flex-wrap items-center justify-between gap-3 max-[379px]:gap-1">
+        <Tabs className={`${ONGLETS_SANS_PASTILLE} max-[379px]:[&_[role=tab]]:!px-2`} aria-label="Filtrer les lettres" selectedIndex={FILTERS.findIndex((f) => f.id === filter)} onSelect={(i) => changeFilter(FILTERS[i]!.id)}>
           {FILTERS.map((f, i) => (
             <TabsItem key={f.id} index={i} label={f.label} />
           ))}
         </Tabs>
-        {bureau && filter !== "annulees" && wide && search.trigger}
-        {bureau && filter !== "annulees" && !wide && search.trigger}
+        <span className="ml-auto flex items-center gap-3 max-[379px]:gap-1">
+          {bureau && filter !== "annulees" && wide && search.trigger}
+          {bureau && filter !== "annulees" && !wide && search.trigger}
+          {/* Aide du geste, en permanence (Manu 09/12/2026), tout à droite de la ligne des onglets. */}
+          <InfoPopover label="Actions des lettres" side="bottom" className="max-[379px]:after:-left-1 max-[379px]:after:-right-4">
+            {coarse
+              ? "Glissez une lettre vers la gauche pour la signer, l'exporter en PDF ou l'annuler."
+              : bureau && wide
+                ? "Les icônes au bout de chaque ligne permettent d'annuler, d'exporter en PDF ou de signer."
+                : "Survolez une lettre pour afficher ses actions : annuler, exporter en PDF, signer."}
+          </InfoPopover>
+        </span>
       </div>
       {bureau && filter !== "annulees" && search.panel}
 
@@ -268,10 +282,11 @@ export function MesLvPage({ bureau = false }: { bureau?: boolean } = {}) {
             onOpen={(lv) => navigate("/today", { state: { lvId: lv.id } })}
             openLabel={(lv) => lvRowTitle(lv, refs)}
             select={{ can: (lv) => filter === "a-signer" && isSignable(lv), is: (lv) => selection.has(lv.id), onChange: (lv, c) => toggle(lv, c) }}
+            // Même ordre que le glisser (Manu 09/12/2026) : annuler, PDF, signer à droite.
             actions={[
-              { label: "Signer", icon: PenLine, onSelect: (lv) => onAction(lv, "signer"), hidden: (lv) => !(filter === "a-signer" && isSignable(lv)) && !signatureManageState(lv) },
-              { label: "Exporter en PDF", icon: FileDown, onSelect: (lv) => onAction(lv, "pdf") },
               { label: "Annuler la lettre", icon: Trash2, destructive: true, onSelect: (lv) => onAction(lv, "annuler"), hidden: (lv) => lv.statut === "signee" },
+              { label: "Exporter en PDF", icon: FileDown, onSelect: (lv) => onAction(lv, "pdf") },
+              { label: "Signer", icon: PenLine, onSelect: (lv) => onAction(lv, "signer"), hidden: (lv) => !(filter === "a-signer" && isSignable(lv)) && !signatureManageState(lv) },
             ]}
             emptyTitle="Aucune lettre de voiture."
           />
@@ -294,7 +309,7 @@ export function MesLvPage({ bureau = false }: { bureau?: boolean } = {}) {
               swipeEnabled={coarse}
               isOpen={openSwipe === lv.id}
               onSwipeOpenChange={(o) => setOpenSwipe(o ? lv.id : null)}
-              hint={i === 0 && coarse ? "lettres" : undefined}
+              hint={i === 0 && coarse}
             />
           ))}
         </ul>

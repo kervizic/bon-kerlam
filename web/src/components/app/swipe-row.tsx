@@ -9,8 +9,9 @@
  *   cf. `HoverActions`) ;
  * - lecteurs d'écran : les mêmes actions en boutons masqués à l'œil
  *   (sr-only) : VoiceOver / TalkBack ne peuvent pas « glisser » une ligne.
- * Indice du geste : la première fois, la ligne marquée `hint` s'écarte d'un
- * cran puis revient (une fois par appareil et par liste, jamais en mouvement réduit).
+ * Ordre (Manu 09/12/2026) : de gauche à droite, l'action destructive d'abord, l'action
+ * principale au bord droit, sous le pouce. Icônes seules, sans texte (nom accessible).
+ * Indice du geste : voir lib/swipe-hint.ts.
  */
 import { animate, motion, useMotionValue, useReducedMotion } from "motion/react";
 import type { LucideIcon } from "lucide-react";
@@ -18,13 +19,15 @@ import { useEffect, useState, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { spring } from "@/lib/springs";
 import { cn } from "@/lib/utils";
+import { glisserDejaReussi, noterGlisserReussi, saisieEnCours } from "@/lib/swipe-hint";
 
-export const SWIPE_ACTION_WIDTH = 84;
+/** Icônes seules (Manu 09/12/2026) : 64 px par action, cible ≥ 48 px. */
+export const SWIPE_ACTION_WIDTH = 64;
 export const SWIPE_OPEN_RATIO = 0.4;
 
 export interface RowAction {
   key: string;
-  /** Libellé visible sous l'icône (court). */
+  /** Libellé court (titre au survol sur ordinateur) ; JAMAIS affiché dans le glisser. */
   label: string;
   /** Nom accessible complet (« Modifier : Permis »). */
   ariaLabel: string;
@@ -45,8 +48,8 @@ interface SwipeRowProps {
   enabled: boolean;
   isOpen: boolean;
   onOpenChange: (open: boolean) => void;
-  /** Indice du geste à jouer sur cette ligne (clé localStorage), une seule fois. */
-  hint?: string;
+  /** Ligne qui joue l'indice du geste (première ligne de la liste). */
+  hint?: boolean;
   className?: string;
   /** `consumeDrag()` : vrai (une fois) si le toucher était un glisser, à tester avant d'ouvrir. */
   children: (api: { consumeDrag: () => boolean }) => ReactNode;
@@ -78,33 +81,40 @@ export function SwipeRow({ actions, onAction, enabled, isOpen, onOpenChange, hin
     };
   });
   const reduce = useReducedMotion();
+  const [hintPlayed, setHintPlayed] = useState(false);
 
   useEffect(() => {
     const c = animate(x, isOpen ? -panel : 0, spring.moderate);
     return () => c.stop();
   }, [isOpen, panel, x]);
 
+  // Indice : sursaut à chaque ouverture de la liste tant qu'aucun glisser n'a réussi
+  // (lib/swipe-hint.ts) ; jamais en mouvement réduit, pendant une saisie ou un défilement.
+  // Sous automate, seulement si le test le demande (la ligne bougerait sous le doigt simulé).
   useEffect(() => {
-    // Pas sous automate (tests, captures) : la ligne bougerait sous le doigt simulé.
-    if (!hint || !enabled || reduce || isOpen || navigator.webdriver) return;
-    const key = `kerlam.indice-glisser.${hint}`;
-    try {
-      if (localStorage.getItem(key)) return;
-    } catch {
-      return;
-    }
+    const automate = navigator.webdriver && !(window as { __indiceGlisser?: boolean }).__indiceGlisser;
+    if (!hint || !enabled || reduce || automate || glisserDejaReussi()) return;
+    let annule = false;
+    const annuler = () => {
+      annule = true;
+    };
+    window.addEventListener("scroll", annuler, { passive: true, capture: true });
+    window.addEventListener("touchmove", annuler, { passive: true });
     const t = setTimeout(async () => {
-      try {
-        localStorage.setItem(key, "1");
-      } catch {
-        /* stockage indisponible : l'indice rejouera, sans gravité */
-      }
-      await animate(x, -Math.min(panel, 72), spring.moderate);
-      await new Promise((r) => setTimeout(r, 550));
-      await animate(x, 0, spring.moderate);
+      window.removeEventListener("scroll", annuler, { capture: true });
+      window.removeEventListener("touchmove", annuler);
+      if (annule || saisieEnCours() || x.get() !== 0) return;
+      setHintPlayed(true);
+      await animate(x, -Math.min(panel, 56), spring.moderate);
+      await new Promise((r) => setTimeout(r, 500));
+      if (x.get() < 0 && x.get() > -panel) await animate(x, 0, spring.moderate);
     }, 700);
-    return () => clearTimeout(t);
-    // Une seule fois au montage de la ligne désignée.
+    return () => {
+      clearTimeout(t);
+      window.removeEventListener("scroll", annuler, { capture: true });
+      window.removeEventListener("touchmove", annuler);
+    };
+    // Une fois par montage de la ligne désignée (= ouverture de la liste).
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [hint, enabled]);
 
@@ -114,7 +124,7 @@ export function SwipeRow({ actions, onAction, enabled, isOpen, onOpenChange, hin
   };
 
   return (
-    <li className={cn("group relative overflow-hidden rounded-xl border bg-card", className)} data-ouvert={isOpen || undefined}>
+    <li className={cn("group relative overflow-hidden rounded-xl border bg-card", className)} data-ouvert={isOpen || undefined} data-indice-joue={hintPlayed || undefined}>
       {enabled && (
         <div className="absolute inset-y-0 right-0 flex" aria-hidden="true">
           {actions.map((a) => (
@@ -123,12 +133,14 @@ export function SwipeRow({ actions, onAction, enabled, isOpen, onOpenChange, hin
               type="button"
               tabIndex={-1}
               data-action={a.key}
+              aria-label={a.ariaLabel}
+              title={a.label}
               style={{ width: SWIPE_ACTION_WIDTH }}
-              className={cn("flex flex-col items-center justify-center gap-1 text-sm font-medium", TONE[a.tone ?? "neutre"])}
+              className={cn("flex items-center justify-center", TONE[a.tone ?? "neutre"])}
               onClick={() => run(a.key)}
             >
-              <a.icon className="size-5" aria-hidden="true" />
-              {a.label}
+              {/* Icône seule, plus grande puisqu'il n'y a plus de texte (Manu 09/12/2026). */}
+              <a.icon className="size-7" aria-hidden="true" />
             </button>
           ))}
         </div>
@@ -145,6 +157,7 @@ export function SwipeRow({ actions, onAction, enabled, isOpen, onOpenChange, hin
         onDragEnd={(_, info) => {
           drag.release();
           const opened = -x.get() > panel * SWIPE_OPEN_RATIO;
+          if (opened && info.offset.x < 0) noterGlisserReussi();
           onOpenChange(opened && info.offset.x < 0 ? true : opened);
           if (!opened) void animate(x, 0, spring.moderate);
         }}

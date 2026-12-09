@@ -12,7 +12,9 @@ async function addDoc(page: Page) {
   await expect(page).toHaveURL(/\?doc=nouveau$/);
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await page.getByRole("button", { name: /^Autre/ }).click();
-  await page.getByLabel("Nom du document").fill("Attestation test");
+  // « Autre » : seul type avec un nom (facultatif) ; ni numéro ni libellé ailleurs.
+  await expect(page.getByLabel("Numéro (facultatif)")).toHaveCount(0);
+  await page.getByLabel("Nom (facultatif)").fill("Attestation test");
   // UN bouton par face, sélecteur du téléphone (photo, photothèque ou fichier).
   await expect(page.getByTestId("doc-input")).toHaveAttribute("accept", "image/*,application/pdf");
   await expect(page.getByTestId("doc-input")).not.toHaveAttribute("capture", /.*/);
@@ -24,7 +26,6 @@ async function addDoc(page: Page) {
   await scanner.getByRole("button", { name: "Valider" }).click();
   await expect(scanner).toBeHidden();
   await expect(page.getByRole("button", { name: "Remplacer" })).toBeVisible();
-  await page.getByLabel("Numéro (facultatif)").fill("12AB34567");
   await page.getByLabel("Valable jusqu'au").fill("2027-03-01");
   await expect(page.getByRole("status").filter({ hasText: /^Enregistré/ })).toBeVisible();
   await page.getByRole("button", { name: "Documents" }).first().click();
@@ -38,7 +39,11 @@ test.describe("Documents (mode démo)", () => {
     await expect(list.getByRole("listitem")).toHaveCount(6);
     await expect(list.getByRole("button", { name: "Montrer" })).toHaveCount(0);
     await expect(list.getByRole("listitem").filter({ hasText: "Carte conducteur" }).locator('[data-status="soon"]')).toContainText("Valable jusqu'au");
-    await expect(list.getByRole("listitem").filter({ hasText: "CACES R482 cat. A" }).locator('[data-status="expired"]')).toContainText("Expiré depuis le");
+    await expect(list.getByRole("listitem").filter({ hasText: "CACES" }).locator('[data-status="expired"]')).toContainText("Expiré depuis le");
+    // Manu 09/12/2026 : le type seul, ni numéro ni libellé (les « SPÉCIMEN » en base ne s'affichent plus).
+    await expect(list).not.toContainText(/SPÉCIMEN|SPECIMEN|R482|N° /);
+    // ⓘ en permanence sur la ligne de « Ajouter un document ».
+    await expect(page.getByRole("button", { name: "Aide : Actions des documents" })).toBeVisible();
     // Aucun texte coupé : chaque titre tient sur sa ligne.
     for (const t of await list.locator("[data-doc-id] .truncate").all()) expect(await t.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
   });
@@ -62,7 +67,7 @@ test.describe("Documents (mode démo)", () => {
       await ligne.hover();
       await ligne.getByRole("button", { name: "Modifier : Attestation test" }).click();
       await expect(page.getByRole("heading", { level: 1, name: "Attestation test" })).toBeVisible();
-      await expect(page.getByLabel("Numéro (facultatif)")).toHaveValue("12AB34567");
+      await expect(page.getByLabel("Nom (facultatif)")).toHaveValue("Attestation test");
       await page.getByRole("button", { name: "Supprimer ce document" }).click();
     } else {
       await activerSansGeste(page.getByRole("button", { name: "Supprimer : Attestation test" })); // action sans geste (lecteur d'écran)
@@ -83,6 +88,22 @@ test.describe("Documents (mode démo)", () => {
     await page.getByRole("button", { name: "Retirer le verso" }).click();
     await page.getByRole("alertdialog").getByRole("button", { name: "Retirer" }).click();
     await expect(page.getByRole("button", { name: "Ajouter le verso" })).toBeVisible();
+  });
+
+  test("« Autre » sans nom : affiché « Autre » ; formulaire = type + échéance + photos", async ({ page }) => {
+    await page.goto("?demo=1#/mes-documents?doc=nouveau");
+    await page.getByRole("button", { name: /^AIPR/ }).click();
+    await expect(page.getByLabel("Nom (facultatif)")).toHaveCount(0);
+    await expect(page.getByLabel("Numéro (facultatif)")).toHaveCount(0);
+    await page.getByRole("button", { name: "Changer de type" }).click();
+    await page.getByRole("button", { name: /^Autre/ }).click();
+    await expect(page.getByLabel("Nom (facultatif)")).toHaveAttribute("placeholder", "Autre");
+    const chooser = page.waitForEvent("filechooser");
+    await page.getByRole("button", { name: "Ajouter le recto" }).click();
+    await (await chooser).setFiles({ name: "attestation.pdf", mimeType: "application/pdf", buffer: Buffer.from("%PDF-1.4\n%%EOF\n") });
+    await expect(page.getByRole("heading", { level: 1, name: "Autre" })).toBeVisible();
+    await page.getByRole("button", { name: "Documents" }).first().click();
+    await expect(page.getByRole("list", { name: "Documents" }).getByRole("button", { name: /^Voir Autre\b/ })).toHaveCount(1);
   });
 
   test("PDF trop volumineux refusé", async ({ page }) => {

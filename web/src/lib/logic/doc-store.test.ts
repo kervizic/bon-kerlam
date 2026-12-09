@@ -26,7 +26,9 @@ describe("doc-store", () => {
   });
 
   it("titres, chemins et ligne SQL", () => {
-    expect(docTitle({ type: "caces", libelle: "R482 cat. A" })).toBe("CACES R482 cat. A");
+    // Manu 09/12/2026 : le type seul, plus de libellé (sauf le nom facultatif de « Autre »).
+    expect(docTitle({ type: "caces", libelle: "R482 cat. A" })).toBe("CACES");
+    expect(docTitle({ type: "autre" })).toBe("Autre");
     expect(docTitle({ type: "autre", libelle: "ADR" })).toBe("ADR");
     expect(docTitle({ type: "permis" })).toBe("Permis de conduire");
     const p = filePath(12, D, F, "jpg");
@@ -34,8 +36,12 @@ describe("doc-store", () => {
     expect(thumbOf(p)).toBe(`u/12/${D}/${F}.thumb.jpg`);
     expect(thumbOf(filePath(12, D, F, "pdf"))).toBe(null);
     expect(isPdfPath(filePath(12, D, F, "pdf"))).toBeTruthy();
-    expect(rowOf({ id: D, type: "permis", recto_path: p, libelle: "", extra: 1 })).toStrictEqual({
-      id: D, type: "permis", libelle: null, numero: null, expiration: null, recto_path: p, verso_path: null,
+    // Ni numéro ni libellé envoyés (valeurs gardées en base) ; « Autre » : son nom.
+    expect(rowOf({ id: D, type: "permis", recto_path: p, libelle: "SPÉCIMEN", numero: "12", extra: 1 })).toStrictEqual({
+      id: D, type: "permis", expiration: null, recto_path: p, verso_path: null,
+    });
+    expect(rowOf({ id: D, type: "autre", recto_path: p, libelle: "ADR", numero: "12" })).toStrictEqual({
+      id: D, type: "autre", libelle: "ADR", expiration: null, recto_path: p, verso_path: null,
     });
     expect(wantedFiles({ recto_path: p, verso_path: filePath(12, D, F, "pdf") })).toStrictEqual([p, thumbOf(p), filePath(12, D, F, "pdf")]);
     const s = sortDocs([{ type: "autre", libelle: "Z" }, { type: "caces", libelle: "R489" }, { type: "permis" }]);
@@ -146,13 +152,14 @@ describe("AIPR (Manu 08/12/2026)", () => {
 });
 
 
-describe("docShortTitle (liste Documents, 08/12/2026)", () => {
-  it("type court, catégorie CACES, libellé libre seulement pour « Autre »", async () => {
+describe("docShortTitle (liste Documents, 09/12/2026)", () => {
+  it("type court seul ; nom facultatif seulement pour « Autre »", async () => {
     const { docShortTitle } = await import("./doc-store");
     expect(docShortTitle({ type: "permis" })).toBe("Permis");
     expect(docShortTitle({ type: "fco_fimo" })).toBe("FCO / FIMO");
-    expect(docShortTitle({ type: "caces", libelle: "R482 cat. A" })).toBe("CACES R482 cat. A");
+    expect(docShortTitle({ type: "caces", libelle: "R482 cat. A" })).toBe("CACES");
+    expect(docShortTitle({ type: "permis", libelle: "SPÉCIMEN permis" })).toBe("Permis");
     expect(docShortTitle({ type: "autre", libelle: "Visite médicale" })).toBe("Visite médicale");
-    expect(docShortTitle({ type: "autre" })).toBe("Autre document");
+    expect(docShortTitle({ type: "autre" })).toBe("Autre");
   });
 });

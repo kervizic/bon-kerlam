@@ -62,6 +62,7 @@ export default defineConfig({
         "captures-documents.spec.ts",
         "captures-barre-titres.spec.ts",
         "captures-poubelle.spec.ts",
+        "captures-glisser-documents.spec.ts",
       ],
     },
   ],

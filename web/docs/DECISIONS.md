@@ -1176,3 +1176,22 @@ Source : kertec-cc-worktrees/ui-refonte-pro/app/src/features/viewer (lecture seu
   métier (visionneuse plein écran, recadrage d'une photo de document, documents hors
   réseau de l'écran de connexion, marqués data-outil-metier / data-viewer, et leur fond
   tant qu'elles sont ouvertes) ; confirmations ; messages temporaires.
+
+## Glisser, indice, documents simplifiés, « Informations » (Manu 09/12/2026)
+
+- Glisser : icônes seules (nom accessible conservé), 64 px par action ; ordre de gauche
+  à droite = destructif d'abord, action principale au bord droit : lettres poubelle,
+  PDF, signer ; documents supprimer, modifier ; fiches bureau idem. Même ordre au survol
+  et dans le tableau du bureau.
+- Indice : la première ligne fait un sursaut à chaque ouverture de la liste tant que la
+  personne n'a jamais réussi un glisser sur l'appareil (clé locale
+  `kerlam.glisser-reussi`, lib/swipe-hint.ts) ; jamais en mouvement réduit, pendant une
+  saisie ou un défilement. Ni poignée ni bord permanent. ⓘ permanent tout à droite de la
+  ligne des onglets (lettres) et de « Ajouter un document ». À 360 px (bureau, avec la
+  loupe) : marges des onglets réduites, zone tactile du ⓘ 40 × 48 px (dans l'écran).
+- Documents : type + échéance + photos. Plus de numéro ni de libellé, ni saisis ni
+  affichés (liste, écran, visionneuse, bureau) ; « Autre » : nom facultatif (colonne
+  libellé), « Autre » par défaut. Colonnes gardées en base, valeurs existantes non
+  effacées (champs absents des mises à jour).
+- Page du bon : « Fiche du bon » devient « Informations », titre hors de la carte comme
+  « Tours », bouton Replier / Modifier sur la même ligne.
