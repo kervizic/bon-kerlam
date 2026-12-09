@@ -239,18 +239,18 @@ export function DocumentsPage() {
       <h1 id="page-title" className={mode === "chauffeur" ? "sr-only" : TYPO.titrePage}>
         Documents
       </h1>
-      <div className="flex items-center justify-between gap-3">
+      <div className="flex items-center justify-between gap-1">
         <AddTextButton className="-ml-3" onClick={() => open("nouveau")}>
           Ajouter un document
         </AddTextButton>
         {/* Partage par QR / lien 1 h (Manu 09/12/2026). */}
         {docs.length > 0 && (
-          <Button variant="ghost" leadingIcon={Share2} className="ml-auto min-h-12 text-[color:var(--brand-outline)] [&_svg]:text-[color:var(--brand-outline)]" onClick={() => setPartage(true)}>
+          <Button variant="ghost" leadingIcon={Share2} className="ml-auto min-h-12 px-2 text-[color:var(--brand-outline)] [&_svg]:text-[color:var(--brand-outline)]" onClick={() => setPartage(true)}>
             Partager
           </Button>
         )}
         {/* Aide du geste, en permanence (Manu 09/12/2026). */}
-        <InfoPopover label="Actions des documents" side="bottom" className="mr-3.5">
+        <InfoPopover label="Actions des documents" side="bottom" className="mr-1.5">
           {coarse
             ? "Touchez un document pour l'afficher. Glissez-le vers la gauche pour le modifier ou le supprimer."
             : "Cliquez sur un document pour l'afficher. Survolez-le pour le modifier ou le supprimer."}

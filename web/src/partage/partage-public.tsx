@@ -40,6 +40,13 @@ export function PartagePublic() {
     };
   }, [jeton]);
 
+  // Un autre lien ouvert dans le même onglet (seul le fragment change) : on recharge.
+  useEffect(() => {
+    const recharger = () => location.reload();
+    window.addEventListener("hashchange", recharger);
+    return () => window.removeEventListener("hashchange", recharger);
+  }, []);
+
   useEffect(() => {
     if (etat.kind === "ok") document.title = `KERLAM - documents de ${etat.contenu.titulaire}`;
   }, [etat]);
