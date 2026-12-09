@@ -1,0 +1,166 @@
+"""Partage des documents par QR / lien 1 h (0047, Manu 09/12/2026) : jeton, mail fixe,
+limites, droits — sans base ni SMTP (accès base et mailer simulés)."""
+
+from datetime import UTC, datetime, timedelta
+
+import pytest
+from fastapi import FastAPI
+from fastapi.testclient import TestClient
+
+from app import partage
+
+MOI = {"id": 7, "nom": "Marc DUBREUIL", "roles": ["chauffeur"], "actif": True}
+ADMIN = {"id": 1, "nom": "Manu", "roles": ["bureau", "admin"], "actif": True}
+
+
+def test_jeton_256_bits_et_hache():
+    j = partage.nouveau_jeton()
+    assert len(j) == 43 and partage._JETON.match(j)
+    assert partage.hacher(j) != j and len(partage.hacher(j)) == 64
+    assert partage.nouveau_jeton() != j
+
+
+ADRESSES = [
+    ("manu@kervizic.fr", True),
+    ("a.b+c@sous.domaine.fr", True),
+    ("pas une adresse", False),
+    ("x@y", False),
+    ("a@b.c\nBcc: z@z.fr", False),
+    ("", False),
+]
+
+
+@pytest.mark.parametrize("a,ok", ADRESSES)
+def test_email_valide(a, ok):
+    assert partage.email_valide(a) is ok
+
+
+def test_mail_texte_fixe_avec_lien_fragment():
+    sujet, corps = partage.corps_mail("Marc DUBREUIL", "14:30", "J" * 43)
+    assert sujet == "KERLAM - documents de Marc DUBREUIL"
+    assert "/react/partage.html#" + "J" * 43 in corps
+    assert "jusqu'à 14:30" in corps and "expire au bout d'une heure" in corps
+
+
+def test_ip_client_derniere_adresse_ajoutee_par_nginx():
+    class R:
+        headers = {"x-forwarded-for": "6.6.6.6, 203.0.113.9"}
+        client = None
+    assert partage.ip_client(R()) == "203.0.113.9"
+
+
+def test_limiteur_fenetre_glissante():
+    lim = partage.Limiteur(2, 10)
+    assert not lim.depasse("ip", maintenant=0)
+    assert not lim.depasse("ip", maintenant=1)
+    assert lim.depasse("ip", maintenant=2)
+    assert not lim.depasse("ip", maintenant=11.5)
+
+
+class FakeDb:
+    """Base simulée : répond selon le début des requêtes SQL du module."""
+
+    def __init__(self, user, docs, partages=None):
+        self.user, self.docs, self.partages, self.journal = user, docs, partages or {}, []
+
+    def query_one(self, sql, params=None):
+        if "FROM bon.utilisateurs WHERE lower(email)" in sql:
+            return self.user
+        if "SELECT nom FROM bon.utilisateurs" in sql:
+            return {"nom": "Marc DUBREUIL"}
+        if "INSERT INTO bon.partages_documents" in sql:
+            pid = len(self.partages) + 1
+            self.partages[pid] = {
+                "id": pid, "jeton_hash": params[0], "cree_par": params[1], "owner_id": params[2],
+                "chauffeur_id": params[3], "doc_ids": params[4],
+                "expire_le": datetime.now(UTC) + timedelta(hours=1), "arrete_le": None,
+            }
+            return {"id": pid, "expire_le": self.partages[pid]["expire_le"]}
+        if "WHERE jeton_hash" in sql:
+            return next((p for p in self.partages.values() if p["jeton_hash"] == params[0]), None)
+        if "FROM bon.partages_documents WHERE id" in sql:
+            return self.partages.get(params[0])
+        if "AS ok" in sql:
+            exp, arr = params
+            return {"ok": datetime.now(UTC) < exp and arr is None}
+        if "count(*) AS n" in sql:
+            return {"n": sum(1 for j in self.journal if j == "mail")}
+        return None
+
+    def query(self, sql, params=None):
+        if "FROM bon.documents_chauffeur WHERE id::text" in sql:
+            return [d for d in self.docs if d["id"] in params[0]]
+        if "INSERT INTO bon.partages_journal" in sql:
+            self.journal.append(params[1])
+        if "UPDATE bon.partages_documents SET arrete_le" in sql:
+            self.partages[params[0]]["arrete_le"] = datetime.now(UTC)
+        if "FROM bon.documents_chauffeur" in sql and "ORDER BY type" in sql:
+            return []
+        return []
+
+
+@pytest.fixture
+def client(monkeypatch):
+    def make(user, docs, partages=None):
+        fake = FakeDb(user, docs, partages)
+        monkeypatch.setattr(partage.db, "query", fake.query)
+        monkeypatch.setattr(partage.db, "query_one", fake.query_one)
+        app = FastAPI()
+        app.include_router(partage.router)
+        app.dependency_overrides[partage.require_user] = lambda: {"email": "x@kerlam.fr"}
+        partage.LIMITE_REQUETES = partage.Limiteur(60, 60)
+        partage.LIMITE_ECHECS = partage.Limiteur(10, 900)
+        return TestClient(app), fake
+    return make
+
+
+def test_creer_mes_documents_puis_lien_expire_apres_arret(client):
+    c, fake = client(MOI, [{"id": "d1", "owner_id": 7, "chauffeur_id": None}])
+    r = c.post("/worker/partage/creer", json={"doc_ids": ["d1"]})
+    assert r.status_code == 200
+    jeton = r.json()["jeton"]
+    assert fake.partages[1]["jeton_hash"] == partage.hacher(jeton)  # jamais en clair
+    assert c.post("/worker/partage/public/contenu", json={"jeton": jeton}).status_code == 200
+    assert c.post("/worker/partage/arreter", json={"id": 1}).status_code == 200
+    r = c.post("/worker/partage/public/contenu", json={"jeton": jeton})
+    assert r.status_code == 410 and r.headers["x-robots-tag"].startswith("noindex")
+
+
+def test_un_chauffeur_ne_partage_pas_les_documents_d_un_autre(client):
+    c, _ = client(MOI, [{"id": "d2", "owner_id": 99, "chauffeur_id": None}])
+    assert c.post("/worker/partage/creer", json={"doc_ids": ["d2"]}).status_code == 403
+
+
+def test_l_admin_partage_les_documents_d_une_fiche(client):
+    c, _ = client(ADMIN, [{"id": "d3", "owner_id": None, "chauffeur_id": 8}])
+    assert c.post("/worker/partage/creer", json={"doc_ids": ["d3"]}).status_code == 200
+
+
+def test_fichier_non_coche_inaccessible(client):
+    c, _ = client(MOI, [{"id": "d1", "owner_id": 7, "chauffeur_id": None}])
+    jeton = c.post("/worker/partage/creer", json={"doc_ids": ["d1"]}).json()["jeton"]
+    corps = {"jeton": jeton, "doc_id": "autre-doc", "face": "recto"}
+    r = c.post("/worker/partage/public/fichier", json=corps)
+    assert r.status_code == 404
+
+
+def test_anti_balayage_429_apres_10_jetons_inconnus(client):
+    c, _ = client(MOI, [])
+    codes = [c.post("/worker/partage/public/contenu", json={"jeton": "A" * 43}).status_code for _ in range(12)]
+    assert codes[:10] == [404] * 10 and codes[-1] == 429
+
+
+def test_mail_limite_et_adresse_validee(client, monkeypatch):
+    envoyes = []
+    monkeypatch.setattr(partage.mailer, "send_mail", lambda to, s, b: envoyes.append((to, s, b)) or True)
+    c, _ = client(MOI, [{"id": "d1", "owner_id": 7, "chauffeur_id": None}])
+    jeton = c.post("/worker/partage/creer", json={"doc_ids": ["d1"]}).json()["jeton"]
+    def mail(j, dest):
+        return c.post("/worker/partage/mail", json={"id": 1, "jeton": j, "destinataire": dest}).status_code
+
+    assert mail(jeton, "pas-une-adresse") == 400
+    assert mail("B" * 43, "a@b.fr") == 403
+    for _ in range(partage.MAILS_MAX):
+        assert mail(jeton, "controle@exemple.fr") == 200
+    assert mail(jeton, "controle@exemple.fr") == 429
+    assert len(envoyes) == partage.MAILS_MAX and envoyes[0][0] == "controle@exemple.fr"

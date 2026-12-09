@@ -15,7 +15,7 @@ from datetime import datetime, timedelta
 from fastapi import APIRouter, Depends, FastAPI, HTTPException
 from fastapi.responses import Response
 
-from . import closing, db, geocode, pdf, photos, signature
+from . import closing, db, geocode, partage, pdf, photos, signature
 from .auth import require_token, require_user
 from .config import settings
 
@@ -385,6 +385,8 @@ def run_geocode(_=Depends(require_token("write"))):
 
 
 app.include_router(router)
+# 0047 (Manu 09/12/2026) : partage des documents par QR / lien 1 h.
+app.include_router(partage.router)
 
 
 async def _maintenance_loop() -> None:

@@ -63,6 +63,8 @@ class Settings:
     # accord de Manu, défaut contact@kerlam.fr, configurable). Mettre une chaîne vide
     # pour désactiver la copie.
     kerlam_contact_email: str = os.environ.get("KERLAM_CONTACT_EMAIL", "contact@kerlam.fr")
+    # Adresse publique de l'appli (liens de partage des documents, 0047).
+    public_base_url: str = os.environ.get("PUBLIC_BASE_URL", "https://bon.kerlam.fr")
 
 
 settings = Settings()
