@@ -8,9 +8,24 @@ import { STORAGE } from "./src/lib/storage-keys.ts";
 import { themeBootScript } from "./src/lib/theme-boot.ts";
 import { bootGuardScript } from "./src/lib/boot-guard.ts";
 
-// Servie en parallèle de la bêta sous https://bon.kerlam.fr/react/ pendant la phase
-// de test : tous les fichiers générés vivent sous /react/.
-export const BASE = "/react/";
+// Bascule du 09/12/2026 : l'appli React remplace la bêta à la racine de bon.kerlam.fr
+// (/react/… est redirigé par nginx vers /…).
+export const BASE = "/";
+
+/** Version publiée (meta app-version + /version.json) : la bêta encore ouverte chez un
+ *  chauffeur compare /version.json à sa propre version et se recharge au moment calme. */
+export const APP_VERSION = readFileSync(new URL("../VERSION", import.meta.url), "utf8").trim();
+
+/** /version.json et <meta name="app-version"> (signal de mise à jour, cf. front/assets/app-version.js). */
+function appVersion(): Plugin {
+  return {
+    name: "kerlam-app-version",
+    generateBundle() {
+      this.emitFile({ type: "asset", fileName: "version.json", source: JSON.stringify({ version: APP_VERSION, build: BUILD_ID }) });
+    },
+    transformIndexHtml: (_html, ctx) => (ctx.path.endsWith("partage.html") ? [] : [{ tag: "meta", attrs: { name: "app-version", content: APP_VERSION }, injectTo: "head" }]),
+  };
+}
 
 /**
  * Applique le thème forcé (Clair / Sombre) avant le premier rendu : pas de flash.
@@ -86,21 +101,24 @@ export default defineConfig(({ mode }) => ({
     themeBoot(),
     bootGuard(),
     runtimeConfigLocal(),
+    appVersion(),
     VitePWA({
       // Mise à jour proposée (pas forcée) : la bannière et le « rechargement au
       // moment calme » de front/assets/app-version.js arrivent à l'étape 2.
       registerType: "prompt",
       injectRegister: false,
-      // Portée /react/ : n'interfère pas avec le SW de la bêta (portée /).
+      // Portée / : même adresse (/sw.js) et même portée que le SW de la bêta, qu'il remplace.
       scope: BASE,
       base: BASE,
       filename: "sw.js",
-      includeAssets: ["favicon.svg", "apple-touch-icon.png"],
+      includeAssets: ["favicon.svg", "apple-touch-icon.png", "favicon-16.png", "favicon-32.png"],
+      // Même identité que l'appli installée de la bêta (id, start_url, noms) : l'appli posée
+      // sur l'écran d'accueil reste la même (pas de doublon).
       manifest: {
         id: BASE,
-        name: "LV KERLAM (test)",
-        short_name: "LV KERLAM (test)",
-        description: "Version de test React des lettres de voiture KERLAM.",
+        name: "Lettre de Voiture KERLAM",
+        short_name: "LV KERLAM",
+        description: "Lettres de voiture dématérialisées KERLAM : saisie chauffeur, contrôle bureau, signature.",
         lang: "fr-FR",
         dir: "ltr",
         start_url: BASE,
@@ -120,9 +138,10 @@ export default defineConfig(({ mode }) => ({
         cacheId: STORAGE.cachePrefix,
         globPatterns: ["**/*.{js,mjs,css,html,woff2,png,svg,webmanifest}"],
         navigateFallback: `${BASE}index.html`,
-        navigateFallbackAllowlist: [/^\/react\//],
-        // Page publique du partage (Manu 09/12/2026) : jamais remplacée par l'appli.
-        navigateFallbackDenylist: [/\/partage\.html/],
+        // Jamais remplacées par l'appli : page publique du partage, pages publiques statiques
+        // (conditions, confidentialité, guide d'installation), worker, ancienne adresse /react/
+        // (redirigée par nginx).
+        navigateFallbackDenylist: [/\/partage\.html/, /^\/(conditions|confidentialite|installer|pages|worker|react)(\/|$)/, /^\/version\.json/],
         cleanupOutdatedCaches: true,
         // Jamais de mise en cache de config.js, version.json ni des API (cross-origin).
         runtimeCaching: [],

@@ -724,6 +724,12 @@ export async function listDocumentsChauffeur(ownerId: IdLike | null = null, chau
 }
 
 /** Envoi idempotent d'une opération de la file (ajout/modification/suppression). */
+/** Colonnes de api.documents_chauffeur qu'une opération d'envoi peut écrire. */
+const DOCUMENT_COLONNES = ["id", "owner_id", "chauffeur_id", "type", "libelle", "expiration", "recto_path", "verso_path"] as const;
+export function documentRowPermis<T extends object>(row: T): Partial<T> {
+  return Object.fromEntries(Object.entries(row).filter(([k]) => (DOCUMENT_COLONNES as readonly string[]).includes(k))) as Partial<T>;
+}
+
 export async function sendDocumentOp(op: DocumentOp): Promise<void> {
   const c = requireClient();
   if (op.kind === "delete") {
@@ -738,10 +744,13 @@ export async function sendDocumentOp(op: DocumentOp): Promise<void> {
     });
     if (error && !isDuplicate(error)) throw error;
   }
-  const { data, error } = await c.from("documents_chauffeur").update(op.row).eq("id", op.docId).select("id");
+  // Champs connus seulement (migration 0049) : un envoi en attente laissé par la bêta
+  // peut encore porter « numero », colonne supprimée ; l'API le refuserait.
+  const row = documentRowPermis(op.row);
+  const { data, error } = await c.from("documents_chauffeur").update(row).eq("id", op.docId).select("id");
   if (error) throw error;
   if (data && data.length) return;
-  const ins = await c.from("documents_chauffeur").insert(op.row);
+  const ins = await c.from("documents_chauffeur").insert(row);
   if (ins.error && !isDuplicate(ins.error)) throw ins.error;
 }
 

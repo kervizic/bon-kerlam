@@ -20,9 +20,9 @@ function leaves(tree: unknown): string[] {
 }
 
 describe("noms de stockage", () => {
-  it("phase de test : l'application utilise les noms de test", () => {
-    expect(USE_PRODUCTION_NAMES).toBe(false);
-    expect(STORAGE).toBe(TEST_NAMES);
+  it("bascule (09/12/2026) : l'application utilise les noms définitifs de front/", () => {
+    expect(USE_PRODUCTION_NAMES).toBe(true);
+    expect(STORAGE).toBe(PRODUCTION_NAMES);
   });
 
   it("aucun nom de test ne coïncide avec un nom de la bêta (front/)", () => {

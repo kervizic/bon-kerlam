@@ -276,7 +276,6 @@ export interface LettreVoiture extends Timestamps {
   signature_sent_at?: string | null;
   signature_job_state?: string | null;
   annulation_motif?: string | null;
-  annulation_categorie?: string | null;
   annulee_at?: string | null;
   annulee_par?: string | null;
   deleted_par?: string | null;
@@ -362,7 +361,6 @@ export interface DocumentChauffeur {
   chauffeur_id?: Id | null;
   type: TypeDocument;
   libelle: string | null;
-  numero: string | null;
   expiration: string | null;
   recto_path: string;
   verso_path: string | null;

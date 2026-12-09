@@ -385,7 +385,7 @@ export function DocEditor({
   onShow: (d: DocLike, side: "recto" | "verso") => void;
 }) {
   const [draft, setDraft] = useState<Draft>(() =>
-    doc ? { ...doc, id: doc.id!, files: { ...doc.files } } : { id: crypto.randomUUID(), type: null, libelle: null, numero: null, expiration: null, recto_path: null, verso_path: null, files: {} },
+    doc ? { ...doc, id: doc.id!, files: { ...doc.files } } : { id: crypto.randomUUID(), type: null, libelle: null, expiration: null, recto_path: null, verso_path: null, files: {} },
   );
   const [exists, setExists] = useState(!!doc);
   const [state, setState] = useState(doc?.pending ? "Enregistré sur le téléphone, envoi au retour du réseau." : "");

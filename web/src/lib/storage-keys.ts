@@ -14,7 +14,7 @@
  */
 
 /** `false` pendant la phase de test sous /react/, `true` à la bascule. */
-export const USE_PRODUCTION_NAMES = false;
+export const USE_PRODUCTION_NAMES = true;
 
 /** Noms définitifs : identiques à ceux de front/ (cf. front/assets/*.js, sw.js). */
 export const PRODUCTION_NAMES = {

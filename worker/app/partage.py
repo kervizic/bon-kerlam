@@ -3,7 +3,7 @@
 - Création, arrêt, envoi par mail, journal : session de l'appli (require_user).
   Créer : propriétaire des documents ou admin (mêmes droits que la lecture des
   documents, 0034/0035 : le bureau sans rôle admin ne lit pas les documents).
-- Page publique (react/partage.html#<jeton>) : le jeton voyage dans le CORPS des
+- Page publique (partage.html#<jeton>, racine depuis la bascule du 09/12/2026) : le jeton voyage dans le CORPS des
   requêtes POST, jamais dans une URL (ni journal nginx ni historique serveur).
 - Jeton : 256 bits aléatoires, stocké HACHÉ (sha256) ; jamais journalisé.
 - Expiration et arrêt vérifiés côté serveur à chaque appel ; fichiers lus côté
@@ -65,7 +65,7 @@ def email_valide(adresse: str) -> bool:
 
 
 def lien_public(jeton: str) -> str:
-    return f"{settings.public_base_url.rstrip('/')}/react/partage.html#{jeton}"
+    return f"{settings.public_base_url.rstrip('/')}/partage.html#{jeton}"
 
 
 def corps_mail(titulaire: str, expire_hhmm: str, jeton: str) -> tuple[str, str]:

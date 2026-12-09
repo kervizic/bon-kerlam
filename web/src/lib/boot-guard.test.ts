@@ -15,17 +15,18 @@ function setup() {
   Object.defineProperty(navigator, "serviceWorker", {
     value: {
       getRegistrations: async () => [
-        { scope: "https://bon.kerlam.fr/react/", unregister: unregisterReact },
-        { scope: "https://bon.kerlam.fr/", unregister: unregisterBeta },
+        { scope: "https://bon.kerlam.fr/", unregister: unregisterReact },
+        { scope: "https://bon.kerlam.fr/sous-portee/", unregister: unregisterBeta },
       ],
     },
     configurable: true,
   });
   Object.defineProperty(window, "caches", {
-    value: { keys: async () => [`${STORAGE.cachePrefix}-precache-v2-https://bon.kerlam.fr/react/`, "bon-kerlam-382"], delete: del },
+    value: { keys: async () => [`${STORAGE.cachePrefix}-precache-v2-https://bon.kerlam.fr/`, "bon-kerlam-0.1.0-beta.38.2", "autre-cache"], delete: del },
     configurable: true,
   });
-  new Function(bootGuardScript({ recoverKey: KEY, scope: "/react/", cachePrefix: STORAGE.cachePrefix, delayMs: 8000 }))();
+  // Après la bascule (09/12/2026) l'appli vit à la racine : portée « / ».
+  new Function(bootGuardScript({ recoverKey: KEY, scope: "/", cachePrefix: STORAGE.cachePrefix, delayMs: 8000 }))();
   return { reload, unregisterReact, unregisterBeta, del };
 }
 
@@ -37,12 +38,12 @@ describe("garde-fou anti page blanche (front/index.html, beta.25)", () => {
   });
   afterEach(() => vi.useRealTimers());
 
-  it("pas démarré sous 8 s : désinscrit SEULEMENT le SW /react/, vide NOS caches, recharge une fois", async () => {
+  it("pas démarré sous 8 s : désinscrit le SW de l'appli, vide NOS caches (bêta comprise), recharge une fois", async () => {
     const m = setup();
     await vi.advanceTimersByTimeAsync(8000);
     expect(m.unregisterReact).toHaveBeenCalledOnce();
-    expect(m.unregisterBeta).not.toHaveBeenCalled();
-    expect(m.del).toHaveBeenCalledTimes(1);
+    expect(m.unregisterBeta).toHaveBeenCalledOnce(); // à la racine, tout SW de l'origine est le nôtre
+    expect(m.del).toHaveBeenCalledTimes(2); // precache Workbox + ancien cache de la bêta, jamais « autre-cache »
     expect(m.reload).toHaveBeenCalledOnce();
     expect(sessionStorage.getItem(KEY)).toBe("1");
   });

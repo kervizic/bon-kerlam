@@ -373,9 +373,9 @@ export async function listPlanningLv(): Promise<LettreVoiture[]> {
 
 
 // Annulation (0041) : toute lettre non signée est ANNULÉE avec motif (plus de corbeille).
-function demoAnnuler(lv: LettreVoiture, categorie?: string | null, motif?: string | null) {
+// Plus de catégorie (Manu 09/12/2026, colonne supprimée par 0049) : seul le motif reste.
+function demoAnnuler(lv: LettreVoiture, _categorie?: string | null, motif?: string | null) {
   lv.statut = "annulee";
-  lv.annulation_categorie = categorie || null;
   lv.annulation_motif = motif || null;
   lv.annulee_at = new Date().toISOString();
 }
@@ -871,7 +871,7 @@ function demoDocsSeed(): DocumentChauffeur[] {
     const blob = demoCardSvg(title, sub, hue);
     demoDocBlobs.set(recto, blob);
     demoDocBlobs.set(recto.replace(/\.jpg$/, ".thumb.jpg"), blob);
-    docs.push({ id, owner_id: ownerId, type, libelle, numero: null, expiration, recto_path: recto, verso_path: null,
+    docs.push({ id, owner_id: ownerId, type, libelle, expiration, recto_path: recto, verso_path: null,
       created_at: "2026-10-01T08:00:00Z" });
   };
   const inDays = (n: number) => { const d = new Date(); d.setDate(d.getDate() + n); return d.toISOString().slice(0, 10); };
@@ -885,7 +885,7 @@ function demoDocsSeed(): DocumentChauffeur[] {
     const pdfId = "d0000001-0000-4000-8000-000000000003";
     const pdfPath = `u/1/${pdfId}/f0000000-0000-4000-8000-000000000003.pdf`;
     demoDocBlobs.set(pdfPath, demoPdf("ATTESTATION DE FORMATION", 3));
-    docs.push({ id: pdfId, owner_id: 1, type: "autre", libelle: "Attestation de formation", numero: null, expiration: inDays(300),
+    docs.push({ id: pdfId, owner_id: 1, type: "autre", libelle: "Attestation de formation", expiration: inDays(300),
       recto_path: pdfPath, verso_path: null, created_at: "2026-10-02T08:00:00Z" });
   }
   add(1, "d0000001-0000-4000-8000-000000000002", "carte_conducteur", null, inDays(40), "CARTE CONDUCTEUR", "Marc DUBREUIL", 200);
@@ -905,7 +905,6 @@ function demoDocsSeed(): DocumentChauffeur[] {
     const id = `d0000003-0000-4000-8000-00000000000${i + 1}`;
     add(me, id, type, libelle, inDays(days), title, "SPÉCIMEN", hue);
     const doc = docs[docs.length - 1]!;
-    doc.numero = `SPECIMEN-000${i + 1}`;
     if (type === "permis") {
       const verso = doc.recto_path!.replace(/\.jpg$/, "-verso.jpg");
       demoDocBlobs.set(verso, demoCardSvg("PERMIS - VERSO", "SPÉCIMEN", 30));
@@ -1432,7 +1431,7 @@ export interface PartageResume {
   nb_documents: number; actif: boolean; journal: PartageJournal[];
 }
 const demoPartages: (PartageResume & { jeton: string; doc_ids: string[] })[] = [];
-const demoLien = (jeton: string) => `${location.origin}/react/partage.html?demo=1#${jeton}`;
+const demoLien = (jeton: string) => `${location.origin}/partage.html?demo=1#${jeton}`;
 
 export async function creerPartage(docIds: string[], chauffeurId: IdLike | null = null): Promise<PartageCree> {
   if (DEMO) {

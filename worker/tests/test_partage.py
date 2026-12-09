@@ -53,7 +53,7 @@ def test_mail_texte_fixe_avec_lien_fragment():
     sujet, corps = partage.corps_mail("Marc DUBREUIL", "14:30", "J" * 43)
     assert sujet == "KERLAM - documents de Marc DUBREUIL"
     assert "2 rue des Plantes, 77410 Villevaudé" in corps and "Drouet" not in corps
-    assert "/react/partage.html#" + "J" * 43 in corps
+    assert "https://bon.kerlam.fr/partage.html#" + "J" * 43 in corps and "/react/" not in corps
     assert "jusqu'à 14:30" in corps and "expire au bout d'une heure" in corps
 
 

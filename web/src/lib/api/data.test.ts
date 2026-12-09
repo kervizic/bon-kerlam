@@ -99,3 +99,10 @@ describe("data.ts hors démo", () => {
     expect(fetchSpy).not.toHaveBeenCalled();
   });
 });
+
+describe("envoi d'un document : champs connus seulement (0049)", () => {
+  it("retire « numero » (envoi en attente laissé par la bêta) et tout champ inconnu", async () => {
+    const { documentRowPermis } = await import("./supabase-client");
+    expect(documentRowPermis({ id: "d1", type: "permis", numero: "123", expiration: null, recto_path: "u/1/d1/x.jpg", files: {} } as Record<string, unknown>)).toEqual({ id: "d1", type: "permis", expiration: null, recto_path: "u/1/d1/x.jpg" });
+  });
+});

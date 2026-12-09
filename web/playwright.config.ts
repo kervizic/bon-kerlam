@@ -14,7 +14,7 @@ export default defineConfig({
   retries: process.env.CI ? 1 : 0,
   reporter: process.env.CI ? [["list"], ["html", { open: "never" }]] : "list",
   use: {
-    baseURL: `http://localhost:${PORT}/react/`,
+    baseURL: `http://localhost:${PORT}/`,
     // Locale et fuseau d'un iPhone français : heures en 24 h dans les champs natifs.
     locale: "fr-FR",
     timezoneId: "Europe/Paris",
@@ -78,7 +78,7 @@ export default defineConfig({
   webServer: {
     // Build de TEST (démo interne), distinct du build de production servi sous /react/.
     command: `npx vite build --mode demo --outDir dist-demo --emptyOutDir >/dev/null && npx vite preview --mode demo --outDir dist-demo --port ${PORT} --strictPort`,
-    url: `http://localhost:${PORT}/react/`,
+    url: `http://localhost:${PORT}/`,
     reuseExistingServer: !process.env.CI,
     timeout: 180_000,
   },

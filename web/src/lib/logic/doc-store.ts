@@ -69,7 +69,6 @@ export interface DocRow {
   id?: string;
   type?: string | null;
   libelle?: string | null;
-  numero?: string | null;
   expiration?: string | null;
   recto_path?: string | null;
   verso_path?: string | null;

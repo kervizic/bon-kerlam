@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { genererQr, penalite } from "./qr";
 
-const LIEN = "https://bon.kerlam.fr/react/partage.html#" + "A".repeat(43);
+const LIEN = "https://bon.kerlam.fr/partage.html#" + "A".repeat(43);
 
 describe("générateur de QR code local", () => {
   it("version minimale selon la longueur (correction M)", () => {

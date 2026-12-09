@@ -24,7 +24,7 @@ const P: Profil = { id: 1, email: "marc@kerlam.fr", nom: "Marc", role: "chauffeu
 
 describe("session (hors démo, API simulée)", () => {
   it("profil trouvé : prêt, rôles dérivés", async () => {
-    window.history.replaceState(null, "", "/react/");
+    window.history.replaceState(null, "", "/");
     render(<SessionProvider api={api(P)}><Status /></SessionProvider>);
     expect((await screen.findByText(/^ready/)).textContent).toBe("ready|marc@kerlam.fr|chauffeur");
   });

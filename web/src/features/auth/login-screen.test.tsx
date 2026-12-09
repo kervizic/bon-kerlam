@@ -22,7 +22,7 @@ function fakeApi(over: Partial<AuthApi> = {}): AuthApi {
 }
 
 function boot(api: AuthApi) {
-  window.history.replaceState(null, "", "/react/");
+  window.history.replaceState(null, "", "/");
   return render(
     <SessionProvider profile={null} api={async () => api}>
       <LoginScreen />

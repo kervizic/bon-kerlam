@@ -12,7 +12,7 @@ import {
 } from "./theme";
 
 function setUrl(search: string) {
-  window.history.replaceState(null, "", `/react/${search}`);
+  window.history.replaceState(null, "", `/${search}`);
 }
 
 describe("thème", () => {
