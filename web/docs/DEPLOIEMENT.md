@@ -601,3 +601,11 @@ l'ancien dossier.
 - CI : 825 tests verts ; échecs seulement sur les 3 tests de glisser du projet iPhone (WebKit
   Linux de la CI), verts en local (207/207).
 - Retour : `ln -sfn /opt/bon-kerlam/react-releases/20261210-155945 /opt/bon-kerlam/react`
+
+## Essai du scanner : toutes les entrées par l'écran de l'essai (10/12/2026, soir)
+
+- Manu : « remplacé me revoie sur l'apapreil photo ». Interrupteur allumé : recto, verso, Remplacer,
+  documents d'une fiche chauffeur et documents partagés (entreprise, fiche client) ouvrent l'écran
+  de prise de vue de l'essai ; « Photothèque » (images) et « Fichiers » (PDF) toujours visibles.
+- Commit afaf506. CI : 853 verts ; échecs seulement sur les 3 tests de glisser iPhone (WebKit Linux).
+- Retour : `ln -sfn /opt/bon-kerlam/react-releases/20261210-165941 /opt/bon-kerlam/react`
