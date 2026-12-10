@@ -61,8 +61,7 @@ def test_admin_cree_et_modifie_pour_un_chauffeur(conn, actors, ids):
     with conn.cursor() as cur:
         doc, owner = _insert_for(cur, ids["chauffeur"])
         assert owner == ids["chauffeur"]
-        cur.execute("UPDATE api.documents_chauffeur SET numero = 'N-1', expiration = '2030-01-01' WHERE id = %s",
-                    (doc,))
+        cur.execute("UPDATE api.documents_chauffeur SET expiration = '2030-01-01' WHERE id = %s", (doc,))
         assert cur.rowcount == 1
         # Propriétaire immuable, même pour l'admin.
         cur.execute("SAVEPOINT s")
@@ -81,8 +80,8 @@ def test_admin_cree_et_modifie_pour_un_chauffeur(conn, actors, ids):
     # Le chauffeur voit le document dans « Mes documents » ; l'autre chauffeur non.
     as_user(conn, actors["chauffeur"])
     with conn.cursor() as cur:
-        cur.execute("SELECT numero FROM api.documents_chauffeur WHERE id = %s", (doc,))
-        assert cur.fetchone()[0] == "N-1"
+        cur.execute("SELECT expiration::text FROM api.documents_chauffeur WHERE id = %s", (doc,))
+        assert cur.fetchone()[0] == "2030-01-01"
     as_user(conn, actors["chauffeur2"])
     with conn.cursor() as cur:
         cur.execute("SELECT count(*) FROM api.documents_chauffeur WHERE id = %s", (doc,))
@@ -98,7 +97,7 @@ def test_bureau_et_chauffeur_refuses_pour_autrui(conn, actors, ids):
     with conn.cursor() as cur:
         cur.execute("SELECT count(*) FROM api.documents_chauffeur")
         assert cur.fetchone()[0] == 0
-        cur.execute("UPDATE api.documents_chauffeur SET numero = 'X' WHERE id = %s", (doc,))
+        cur.execute("UPDATE api.documents_chauffeur SET expiration = '2031-01-01' WHERE id = %s", (doc,))
         assert cur.rowcount == 0
         cur.execute("SAVEPOINT s")
         with pytest.raises(psycopg.errors.InsufficientPrivilege):

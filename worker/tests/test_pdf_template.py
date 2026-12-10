@@ -70,7 +70,8 @@ def test_sign_nom_au_dessus_de_la_zone():
     html = pdf.render_html(_context())
     assert html.index("Claire Fontaine") < html.index('id="doc-signature"')
     assert ".cadre { position: relative; height: 24mm;" in html
-    assert "#doc-signature { position: absolute; display: block; left: 2mm; top: 1mm; width: 44mm; height: 22mm;" in html
+    attendu = "#doc-signature { position: absolute; display: block; left: 2mm; top: 1mm; width: 44mm; height: 22mm;"
+    assert attendu in html
 
 
 def test_rendu_ancre_signature_stable_avec_ou_sans_nom():

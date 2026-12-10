@@ -49,7 +49,8 @@ test.describe("partage des documents (chauffeur)", () => {
     await page.getByRole("alertdialog").getByRole("button", { name: "Arrêter" }).click();
     await expect(fen.getByText("Partage arrêté.")).toBeVisible();
     await fen.getByRole("button", { name: "Fermer" }).first().click();
-    // Journal : création, envoi, état.
+    // Journal : création, envoi, état (section en bas, repliée par défaut : Manu 10/12/2026).
+    await page.getByRole("button", { name: "Déplier : Partages" }).click();
     const journal = page.getByRole("list", { name: "Journal des partages" });
     await expect(journal).toContainText("5 documents");
     await expect(journal).toContainText("E-mail à controle@exemple.fr");
@@ -77,7 +78,9 @@ test.describe("page publique du partage", () => {
     await expect(page.getByText("2 rue des Plantes, 77410 Villevaudé", { exact: false })).toBeVisible();
     await expect(page.getByText(/Drouet|Claye/)).toHaveCount(0);
     const liste = page.getByRole("list", { name: "Documents partagés" });
-    await expect(liste.getByRole("listitem")).toHaveCount(3);
+    await expect(liste.getByRole("listitem")).toHaveCount(4);
+    // Document d'entreprise partagé (Manu 10/12/2026) : son nom, comme les autres.
+    await expect(liste.getByRole("button", { name: /Licences de transport/ })).toBeVisible();
     await expect(liste.getByRole("listitem").filter({ hasText: "CACES" })).toContainText("Périmé");
     await expect(liste.getByRole("listitem").filter({ hasText: "Permis de conduire" })).toContainText("Valide");
     // Rien de l'appli : ni barre de navigation ni menu.

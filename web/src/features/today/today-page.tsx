@@ -10,6 +10,7 @@ import { SectionHeader } from "@/components/app/section-header";
 import { TextAction } from "@/components/app/text-action";
 import { IconAction } from "@/components/app/icon-action";
 import { useQueryClient } from "@tanstack/react-query";
+import { publierBonCourant } from "@/lib/offline/bon-courant";
 import { Ban, CalendarCheck, CheckCheck, ChevronDown, ChevronUp, Clock, FileDown, Lock, PenLine, Pencil, RotateCcw, Trash2, X } from "lucide-react";
 import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router";
@@ -114,6 +115,12 @@ export function TodayPage() {
   const [action, setAction] = useState(false);
   const aujourdhui = todayLocalIso();
   const clientId = draft.client_id ?? null;
+  // Documents (Manu 10/12/2026) : l'onglet Documents n'affiche que le dossier du client du bon
+  // ouvert ici ; publié à l'ouverture et à chaque changement de client (mémorisé, hors réseau).
+  useEffect(() => {
+    if (editor.loading || editor.error) return;
+    publierBonCourant(profile?.email, { lvId: lv?.id ?? null, clientId });
+  }, [editor.loading, editor.error, profile?.email, lv?.id, clientId]);
   // « Les plus utilisés » (compteurs 0050), mutualisés par client ; chauffeur de la lettre.
   const habitudes = useUsagesHabituels((draft as { chauffeur_id?: number | null }).chauffeur_id ?? null);
   const prioClients = plusUtilises(habitudes.data, "client", null);

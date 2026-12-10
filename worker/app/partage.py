@@ -9,6 +9,11 @@
 - Expiration et arrêt vérifiés côté serveur à chaque appel ; fichiers lus côté
   serveur par URL signée courte (60 s) du bucket privé, puis renvoyés.
 - Anti-balayage : limites par adresse IP (mémoire du worker, un seul processus).
+- Manu 10/12/2026 (« Permet de sélectionner tous les docs en partage pas que les
+  chauffeurs ») : un partage peut aussi contenir des documents d'entreprise et de clients
+  (0052), à condition que l'auteur puisse les lire (règle de 0053 : bureau, ou document
+  sans chauffeur, ou attestation de SA fiche). Page publique : nom + fichiers de l'album
+  (faces « f1 », « f2 »…, feuilletables), lus dans le bucket documents-entreprise.
 """
 
 from __future__ import annotations
@@ -19,6 +24,7 @@ import re
 import secrets
 import threading
 import time
+import unicodedata
 from collections import defaultdict, deque
 from zoneinfo import ZoneInfo
 
@@ -33,6 +39,7 @@ from .config import settings
 router = APIRouter(prefix="/worker/partage")
 
 BUCKET = "documents-chauffeurs"
+BUCKET_PARTAGES = "documents-entreprise"
 DUREE_MINUTES = 60  # fixe (Manu) ; plafonnée aussi par la contrainte SQL de 0047
 MAILS_MAX = 5  # envois par partage
 URL_SIGNEE_SECONDES = 60
@@ -44,6 +51,18 @@ TYPES = {
     "aipr": "AIPR",
     "autre": "Autre",
 }
+TYPES_PARTAGES = {
+    "licence_transport": "Licences de transport",
+    "duer": "Document unique (DUER)",
+    "recepisse_dechets": "Récépissé de transport de déchets",
+    "charte": "Charte",
+    "protocole_securite": "Protocole de sécurité",
+    "plan_prevention": "Plan de prévention",
+    "acces_site": "Conditions d'accès au site",
+    "attestation_louageur": "Attestation de louageur",
+    "autre": "Autre document",
+}
+_FACE_ALBUM = re.compile(r"^f([1-9][0-9]?)$")
 _EMAIL = re.compile(r"^[A-Za-z0-9._%+'-]{1,64}@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,24}$")
 _JETON = re.compile(r"^[A-Za-z0-9_-]{43}$")
 
@@ -79,6 +98,18 @@ def corps_mail(titulaire: str, expire_hhmm: str, jeton: str) -> tuple[str, str]:
         f"Cordialement,\nKERLAM\n{settings.kerlam_adresse}\nwww.kerlam.fr\n"
     )
     return sujet, corps
+
+
+def titre_partage(type_: str, libelle: str | None, chauffeur: str | None = None) -> str:
+    """Titre d'un document d'entreprise / client : libellé, sinon le type ; attestation : « … : <chauffeur> »."""
+    base = (libelle or "").strip() or TYPES_PARTAGES.get(type_, "Document")
+    return f"{base} : {chauffeur}" if type_ == "attestation_louageur" and chauffeur else base
+
+
+def nom_fichier(texte: str) -> str:
+    """Nom de fichier sûr pour l'en-tête HTTP : ASCII, sans guillemet ni séparateur, tirets."""
+    ascii_ = unicodedata.normalize("NFKD", texte).encode("ascii", "ignore").decode()
+    return re.sub(r"-{2,}", "-", re.sub(r"[^A-Za-z0-9._-]+", "-", ascii_)).strip("-")[:80] or "document"
 
 
 def ip_client(request: Request) -> str:
@@ -189,6 +220,25 @@ def _titulaire(owner_id, chauffeur_id) -> str:
     return "chauffeur"
 
 
+def _partages_lisibles(u: dict, email: str, docs: list[dict]) -> bool:
+    """Même règle que la base (0053) : bureau ; sinon membre, et document sans chauffeur ou de SA fiche."""
+    roles = u.get("roles") or []
+    if "bureau" in roles:
+        return True
+    if "chauffeur" not in roles:
+        return False
+    lies = {d["chauffeur_id"] for d in docs if d.get("chauffeur_id") is not None}
+    if not lies:
+        return True
+    mes_fiches = {
+        r["id"] for r in db.query(
+            "SELECT id FROM bon.chauffeurs WHERE email IS NOT NULL AND lower(btrim(email)) = lower(btrim(%s))",
+            (email,),
+        )
+    }
+    return lies <= mes_fiches
+
+
 def _partage_autorise(u: dict, p: dict) -> bool:
     return _est_admin(u) or p.get("cree_par") == u["id"] or (p.get("owner_id") is not None and p["owner_id"] == u["id"])
 
@@ -223,14 +273,22 @@ def creer(payload: dict, user=Depends(require_user)):
     docs = db.query(
         "SELECT id::text AS id, owner_id, chauffeur_id FROM bon.documents_chauffeur WHERE id::text = ANY(%s)", (ids,)
     )
-    if len(docs) != len(set(ids)):
+    connus = {d["id"] for d in docs}
+    autres = [i for i in ids if i not in connus]
+    partages = db.query(
+        "SELECT id::text AS id, chauffeur_id FROM bon.documents_partages WHERE id::text = ANY(%s)", (autres,)
+    ) if autres else []
+    if len(docs) + len(partages) != len(set(ids)):
         raise HTTPException(status_code=404, detail="Document introuvable.")
     proprietaires = {(d["owner_id"], d["chauffeur_id"]) for d in docs}
-    if len(proprietaires) != 1:
+    if len(proprietaires) > 1:
         raise HTTPException(status_code=400, detail="Un partage ne concerne qu'une seule personne.")
-    owner_id, chauffeur_id = next(iter(proprietaires))
+    # Sans document personnel : le partage est celui de son auteur (ses partages, son nom).
+    owner_id, chauffeur_id = next(iter(proprietaires)) if proprietaires else (moi["id"], None)
     if not (_est_admin(moi) or (owner_id is not None and owner_id == moi["id"])):
         raise HTTPException(status_code=403, detail="Seuls vos propres documents peuvent être partagés.")
+    if partages and not _partages_lisibles(moi, user.get("email") or "", partages):
+        raise HTTPException(status_code=403, detail="Document non accessible.")
     jeton = nouveau_jeton()
     p = db.query_one(
         "INSERT INTO bon.partages_documents (jeton_hash, cree_par, owner_id, chauffeur_id, doc_ids, expire_le) "
@@ -359,6 +417,7 @@ def contenu(payload: dict, request: Request):
             "id": d["id"], "type": d["type"], "type_libelle": TYPES.get(d["type"], "Document"),
             "expiration": d["expiration"].isoformat() if d.get("expiration") else None, "faces": faces,
         })
+    out.extend(_contenu_partages([str(x) for x in p["doc_ids"]]))
     body = {
         "titulaire": _titulaire(p["owner_id"], p["chauffeur_id"]),
         "expire_le": p["expire_le"].isoformat(), "expire_hhmm": _hhmm(p["expire_le"]), "documents": out,
@@ -368,13 +427,37 @@ def contenu(payload: dict, request: Request):
     )
 
 
-def _lire_fichier(path: str) -> tuple[bytes, str]:
+def _contenu_partages(ids: list[str]) -> list[dict]:
+    """Documents d'entreprise / clients du partage : titre + une face par fichier de l'album."""
+    docs = db.query(
+        "SELECT d.id::text AS id, d.type, d.libelle, d.expiration, ch.nom AS chauffeur, "
+        "coalesce((SELECT json_agg(f.path ORDER BY f.ordre, f.created_at) FROM bon.documents_partages_fichiers f "
+        "WHERE f.document_id = d.id), '[]') AS fichiers "
+        "FROM bon.documents_partages d LEFT JOIN bon.chauffeurs ch ON ch.id = d.chauffeur_id "
+        "WHERE d.id = ANY(%s::uuid[]) ORDER BY d.portee DESC, d.type",
+        (ids,),
+    )
+    out = []
+    for d in docs:
+        titre = titre_partage(d["type"], d.get("libelle"), d.get("chauffeur"))
+        faces = [
+            {"face": f"f{i + 1}", "pdf": str(path).lower().endswith(".pdf")}
+            for i, path in enumerate((d.get("fichiers") or [])[:30])
+        ]
+        out.append({
+            "id": d["id"], "type": d["type"], "type_libelle": titre, "titre": titre, "libelle": d.get("libelle"),
+            "expiration": d["expiration"].isoformat() if d.get("expiration") else None, "faces": faces,
+        })
+    return out
+
+
+def _lire_fichier(path: str, bucket: str = BUCKET) -> tuple[bytes, str]:
     """URL signée courte (60 s) générée côté serveur, lue aussitôt par le worker."""
     if not settings.service_role_key:
         raise HTTPException(status_code=501, detail="Stockage non configuré.")
     base = settings.storage_url.rstrip("/")
     r = httpx.post(
-        f"{base}/object/sign/{BUCKET}/{path}",
+        f"{base}/object/sign/{bucket}/{path}",
         headers={"Authorization": f"Bearer {settings.service_role_key}"},
         json={"expiresIn": URL_SIGNEE_SECONDES}, timeout=10,
     )
@@ -389,18 +472,32 @@ def _lire_fichier(path: str) -> tuple[bytes, str]:
 def fichier(payload: dict, request: Request):
     p = _partage_public(request, str(payload.get("jeton") or ""))
     doc_id, face = str(payload.get("doc_id") or ""), str(payload.get("face") or "")
-    if face not in ("recto", "verso") or doc_id not in {str(x) for x in p["doc_ids"]}:
+    album = _FACE_ALBUM.match(face)
+    if (face not in ("recto", "verso") and not album) or doc_id not in {str(x) for x in p["doc_ids"]}:
         raise HTTPException(status_code=404, detail="Document non partagé.", headers=_ENTETES_PUBLICS)
-    d = db.query_one(f"SELECT type, {face}_path AS path FROM bon.documents_chauffeur WHERE id = %s::uuid", (doc_id,))
+    if album:
+        # Fichier n° k de l'album d'un document d'entreprise / client.
+        d = db.query_one(
+            "SELECT d.type, d.libelle, f.path FROM bon.documents_partages d "
+            "JOIN bon.documents_partages_fichiers f ON f.document_id = d.id "
+            "WHERE d.id = %s::uuid ORDER BY f.ordre, f.created_at OFFSET %s LIMIT 1",
+            (doc_id, int(album.group(1)) - 1),
+        )
+        bucket, nom_base = BUCKET_PARTAGES, titre_partage(d["type"], d.get("libelle")) if d else ""
+    else:
+        d = db.query_one(
+            f"SELECT type, {face}_path AS path FROM bon.documents_chauffeur WHERE id = %s::uuid", (doc_id,)
+        )
+        bucket, nom_base = BUCKET, f"{TYPES.get(d['type'], 'Document')} - {face}" if d else ""
     if not d or not d["path"]:
         raise HTTPException(status_code=404, detail="Document introuvable.", headers=_ENTETES_PUBLICS)
     try:
-        data, mime = _lire_fichier(d["path"])
+        data, mime = _lire_fichier(d["path"], bucket)
     except HTTPException:
         raise
     except Exception as exc:  # noqa: BLE001
         raise HTTPException(status_code=502, detail="Fichier indisponible.", headers=_ENTETES_PUBLICS) from exc
     ext = "pdf" if d["path"].lower().endswith(".pdf") else "jpg"
-    nom = f"{TYPES.get(d['type'], 'Document')} - {face}.{ext}".replace(" ", "-")
+    nom = nom_fichier(f"{nom_base}{' - ' + face if album else ''}") + f".{ext}"
     entetes = {**_ENTETES_PUBLICS, "Content-Disposition": f'inline; filename="{nom}"'}
     return Response(content=data, media_type=mime, headers=entetes)

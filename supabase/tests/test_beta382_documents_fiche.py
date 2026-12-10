@@ -52,7 +52,7 @@ def test_admin_documents_de_fiche(conn, actors, ctx):
     with conn.cursor() as cur:
         doc, owner, fiche = _insert_fiche(cur, ctx["fiche"])
         assert owner is None and fiche == ctx["fiche"]  # jamais rattaché au compte de l'admin
-        cur.execute("UPDATE api.documents_chauffeur SET numero = 'P-1' WHERE id = %s", (doc,))
+        cur.execute("UPDATE api.documents_chauffeur SET expiration = '2031-01-01' WHERE id = %s", (doc,))
         assert cur.rowcount == 1
         for sql, args in (
             ("UPDATE api.documents_chauffeur SET chauffeur_id = NULL WHERE id = %s", (doc,)),
@@ -77,7 +77,7 @@ def test_fiche_refusee_hors_admin(conn, actors, ctx):
         with conn.cursor() as cur:
             cur.execute("SELECT count(*) FROM api.documents_chauffeur WHERE id = %s", (doc,))
             assert cur.fetchone()[0] == 0, who
-            cur.execute("UPDATE api.documents_chauffeur SET numero = 'X' WHERE id = %s", (doc,))
+            cur.execute("UPDATE api.documents_chauffeur SET expiration = '2031-01-01' WHERE id = %s", (doc,))
             assert cur.rowcount == 0, who
             cur.execute("SAVEPOINT s")
             with pytest.raises(psycopg.errors.InsufficientPrivilege):

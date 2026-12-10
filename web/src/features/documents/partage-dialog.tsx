@@ -3,11 +3,14 @@ import { SecondaryButton } from "@/components/app/secondary-button";
 /**
  * Partage des documents par QR code / lien valable 1 h (Manu 09/12/2026). Outil
  * métier admis par-dessus la page (data-outil-metier="partage-qr").
- * 1. cocher les documents (tous cochés) ; 2. QR en grand + « Valable jusqu'à HH:MM »,
+ * 1. cocher les documents (les siens cochés ; Manu 10/12/2026 : aussi, à cocher, les documents
+ *    d'entreprise et de clients que l'écran Documents montre) ; 2. QR en grand + « Valable jusqu'à HH:MM »,
  * envoi par e-mail (une adresse), copier / envoyer le lien, arrêter le partage.
  * Le jeton n'existe qu'ici, en mémoire : le serveur n'en garde que le haché.
  */
 import { Expiry, ThumbStack } from "./documents-page";
+import { Vignette, type usePartagesVisibles } from "./documents-partages";
+import { nbFichiersTexte } from "@/lib/logic/doc-partages";
 import { useQueryClient } from "@tanstack/react-query";
 import { Copy, Mail, Send, Share2, StopCircle } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -31,12 +34,15 @@ export function PartageDialog({
   onClose,
   docs,
   chauffeurId = null,
+  partages,
 }: {
   open: boolean;
   onClose: () => void;
   docs: DocPartageable[];
   /** Bureau (admin) : documents de la fiche de ce chauffeur. */
   chauffeurId?: number | string | null;
+  /** Documents d'entreprise et de clients affichés à l'écran (groupes), à cocher en plus. */
+  partages?: ReturnType<typeof usePartagesVisibles>;
 }) {
   const qc = useQueryClient();
   const [coches, setCoches] = useState<Set<string>>(() => new Set(docs.map((d) => String(d.id))));
@@ -109,6 +115,8 @@ export function PartageDialog({
       <div data-outil-metier="partage-qr" className="flex flex-col gap-4 pb-2">
         {!partage ? (
           <>
+            {docs.length > 0 && !!partages?.groupes.length && <h3 className="text-sm font-medium text-muted-foreground">Mes documents</h3>}
+            {docs.length > 0 && (
             <ul className="flex flex-col gap-1" aria-label="Documents à partager">
               {docs.map((d) => {
                 const id = String(d.id);
@@ -132,6 +140,33 @@ export function PartageDialog({
                 );
               })}
             </ul>
+            )}
+            {partages?.groupes.map((g) => (
+              <section key={g.titre} aria-label={g.titre} className="flex flex-col gap-1">
+                <h3 className="text-sm font-medium text-muted-foreground">{g.titre}</h3>
+                <ul className="flex flex-col gap-1" aria-label={`À partager : ${g.titre}`}>
+                  {g.docs.map((d) => {
+                    const titre = partages.titre(d);
+                    return (
+                      <li key={d.id}>
+                        <label className="flex min-h-12 items-center gap-3 rounded-lg px-1">
+                          <Checkbox
+                            checked={coches.has(d.id)}
+                            onCheckedChange={(c) => setCoches((s) => { const n = new Set(s); if (c) n.add(d.id); else n.delete(d.id); return n; })}
+                            aria-label={titre}
+                          />
+                          <Vignette doc={d} />
+                          <span className="min-w-0 flex-1">
+                            <span className="block font-medium break-words">{titre}</span>
+                            <span className="block text-sm text-muted-foreground">{nbFichiersTexte(d)}</span>
+                          </span>
+                        </label>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </section>
+            ))}
             <BrandButton leadingIcon={Share2} loading={busy} disabled={coches.size === 0} onClick={() => void creer()}>
               Créer le lien (1 heure)
             </BrandButton>

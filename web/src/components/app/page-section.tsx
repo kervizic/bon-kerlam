@@ -55,13 +55,15 @@ function lireReplies(): string[] {
   }
 }
 
-/** Section repliée ou non, mémorisé sur l'appareil (clé = page/section). */
-export function useRepli(cle: string): [boolean, (r: boolean) => void] {
-  const [replie, setReplie] = useState(() => lireReplies().includes(cle));
+/** Section repliée ou non, mémorisé sur l'appareil (clé = page/section). Section repliée par
+ *  défaut : on mémorise au contraire qu'elle a été dépliée (« <clé>:depliee »). */
+export function useRepli(cle: string, replieeParDefaut = false): [boolean, (r: boolean) => void] {
+  const marque = replieeParDefaut ? `${cle}:depliee` : cle;
+  const [replie, setReplie] = useState(() => lireReplies().includes(marque) !== replieeParDefaut);
   const changer = (r: boolean) => {
     setReplie(r);
-    const autres = lireReplies().filter((k) => k !== cle);
-    writeStorage(STORAGE.local.sectionsRepliees, JSON.stringify(r ? [...autres, cle] : autres));
+    const autres = lireReplies().filter((k) => k !== marque);
+    writeStorage(STORAGE.local.sectionsRepliees, JSON.stringify(r !== replieeParDefaut ? [...autres, marque] : autres));
   };
   return [replie, changer];
 }
@@ -74,6 +76,7 @@ export function PageSection({
   titre,
   nombre,
   recherche,
+  replieeParDefaut = false,
   children,
 }: {
   /** Page (route) : clé de mémoire du repli. */
@@ -84,9 +87,11 @@ export function PageSection({
   nombre?: number | null;
   /** Recherche de la section (dans l'en-tête) ; absente = pas de champ. */
   recherche?: { valeur: string; onChange: (v: string) => void; placeholder?: string };
+  /** Repliée tant que l'utilisateur ne l'a pas dépliée sur cet appareil. */
+  replieeParDefaut?: boolean;
   children: ReactNode;
 }) {
-  const [replie, setReplie] = useRepli(`${page}/${id}`);
+  const [replie, setReplie] = useRepli(`${page}/${id}`, replieeParDefaut);
   const corps = useId();
   return (
     <section id={`section-${id}`} data-section={id} aria-labelledby={`${corps}-t`} className="flex scroll-mt-20 flex-col gap-3">

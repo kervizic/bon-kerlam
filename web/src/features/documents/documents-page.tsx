@@ -56,7 +56,8 @@ import { onLogout } from "@/app/session";
 import { useChauffeurQuery } from "@/lib/api/queries";
 import { docsStore, useDocs, useDocsCharges, type Doc } from "./docs-store";
 import { PartageDialog } from "./partage-dialog";
-import { DocumentsPartagesSections } from "./documents-partages";
+import { DocumentsPartagesSections, usePartagesVisibles } from "./documents-partages";
+import { useClientBonCourant } from "@/lib/offline/bon-courant";
 import { PartagesJournal } from "./partages-journal";
 import { ScannerDialog, type ScanResult } from "./scanner";
 import { activeEngine } from "./engine-choice";
@@ -228,6 +229,11 @@ export function DocumentsPage() {
   const [partage, setPartage] = useState(false);
   // Titre visible retiré côté chauffeur seulement ; bureau (accès par « Plus ») : gardé.
   const { mode } = useViewMode();
+  const edition = mode === "bureau" && !!profile?.roles.includes("bureau");
+  const clientCourant = useClientBonCourant(profile?.email);
+  // Partage (Manu 10/12/2026 : « tous les docs ») : aussi les documents d'entreprise et de
+  // clients que l'écran montre (jamais un document non affiché).
+  const visibles = usePartagesVisibles(edition ? undefined : clientCourant);
   // Identifiant du propriétaire : profil (id) en ligne ; en démo, la fiche chauffeur.
   const userId = profile?.id ?? chauffeur.data?.id ?? null;
 
@@ -274,7 +280,7 @@ export function DocumentsPage() {
       <h1 id="page-title" className={mode === "chauffeur" ? "sr-only" : TYPO.titrePage}>
         Documents
       </h1>
-      <DocumentsBarre onAjouter={() => open("nouveau")} onPartager={docs.length > 0 ? () => setPartage(true) : undefined} partageLabel="Partager mes documents" />
+      <DocumentsBarre onAjouter={() => open("nouveau")} onPartager={docs.length > 0 || visibles.groupes.length > 0 ? () => setPartage(true) : undefined} partageLabel="Partager mes documents" />
       {docs.length === 0 && !charges ? (
         // Première ouverture, cache vide : squelettes jusqu'à la réponse (jamais un faux « Aucun document »).
         <LoadingState rows={3} />
@@ -283,11 +289,13 @@ export function DocumentsPage() {
       ) : (
         <DocumentsListe docs={docs} onShow={(d) => setShowing({ doc: d, side: d.recto_path ? "recto" : "verso" })} onModifier={(d) => open(d.id!)} onSupprimer={(d) => void remove(d)} />
       )}
-      <PartagesJournal />
       {/* 0052 : documents d'entreprise et de clients, sous les documents personnels.
-          Vue chauffeur : lecture ; vue bureau : ajout, modification, suppression. */}
-      <DocumentsPartagesSections edition={mode === "bureau" && !!profile?.roles.includes("bureau")} />
-      {partage && <PartageDialog open onClose={() => setPartage(false)} docs={docs} />}
+          Vue chauffeur : lecture, Clients = dossier du client du bon en cours seulement
+          (Manu 10/12/2026) ; vue bureau : tout, avec ajout, modification, suppression. */}
+      <DocumentsPartagesSections edition={edition} clientCourant={edition ? undefined : clientCourant} />
+      {/* Manu 10/12/2026 : « Passe la section partage a la fin et repliee stp. » */}
+      <PartagesJournal repliable />
+      {partage && <PartageDialog open onClose={() => setPartage(false)} docs={docs} partages={visibles} />}
       {viewer}
     </div>
   );

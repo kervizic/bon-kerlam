@@ -10,7 +10,11 @@ export interface DocPartage {
   /** Nom libre d'un document « Autre » (si le serveur le transmet). */
   libelle?: string | null;
   expiration: string | null;
-  faces: { face: "recto" | "verso"; pdf: boolean }[];
+  /** Document chauffeur : « recto », « verso » ; document d'entreprise / client (Manu
+   *  10/12/2026) : un fichier par page de l'album, « f1 », « f2 »… */
+  faces: { face: string; pdf: boolean }[];
+  /** Titre fourni par le serveur (documents d'entreprise / clients). */
+  titre?: string | null;
 }
 export interface ContenuPartage {
   titulaire: string;
@@ -62,6 +66,7 @@ export async function chargerContenu(jeton: string): Promise<ContenuPartage> {
         { id: "d1", type: "permis", type_libelle: "Permis de conduire", expiration: inJours(1100), faces: [{ face: "recto", pdf: false }, { face: "verso", pdf: false }] },
         { id: "d2", type: "carte_conducteur", type_libelle: "Carte conducteur", expiration: inJours(44), faces: [{ face: "recto", pdf: false }] },
         { id: "d3", type: "caces", type_libelle: "CACES", expiration: inJours(-12), faces: [{ face: "recto", pdf: false }] },
+        { id: "e1", type: "licence_transport", type_libelle: "Licences de transport", titre: "Licences de transport", expiration: inJours(700), faces: [{ face: "f1", pdf: false }, { face: "f2", pdf: false }, { face: "f3", pdf: false }] },
       ],
     };
   }
@@ -69,6 +74,6 @@ export async function chargerContenu(jeton: string): Promise<ContenuPartage> {
 }
 
 export async function chargerFichier(jeton: string, docId: string, face: string): Promise<Blob> {
-  if (demo) return demoCarte(`${docId === "d1" ? "PERMIS" : docId === "d2" ? "CARTE CONDUCTEUR" : "CACES"} - ${face.toUpperCase()}`, docId === "d1" ? 330 : 200);
+  if (demo) return demoCarte(`${docId === "d1" ? "PERMIS" : docId === "d2" ? "CARTE CONDUCTEUR" : docId === "e1" ? "LICENCE" : "CACES"} - ${face.toUpperCase()}`, docId === "d1" ? 330 : docId === "e1" ? 40 : 200);
   return (await post("fichier", { jeton, doc_id: docId, face })).blob();
 }

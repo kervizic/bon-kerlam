@@ -36,6 +36,7 @@ export default defineConfig({
       use: { ...devices["iPhone 15"], launchOptions: {} },
       testMatch: [
         "hauteurs.spec.ts",
+        "documents-bon-courant.spec.ts",
         "recherche-clavier.spec.ts",
         "horaires.spec.ts",
         "tours.spec.ts",

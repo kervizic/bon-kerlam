@@ -45,14 +45,13 @@ def test_lettre_numerotee_est_annulee(conn, actors):
         res = cur.fetchone()[0]
         assert res["mode"] == "annulee"
         cur.execute(
-            "SELECT statut, numero, annulation_categorie, annulation_motif, annulee_par, deleted_at "
+            "SELECT statut, numero, annulation_motif, annulee_par, deleted_at "
             "FROM bon.lettres_voiture WHERE id = %s",
             (lv_id,),
         )
-        statut, numero, cat, motif, par, deleted_at = cur.fetchone()
+        statut, numero, motif, par, deleted_at = cur.fetchone()  # catégorie retirée en 0049
         assert statut == "annulee"
         assert numero == "KER-90001"        # numéro conservé
-        assert cat == "doublon"
         assert motif == "saisie en double"
         assert par == actors["chauffeur"]
         assert deleted_at is None           # annulée != corbeille

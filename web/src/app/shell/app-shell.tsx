@@ -29,7 +29,8 @@ export function AppShell() {
       docsStore.setContext(profile.email, profile.id ?? null);
       void docsStore.load();
       // 0052 : documents d'entreprise et de clients, eux aussi lisibles hors réseau.
-      void partagesStore.load();
+      // Originaux en cache pour la consultation hors réseau du chauffeur ; bureau : miniatures.
+      void partagesStore.load({ originaux: profile.roles.includes("chauffeur") });
     }, 1500);
     return () => clearTimeout(t);
   }, [profile]);

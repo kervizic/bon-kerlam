@@ -8,6 +8,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { fileURLToPath } from "node:url";
 import { expectNoAxeViolations } from "./helpers/axe";
+import { changerClient, ouvrirBon } from "./helpers/bon";
 
 const PHOTO = fileURLToPath(new URL("./fixtures/photo.png", import.meta.url));
 const DIR = process.env.DP_DIR;
@@ -19,7 +20,10 @@ async function vueBureau(page: Page) {
 
 test.describe("chauffeur : documents de l'entreprise et des clients", () => {
   test("sections repliables, lecture seule, album de licences feuilleté", async ({ page }) => {
-    await page.goto("?demo=1#/mes-documents");
+    // Clients : dossier du client du bon en cours seulement (Manu 10/12/2026) => bon sur Veolia.
+    await ouvrirBon(page, "?demo=1");
+    await changerClient(page, "Veolia");
+    await page.evaluate(() => (location.hash = "#/mes-documents"));
     const entreprise = page.getByRole("list", { name: "Documents de l'entreprise" });
     await expect(entreprise.getByRole("button", { name: /^Voir Licences de transport/ })).toBeVisible();
     await expect(entreprise.getByText("3 fichiers · valable jusqu'au 30/11/2028")).toBeVisible();

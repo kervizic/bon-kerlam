@@ -14,8 +14,12 @@ import type { ViewerItem } from "@/features/viewer/viewer-types";
 import { docTitle, expiryStatus, formatDateFr } from "@/lib/logic/doc-store";
 import { chargerContenu, chargerFichier, ErreurPartage, type ContenuPartage, type DocPartage } from "./api";
 
-/** Nom du document : la liste unique des types (doc-store) ; « Autre » : son nom libre s'il est transmis. */
-const nomDoc = (d: DocPartage) => docTitle({ type: d.type, libelle: d.libelle ?? null });
+/** Nom du document : titre donné par le serveur (documents d'entreprise / clients), sinon la
+ *  liste unique des types (doc-store) ; « Autre » : son nom libre s'il est transmis. */
+const nomDoc = (d: DocPartage) => d.titre || docTitle({ type: d.type, libelle: d.libelle ?? null });
+/** Libellé d'une face : Recto / Verso ; page d'un album : « 2 / 3 ». */
+const nomFace = (d: DocPartage, face: string) =>
+  face === "recto" ? "Recto" : face === "verso" ? "Verso" : `${d.faces.findIndex((f) => f.face === face) + 1} / ${d.faces.length}`;
 
 type Etat = { kind: "chargement" } | { kind: "ok"; contenu: ContenuPartage } | { kind: "erreur"; titre: string; texte: string };
 
@@ -58,10 +62,10 @@ export function PartagePublic() {
 
   const montre = ouvert ?? dernier;
   const items: ViewerItem[] = montre
-    ? montre.faces.map((f) => ({
+    ? montre.faces.map((f, i) => ({
         id: `${montre.id}:${f.face}`,
-        name: `${nomDoc(montre)} - ${f.face === "recto" ? "recto" : "verso"}.${f.pdf ? "pdf" : "jpg"}`,
-        title: `${nomDoc(montre)} · ${f.face === "recto" ? "Recto" : "Verso"}`,
+        name: `${nomDoc(montre)} - ${f.face === "recto" || f.face === "verso" ? f.face : i + 1}.${f.pdf ? "pdf" : "jpg"}`,
+        title: `${nomDoc(montre)} · ${nomFace(montre, f.face)}`,
         deletable: false,
         load: async () => {
           try {

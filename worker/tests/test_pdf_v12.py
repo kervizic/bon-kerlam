@@ -9,7 +9,6 @@ import base64
 import io
 
 import pytest
-
 from app import pdf
 
 N = " "
@@ -26,7 +25,8 @@ def _ligne(nom, q, u):
 
 
 def _tour(rang, lignes=None, photos=None):
-    t = {"rang": rang, "chargement_nom": f"Veolia · Noisy {rang}", "chargement_adresse": "2 rue de la Plaine, 93160 Noisy-le-Grand",
+    t = {"rang": rang, "chargement_nom": f"Veolia · Noisy {rang}",
+         "chargement_adresse": "2 rue de la Plaine, 93160 Noisy-le-Grand",
          "dechargement_nom": "RFM · Bondy", "dechargement_adresse": "Chemin de Halage, 93140 Bondy",
          "destinataire_nom": None, "lignes": lignes if lignes is not None else [_ligne("Grave", 12, "t")]}
     if photos:
@@ -71,7 +71,8 @@ def test_huit_tours_numerotes():
 
 def test_cinq_articles_une_ligne_chacun():
     lignes = [_ligne(n, q, u) for n, q, u in
-              (("Terres inertes", 6, "t"), ("Gravats", 3.5, "t"), ("Béton", 2, "m³"), ("Enrobé", 1.25, "t"), ("URBASOL", 2, "bennes"))]
+              (("Terres inertes", 6, "t"), ("Gravats", 3.5, "t"), ("Béton", 2, "m³"),
+               ("Enrobé", 1.25, "t"), ("URBASOL", 2, "bennes"))]
     html = pdf.render_html(_ctx(tours=[_tour(1, lignes)]))
     assert '<td class="n" rowspan="5">1</td>' in html
     for txt in ("6" + N + "t", "3,5" + N + "t", "2" + N + "m³", "1,25" + N + "t", "2" + N + "bennes"):

@@ -75,8 +75,11 @@ def test_limiteur_fenetre_glissante():
 class FakeDb:
     """Base simulée : répond selon le début des requêtes SQL du module."""
 
-    def __init__(self, user, docs, partages=None):
+    def __init__(self, user, docs, partages=None, docs_partages=None, fiches=None):
         self.user, self.docs, self.partages, self.journal = user, docs, partages or {}, []
+        # Documents d'entreprise / clients (0052) : {"id", "chauffeur_id", "type", "libelle", "fichiers"}.
+        self.docs_partages = docs_partages or []
+        self.fiches = fiches or []  # fiches chauffeur du compte (même e-mail)
 
     def query_one(self, sql, params=None):
         if "FROM bon.utilisateurs WHERE lower(email)" in sql:
@@ -98,6 +101,12 @@ class FakeDb:
         if "AS ok" in sql:
             exp, arr = params
             return {"ok": datetime.now(UTC) < exp and arr is None}
+        if "JOIN bon.documents_partages_fichiers f" in sql:
+            d = next((x for x in self.docs_partages if x["id"] == params[0]), None)
+            k = params[1]
+            if not d or k >= len(d["fichiers"]):
+                return None
+            return {"type": d["type"], "libelle": d.get("libelle"), "path": d["fichiers"][k]}
         if "count(*) AS n" in sql:
             return {"n": sum(1 for j in self.journal if j == "mail")}
         return None
@@ -105,6 +114,19 @@ class FakeDb:
     def query(self, sql, params=None):
         if "FROM bon.documents_chauffeur WHERE id::text" in sql:
             return [d for d in self.docs if d["id"] in params[0]]
+        if "FROM bon.documents_partages WHERE id::text" in sql:
+            return [
+                {"id": d["id"], "chauffeur_id": d.get("chauffeur_id")}
+                for d in self.docs_partages if d["id"] in params[0]
+            ]
+        if "FROM bon.chauffeurs WHERE email" in sql:
+            return [{"id": i} for i in self.fiches]
+        if "FROM bon.documents_partages d LEFT JOIN" in sql:
+            return [
+                {"id": d["id"], "type": d["type"], "libelle": d.get("libelle"), "expiration": None,
+                 "chauffeur": d.get("chauffeur"), "fichiers": d["fichiers"]}
+                for d in self.docs_partages if d["id"] in params[0]
+            ]
         if "INSERT INTO bon.partages_journal" in sql:
             self.journal.append(params[1])
         if "UPDATE bon.partages_documents SET arrete_le" in sql:
@@ -116,8 +138,8 @@ class FakeDb:
 
 @pytest.fixture
 def client(monkeypatch):
-    def make(user, docs, partages=None):
-        fake = FakeDb(user, docs, partages)
+    def make(user, docs, partages=None, docs_partages=None, fiches=None):
+        fake = FakeDb(user, docs, partages, docs_partages, fiches)
         monkeypatch.setattr(partage.db, "query", fake.query)
         monkeypatch.setattr(partage.db, "query_one", fake.query_one)
         app = FastAPI()
@@ -179,3 +201,79 @@ def test_mail_limite_et_adresse_validee(client, monkeypatch):
         assert mail(jeton, "controle@exemple.fr") == 200
     assert mail(jeton, "controle@exemple.fr") == 429
     assert len(envoyes) == partage.MAILS_MAX and envoyes[0][0] == "controle@exemple.fr"
+
+
+# ------------------------------------------- documents d'entreprise et de clients (Manu 10/12/2026) --
+
+LICENCES = {"id": "e1", "chauffeur_id": None, "type": "licence_transport", "libelle": None,
+            "fichiers": ["d/e1/a.pdf", "d/e1/b.jpg"]}
+ATTEST_MOI = {"id": "c1", "chauffeur_id": 8, "type": "attestation_louageur", "libelle": None,
+              "chauffeur": "Marc Dubreuil", "fichiers": ["d/c1/a.pdf"]}
+ATTEST_AUTRE = {"id": "c2", "chauffeur_id": 9, "type": "attestation_louageur", "libelle": None,
+                "chauffeur": "Paul Autre", "fichiers": ["d/c2/a.pdf"]}
+
+
+def test_partager_documents_entreprise_avec_les_siens(client):
+    c, fake = client(MOI, [{"id": "d1", "owner_id": 7, "chauffeur_id": None}], docs_partages=[LICENCES])
+    r = c.post("/worker/partage/creer", json={"doc_ids": ["d1", "e1"]})
+    assert r.status_code == 200
+    assert fake.partages[1]["owner_id"] == 7 and set(fake.partages[1]["doc_ids"]) == {"d1", "e1"}
+
+
+def test_partager_seulement_des_documents_entreprise_partage_de_l_auteur(client):
+    c, fake = client(MOI, [], docs_partages=[LICENCES])
+    assert c.post("/worker/partage/creer", json={"doc_ids": ["e1"]}).status_code == 200
+    assert fake.partages[1]["owner_id"] == 7
+
+
+def test_sa_propre_attestation_oui_celle_d_un_autre_non(client):
+    c, _ = client(MOI, [], docs_partages=[ATTEST_MOI, ATTEST_AUTRE], fiches=[8])
+    assert c.post("/worker/partage/creer", json={"doc_ids": ["c1"]}).status_code == 200
+    assert c.post("/worker/partage/creer", json={"doc_ids": ["c2"]}).status_code == 403
+    assert c.post("/worker/partage/creer", json={"doc_ids": ["c1", "c2"]}).status_code == 403
+
+
+def test_chauffeur_sans_fiche_ne_partage_pas_une_attestation(client):
+    c, _ = client(MOI, [], docs_partages=[ATTEST_MOI], fiches=[])
+    assert c.post("/worker/partage/creer", json={"doc_ids": ["c1"]}).status_code == 403
+
+
+def test_bureau_partage_tout_document(client):
+    c, _ = client(ADMIN, [], docs_partages=[ATTEST_AUTRE])
+    assert c.post("/worker/partage/creer", json={"doc_ids": ["c2"]}).status_code == 200
+
+
+def test_document_inconnu_404(client):
+    c, _ = client(MOI, [], docs_partages=[LICENCES])
+    assert c.post("/worker/partage/creer", json={"doc_ids": ["e1", "zz"]}).status_code == 404
+
+
+def test_page_publique_album_feuilletable_et_fichiers_du_bon_bucket(client, monkeypatch):
+    lus = []
+    def lire(path, bucket=partage.BUCKET):
+        lus.append((bucket, path))
+        return b"x", "application/pdf"
+
+    monkeypatch.setattr(partage, "_lire_fichier", lire)
+    c, _ = client(MOI, [], docs_partages=[LICENCES])
+    jeton = c.post("/worker/partage/creer", json={"doc_ids": ["e1"]}).json()["jeton"]
+    corps = c.post("/worker/partage/public/contenu", json={"jeton": jeton}).json()
+    (doc,) = corps["documents"]
+    assert doc["titre"] == "Licences de transport"
+    assert doc["faces"] == [{"face": "f1", "pdf": True}, {"face": "f2", "pdf": False}]
+    r = c.post("/worker/partage/public/fichier", json={"jeton": jeton, "doc_id": "e1", "face": "f2"})
+    assert r.status_code == 200 and lus == [("documents-entreprise", "d/e1/b.jpg")]
+    assert 'filename="Licences-de-transport-f2.jpg"' in r.headers["content-disposition"]
+    for face in ("f3", "f0", "f01", "recto/../x", "f100"):
+        r = c.post("/worker/partage/public/fichier", json={"jeton": jeton, "doc_id": "e1", "face": face})
+        assert r.status_code == 404, face
+
+
+def test_nom_fichier_ascii_sans_separateur():
+    assert partage.nom_fichier('Charte « sécurité » : "v2"') == "Charte-securite-v2"
+    assert partage.nom_fichier("") == "document"
+
+
+def test_titre_attestation_avec_le_chauffeur():
+    assert partage.titre_partage("attestation_louageur", None, "Marc") == "Attestation de louageur : Marc"
+    assert partage.titre_partage("autre", " Badge ", None) == "Badge"

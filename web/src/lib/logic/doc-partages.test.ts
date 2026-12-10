@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { DocumentPartage, DocumentPartageFichier } from "@/lib/api/types";
 import {
   cheminFichier, deplacer, docsDuClient, docsEntreprise, dossiersClients, erreurDocPartage, fichiersTries,
-  nbFichiersTexte, titreDocPartage, trierDocsPartages, TYPES_PAR_PORTEE,
+  nbFichiersTexte, partagesAffiches, titreDocPartage, trierDocsPartages, TYPES_PAR_PORTEE,
 } from "./doc-partages";
 
 const doc = (p: Partial<DocumentPartage>): DocumentPartage => ({
@@ -68,5 +68,40 @@ describe("doc-partages", () => {
   it("aucun tiret long dans les libellés", () => {
     for (const p of ["entreprise", "client"] as const)
       for (const ty of TYPES_PAR_PORTEE[p]) expect(titreDocPartage(doc({ type: ty }))).not.toMatch(/[–—]/);
+  });
+
+  describe("onglet Documents du chauffeur : client du bon en cours (Manu 10/12/2026)", () => {
+    const docs = [
+      doc({ id: "e", portee: "entreprise", type: "duer" }),
+      doc({ id: "a1", portee: "client", client_id: 1, type: "charte" }),
+      doc({ id: "a2", portee: "client", client_id: 1, type: "attestation_louageur", chauffeur_id: 4 }),
+      doc({ id: "b1", portee: "client", client_id: 2, type: "plan_prevention" }),
+    ];
+    const nom = (id: string | number) => ({ 1: "Client A", 2: "Client B" })[Number(id) as 1 | 2] ?? null;
+    const ids = (r: ReturnType<typeof partagesAffiches>) => r.dossiers.map((g) => [g.nom, g.docs.map((d) => d.id)]);
+
+    it("client A : seulement le dossier de A", () => {
+      const r = partagesAffiches(docs, nom, 1);
+      expect(r.avecClients).toBe(true);
+      expect(ids(r)).toEqual([["Client A", ["a1", "a2"]]]);
+      expect(r.entreprise.map((d) => d.id)).toEqual(["e"]);
+    });
+    it("le client du bon passe à B : seulement B", () => {
+      expect(ids(partagesAffiches(docs, nom, 2))).toEqual([["Client B", ["b1"]]]);
+    });
+    it("pas de bon en cours ou bon sans client : aucune partie Clients, Entreprise inchangée", () => {
+      const r = partagesAffiches(docs, nom, null);
+      expect(r.avecClients).toBe(false);
+      expect(r.dossiers).toEqual([]);
+      expect(r.entreprise.map((d) => d.id)).toEqual(["e"]);
+    });
+    it("client sans dossier : partie Clients vide (rien d'un autre client)", () => {
+      const r = partagesAffiches(docs, nom, 3);
+      expect(r.avecClients).toBe(true);
+      expect(r.dossiers).toEqual([]);
+    });
+    it("bureau (pas de filtre) : tous les dossiers", () => {
+      expect(ids(partagesAffiches(docs, nom))).toEqual([["Client A", ["a1", "a2"]], ["Client B", ["b1"]]]);
+    });
   });
 });

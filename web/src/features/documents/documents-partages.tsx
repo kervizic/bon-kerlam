@@ -29,8 +29,8 @@ import type { DocPartagePortee, DocPartageType, DocumentPartage, DocumentPartage
 import { fetchBlob } from "@/lib/file-delivery";
 import { formatDateFr } from "@/lib/format";
 import {
-  cheminFichier, clientDuDoc, deplacer, docsDuClient, docsEntreprise, dossiersClients, erreurDocPartage,
-  fichiersTries, MAX_FICHIERS, nbFichiersTexte, titreDocPartage, trierDocsPartages, TYPES_PAR_PORTEE, TYPES_PARTAGES,
+  cheminFichier, clientDuDoc, deplacer, docsDuClient, erreurDocPartage,
+  fichiersTries, MAX_FICHIERS, nbFichiersTexte, partagesAffiches, titreDocPartage, trierDocsPartages, TYPES_PAR_PORTEE, TYPES_PARTAGES,
 } from "@/lib/logic/doc-partages";
 import { thumbOf } from "@/lib/logic/doc-store";
 import { correspond } from "@/lib/logic/recherche";
@@ -76,8 +76,9 @@ function useUrlBlob(blob: Blob | null): string | null {
   return url;
 }
 
-/** Miniature du premier fichier (image), sinon pictogramme de document. */
-function Vignette({ doc }: { doc: PartageLocal }) {
+/** Miniature du premier fichier (image, ou 1re page d'un PDF) ; pictogramme de document pendant
+ *  le chargement ou sans miniature. */
+export function Vignette({ doc }: { doc: PartageLocal }) {
   const premier = fichiersTries(doc.fichiers)[0];
   const url = useUrlBlob(premier ? (doc.files[thumbOf(premier.path) ?? ""] ?? null) : null);
   return (
@@ -204,6 +205,21 @@ function Repliable({ titre, nombre, children, ouvertDefaut = true, niveau = "h2"
   );
 }
 
+/** Documents partagés que le chauffeur voit (sélection d'un partage) et leurs titres. */
+export function usePartagesVisibles(clientCourant?: IdLike | null) {
+  const docs = usePartages();
+  const chauffeurs = useChauffeursNoms();
+  const clients = useClientsNoms();
+  const { entreprise, dossiers } = partagesAffiches(docs, clients.nom, clientCourant);
+  return {
+    groupes: [
+      ...(entreprise.length ? [{ titre: "Entreprise", docs: trierDocsPartages(entreprise, chauffeurs.nom) }] : []),
+      ...dossiers.map((g) => ({ titre: g.nom, docs: trierDocsPartages(g.docs, chauffeurs.nom) })),
+    ],
+    titre: (d: PartageLocal) => titreDocPartage(d, chauffeurs.nom),
+  };
+}
+
 /** Ouvre la visionneuse et l'éditeur ; partagé par les sections et la fiche client. */
 function usePartagesUi(edition: boolean, nomChauffeur: (id: IdLike) => string | null) {
   const [montre, setMontre] = useState<PartageLocal | null>(null);
@@ -236,19 +252,25 @@ function usePartagesUi(edition: boolean, nomChauffeur: (id: IdLike) => string | 
  * `niveau` : h3 quand la liste est elle-même dans une section de page (Entreprise > Documents).
  * `recherche` : recherche de la section (titre, type, client, chauffeur), par morceaux.
  */
-export function DocumentsPartagesSections({ edition, niveau = "h2", recherche = "" }: { edition: boolean; niveau?: "h2" | "h3"; recherche?: string }) {
+export function DocumentsPartagesSections({
+  edition, niveau = "h2", recherche = "", clientCourant,
+}: {
+  edition: boolean; niveau?: "h2" | "h3"; recherche?: string;
+  /** Chauffeur (Manu 10/12/2026) : client du bon en cours ; null = pas de bon en cours ou bon
+   *  sans client (partie Clients absente). Absent (bureau) : tous les dossiers. */
+  clientCourant?: IdLike | null;
+}) {
   const docs = usePartages();
   const charges = usePartagesCharges();
   const chauffeurs = useChauffeursNoms();
   const clients = useClientsNoms();
   const ui = usePartagesUi(edition, chauffeurs.nom);
-  useEffect(() => void partagesStore.load(), []);
+  useEffect(() => void partagesStore.load({ originaux: !edition }), [edition]);
 
   const trouves = recherche.trim()
     ? docs.filter((d) => correspond([titreDocPartage(d, chauffeurs.nom), TYPES_PARTAGES[d.type], d.libelle ?? "", clients.nom(clientDuDoc(d) ?? "") ?? ""].join(" "), recherche))
     : docs;
-  const entreprise = docsEntreprise(trouves);
-  const dossiers = dossiersClients(trouves, clients.nom);
+  const { entreprise, dossiers, avecClients } = partagesAffiches(trouves, clients.nom, clientCourant);
   if (!edition && charges && docs.length === 0) return null;
 
   return (
@@ -265,6 +287,7 @@ export function DocumentsPartagesSections({ edition, niveau = "h2", recherche = 
           <ListePartages docs={entreprise} label="Documents de l'entreprise" edition={edition} nomChauffeur={chauffeurs.nom} onShow={ui.setMontre} onModifier={(d) => ui.setEditeur({ doc: d, portee: d.portee, clientId: clientDuDoc(d) })} />
         )}
       </Repliable>
+      {avecClients && (
       <Repliable niveau={niveau} titre="Clients" nombre={dossiers.reduce((n, g) => n + g.docs.length, 0)}>
         {edition && (
           <AddTextButton className="-ml-3 self-start" onClick={() => ui.setEditeur({ doc: null, portee: "client", clientId: null })}>
@@ -282,6 +305,7 @@ export function DocumentsPartagesSections({ edition, niveau = "h2", recherche = 
           ))
         )}
       </Repliable>
+      )}
       {ui.visionneuse}
       {ui.editeurUi}
     </div>
@@ -294,7 +318,7 @@ export function DocumentsDuClient({ clientId, nomClient }: { clientId: IdLike; n
   const charges = usePartagesCharges();
   const chauffeurs = useChauffeursNoms();
   const ui = usePartagesUi(true, chauffeurs.nom);
-  useEffect(() => void partagesStore.load(), []);
+  useEffect(() => void partagesStore.load({ originaux: false }), []);
   const liste = docsDuClient(docs, clientId);
   const id = useId();
   return (
@@ -370,7 +394,8 @@ function EditeurPartage({ doc, portee, clientId, onFermer }: { doc: PartageLocal
       const id = crypto.randomUUID();
       const path = cheminFichier(docId, id, r.ext);
       const nouveau: Record<string, Blob> = { [path]: r.blob };
-      if (r.ext === "jpg" && r.thumb) nouveau[thumbOf(path)!] = r.thumb;
+      // Vignette (image réduite, ou 1re page d'un PDF) : enregistrée à côté, comme une photo.
+      if (r.thumb) nouveau[thumbOf(path)!] = r.thumb;
       ajoutes.push({ id, document_id: docId, ordre: 0, path, nouveau, apercu: r.thumb });
     }
     setFichiers((l) => [...l, ...ajoutes].map((f, k) => ({ ...f, ordre: k })));

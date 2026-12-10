@@ -31,7 +31,8 @@ def _ctx():
                     {"nom": "Grave 0/31.5", "quantite": 12, "unite": "t",
                      "unite_aff": "t", "quantite_aff": pdf._fmt_qte(12), "qte_txt": pdf.qte_txt(pdf._fmt_qte(12), "t")},
                     {"nom": "Sable", "quantite": 3.5, "unite": "t",
-                     "unite_aff": "t", "quantite_aff": pdf._fmt_qte(3.5), "qte_txt": pdf.qte_txt(pdf._fmt_qte(3.5), "t")},
+                     "unite_aff": "t", "quantite_aff": pdf._fmt_qte(3.5),
+                     "qte_txt": pdf.qte_txt(pdf._fmt_qte(3.5), "t")},
                 ],
                 "rang": 1,
             }

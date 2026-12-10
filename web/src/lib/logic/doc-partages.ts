@@ -109,3 +109,17 @@ export function nbFichiersTexte(doc: Pick<DocumentPartageAlbum, "fichiers">): st
   const n = doc.fichiers?.length ?? 0;
   return `${n} fichier${n > 1 ? "s" : ""}`;
 }
+
+/**
+ * Ce que l'écran affiche : Entreprise, et les dossiers clients. Chauffeur (`clientCourant`
+ * défini) : le seul dossier du client du bon en cours, et aucune partie Clients sans client.
+ * Même liste pour l'écran et pour la sélection d'un partage (on ne partage que ce qu'on voit).
+ */
+export function partagesAffiches<T extends DocumentPartage>(docs: readonly T[], nomClient: (id: IdLike) => string | null, clientCourant?: IdLike | null) {
+  const entreprise = docsEntreprise(docs);
+  if (clientCourant === undefined) return { entreprise, dossiers: dossiersClients(docs, nomClient), avecClients: true };
+  if (clientCourant === null) return { entreprise, dossiers: [], avecClients: false };
+  const siens = docsDuClient(docs, clientCourant);
+  const dossiers = siens.length ? [{ clientId: clientCourant, nom: nomClient(clientCourant) ?? "Client", docs: siens }] : [];
+  return { entreprise, dossiers, avecClients: true };
+}

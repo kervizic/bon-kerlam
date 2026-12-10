@@ -3,7 +3,10 @@
  * pour les consulter SANS réseau (contrôle routier, accès à un site client). Lecture seule
  * côté chauffeur ; le bureau écrit en ligne puis recharge.
  * - affichage immédiat du cache, puis alignement sur le serveur (documents retirés effacés) ;
- * - fichiers (originaux + miniatures) téléchargés seulement s'ils manquent ;
+ * - miniatures (photo réduite, ou 1re page d'un PDF) téléchargées seulement si elles manquent ;
+ * - originaux : seulement pour la consultation hors réseau du chauffeur (`originaux`) ; le
+ *   bureau ne télécharge jamais les PDF entiers pour afficher une liste (la visionneuse les
+ *   charge à l'ouverture) ;
  * - préchargement 1,5 s après l'ouverture de session (app-shell) ; purge à la déconnexion.
  */
 import { useSyncExternalStore } from "react";
@@ -47,7 +50,7 @@ class PartagesStore {
   }
 
   /** Cache d'abord, puis serveur. Hors réseau : le cache reste affiché. */
-  load(): Promise<void> {
+  load({ originaux = true }: { originaux?: boolean } = {}): Promise<void> {
     if (this.enCours) return this.enCours;
     this.enCours = (async () => {
       await this.depuisCache();
@@ -59,9 +62,10 @@ class PartagesStore {
         for (const row of rows) {
           const prev = await this.cache.get(row.id).catch(() => null);
           const files: Record<string, Blob> = {};
-          const voulus = row.fichiers.flatMap((f) => [f.path, ...(f.path.endsWith(".jpg") ? [thumbOf(f.path)!] : [])]);
-          const manquants = voulus.filter((p) => !prev?.files[p]);
-          for (const p of voulus) if (prev?.files[p]) files[p] = prev.files[p]!;
+          // Tout fichier déjà en cache et encore dans l'album est gardé ; on complète ce qui manque.
+          for (const f of row.fichiers) for (const p of [f.path, thumbOf(f.path)]) if (p && prev?.files[p]) files[p] = prev.files[p]!;
+          const voulus = row.fichiers.flatMap((f) => [thumbOf(f.path)!, ...(originaux ? [f.path] : [])]);
+          const manquants = voulus.filter((p) => !files[p]);
           if (manquants.length) {
             const urls = await d.signedUrlsDocumentsPartages(manquants).catch(() => ({}) as Record<string, string>);
             for (const p of manquants) {

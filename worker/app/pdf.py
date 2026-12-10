@@ -473,7 +473,8 @@ PHOTOS_BUCKET = "photos-lignes"
 
 def thumb_path(storage_path: str) -> str:
     """Chemin de la MINIATURE (320 px) stockée par l'appli : « ….jpg » -> « ….thumb.jpg »."""
-    return str(storage_path or "")[:-4] + ".thumb.jpg" if str(storage_path or "").endswith(".jpg") else str(storage_path or "")
+    p = str(storage_path or "")
+    return p[:-4] + ".thumb.jpg" if p.endswith(".jpg") else p
 
 
 def _is_jpeg(data: bytes | None) -> bool:

@@ -47,8 +47,8 @@ def _path(owner, doc, ext="jpg"):
 def _insert(cur, owner, doc=None, verso=True, typ="permis", expiration=None):
     doc = doc or str(uuid.uuid4())
     cur.execute(
-        "INSERT INTO api.documents_chauffeur (id, type, numero, expiration, recto_path, verso_path) "
-        "VALUES (%s, %s, '12AB', %s, %s, %s) RETURNING id",
+        "INSERT INTO api.documents_chauffeur (id, type, expiration, recto_path, verso_path) "
+        "VALUES (%s, %s, %s, %s, %s) RETURNING id",
         (doc, typ, expiration, _path(owner, doc), _path(owner, doc) if verso else None),
     )
     return str(cur.fetchone()[0])
@@ -70,7 +70,7 @@ def test_rls_proprietaire_seul(conn, actors, ids):
         db = _insert(cur, ids["chauffeur2"])
         assert _visible(cur) == {db}
         # B ne modifie ni ne supprime le document de A (invisible => 0 ligne).
-        cur.execute("UPDATE api.documents_chauffeur SET numero = 'X' WHERE id = %s", (da,))
+        cur.execute("UPDATE api.documents_chauffeur SET expiration = '2031-01-01' WHERE id = %s", (da,))
         assert cur.rowcount == 0
         cur.execute("DELETE FROM api.documents_chauffeur WHERE id = %s", (da,))
         assert cur.rowcount == 0
@@ -117,7 +117,7 @@ def test_admin_lit_et_supprime(conn, actors, ids):
         assert str(rows[ids["chauffeur"]][1]) == "2027-01-31"
         assert ids["chauffeur2"] in rows
         # beta.38.1 (0037) : l'admin peut aussi modifier pour autrui (fiche chauffeur).
-        cur.execute("UPDATE api.documents_chauffeur SET numero = 'X' WHERE id = %s", (da,))
+        cur.execute("UPDATE api.documents_chauffeur SET expiration = '2031-01-01' WHERE id = %s", (da,))
         assert cur.rowcount == 1
         # Suppression autorisée.
         cur.execute("DELETE FROM api.documents_chauffeur WHERE id = %s", (db,))
@@ -218,13 +218,13 @@ def test_coherence_chemins_et_proprietaire(conn, actors, ids):
                 (doc, _path(me, doc)),
             )
         cur.execute("ROLLBACK TO s")
-        # PDF accepté ; libellé / n° vides normalisés à NULL.
+        # PDF accepté ; libellé vide normalisé à NULL (le n° de document a été retiré en 0049).
         cur.execute(
-            "INSERT INTO api.documents_chauffeur (id, type, libelle, numero, recto_path) "
-            "VALUES (%s,'caces','  ','',%s) RETURNING libelle, numero",
+            "INSERT INTO api.documents_chauffeur (id, type, libelle, recto_path) "
+            "VALUES (%s,'caces','  ',%s) RETURNING libelle",
             (doc, _path(me, doc, "pdf")),
         )
-        assert cur.fetchone() == (None, None)
+        assert cur.fetchone() == (None,)
         # Propriétaire immuable (la RLS refuse déjà ; le trigger aussi pour le superuser).
     as_postgres(conn)
     with conn.cursor() as cur:

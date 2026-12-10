@@ -16,6 +16,7 @@
  * @/lib/demo, ré-exporté ici pour garder la même API que front/.
  */
 
+import { demoForcedRoles, rolesOf } from "@/features/auth/auth-logic";
 import type { UsageHabituel } from "@/lib/logic/usages";
 import { isDemoMode } from "@/lib/demo";
 import { rowOf, thumbPathOf } from "@/lib/logic/photo-queue";
@@ -961,7 +962,11 @@ function demoPartagesSeed(): DocumentPartageAlbum[] {
       const fid = `f${String(n).padStart(2, "0")}00000-0000-4000-8000-0000000000${String(k).padStart(2, "0")}`;
       const pdf = kind === "pdf";
       const path = `d/${id}/${fid}.${pdf ? "pdf" : "jpg"}`;
-      if (pdf) demoDocBlobs.set(path, demoPdf(titre, x));
+      if (pdf) {
+        demoDocBlobs.set(path, demoPdf(titre, x));
+        // Vignette de 1re page (Manu 10/12/2026), comme celle que fabrique le dépôt.
+        demoDocBlobs.set(path.replace(/\.pdf$/, ".thumb.jpg"), demoCardSvg(titre, "Page 1", x));
+      }
       else {
         const b = demoCardSvg(titre, "SPÉCIMEN", x);
         demoDocBlobs.set(path, b);
@@ -990,7 +995,12 @@ function demoDocsPartages(): DocumentPartageAlbum[] {
 export async function listDocumentsPartages(): Promise<DocumentPartageAlbum[]> {
   if (DEMO) {
     await demoRequireNetwork();
-    return demoDocsPartages().map((x) => ({ ...x, fichiers: x.fichiers.map((f) => ({ ...f })) }));
+    // Règle de lecture de 0053 : un document lié à un chauffeur, seulement lui et le bureau.
+    const roles = demoForcedRoles(location.search) ?? rolesOf(seed.DEMO_PROFILE);
+    const moi = seed.DEMO_CHAUFFEUR?.id ?? null;
+    return demoDocsPartages()
+      .filter((x) => roles.includes("bureau") || x.chauffeur_id == null || String(x.chauffeur_id) === String(moi))
+      .map((x) => ({ ...x, fichiers: x.fichiers.map((f) => ({ ...f })) }));
   }
   return live.listDocumentsPartages();
 }
