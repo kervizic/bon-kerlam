@@ -38,6 +38,7 @@ export default defineConfig({
         "hauteurs.spec.ts",
         "documents-bon-courant.spec.ts",
         "scanner-essai.spec.ts",
+        "scanner-essai-entrees.spec.ts",
         "recherche-clavier.spec.ts",
         "horaires.spec.ts",
         "tours.spec.ts",

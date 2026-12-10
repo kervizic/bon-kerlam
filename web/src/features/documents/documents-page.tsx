@@ -61,7 +61,7 @@ import { publierMaFiche, useClientBonCourant, useMaFiche } from "@/lib/offline/b
 import type { IdLike } from "@/lib/api/types";
 import { PartagesJournal } from "./partages-journal";
 import { exportScan, ScannerDialog, type ScanResult } from "./scanner";
-import { CadrageEssai, CameraEssai } from "./scanner-essai";
+import { CadrageEssai, CameraEssai, choisir } from "./scanner-essai";
 import { useScannerEssai } from "@/lib/scanner-essai";
 import { enhance } from "@/lib/logic/doc-scanner";
 import { activeEngine } from "./engine-choice";
@@ -472,18 +472,13 @@ export function DocEditor({
     setScan({ file, side: side.current }); // une image passe toujours par le recadrage
   };
 
-  const ouvrirFichier = () => {
-    const input = fileInput.current;
-    if (!input) return;
-    input.value = "";
-    input.click(); // dans le geste utilisateur (iOS)
-  };
-
+  // Recto, verso, « Remplacer » : interrupteur allumé, TOUJOURS l'écran de prise de vue de l'essai.
   const pick = (s: "recto" | "verso") => {
     side.current = s;
     if (essai) return setCamera(true);
     const input = fileInput.current;
     if (!input) return;
+    input.accept = DOC_FILE_ACCEPT;
     input.value = "";
     input.click(); // dans le geste utilisateur (iOS)
   };
@@ -599,9 +594,9 @@ export function DocEditor({
               setCamera(false);
               void onFile(f);
             }}
-            onFichier={() => {
+            onFichier={(sorte) => {
               setCamera(false);
-              ouvrirFichier();
+              choisir(fileInput.current, sorte);
             }}
             onFermer={() => setCamera(false)}
           />

@@ -13,3 +13,15 @@ export const CameraEssai = lazy(() => import("./camera-essai"));
 export async function versFichier(img: ImageData, nom = "document.jpg"): Promise<File> {
   return new File([await toJpegBlob(toCanvas(img), 0.92)], nom, { type: "image/jpeg" });
 }
+
+export type SorteFichier = "photos" | "fichiers";
+/** Ce qu'accepte le sélecteur d'iOS : photos (photothèque) ou PDF (application Fichiers). */
+export const ACCEPTE: Record<SorteFichier, string> = { photos: "image/*", fichiers: "application/pdf" };
+
+/** Ouvre le sélecteur d'iOS pour une sorte de fichier (dans le geste de l'utilisateur). */
+export function choisir(input: HTMLInputElement | null, sorte: SorteFichier): void {
+  if (!input) return;
+  input.accept = ACCEPTE[sorte];
+  input.value = "";
+  input.click();
+}

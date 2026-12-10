@@ -11,7 +11,7 @@
  * « Entreprise > Documents ».
  */
 import { useQuery } from "@tanstack/react-query";
-import { Camera, ChevronDown, ChevronUp, FileText, ImagePlus, Pencil, Trash2 } from "lucide-react";
+import { ChevronDown, ChevronUp, FileText, ImagePlus, Pencil, Trash2 } from "lucide-react";
 import { Suspense, useEffect, useId, useMemo, useRef, useState } from "react";
 import { AddTextButton } from "@/components/app/add-text-button";
 import { AjouterButton } from "@/components/app/ajouter-button";
@@ -41,7 +41,7 @@ import { TYPO } from "@/lib/typo";
 import { useMediaQuery } from "@/lib/use-media-query";
 import { cn } from "@/lib/utils";
 import { vignettePdf } from "./pdf-vignette";
-import { CadrageEssai, CameraEssai, versFichier } from "./scanner-essai";
+import { CadrageEssai, CameraEssai, choisir, versFichier } from "./scanner-essai";
 import { useScannerEssai } from "@/lib/scanner-essai";
 import { partagesStore, usePartages, usePartagesCharges, type PartageLocal } from "./partages-store";
 
@@ -578,14 +578,23 @@ function EditeurPartage({ doc, portee, clientId, choixPortee = false, onFermer }
                 onRetirer={() => setFichiers((l) => l.filter((x) => x.id !== f.id).map((x, k) => ({ ...x, ordre: k })))} />
             ))}
           </ol>
-          <TextAction icon={ImagePlus} className="-ml-3 self-start" disabled={fichiers.length >= MAX_FICHIERS} onClick={() => { if (input.current) { input.current.value = ""; input.current.click(); } }}>
+          {/* Interrupteur « Nouveau scanner (essai) » allumé : l'écran de prise de vue de l'essai
+              (photo, lampe, Photothèque, Fichiers), jamais directement le sélecteur d'iOS. */}
+          <TextAction
+            icon={ImagePlus}
+            className="-ml-3 self-start"
+            disabled={fichiers.length >= MAX_FICHIERS}
+            onClick={() => {
+              if (essai) return setCamera(true);
+              if (input.current) {
+                input.current.accept = "image/*,application/pdf";
+                input.current.value = "";
+                input.current.click();
+              }
+            }}
+          >
             Ajouter des fichiers
           </TextAction>
-          {essai && (
-            <TextAction icon={Camera} className="-ml-3 self-start" disabled={fichiers.length >= MAX_FICHIERS} onClick={() => setCamera(true)}>
-              Prendre une photo (essai)
-            </TextAction>
-          )}
           <input ref={input} type="file" accept="image/*,application/pdf" multiple hidden data-testid="partage-input" onChange={(e) => void ajouter(e.currentTarget.files)} />
           {camera && (
             <Suspense fallback={null}>
@@ -594,12 +603,9 @@ function EditeurPartage({ doc, portee, clientId, choixPortee = false, onFermer }
                   setCamera(false);
                   void ajouter([f]);
                 }}
-                onFichier={() => {
+                onFichier={(sorte) => {
                   setCamera(false);
-                  if (input.current) {
-                    input.current.value = "";
-                    input.current.click();
-                  }
+                  choisir(input.current, sorte);
                 }}
                 onFermer={() => setCamera(false)}
               />

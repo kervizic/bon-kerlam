@@ -2,22 +2,25 @@
  * PRISE DE VUE DANS LA PAGE (essai, Manu 10/12/2026 : « la prise de photo ne permet pas de mettre
  * le flash », « C'etait pour la photo des docs ! »). Caméra arrière (getUserMedia) ; bouton
  * « Lampe » seulement si l'appareil annonce la capacité « torch » (sinon une ligne discrète :
- * « Lampe non disponible sur cet appareil ») ; « Photothèque » ouvre le champ de fichier actuel.
- * Caméra absente ou refusée : on retombe sur le champ de fichier (bouton « Choisir une photo »,
- * dans le geste de l'utilisateur, exigence iOS).
+ * « Lampe non disponible sur cet appareil »).
+ * Toujours visibles (Manu 10/12/2026 : « remplacé me revoie sur l'apapreil photo ») : « Photothèque »
+ * (image existante) et « Fichiers » (PDF), qui ouvrent le sélecteur d'iOS dans le geste de
+ * l'utilisateur. Caméra refusée ou absente : message en français, ces deux boutons restent.
  */
-import { Camera, Flashlight, FlashlightOff, Images, X } from "lucide-react";
+import { Camera, FileText, Flashlight, FlashlightOff, Images, X } from "lucide-react";
 import { Dialog as DialogPrimitive } from "radix-ui";
 import { useEffect, useRef, useState } from "react";
 import { BrandButton } from "@/components/app/brand-button";
 import { SecondaryButton } from "@/components/app/secondary-button";
 import { toJpegBlob } from "@/lib/logic/photo-watermark";
+import type { SorteFichier } from "./index";
 
-type Etat = "ouverture" | "pret" | "indisponible";
+type Etat = "ouverture" | "pret" | "refusee" | "indisponible";
+
 /** « torch » : capacité de la caméra (spécification Image Capture), absente des types du DOM. */
 type PisteLampe = Omit<MediaStreamTrack, "getCapabilities"> & { getCapabilities?: () => { torch?: boolean } };
 
-export default function CameraEssai({ onPhoto, onFichier, onFermer }: { onPhoto: (f: File) => void; onFichier: () => void; onFermer: () => void }) {
+export default function CameraEssai({ onPhoto, onFichier, onFermer }: { onPhoto: (f: File) => void; onFichier: (sorte: SorteFichier) => void; onFermer: () => void }) {
   const video = useRef<HTMLVideoElement | null>(null);
   const flux = useRef<MediaStream | null>(null);
   const [etat, setEtat] = useState<Etat>("ouverture");
@@ -43,8 +46,8 @@ export default function CameraEssai({ onPhoto, onFichier, onFermer }: { onPhoto:
         const piste = s.getVideoTracks()[0] as PisteLampe | undefined;
         setLampeDispo(!!piste?.getCapabilities?.().torch);
         setEtat("pret");
-      } catch {
-        if (vivant) setEtat("indisponible");
+      } catch (e) {
+        if (vivant) setEtat((e as { name?: string } | null)?.name === "NotAllowedError" ? "refusee" : "indisponible");
       }
     })();
     return () => {
@@ -90,34 +93,37 @@ export default function CameraEssai({ onPhoto, onFichier, onFermer }: { onPhoto:
             <video ref={video} playsInline muted autoPlay aria-hidden="true" className="absolute inset-0 size-full object-contain" />
             {etat !== "pret" && (
               <p role="status" className="absolute inset-0 flex items-center justify-center px-6 text-center text-sm text-white">
-                {etat === "ouverture" ? "Ouverture de la caméra…" : "Caméra indisponible dans l'appli : choisissez une photo."}
+                {etat === "ouverture"
+                  ? "Ouverture de la caméra…"
+                  : etat === "refusee"
+                    ? "Accès à la caméra refusé : autorisez-le dans les réglages de l'iPhone, ou choisissez une photo ou un fichier."
+                    : "Caméra indisponible dans l'appli : choisissez une photo ou un fichier."}
               </p>
             )}
           </div>
           <div className="flex shrink-0 flex-col gap-2 border-t bg-surface-3 px-3 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
             {etat === "pret" && !lampeDispo && <p className="text-sm text-muted-foreground">Lampe non disponible sur cet appareil</p>}
-            <div className="grid grid-cols-3 gap-2">
+            <div className="grid grid-cols-2 gap-2">
+              <SecondaryButton leadingIcon={Images} onClick={() => onFichier("photos")}>
+                Photothèque
+              </SecondaryButton>
+              <SecondaryButton leadingIcon={FileText} onClick={() => onFichier("fichiers")}>
+                Fichiers
+              </SecondaryButton>
+            </div>
+            <div className={etat === "pret" && lampeDispo ? "grid grid-cols-3 gap-2" : "grid grid-cols-2 gap-2"}>
               <SecondaryButton leadingIcon={X} onClick={onFermer}>
                 Fermer
               </SecondaryButton>
-              {etat === "pret" && lampeDispo ? (
+              {etat === "pret" && lampeDispo && (
                 <SecondaryButton leadingIcon={lampe ? FlashlightOff : Flashlight} aria-pressed={lampe} onClick={() => void basculerLampe()}>
                   Lampe
-                </SecondaryButton>
-              ) : (
-                <SecondaryButton leadingIcon={Images} onClick={onFichier}>
-                  {etat === "indisponible" ? "Choisir" : "Photothèque"}
                 </SecondaryButton>
               )}
               <BrandButton leadingIcon={Camera} loading={occupe} disabled={etat !== "pret"} onClick={() => void declencher()}>
                 Photo
               </BrandButton>
             </div>
-            {etat === "pret" && lampeDispo && (
-              <SecondaryButton leadingIcon={Images} onClick={onFichier}>
-                Photothèque
-              </SecondaryButton>
-            )}
           </div>
         </DialogPrimitive.Content>
       </DialogPrimitive.Portal>

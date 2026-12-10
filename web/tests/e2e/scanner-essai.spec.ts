@@ -50,11 +50,11 @@ async function ouvrirCadrage(page: Page, sorte: Sorte) {
   await page.getByRole("button", { name: /^Autre/ }).click();
   const img = await imageEssai(page, sorte);
   await page.getByRole("button", { name: "Ajouter le recto" }).click();
-  // Caméra dans la page : absente (Chromium de test : « Choisir ») ou en attente d'autorisation
+  // Caméra dans la page absente (Chromium de test) ou en attente d'autorisation (WebKit) :
   // (WebKit : « Photothèque ») ; dans les deux cas, le champ de fichier reste accessible.
   const camera = page.getByRole("dialog", { name: "Photographier le document" });
   const chooser = page.waitForEvent("filechooser");
-  await camera.getByRole("button", { name: /^(Choisir|Photothèque)$/ }).click();
+  await camera.getByRole("button", { name: "Photothèque" }).click();
   await (await chooser).setFiles({ name: `${sorte}.jpg`, mimeType: "image/jpeg", buffer: img.buffer });
   const cadrage = page.getByRole("dialog", { name: "Cadrer le document", exact: true });
   const scene = cadrage.getByTestId("cadrage-scene");
@@ -100,8 +100,8 @@ test.describe("nouveau scanner (essai)", () => {
     await page.getByRole("button", { name: /^Autre/ }).click();
     await page.getByRole("button", { name: "Ajouter le recto" }).click();
     const camera = page.getByRole("dialog", { name: "Photographier le document" });
-    await expect(camera.getByText("Caméra indisponible dans l'appli : choisissez une photo.")).toBeVisible();
-    await expect(camera.getByRole("button", { name: "Photo" })).toBeDisabled();
+    await expect(camera.getByText("Caméra indisponible dans l'appli : choisissez une photo ou un fichier.")).toBeVisible();
+    await expect(camera.getByRole("button", { name: "Photo", exact: true })).toBeDisabled();
     await expect(camera.getByRole("button", { name: "Lampe" })).toHaveCount(0);
   });
 
@@ -193,7 +193,7 @@ test.describe("nouveau scanner (essai)", () => {
     const img = await imageEssai(page, "a4");
     await page.getByRole("button", { name: "Ajouter le recto" }).click();
     const chooser = page.waitForEvent("filechooser");
-    await page.getByRole("dialog", { name: "Photographier le document" }).getByRole("button", { name: /^(Choisir|Photothèque)$/ }).click();
+    await page.getByRole("dialog", { name: "Photographier le document" }).getByRole("button", { name: "Photothèque" }).click();
     await (await chooser).setFiles({ name: "a4.jpg", mimeType: "image/jpeg", buffer: img.buffer });
     const cadrage = page.getByRole("dialog", { name: "Cadrer le document", exact: true });
     const scene = cadrage.getByTestId("cadrage-scene");
@@ -210,7 +210,6 @@ test.describe("nouveau scanner (essai)", () => {
     await page.goto("?demo=1&role=admin#/entreprise/documents");
     await page.locator("#section-documents").getByRole("button", { name: "Ajouter un document" }).click();
     const fiche = page.getByRole("dialog", { name: "Ajouter un document" });
-    await expect(fiche.getByRole("button", { name: "Prendre une photo (essai)" })).toBeVisible();
     const img = await imageEssai(page, "a4");
     await fiche.getByTestId("partage-input").setInputFiles({ name: "a4.jpg", mimeType: "image/jpeg", buffer: img.buffer });
     const cadrage = page.getByRole("dialog", { name: "Cadrer le document", exact: true });
