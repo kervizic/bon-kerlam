@@ -1402,3 +1402,14 @@ Filtre : « liste déroulante comme le filtre de KERTEC » (carte KERTEC : contr
 appliquées aussitôt). Brique `components/app/multi-filtre.tsx` : champ à l'apparence d'une liste
 déroulante, panneau commun de cases, au moins un choix, mémorisé par compte (empreinte de
 l'e-mail). Une lettre cochée qui sort de la liste est décochée.
+
+## Menu du bureau regroupé (Manu 09/12/2026, réclamé le 10/12)
+
+Bureau : Lettres · Clients · Entreprise · Réglages. Clients = Clients, Articles, Prestations, Sites
+et chantiers (Sites puis Projets) ; Entreprise = Équipe (Chauffeurs + Utilisateurs par e-mail,
+interface seule), Documents (même source que la fiche client), Camions. Tableau de bord et Planning
+retirés (anciennes adresses vers Lettres) ; anciennes adresses des écrans redirigées vers leur
+section (`routes.ts` REDIRECTIONS). Ordinateur : menus dans la barre du haut, bascule à droite,
+sommaire à ancres à gauche (bureau). Téléphone : barre du bas à 4 menus, plus de « Plus ».
+Briques : `components/app/page-section.tsx` (sections, repli mémorisé, recherche par morceaux,
+sommaire), `components/app/menu-lien.tsx`.
