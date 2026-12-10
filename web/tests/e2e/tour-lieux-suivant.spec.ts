@@ -48,7 +48,7 @@ test.describe("captures 393 sombre", () => {
     await page.goto("?demo=1&theme=sombre#/mes-lv");
     await page.getByRole("listitem").filter({ hasText: "KER-03042" }).getByRole("checkbox").click();
     await page.getByRole("region", { name: "Sélection" }).getByRole("button", { name: /^Signer/ }).click();
-    await page.getByRole("dialog", { name: "Signer" }).getByRole("button", { name: "Signer sur ce téléphone" }).click();
+    await page.getByRole("dialog", { name: "Signer" }).getByRole("button", { name: /^Signer sur place/ }).first().click();
     await page.getByRole("dialog", { name: "Signature du client" }).getByRole("article").first().waitFor();
     await page.waitForTimeout(800);
     await page.screenshot({ path: `${DIR}/signature-plein-ecran-393-sombre.png` });

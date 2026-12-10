@@ -143,7 +143,7 @@ const SHOTS: Shot[] = [
       await page.getByRole("listitem").filter({ hasText: "KER-03042" }).getByRole("checkbox").click();
       await page.getByRole("region", { name: "Sélection" }).getByRole("button", { name: "Signer" }).click();
       const sheet = page.getByRole("dialog", { name: "Signer" });
-      await sheet.getByRole("button", { name: "Signer sur ce téléphone" }).click();
+      await sheet.getByRole("button", { name: /^Signer sur place/ }).first().click();
       await page.getByRole("dialog", { name: "Signature du client" }).waitFor();
       await page.waitForTimeout(600); // fin de l'animation d'ouverture du tiroir
       const canvas = page.getByRole("img", { name: /Cadre de signature/ });

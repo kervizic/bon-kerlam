@@ -111,9 +111,8 @@ test.describe("captures v6", () => {
       await page.screenshot({ path: `${DIR}/v6-entete-tours-orange-${theme}.png` });
       await page.getByRole("group", { name: "Fin du bon" }).getByRole("button", { name: "Signer" }).click();
       const sheet = page.getByRole("dialog", { name: "Signer" });
-      await sheet.getByRole("tab", { name: "Par mail" }).click();
       await sheet.getByRole("checkbox").first().check();
-      await sheet.getByRole("button", { name: "Envoyer par mail" }).click();
+      await sheet.getByRole("button", { name: /^Envoyer par mail pour signature/ }).first().click();
       await page.getByRole("status").filter({ hasText: "Envoyée en signature" }).waitFor();
       await page.waitForTimeout(4500); // messages temporaires refermés
       await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));

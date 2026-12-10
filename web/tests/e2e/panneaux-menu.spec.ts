@@ -127,7 +127,7 @@ test("téléphone : la signature du client couvre tout l'écran (du haut jusqu'a
   test.skip(!isMobile, "téléphone seulement");
   await page.goto("?demo=1#/mes-lv");
   const signer = await ouvrirSigner(page);
-  await signer.getByRole("button", { name: "Signer sur ce téléphone" }).click();
+  await signer.getByRole("button", { name: /^Signer sur place/ }).first().click();
   const plein = page.getByRole("dialog", { name: "Signature du client" });
   await plein.getByRole("article").first().waitFor();
   await page.waitForTimeout(600);

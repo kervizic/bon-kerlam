@@ -1,10 +1,10 @@
 import { SecondaryButton } from "@/components/app/secondary-button";
 /**
  * Signature (port de front/ beta.25-33) :
- * - choix du mode : « Sur place » (UN signataire, sur ce téléphone) ou « Par
- *   mail » (un envoi par signataire) ; lettres regroupées par contact
- *   signataire ; contact sans e-mail non sélectionnable ; lettres sans contact
- *   signalées (elles ne partent pas) ;
+ * - panneau « Signer » à UNE action (maquette validée par Manu le 10/12/2026 : « On clique
+ *   ça envoie ! ») : un bloc par signataire (lettres regroupées par contact), deux boutons
+ *   côte à côte « Sur place » / « Par mail », aucune confirmation ; contact sans e-mail
+ *   grisé ; lettres sans contact signalées (elles ne partent pas) ;
  * - sur place : récapitulatif des lettres puis cadre de signature au doigt
  *   (signature_pad), export PNG noir recadré au format 2:1, « Valider » envoie
  *   au worker ; aucune mise à jour de l'appli pendant la signature ;
@@ -12,26 +12,22 @@ import { SecondaryButton } from "@/components/app/secondary-button";
  *   feuille dédiée (renvoyer le lien, annuler et recommencer).
  */
 import { useQueryClient } from "@tanstack/react-query";
-import { Eraser, Mail, PenLine, RotateCcw, Smartphone } from "lucide-react";
+import { Eraser, PenLine, RotateCcw, Send, Signature } from "lucide-react";
 import SignaturePad from "signature_pad";
 import { useEffect, useRef, useState } from "react";
 import { BrandButton } from "@/components/app/brand-button";
 import { confirm } from "@/components/app/confirm";
 import { Sheet } from "@/components/app/sheet";
-import { Tabs, TabsItem } from "@/components/ui/tabs";
 import { loadData, queryKeys } from "@/lib/api/queries";
 import type { Contact, LettreVoiture } from "@/lib/api/types";
 import { markBusy } from "@/lib/app-update";
-import { groupBySignataire, signatureBatches, type SignataireGroup } from "@/lib/logic/signature-group";
+import { groupBySignataire, type SignataireGroup } from "@/lib/logic/signature-group";
 import { exportLayout, strokesBBox } from "@/lib/logic/signature-pad";
 import { notifyError, notifySuccess } from "@/lib/notify";
 import { plur, signatureManageState } from "@/features/mes-lv/lv-list-logic";
 import { annulerDemandeSignature, setSignHandler, signalSignatureChange } from "./sign-launcher";
 import { RecapCards } from "./recap-cards";
-import { RadioGroup, RadioItem } from "@/components/ui/radio-group";
-import { Checkbox } from "@/components/ui/checkbox";
-
-type Mode = "sur_place" | "par_mail";
+import { cn } from "@/lib/utils";
 
 /** Exporte la signature en PNG noir, recadré, au format 2:1 (front _signPadExportPng). */
 export function exportSignaturePng(pad: SignaturePad): string | null {
@@ -51,24 +47,17 @@ export function exportSignaturePng(pad: SignaturePad): string | null {
   return canvas.toDataURL("image/png");
 }
 
-/** Un seul signataire possible avec un e-mail : déjà choisi ; sinon rien. */
-function unSeul(groups: SignataireGroup[]): number[] {
-  return groups.length === 1 && groups[0]!.hasEmail ? [groups[0]!.contactId] : [];
-}
-
 export function SignatureFlow() {
   const qc = useQueryClient();
   const [lvs, setLvs] = useState<LettreVoiture[] | null>(null);
   const [groups, setGroups] = useState<SignataireGroup[]>([]);
   const [sansContact, setSansContact] = useState<LettreVoiture[]>([]);
-  const [mode, setMode] = useState<Mode>("sur_place");
-  const [checked, setChecked] = useState<number[]>([]);
-  const [pad, setPad] = useState<{ lvIds: number[]; signerName: string; lvs: LettreVoiture[] } | null>(null);
+  const [pad, setPad] = useState<{ lvIds: number[]; signerName: string; lvs: LettreVoiture[]; contactId: number } | null>(null);
   const [progress, setProgress] = useState<LettreVoiture | null>(null);
   const [busy, setBusy] = useState<false | "preparing" | "finalizing">(false);
   // Un seul envoi à la fois : un double toucher ne part pas deux fois (incident bêta 08/12/2026).
   const envoiEnCours = useRef(false);
-  const [envoi, setEnvoi] = useState(false);
+  const [envoi, setEnvoi] = useState<number | null>(null); // contact en cours d'envoi
 
   const openChoice = async (selection: LettreVoiture[]) => {
     const contacts = (await (await loadData()).listContacts().catch(() => [] as Contact[])) as Contact[];
@@ -76,9 +65,6 @@ export function SignatureFlow() {
     const g = groupBySignataire(selection as never[], byId as never);
     setGroups(g.groups);
     setSansContact(g.sansContact as LettreVoiture[]);
-    setMode("sur_place");
-    // Un seul signataire possible (un bon, ou des bons du même contact) : déjà choisi.
-    setChecked(unSeul(g.groups));
     setLvs(selection);
   };
 
@@ -93,111 +79,82 @@ export function SignatureFlow() {
 
   const refresh = () => qc.invalidateQueries({ queryKey: queryKeys.lettres });
 
-  const confirmSigner = async () => {
-    // Envoi en cours, ou feuille déjà fermée (second toucher sur la feuille qui
-    // se referme) : rien.
-    if (envoiEnCours.current || lvs === null) return;
-    const plan = signatureBatches(groups, mode, checked);
-    if (!plan.ok || !plan.batches) return notifyError(plan.reason ?? "Choisissez au moins un signataire.");
-    const selection = lvs ?? [];
-    setLvs(null);
-    if (mode === "sur_place") {
-      const batch = plan.batches[0]!;
-      const group = groups.find((g) => g.contactId === batch.contactId);
-      setPad({ lvIds: batch.lvIds, signerName: group?.nom ?? "", lvs: selection.filter((lv) => batch.lvIds.includes(Number(lv.id))) });
-      return;
-    }
-    envoiEnCours.current = true;
-    setEnvoi(true);
-    const d = await loadData();
-    const done: string[] = [];
-    const envoyees: number[] = [];
-    try {
-      for (const batch of plan.batches) {
-        try {
-          await d.workerSignatureParMail(batch.lvIds);
-          done.push(`${batch.email} (${plur(batch.lvIds.length, "lettre", "lettres")})`);
-          envoyees.push(...batch.lvIds.map(Number));
-        } catch (err) {
-          const msg = String((err as Error)?.message ?? "");
-          notifyError(/\b409\b/.test(msg) ? "Lettre déjà signée." : `Envoi impossible à ${batch.email}. Réessayez dans un instant.`);
-        }
-      }
-      await refresh();
-      if (envoyees.length) signalSignatureChange(envoyees);
-    } finally {
-      envoiEnCours.current = false;
-      setEnvoi(false);
-    }
-    if (done.length) notifySuccess(`${plur(done.length, "lot envoyé", "lots envoyés")} : ${done.join(" · ")}.`);
+  const lettresDe = (g: SignataireGroup) => (lvs ?? []).filter((lv) => g.lvIds.includes(Number(lv.id)));
+
+  /** Un signataire de moins dans le panneau (signé sur place ou envoyé) ; plus personne : fermé. */
+  const retirer = (contactId: number) => {
+    const reste = groups.filter((g) => g.contactId !== contactId);
+    setGroups(reste);
+    if (!reste.some((g) => g.hasEmail)) setLvs(null);
   };
 
-  const singleMode = mode === "sur_place";
-  // Choix entre signataires : SEULEMENT pour une signature groupée aux contacts différents
-  // (Manu 09/12/2026 : « on ne peut avoir ni plusieurs signataires ni plusieurs contacts sur un bon »).
-  const choix = groups.length > 1;
-  const signables = groups.filter((g) => g.hasEmail);
-  const sansEmail = groups.filter((g) => !g.hasEmail);
+  /** « Sur place » : l'écran plein écran de signature, tout de suite (aucune question). */
+  const surPlace = (g: SignataireGroup) => {
+    if (envoiEnCours.current || !g.hasEmail) return;
+    setPad({ lvIds: g.lvIds.map(Number), signerName: g.nom, lvs: lettresDe(g), contactId: g.contactId });
+  };
+
+  /** « Par mail » : envoi immédiat à CE signataire (aucune confirmation). Un seul envoi à la fois. */
+  const parMail = async (g: SignataireGroup) => {
+    if (envoiEnCours.current || !g.hasEmail || lvs === null) return;
+    envoiEnCours.current = true;
+    setEnvoi(g.contactId);
+    try {
+      await (await loadData()).workerSignatureParMail(g.lvIds.map(Number));
+      await refresh();
+      signalSignatureChange(g.lvIds.map(Number));
+      notifySuccess(`1 lot envoyé : ${g.email} (${plur(g.count, "lettre", "lettres")}).`);
+      retirer(g.contactId);
+    } catch (err) {
+      const msg = String((err as Error)?.message ?? "");
+      notifyError(/\b409\b/.test(msg) ? "Lettre déjà signée." : `Envoi impossible à ${g.email}. Réessayez dans un instant.`);
+    } finally {
+      envoiEnCours.current = false;
+      setEnvoi(null);
+    }
+  };
+
+  const plusieurs = groups.length > 1;
   return (
     <>
-      <Sheet
-        open={lvs !== null}
-        onOpenChange={(o) => !o && setLvs(null)}
-        title="Signer"
-        description={choix ? (singleMode ? "Choisissez un signataire : signature sur ce téléphone." : "Choisissez un ou plusieurs signataires : un envoi par signataire.") : undefined}
-        footer={
-          <BrandButton leadingIcon={singleMode ? Smartphone : Mail} loading={envoi} disabled={envoi || checked.length === 0} onClick={() => void confirmSigner()}>
-            {singleMode ? "Signer sur ce téléphone" : "Envoyer par mail"}
-          </BrandButton>
-        }
-      >
-        <Tabs aria-label="Mode de signature" selectedIndex={singleMode ? 0 : 1} onSelect={(i) => (setMode(i === 0 ? "sur_place" : "par_mail"), setChecked(unSeul(groups)))}>
-          <TabsItem index={0} icon={Smartphone} label="Sur place" />
-          <TabsItem index={1} icon={Mail} label="Par mail" />
-        </Tabs>
-        {!choix ? (
-          // Un seul signataire : une simple ligne, rien à choisir.
-          groups[0] && (
-            <p className="flex min-h-12 flex-wrap items-center gap-x-1 px-1 text-[length:var(--fs-body)]" data-signataire="">
-              <span className="font-medium">{groups[0].nom}</span>
-              <span className="text-muted-foreground">· {groups[0].hasEmail ? groups[0].email : "e-mail manquant : signature impossible"}</span>
+      <Sheet open={lvs !== null && pad === null} onOpenChange={(o) => !o && setLvs(null)} title="Signer">
+        <div className="flex flex-col gap-5 pb-2">
+          {groups.map((g) => {
+            const occupe = envoi === g.contactId;
+            const inactif = !g.hasEmail || envoi !== null;
+            const suffixe = plusieurs ? ` : ${g.nom}` : "";
+            return (
+              <section key={g.contactId} aria-label={g.nom} data-signataire="" className={cn("flex flex-col gap-2", !g.hasEmail && "text-muted-foreground")}>
+                {plusieurs || !g.hasEmail ? (
+                  <p className="flex flex-col">
+                    <span className="font-medium">{g.nom}</span>
+                    <span className="text-sm text-muted-foreground">
+                      {g.hasEmail ? `${g.email} · ${plur(g.count, "lettre", "lettres")}` : "E-mail manquant"}
+                    </span>
+                  </p>
+                ) : (
+                  <p className="flex flex-wrap items-center gap-x-1 text-[length:var(--fs-body)]">
+                    <span className="font-medium">{g.nom}</span>
+                    <span className="text-muted-foreground">· {g.email}</span>
+                  </p>
+                )}
+                <div className="grid grid-cols-2 gap-2">
+                  <BrandButton className="w-full min-w-0" leadingIcon={Signature} disabled={inactif} aria-label={`Signer sur place${suffixe}`} onClick={() => surPlace(g)}>
+                    Sur place
+                  </BrandButton>
+                  <BrandButton className="w-full min-w-0" leadingIcon={Send} loading={occupe} disabled={inactif} aria-label={`Envoyer par mail pour signature${suffixe}`} onClick={() => void parMail(g)}>
+                    Par mail
+                  </BrandButton>
+                </div>
+              </section>
+            );
+          })}
+          {sansContact.length > 0 && (
+            <p className="rounded-xl bg-status-soon-bg px-3 py-2 text-sm text-status-soon">
+              {plur(sansContact.length, "lettre sans contact signataire", "lettres sans contact signataire")} : ne partira pas.
             </p>
-          )
-        ) : singleMode ? (
-          <RadioGroup aria-label="Signataire" value={checked[0] != null ? String(checked[0]) : ""} onValueChange={(v) => setChecked([Number(v)])}>
-            {signables.map((g, i) => (
-              <RadioItem key={g.contactId} index={i} value={String(g.contactId)} label={`${g.nom} · ${g.email} · ${plur(g.count, "lettre", "lettres")}`} />
-            ))}
-          </RadioGroup>
-        ) : (
-          <div role="group" aria-label="Signataires" className="flex flex-col gap-1">
-            {signables.map((g) => (
-              <label key={g.contactId} className="flex min-h-12 items-center gap-3 rounded-lg px-1">
-                <Checkbox
-                  checked={checked.includes(g.contactId)}
-                  onCheckedChange={(c) => setChecked((prev) => (c ? [...prev, g.contactId] : prev.filter((x) => x !== g.contactId)))}
-                  aria-label={`${g.nom} · ${g.email}`}
-                />
-                <span className="min-w-0 flex-1">
-                  <span className="block font-medium">{g.nom}</span>
-                  <span className="block text-sm text-muted-foreground">{g.email}</span>
-                </span>
-                <span className="text-sm text-muted-foreground">{plur(g.count, "lettre", "lettres")}</span>
-              </label>
-            ))}
-          </div>
-        )}
-        {choix &&
-          sansEmail.map((g) => (
-            <p key={g.contactId} className="px-1 text-sm text-muted-foreground">
-              {g.nom} ({plur(g.count, "lettre", "lettres")}) : e-mail manquant, signature impossible.
-            </p>
-          ))}
-        {sansContact.length > 0 && (
-          <p className="rounded-xl bg-status-soon-bg px-3 py-2 text-sm text-status-soon">
-            {plur(sansContact.length, "lettre sans contact signataire", "lettres sans contact signataire")} : ne partira pas.
-          </p>
-        )}
+          )}
+        </div>
       </Sheet>
 
       {pad && (
@@ -212,6 +169,8 @@ export function SignatureFlow() {
               setBusy("finalizing");
               await refresh();
               signalSignatureChange(pad.lvIds);
+              // Retour au panneau avec les signataires restants (fermé s'il n'en reste aucun).
+              retirer(pad.contactId);
               setPad(null);
               notifySuccess("Signature enregistrée.");
             } catch {
