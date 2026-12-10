@@ -22,6 +22,9 @@ export async function choisirPourDocument(page: Page, bouton: Locator, fichier: 
 export async function validerCadrage(page: Page) {
   const cadrage = page.getByRole("dialog", { name: "Cadrer le document", exact: true });
   await expect(cadrage.getByTestId("cadrage-scene")).not.toHaveAttribute("data-detection", "en-cours", { timeout: 15_000 });
+  // Plusieurs images : le cadrage suivant s'ouvre aussitôt sous le même nom ; on suit donc CETTE
+  // fenêtre-ci (marquée) jusqu'à sa fermeture.
+  await cadrage.evaluate((el) => el.setAttribute("data-cadrage-valide", "1"));
   await cadrage.getByRole("button", { name: "Valider", exact: true }).click();
-  await expect(cadrage).toBeHidden();
+  await expect(page.locator("[data-cadrage-valide]")).toHaveCount(0);
 }
