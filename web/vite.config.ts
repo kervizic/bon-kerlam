@@ -41,7 +41,7 @@ function licencesTierces(): Plugin {
       ];
       for (const nom of Object.keys(pkg.dependencies ?? {}).sort()) {
         const dossier = new URL(`node_modules/${nom}/`, racine);
-        let meta: { version?: string; license?: string | { type?: string }; homepage?: string } = {};
+        let meta: { version?: string; license?: string | { type?: string }; homepage?: string };
         try {
           meta = JSON.parse(readFileSync(new URL("package.json", dossier), "utf8"));
         } catch {
