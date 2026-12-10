@@ -1,8 +1,8 @@
 /**
- * Essai du scanner, TOUTES les entrées (Manu 10/12/2026 : « remplacé me revoie sur l'apapreil
- * photo »). Interrupteur allumé : chaque entrée ouvre l'écran de prise de vue de l'essai (jamais
- * directement le sélecteur d'iOS) ; « Photothèque » (images) et « Fichiers » (PDF) y restent
- * visibles. Éteint : le sélecteur du téléphone s'ouvre directement, comme avant.
+ * Scanner de documents, TOUTES les entrées (Manu 10/12/2026 : « remplacé me revoie sur l'apapreil
+ * photo », puis « Vas y tu peux la deplyer pour tout le monde ») : chaque entrée ouvre l'écran de
+ * prise de vue (jamais directement le sélecteur d'iOS), pour tous les rôles, sans réglage ;
+ * « Photothèque » (images) et « Fichiers » (PDF) y restent accessibles.
  * Captures : SEE_DIR=/chemin npx playwright test scanner-essai-entrees --project=mobile
  */
 import { expect, test, type Page } from "@playwright/test";
@@ -11,9 +11,6 @@ import { imageEssai } from "./helpers/images-essai";
 const DIR = process.env.SEE_DIR;
 const CAMERA = "Photographier le document";
 
-async function essai(page: Page, on: boolean) {
-  if (on) await page.addInitScript(() => localStorage.setItem("bon_scanner_essai", "1"));
-}
 
 /** Compte les ouvertures du sélecteur de fichiers du téléphone. */
 function compterSelecteur(page: Page) {
@@ -62,7 +59,7 @@ async function capture(page: Page, nom: string) {
   await page.screenshot({ path: `${DIR}/entree-${nom}-393-sombre.png` });
 }
 
-test.describe("toutes les entrées passent par l'essai (interrupteur allumé)", () => {
+test.describe("toutes les entrées passent par le scanner", () => {
   test.beforeEach(async ({ page, isMobile }) => {
     if (DIR && isMobile) {
       await page.setViewportSize({ width: 393, height: 852 });
@@ -71,7 +68,6 @@ test.describe("toutes les entrées passent par l'essai (interrupteur allumé)", 
   });
 
   test("« Ajouter le recto » (nouveau document)", async ({ page }) => {
-    await essai(page, true);
     const sel = compterSelecteur(page);
     await nouveauDocument(page);
     await page.getByRole("button", { name: "Ajouter le recto" }).click();
@@ -80,7 +76,6 @@ test.describe("toutes les entrées passent par l'essai (interrupteur allumé)", 
   });
 
   test("« Ajouter le verso »", async ({ page }) => {
-    await essai(page, true);
     const sel = compterSelecteur(page);
     await nouveauDocument(page);
     await page.getByRole("button", { name: "Ajouter le verso" }).click();
@@ -89,7 +84,6 @@ test.describe("toutes les entrées passent par l'essai (interrupteur allumé)", 
   });
 
   test("« Remplacer » le recto puis le verso", async ({ page }) => {
-    await essai(page, true);
     await nouveauDocument(page);
     await page.getByRole("button", { name: "Ajouter le recto" }).click();
     await viaPhototheque(page);
@@ -110,7 +104,6 @@ test.describe("toutes les entrées passent par l'essai (interrupteur allumé)", 
   });
 
   test("« Fichiers » : choix d'un PDF (application Fichiers), enregistré sans cadrage", async ({ page }) => {
-    await essai(page, true);
     await nouveauDocument(page);
     await page.getByRole("button", { name: "Ajouter le recto" }).click();
     const camera = page.getByRole("dialog", { name: CAMERA });
@@ -123,7 +116,6 @@ test.describe("toutes les entrées passent par l'essai (interrupteur allumé)", 
   });
 
   test("« Reprendre » du cadrage revient à l'écran de l'essai", async ({ page }) => {
-    await essai(page, true);
     await nouveauDocument(page);
     await page.getByRole("button", { name: "Ajouter le recto" }).click();
     const camera = page.getByRole("dialog", { name: CAMERA });
@@ -138,7 +130,6 @@ test.describe("toutes les entrées passent par l'essai (interrupteur allumé)", 
   });
 
   test("bureau : documents d'une fiche chauffeur, « Ajouter le recto »", async ({ page }) => {
-    await essai(page, true);
     const sel = compterSelecteur(page);
     await page.goto("?demo=1&role=admin#/entreprise/equipe");
     await page.locator("#section-equipe").getByRole("button", { name: /^Ouvrir Marc Dubreuil/ }).first().click();
@@ -164,8 +155,7 @@ test.describe("toutes les entrées passent par l'essai (interrupteur allumé)", 
     }],
   ] as const)
     test(`documents partagés, ${nom} : « Ajouter des fichiers »`, async ({ page }) => {
-      await essai(page, true);
-      const sel = compterSelecteur(page);
+        const sel = compterSelecteur(page);
       const fiche = await aller(page);
       await expect(fiche.getByRole("button", { name: "Prendre une photo (essai)" })).toHaveCount(0);
       await fiche.getByRole("button", { name: "Ajouter des fichiers" }).click();
@@ -176,32 +166,30 @@ test.describe("toutes les entrées passent par l'essai (interrupteur allumé)", 
     });
 });
 
-test.describe("interrupteur éteint : comme avant", () => {
-  test("recto, verso, Remplacer : sélecteur du téléphone directement, ancien recadrage", async ({ page }) => {
-    await nouveauDocument(page);
-    const img = await imageEssai(page, "carte");
+test.describe("pour tous (Manu 10/12/2026 : « Vas y tu peux la deplyer pour tout le monde »)", () => {
+  test("chauffeur seul, sans aucun réglage : recto, verso, Remplacer ouvrent l'écran de prise de vue", async ({ page }) => {
+    await page.goto("?demo=1&role=chauffeur#/mes-documents");
+    await page.getByRole("button", { name: "Ajouter un document" }).click();
+    await page.getByRole("button", { name: /^Autre/ }).click();
     for (const bouton of ["Ajouter le recto", "Ajouter le verso"]) {
-      const chooser = page.waitForEvent("filechooser");
+      const sel = compterSelecteur(page);
       await page.getByRole("button", { name: bouton }).click();
-      const ch = await chooser;
-      expect(await ch.element().getAttribute("accept")).toBe("image/*,application/pdf");
-      await ch.setFiles({ name: "carte.jpg", mimeType: "image/jpeg", buffer: img.buffer });
-      await page.getByRole("dialog", { name: "Recadrer le document" }).getByRole("button", { name: "Valider" }).click();
+      await attendreEssai(page, sel);
+      await viaPhototheque(page);
     }
-    const chooser = page.waitForEvent("filechooser");
+    const sel = compterSelecteur(page);
     await page.getByRole("button", { name: "Remplacer" }).first().click();
-    await chooser;
-    await expect(page.getByRole("dialog", { name: CAMERA })).toHaveCount(0);
+    await attendreEssai(page, sel);
+    await expect(page.getByRole("dialog", { name: "Recadrer le document" })).toHaveCount(0);
   });
 
-  test("documents partagés : « Ajouter des fichiers » ouvre le sélecteur directement", async ({ page }) => {
-    await page.goto("?demo=1&role=admin#/entreprise/documents");
+  test("bureau seul, sans aucun réglage : documents partagés par l'écran de prise de vue", async ({ page }) => {
+    await page.goto("?demo=1&role=bureau#/entreprise/documents");
     await page.locator("#section-documents").getByRole("button", { name: "Ajouter un document" }).click();
     const fiche = page.getByRole("dialog", { name: "Ajouter un document" });
-    const chooser = page.waitForEvent("filechooser");
+    const sel = compterSelecteur(page);
     await fiche.getByRole("button", { name: "Ajouter des fichiers" }).click();
-    expect(await (await chooser).element().getAttribute("accept")).toBe("image/*,application/pdf");
-    await expect(page.getByRole("dialog", { name: CAMERA })).toHaveCount(0);
+    await attendreEssai(page, sel);
   });
 });
 
@@ -211,7 +199,6 @@ test.describe("interrupteur éteint : comme avant", () => {
  */
 test.describe("prise de vue et cadrage : icônes seules, croix en haut à droite", () => {
   test("prise de vue : 4 boutons sans texte visible, noms conservés, 48 px, légende du « i », croix", async ({ page }) => {
-    await essai(page, true);
     await nouveauDocument(page);
     await page.getByRole("button", { name: "Ajouter le recto" }).click();
     const camera = page.getByRole("dialog", { name: CAMERA });
@@ -239,8 +226,7 @@ test.describe("prise de vue et cadrage : icônes seules, croix en haut à droite
     await expect(camera).toBeHidden();
   });
 
-  test("cadrage : croix en haut à droite, plus de « Fermer » ; Reprendre, Pivoter, Valider gardent leur texte", async ({ page }) => {
-    await essai(page, true);
+  test("cadrage : icônes seules (Reprendre, Pivoter, Valider), légende du « i », croix en haut à droite", async ({ page }) => {
     await nouveauDocument(page);
     await page.getByRole("button", { name: "Ajouter le recto" }).click();
     const camera = page.getByRole("dialog", { name: CAMERA });
@@ -250,7 +236,22 @@ test.describe("prise de vue et cadrage : icônes seules, croix en haut à droite
     await (await chooser).setFiles({ name: "carte.jpg", mimeType: "image/jpeg", buffer: img.buffer });
     const cadrage = page.getByRole("dialog", { name: "Cadrer le document", exact: true });
     await expect(cadrage.getByTestId("cadrage-scene")).not.toHaveAttribute("data-detection", "en-cours", { timeout: 15_000 });
-    for (const n of ["Reprendre", "Pivoter", "Valider"]) await expect(cadrage.getByRole("button", { name: n })).toHaveText(n);
+    // Manu 10/12/2026, 21 h 49 : « t'as pas gardé la emem logique pour l'ecran d'apres !! ppour les icone ».
+    const boites: { x: number; y: number }[] = [];
+    for (const n of ["Reprendre", "Pivoter", "Valider"]) {
+      const b = cadrage.getByRole("button", { name: n, exact: true });
+      await expect(b).toBeVisible();
+      expect((await b.innerText()).trim(), `texte visible sur « ${n} »`).toBe("");
+      const r = (await b.boundingBox())!;
+      expect(Math.min(r.width, r.height), `cible de « ${n} »`).toBeGreaterThanOrEqual(48);
+      boites.push(r);
+    }
+    // Une ligne ; Valider (action principale) à droite.
+    expect(Math.abs(boites[0]!.y - boites[2]!.y)).toBeLessThan(12);
+    expect(boites[2]!.x).toBeGreaterThan(boites[1]!.x);
+    await cadrage.getByRole("button", { name: "Aide : boutons du cadrage" }).click();
+    for (const t of ["Reprendre", "Pivoter", "Valider"]) await expect(page.getByRole("dialog").last().getByText(new RegExp(`^${t} :`))).toBeVisible();
+    await page.keyboard.press("Escape");
     await expect(cadrage.getByText("Fermer", { exact: true })).toHaveCount(0);
     const croix = cadrage.getByRole("button", { name: "Fermer", exact: true });
     const c = (await croix.boundingBox())!;
@@ -265,7 +266,6 @@ test.describe("prise de vue et cadrage : icônes seules, croix en haut à droite
 
 test("lampe (caméra simulée qui l'annonce) : icône seule, état allumé visible et annoncé", async ({ page, browserName }) => {
   test.skip(browserName !== "chromium", "caméra simulée par captureStream (Chromium)");
-  await essai(page, true);
   if (DIR) await page.addInitScript(() => localStorage.setItem("bon_theme", "sombre"));
   await page.addInitScript(() => {
     const c = document.createElement("canvas");
@@ -319,4 +319,31 @@ test("lampe (caméra simulée qui l'annonce) : icône seule, état allumé visib
   await expect(cadrage.getByTestId("cadrage-scene")).not.toHaveAttribute("data-detection", "en-cours", { timeout: 15_000 });
   await page.waitForTimeout(500);
   await page.screenshot({ path: `${DIR}/icones-cadrage.png` });
+});
+
+test.describe("captures (scanner pour tous)", () => {
+  test.skip(!DIR, "SEE_DIR non défini");
+  test("téléphone 393 sombre : cadrage en icônes, légende du « i », Réglages sans interrupteur", async ({ page, isMobile }) => {
+    test.skip(!isMobile, "téléphone");
+    await page.setViewportSize({ width: 393, height: 852 });
+    await page.addInitScript(() => localStorage.setItem("bon_theme", "sombre"));
+    await nouveauDocument(page);
+    await page.getByRole("button", { name: "Ajouter le recto" }).click();
+    const camera = page.getByRole("dialog", { name: CAMERA });
+    const img = await imageEssai(page, "carte");
+    const chooser = page.waitForEvent("filechooser");
+    await camera.getByRole("button", { name: "Photothèque" }).click();
+    await (await chooser).setFiles({ name: "carte.jpg", mimeType: "image/jpeg", buffer: img.buffer });
+    const cadrage = page.getByRole("dialog", { name: "Cadrer le document", exact: true });
+    await expect(cadrage.getByTestId("cadrage-scene")).not.toHaveAttribute("data-detection", "en-cours", { timeout: 15_000 });
+    await page.waitForTimeout(500);
+    await page.screenshot({ path: `${DIR}/cadrage-icones.png` });
+    await cadrage.getByRole("button", { name: "Aide : boutons du cadrage" }).click();
+    await page.waitForTimeout(400);
+    await page.screenshot({ path: `${DIR}/cadrage-legende-i.png` });
+    await page.goto("?demo=1&role=admin#/reglages");
+    await page.getByRole("heading", { name: "Thème" }).waitFor();
+    await page.waitForTimeout(500);
+    await page.screenshot({ path: `${DIR}/reglages-sans-interrupteur.png`, fullPage: true });
+  });
 });

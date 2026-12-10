@@ -14,10 +14,8 @@ import { BrandButton } from "@/components/app/brand-button";
 import { InfoPopover } from "@/components/app/info-popover";
 import { SecondaryButton } from "@/components/app/secondary-button";
 import { toJpegBlob } from "@/lib/logic/photo-watermark";
-import { CROIX, type SorteFichier } from "./index";
+import { CROIX, ICONE, type SorteFichier } from "./index";
 
-/** Bouton icône seule : 56 px (cible ≥ 48 px), icône 24 px. */
-const ICONE = "size-14 p-0 [&_svg]:!size-6";
 type Etat = "ouverture" | "pret" | "refusee" | "indisponible";
 
 /** « torch » : capacité de la caméra (spécification Image Capture), absente des types du DOM. */

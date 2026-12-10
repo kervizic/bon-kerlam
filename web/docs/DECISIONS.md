@@ -1551,3 +1551,18 @@ allumée = icône pleine + bouton de marque (contour) + aria-pressed, éteinte =
 InfoPopover) = légende des quatre icônes. Prise de vue et cadrage : croix de 48 px en haut à droite
 (style de la visionneuse, sous l'encoche), à la place du bouton « Fermer ». Plein écran conservé ;
 Reprendre, Pivoter, Valider gardent leur texte. Aucun changement de comportement.
+
+## Scanner de documents pour tous ; cadrage en icônes (Manu 10/12/2026, 21 h 49)
+
+« t'as pas gardé la emem logique pour l'ecran d'apres !! ppour les icone. Vas y tu peux la deplyer
+pour tout le monde ».
+- Cadrage : Reprendre, Pivoter, Valider en icônes seules (56 px, noms accessibles inchangés), « i »
+  (InfoPopover) avec la légende ; Valider (bouton de marque) à droite ; croix et messages inchangés.
+- Le scanner (prise de vue dans l'appli, lampe, Photothèque, Fichiers, cadrage Scanic) est le
+  parcours NORMAL pour tous les rôles et toutes les entrées de documents (recto, verso, Remplacer,
+  fiche chauffeur côté bureau, documents d'entreprise et de clients). Interrupteur « Nouveau scanner
+  (essai) » retiré des Réglages ; l'ancienne valeur (`bon_scanner_essai`) est effacée au démarrage
+  (`effacerAncienInterrupteurScanner`, coquille). Photos avant / après et signature : inchangées.
+- DETTE (suppression à décider plus tard) : l'ancien recadrage `ScannerDialog` (scanner.tsx) et
+  `engine-choice.ts` ne sont plus appelés nulle part ; laissés en place pour garder ce changement
+  petit (`exportScan` et `THUMB_SIDE` de scanner.tsx restent utilisés).

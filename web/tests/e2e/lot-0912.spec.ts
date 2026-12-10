@@ -1,6 +1,7 @@
 import { etatsLettres } from "./helpers/screens";
 import { expect, test } from "@playwright/test";
 import { expectNoAxeViolations } from "./helpers/axe";
+import { choisirPourDocument } from "./helpers/scanner-documents";
 
 /** Lots du 09/12/2026 (midi) : poubelle d'un bon terminé, vignette PDF, noms longs, recherche du bureau. */
 
@@ -41,9 +42,7 @@ test("documents : PDF ajouté = vignette de la 1re page ; noms longs entiers", a
   await page.goto("?demo=1#/mes-documents?doc=nouveau");
   await page.getByRole("button", { name: /^Autre/ }).click();
   await page.getByLabel("Nom (facultatif)").fill("Autorisation de conduite");
-  const chooser = page.waitForEvent("filechooser");
-  await page.getByRole("button", { name: "Ajouter le recto" }).click();
-  await (await chooser).setFiles({ name: "autorisation.pdf", mimeType: "application/pdf", buffer: pdfUnePage() });
+  await choisirPourDocument(page, page.getByRole("button", { name: "Ajouter le recto" }), { name: "autorisation.pdf", mimeType: "application/pdf", buffer: pdfUnePage() });
   await expect(page.getByRole("button", { name: "Voir le recto" }).locator("img")).toBeVisible({ timeout: 15000 });
   await page.getByRole("button", { name: "Documents" }).first().click();
   const ligne = page.getByRole("list", { name: "Documents" }).getByRole("listitem").filter({ hasText: "Autorisation de conduite" });

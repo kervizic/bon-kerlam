@@ -2,6 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { fileURLToPath } from "node:url";
 import { expectNoAxeViolations } from "./helpers/axe";
 import { activerSansGeste } from "./helpers/glisser";
+import { choisirPourDocument, validerCadrage } from "./helpers/scanner-documents";
 
 const DOC = fileURLToPath(new URL("./fixtures/document.png", import.meta.url));
 
@@ -18,13 +19,10 @@ async function addDoc(page: Page) {
   // UN bouton par face, sélecteur du téléphone (photo, photothèque ou fichier).
   await expect(page.getByTestId("doc-input")).toHaveAttribute("accept", "image/*,application/pdf");
   await expect(page.getByTestId("doc-input")).not.toHaveAttribute("capture", /.*/);
-  const chooser = page.waitForEvent("filechooser");
-  await page.getByRole("button", { name: "Ajouter le recto" }).click();
-  await (await chooser).setFiles(DOC);
-  const scanner = page.getByRole("dialog", { name: "Recadrer le document" });
-  await expect(scanner.getByRole("button", { name: "Coin haut gauche" })).toBeVisible();
-  await scanner.getByRole("button", { name: "Valider" }).click();
-  await expect(scanner).toBeHidden();
+  await choisirPourDocument(page, page.getByRole("button", { name: "Ajouter le recto" }), DOC);
+  // Scanner (parcours normal depuis le 10/12/2026) : coins à déplacer, puis Valider.
+  await expect(page.getByRole("dialog", { name: "Cadrer le document", exact: true }).getByRole("button", { name: "Coin haut gauche" })).toBeVisible();
+  await validerCadrage(page);
   await expect(page.getByRole("button", { name: "Remplacer" })).toBeVisible();
   await page.getByLabel("Valable jusqu'au").fill("2027-03-01");
   await expect(page.getByRole("status").filter({ hasText: /^Enregistré/ })).toBeVisible();
@@ -98,9 +96,7 @@ test.describe("Documents (mode démo)", () => {
     await page.getByRole("button", { name: "Changer de type" }).click();
     await page.getByRole("button", { name: /^Autre/ }).click();
     await expect(page.getByLabel("Nom (facultatif)")).toHaveAttribute("placeholder", "Autre");
-    const chooser = page.waitForEvent("filechooser");
-    await page.getByRole("button", { name: "Ajouter le recto" }).click();
-    await (await chooser).setFiles({ name: "attestation.pdf", mimeType: "application/pdf", buffer: Buffer.from("%PDF-1.4\n%%EOF\n") });
+    await choisirPourDocument(page, page.getByRole("button", { name: "Ajouter le recto" }), { name: "attestation.pdf", mimeType: "application/pdf", buffer: Buffer.from("%PDF-1.4\n%%EOF\n") });
     await expect(page.getByRole("heading", { level: 1, name: "Autre" })).toBeVisible();
     await page.getByRole("button", { name: "Documents" }).first().click();
     await expect(page.getByRole("list", { name: "Documents", exact: true }).getByRole("button", { name: /^Voir Autre\b/ })).toHaveCount(1);
@@ -109,9 +105,7 @@ test.describe("Documents (mode démo)", () => {
   test("PDF trop volumineux refusé", async ({ page }) => {
     await page.goto("?demo=1#/mes-documents?doc=nouveau");
     await page.getByRole("button", { name: /^AIPR/ }).click();
-    const chooser = page.waitForEvent("filechooser");
-    await page.getByRole("button", { name: "Ajouter le recto" }).click();
-    await (await chooser).setFiles({ name: "gros.pdf", mimeType: "application/pdf", buffer: Buffer.alloc(10 * 1024 * 1024 + 1) });
+    await choisirPourDocument(page, page.getByRole("button", { name: "Ajouter le recto" }), { name: "gros.pdf", mimeType: "application/pdf", buffer: Buffer.alloc(10 * 1024 * 1024 + 1) });
     await expect(page.getByText("PDF trop volumineux (10 Mo maximum).")).toBeVisible();
   });
 

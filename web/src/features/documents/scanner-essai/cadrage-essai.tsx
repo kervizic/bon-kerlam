@@ -4,7 +4,7 @@
  * - quatre coins détectés par Scanic, posés aux bords si la détection échoue ou tarde ;
  * - chaque coin se déplace au doigt (cible de 48 px) avec une LOUPE au-dessus du doigt ;
  * - zoom à deux doigts, déplacement de l'image à un doigt ; pivot de 90° ;
- * - « Reprendre » et « Valider » toujours visibles en bas.
+ * - « Reprendre », « Pivoter », « Valider » toujours visibles en bas, en icônes seules (« i » = légende).
  * Rend l'image redressée (côté long ≤ 2 000 px, comme le scanner actuel) ; l'appelant la passe
  * ensuite dans le circuit actuel (rendu, JPEG, vignette, enregistrement, hors réseau).
  */
@@ -12,6 +12,7 @@ import { Check, Camera, RotateCw, X } from "lucide-react";
 import { Dialog as DialogPrimitive } from "radix-ui";
 import { useEffect, useRef, useState, type PointerEvent as RPointerEvent } from "react";
 import { BrandButton } from "@/components/app/brand-button";
+import { InfoPopover } from "@/components/app/info-popover";
 import { SecondaryButton } from "@/components/app/secondary-button";
 import { EXPORT_SIDE } from "@/lib/logic/doc-scanner";
 import {
@@ -19,7 +20,7 @@ import {
 } from "@/lib/logic/scanner-essai";
 import { fileToImageData } from "../scanner-engine";
 import { detecter, pivoterImage, redresser, type Etat } from "./moteur-scanic";
-import { CROIX } from "./index";
+import { CROIX, ICONE } from "./index";
 
 const LOUPE = 120;
 const GROSSISSEMENT = 2.5;
@@ -304,15 +305,24 @@ export default function CadrageEssai({ file, onDone, onReprendre }: { file: File
                 {erreur ?? (etat === "doute" ? "Bords incertains : vérifiez les coins." : "Bords non trouvés : placez les coins à la main.")}
               </p>
             )}
-            <div className="grid grid-cols-3 gap-2">
-              <SecondaryButton leadingIcon={Camera} onClick={() => (onReprendre ? onReprendre() : finir(null))}>
-                Reprendre
+            {/* Icônes seules, comme la prise de vue (Manu 10/12/2026 : « t'as pas gardé la emem
+                logique pour l'ecran d'apres !! ppour les icone ») ; Valider, action principale, à droite. */}
+            <div className="flex items-center justify-center gap-3">
+              <InfoPopover label="boutons du cadrage" side="top">
+                <ul className="flex flex-col gap-2 text-sm">
+                  <li className="flex items-center gap-2"><Camera className="size-5 shrink-0" aria-hidden="true" />Reprendre : revenir à la prise de vue</li>
+                  <li className="flex items-center gap-2"><RotateCw className="size-5 shrink-0" aria-hidden="true" />Pivoter : tourner d'un quart de tour</li>
+                  <li className="flex items-center gap-2"><Check className="size-5 shrink-0" aria-hidden="true" />Valider : enregistrer le document cadré</li>
+                </ul>
+              </InfoPopover>
+              <SecondaryButton aria-label="Reprendre" title="Reprendre" className={ICONE} onClick={() => (onReprendre ? onReprendre() : finir(null))}>
+                <Camera aria-hidden="true" />
               </SecondaryButton>
-              <SecondaryButton leadingIcon={RotateCw} disabled={!img || occupe} onClick={pivoter}>
-                Pivoter
+              <SecondaryButton aria-label="Pivoter" title="Pivoter" className={ICONE} disabled={!img || occupe} onClick={pivoter}>
+                <RotateCw aria-hidden="true" />
               </SecondaryButton>
-              <BrandButton leadingIcon={Check} loading={occupe} disabled={!img || etat === null} onClick={() => void valider()}>
-                Valider
+              <BrandButton aria-label="Valider" title="Valider" className={ICONE} loading={occupe} disabled={!img || etat === null} onClick={() => void valider()}>
+                <Check aria-hidden="true" />
               </BrandButton>
             </div>
           </div>

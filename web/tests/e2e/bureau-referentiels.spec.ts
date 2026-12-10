@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { activerSansGeste } from "./helpers/glisser";
 import { expectNoAxeViolations } from "./helpers/axe";
+import { choisirPourDocument } from "./helpers/scanner-documents";
 
 // Menu du bureau (Manu 09/12/2026) : les anciens écrans sont des sections des pages Clients et
 // Entreprise (anciennes adresses redirigées). [adresse, section, titre de la liste, recherche].
@@ -123,9 +124,7 @@ test("Chauffeurs (admin) : documents avec les briques du chauffeur (écran dans 
   await fiche.getByRole("button", { name: /^CACES/ }).click();
   await expect(fiche.getByLabel("N° (facultatif)")).toHaveCount(0);
   await expect(fiche.locator('input[type="file"]:visible')).toHaveCount(0); // plus de champ fichier brut
-  const chooser = page.waitForEvent("filechooser");
-  await fiche.getByRole("button", { name: "Ajouter le recto" }).click();
-  await (await chooser).setFiles({ name: "caces.pdf", mimeType: "application/pdf", buffer: Buffer.from("%PDF-1.4\n%%EOF\n") });
+  await choisirPourDocument(page, fiche.getByRole("button", { name: "Ajouter le recto" }), { name: "caces.pdf", mimeType: "application/pdf", buffer: Buffer.from("%PDF-1.4\n%%EOF\n") });
   await expect(fiche.getByRole("button", { name: "Remplacer" })).toBeVisible();
   await fiche.getByLabel("Valable jusqu'au").fill("2027-03-01");
   await expect(fiche.getByRole("status").filter({ hasText: /^Enregistré/ })).toBeVisible();

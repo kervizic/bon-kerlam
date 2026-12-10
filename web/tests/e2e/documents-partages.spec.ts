@@ -9,6 +9,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { fileURLToPath } from "node:url";
 import { expectNoAxeViolations } from "./helpers/axe";
 import { changerClient, ouvrirBon } from "./helpers/bon";
+import { validerCadrage } from "./helpers/scanner-documents";
 
 const PHOTO = fileURLToPath(new URL("./fixtures/photo.png", import.meta.url));
 const DIR = process.env.DP_DIR;
@@ -84,7 +85,10 @@ test.describe("bureau : ajout, ordre, fiche client", () => {
     const fiche = page.getByRole("dialog", { name: "Nouveau document d'entreprise" });
     await fiche.getByLabel("Type de document").selectOption({ label: "Autre document" });
     await fiche.getByLabel("Nom du document").fill("Attestation d'assurance (essai)");
+    // Scanner (parcours normal depuis le 10/12/2026) : chaque image est cadrée puis validée.
     await fiche.getByTestId("partage-input").setInputFiles([PHOTO, PHOTO]);
+    await validerCadrage(page);
+    await validerCadrage(page);
     await expect(fiche.getByRole("list", { name: "Ordre des fichiers" }).getByRole("listitem")).toHaveCount(2);
     await expect(fiche.getByRole("button", { name: "Monter le fichier 1" })).toBeDisabled();
     await fiche.getByRole("button", { name: "Descendre le fichier 1" }).click();
@@ -104,6 +108,7 @@ test.describe("bureau : ajout, ordre, fiche client", () => {
     const fiche = page.getByRole("dialog", { name: "Nouveau document client" });
     await fiche.getByLabel("Type de document").selectOption({ label: "Attestation de louageur" });
     await fiche.getByTestId("partage-input").setInputFiles(PHOTO);
+    await validerCadrage(page);
     await fiche.getByRole("button", { name: "Enregistrer" }).click();
     await expect(page.getByText("Choisissez le chauffeur.").first()).toBeVisible();
     await fiche.getByLabel("Chauffeur").selectOption({ label: "Fatou Diallo" });

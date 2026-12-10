@@ -204,3 +204,7 @@ Les numéros de ligne renvoient à `front/` au commit e9229c5 (beta.38.2).
 - [x] Entreprise > Documents et fiche client : mêmes documents (0052), ajout / modification / suppression par le bureau - Test : menu-bureau.spec « Documents : même document… » ; documents-partages.spec « nouveau document d'entreprise… »
 - [x] Le bureau voit tous les dossiers clients et toutes les attestations (0053) ; vignette 1re page des PDF, sans télécharger les originaux - Test : documents-bon-courant.spec « bureau : tous les dossiers… », « vignettes des PDF… » ; supabase test_0053 « bureau lit tout »
 - [x] « Télécharger » de la visionneuse : téléchargement direct sur ordinateur - Test : visionneuse.spec « ordinateur Mac (Safari)… »
+
+## Scanner de documents (10/12/2026, soir) : parcours normal
+
+- [x] Documents d'une fiche chauffeur et documents d'entreprise / de clients : « Ajouter le recto », « Ajouter des fichiers »… ouvrent l'écran de prise de vue du scanner (ordinateur sans caméra : message en français, Photothèque et Fichiers) puis le cadrage - Test : scanner-essai-entrees.spec « bureau seul, sans aucun réglage… », « documents partagés… » ; bureau-referentiels.spec ; documents-partages.spec

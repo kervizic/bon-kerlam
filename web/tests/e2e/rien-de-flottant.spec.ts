@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { glisserAGauche } from "./helpers/glisser";
 import { SCREENS, screenUrl } from "./helpers/screens";
+import { choisirPourDocument } from "./helpers/scanner-documents";
 
 /**
  * Règle de Manu (08/12/2026), précisée le 09/12 : « ce sont des trucs métier pas du
@@ -70,10 +71,9 @@ for (const [nom, url, ligne] of LISTES) {
 test("outils métier : recadrage et documents hors réseau sont nommés", async ({ page }) => {
   await page.goto("?demo=1#/mes-documents?doc=nouveau");
   await page.getByRole("button", { name: /^Autre/ }).click();
-  const chooser = page.waitForEvent("filechooser");
-  await page.getByRole("button", { name: "Ajouter le recto" }).click();
-  await (await chooser).setFiles(new URL("./fixtures/document.png", import.meta.url).pathname);
-  await expect(page.locator('[role="dialog"] [data-outil-metier="recadrage"], [role="dialog"][data-outil-metier="recadrage"]')).toHaveCount(1);
+  await choisirPourDocument(page, page.getByRole("button", { name: "Ajouter le recto" }), new URL("./fixtures/document.png", import.meta.url).pathname);
+  // Scanner de documents (10/12/2026) : écran de cadrage plein écran, outil métier nommé.
+  await expect(page.locator('[role="dialog"][data-outil-metier="cadrage-essai"]')).toHaveCount(1);
   await expect(page.getByRole("menu")).toHaveCount(0);
   await page.waitForTimeout(400);
   expect(await flottants(page)).toEqual([]);

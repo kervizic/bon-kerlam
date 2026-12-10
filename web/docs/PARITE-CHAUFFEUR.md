@@ -1589,3 +1589,8 @@ barre du bas. La version React (validée par Manu, « ok » aux 4 choix) :
 - [x] Partage : documents d'entreprise et du client du bon cochables, rien d'un autre client ; page publique : album feuilletable - Test : documents-bon-courant.spec « entreprise et dossier du client du bon… », « page publique… » ; worker test_partage.py
 - [x] Vignette d'un PDF = sa 1re page (chauffeur et bureau) - Test : documents-bon-courant.spec « vignettes des PDF = 1re page »
 - [x] « Télécharger » : téléchargement direct sur ordinateur (Mac, Windows), feuille de partage sur iPhone / iPad / Android, inconnu = téléchargement ; « Ce document » et « Tous » - Test : file-delivery.test ; visionneuse.spec « ordinateur Mac (Safari)… », « ordinateur Windows (Chrome)… », « iPad… », « mobile avec partage de fichiers… »
+
+## Scanner de documents (10/12/2026, soir) : parcours normal
+
+- [x] Recto, verso, Remplacer : écran de prise de vue dans l'appli (photo, lampe si l'appareil l'annonce, Photothèque, Fichiers ; icônes seules + « i »), puis cadrage (coins détectés, loupe, zoom, pivot ; icônes seules + « i »), puis enregistrement habituel ; caméra refusée ou absente : message en français et choix d'une photo ou d'un fichier - Test : scanner-essai-entrees.spec « chauffeur seul, sans aucun réglage… », « prise de vue : 4 boutons… », « cadrage : icônes seules… » ; scanner-essai.spec ; documents.spec
+- [x] Plus d'interrupteur « Nouveau scanner (essai) » dans Réglages - Test : scanner-essai.spec « Réglages : plus d'interrupteur… »

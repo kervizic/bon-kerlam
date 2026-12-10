@@ -1,7 +1,7 @@
 /**
  * Essai du nouveau scanner (Manu 10/12/2026), en démo, SOUS LA CSP EXACTE DU SITE (le cœur
  * WebAssembly de Scanic y est refusé : on prouve que son repli JavaScript détecte quand même).
- * Interrupteur éteint : scanner actuel (couvert par documents.spec, inchangé).
+ * Parcours normal pour tous depuis le 10/12/2026 (plus d'interrupteur).
  * Captures : SE_DIR=/chemin npx playwright test scanner-essai --project=mobile
  */
 import { expect, test, type Page } from "@playwright/test";
@@ -44,7 +44,6 @@ async function pincer(scene: ReturnType<Page["locator"]>, facteur: number) {
 /** Essai allumé (compte bureau + chauffeur de la démo), nouveau document, recto. */
 async function ouvrirCadrage(page: Page, sorte: Sorte) {
   await avecCsp(page);
-  await page.addInitScript(() => localStorage.setItem("bon_scanner_essai", "1"));
   await page.goto("?demo=1#/mes-documents");
   await page.getByRole("button", { name: "Ajouter un document" }).click();
   await page.getByRole("button", { name: /^Autre/ }).click();
@@ -67,35 +66,36 @@ async function coins(scene: ReturnType<Page["locator"]>) {
 }
 
 test.describe("nouveau scanner (essai)", () => {
-  test("interrupteur : Réglages, rôle bureau seulement, éteint par défaut, mémorisé", async ({ page }) => {
-    await page.goto("?demo=1&role=chauffeur#/reglages");
-    await page.getByRole("heading", { name: "Thème" }).waitFor();
-    await expect(page.getByText("Nouveau scanner (essai)")).toHaveCount(0);
-    await page.goto("?demo=1&role=admin#/reglages");
-    const caseEssai = page.getByRole("checkbox", { name: "Nouveau scanner (essai)" });
-    await expect(caseEssai).not.toBeChecked();
-    await caseEssai.check();
+  test("Réglages : plus d'interrupteur (aucun rôle) ; l'ancienne valeur mémorisée est effacée", async ({ page }) => {
+    // Ancienne valeur posée pendant l'essai : sans effet, nettoyée à l'ouverture.
+      for (const role of ["chauffeur", "bureau", "admin"]) {
+      await page.goto(`?demo=1&role=${role}#/reglages`);
+      await page.getByRole("heading", { name: "Thème" }).waitFor();
+      await expect(page.getByText("Nouveau scanner (essai)")).toHaveCount(0);
+      await expect(page.getByRole("checkbox", { name: /scanner/i })).toHaveCount(0);
+    }
+    await page.evaluate(() => localStorage.setItem("bon_scanner_essai", "1"));
     await page.reload();
-    await expect(page.getByRole("checkbox", { name: "Nouveau scanner (essai)" })).toBeChecked();
-    expect(await page.evaluate(() => localStorage.getItem("bon_scanner_essai"))).toBe("1");
+    await page.getByRole("heading", { name: "Thème" }).waitFor();
+    await expect.poll(() => page.evaluate(() => localStorage.getItem("bon_scanner_essai"))).toBeNull();
   });
 
-  test("éteint : le scanner actuel s'ouvre, comme avant", async ({ page }) => {
-    await page.goto("?demo=1#/mes-documents");
+  test("le scanner est le parcours normal : l'ancien recadrage n'est plus atteint", async ({ page }) => {
+    await page.goto("?demo=1&role=chauffeur#/mes-documents");
     await page.getByRole("button", { name: "Ajouter un document" }).click();
     await page.getByRole("button", { name: /^Autre/ }).click();
     const img = await imageEssai(page, "carte");
-    const chooser = page.waitForEvent("filechooser");
     await page.getByRole("button", { name: "Ajouter le recto" }).click();
+    const chooser = page.waitForEvent("filechooser");
+    await page.getByRole("dialog", { name: "Photographier le document" }).getByRole("button", { name: "Photothèque" }).click();
     await (await chooser).setFiles({ name: "carte.jpg", mimeType: "image/jpeg", buffer: img.buffer });
-    await expect(page.getByRole("dialog", { name: "Recadrer le document" })).toBeVisible();
-    await expect(page.getByRole("dialog", { name: "Cadrer le document", exact: true })).toHaveCount(0);
+    await expect(page.getByRole("dialog", { name: "Cadrer le document", exact: true })).toBeVisible();
+    await expect(page.getByRole("dialog", { name: "Recadrer le document" })).toHaveCount(0);
   });
 
   test("caméra absente : message et repli sur le champ de fichier", async ({ page, browserName }) => {
     test.skip(browserName !== "chromium", "Chromium de test : aucune caméra");
-    await page.addInitScript(() => localStorage.setItem("bon_scanner_essai", "1"));
-    await page.goto("?demo=1#/mes-documents");
+      await page.goto("?demo=1#/mes-documents");
     await page.getByRole("button", { name: "Ajouter un document" }).click();
     await page.getByRole("button", { name: /^Autre/ }).click();
     await page.getByRole("button", { name: "Ajouter le recto" }).click();
@@ -206,8 +206,7 @@ test.describe("nouveau scanner (essai)", () => {
 
   test("documents partagés (bureau) : l'image passe par le cadrage avant l'album", async ({ page }) => {
     await avecCsp(page);
-    await page.addInitScript(() => localStorage.setItem("bon_scanner_essai", "1"));
-    await page.goto("?demo=1&role=admin#/entreprise/documents");
+      await page.goto("?demo=1&role=admin#/entreprise/documents");
     await page.locator("#section-documents").getByRole("button", { name: "Ajouter un document" }).click();
     const fiche = page.getByRole("dialog", { name: "Ajouter un document" });
     const img = await imageEssai(page, "a4");

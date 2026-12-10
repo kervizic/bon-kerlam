@@ -42,7 +42,6 @@ import { useMediaQuery } from "@/lib/use-media-query";
 import { cn } from "@/lib/utils";
 import { vignettePdf } from "./pdf-vignette";
 import { CadrageEssai, CameraEssai, choisir, versFichier } from "./scanner-essai";
-import { useScannerEssai } from "@/lib/scanner-essai";
 import { partagesStore, usePartages, usePartagesCharges, type PartageLocal } from "./partages-store";
 
 const MAX_OCTETS = 10 * 1024 * 1024;
@@ -437,7 +436,6 @@ function EditeurPartage({ doc, portee, clientId, choixPortee = false, onFermer }
   const change = (p: Partial<DocumentPartage>) => setD((x) => ({ ...x, ...p }));
   // Essai du nouveau scanner (Réglages, rôle bureau) : chaque image passe par le cadrage Scanic,
   // puis par la préparation actuelle (JPEG 2 000 px, miniature) ; caméra dans la page.
-  const essai = useScannerEssai();
   const [cadrage, setCadrage] = useState<{ file: File; fin: (f: File | null) => void } | null>(null);
   const [camera, setCamera] = useState(false);
   const cadrer = (file: File) => new Promise<File | null>((fin) => setCadrage({ file, fin }));
@@ -449,7 +447,7 @@ function EditeurPartage({ doc, portee, clientId, choixPortee = false, onFermer }
     const ajoutes: FichierBrouillon[] = [];
     for (const brut of files.slice(0, Math.max(0, MAX_FICHIERS - fichiers.length))) {
       const image = !(brut.type === "application/pdf" || /\.pdf$/i.test(brut.name));
-      const f = essai && image ? await cadrer(brut) : brut;
+      const f = image ? await cadrer(brut) : brut;
       if (!f) continue;
       const r = await preparer(f);
       if (!r) continue;
@@ -578,20 +576,13 @@ function EditeurPartage({ doc, portee, clientId, choixPortee = false, onFermer }
                 onRetirer={() => setFichiers((l) => l.filter((x) => x.id !== f.id).map((x, k) => ({ ...x, ordre: k })))} />
             ))}
           </ol>
-          {/* Interrupteur « Nouveau scanner (essai) » allumé : l'écran de prise de vue de l'essai
+          {/* Scanner (parcours normal pour tous depuis le 10/12/2026) : l'écran de prise de vue
               (photo, lampe, Photothèque, Fichiers), jamais directement le sélecteur d'iOS. */}
           <TextAction
             icon={ImagePlus}
             className="-ml-3 self-start"
             disabled={fichiers.length >= MAX_FICHIERS}
-            onClick={() => {
-              if (essai) return setCamera(true);
-              if (input.current) {
-                input.current.accept = "image/*,application/pdf";
-                input.current.value = "";
-                input.current.click();
-              }
-            }}
+            onClick={() => setCamera(true)}
           >
             Ajouter des fichiers
           </TextAction>

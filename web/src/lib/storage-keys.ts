@@ -38,7 +38,7 @@ export const PRODUCTION_NAMES = {
     journalConnexion: "bon_journal_connexion",
     /** Nouveau : sections repliées des pages du bureau (Manu 09/12/2026). */
     sectionsRepliees: "bon_sections_repliees",
-    /** Nouveau : essai du nouveau scanner (Réglages, rôle bureau, Manu 10/12/2026). */
+    /** Ancien interrupteur de l'essai du scanner (10/12/2026) : plus lu, effacé au démarrage. */
     scannerEssai: "bon_scanner_essai",
   },
   session: {

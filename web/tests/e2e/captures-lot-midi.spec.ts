@@ -1,4 +1,5 @@
 import { test, type Page } from "@playwright/test";
+import { choisirPourDocument } from "./helpers/scanner-documents";
 
 /** Lot du 09/12 midi : LM_DIR=/chemin npx playwright test captures-lot-midi --project=iphone (+ --project=bureau pour l'ordinateur). */
 const DIR = process.env.LM_DIR;
@@ -65,9 +66,7 @@ test.describe("captures lot midi", () => {
         await page.goto(`${t}#/mes-documents?doc=nouveau`);
         await page.getByRole("button", { name: /^Autre/ }).click();
         await page.getByLabel("Nom (facultatif)").fill("Autorisation de conduite");
-        const chooser = page.waitForEvent("filechooser");
-        await page.getByRole("button", { name: "Ajouter le recto" }).click();
-        await (await chooser).setFiles({ name: "autorisation.pdf", mimeType: "application/pdf", buffer: pdfUnePage() });
+        await choisirPourDocument(page, page.getByRole("button", { name: "Ajouter le recto" }), { name: "autorisation.pdf", mimeType: "application/pdf", buffer: pdfUnePage() });
         await page.getByRole("button", { name: "Voir le recto" }).locator("img").waitFor({ timeout: 15000 });
         await page.getByRole("button", { name: "Documents" }).first().click();
         await page.getByText("Autorisation de conduite").first().scrollIntoViewIfNeeded();

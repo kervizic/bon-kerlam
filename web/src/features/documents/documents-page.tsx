@@ -60,11 +60,9 @@ import { DocumentsPartagesSections, usePartagesVisibles } from "./documents-part
 import { publierMaFiche, useClientBonCourant, useMaFiche } from "@/lib/offline/bon-courant";
 import type { IdLike } from "@/lib/api/types";
 import { PartagesJournal } from "./partages-journal";
-import { exportScan, ScannerDialog, type ScanResult } from "./scanner";
+import { exportScan } from "./scanner";
 import { CadrageEssai, CameraEssai, choisir } from "./scanner-essai";
-import { useScannerEssai } from "@/lib/scanner-essai";
 import { enhance } from "@/lib/logic/doc-scanner";
-import { activeEngine } from "./engine-choice";
 import { LazyViewer } from "@/features/viewer/viewer-lazy";
 import { docViewerItems } from "@/features/viewer/sources";
 
@@ -416,7 +414,6 @@ export function DocEditor({
   const [state, setState] = useState(doc?.pending ? "Enregistré sur le téléphone, envoi au retour du réseau." : "");
   const [scan, setScan] = useState<{ file: File; side: "recto" | "verso" } | null>(null);
   // Essai du nouveau scanner (Réglages, rôle bureau) : caméra dans la page puis cadrage Scanic.
-  const essai = useScannerEssai();
   const [camera, setCamera] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const side = useRef<"recto" | "verso">("recto");
@@ -472,15 +469,11 @@ export function DocEditor({
     setScan({ file, side: side.current }); // une image passe toujours par le recadrage
   };
 
-  // Recto, verso, « Remplacer » : interrupteur allumé, TOUJOURS l'écran de prise de vue de l'essai.
+  // Recto, verso, « Remplacer » : TOUJOURS l'écran de prise de vue du scanner (parcours normal pour
+  // tous depuis le 10/12/2026, Manu : « Vas y tu peux la deplyer pour tout le monde »).
   const pick = (s: "recto" | "verso") => {
     side.current = s;
-    if (essai) return setCamera(true);
-    const input = fileInput.current;
-    if (!input) return;
-    input.accept = DOC_FILE_ACCEPT;
-    input.value = "";
-    input.click(); // dans le geste utilisateur (iOS)
+    setCamera(true);
   };
 
   const back = () => {
@@ -602,7 +595,7 @@ export function DocEditor({
           />
         </Suspense>
       )}
-      {scan && essai && (
+      {scan && (
         <Suspense fallback={null}>
           <CadrageEssai
             file={scan.file}
@@ -618,17 +611,6 @@ export function DocEditor({
             }}
           />
         </Suspense>
-      )}
-      {scan && !essai && (
-        <ScannerDialog
-          file={scan.file}
-          engine={activeEngine()}
-          onDone={(r: ScanResult | null) => {
-            const s = scan.side;
-            setScan(null);
-            if (r) void setFace(s, r.blob, r.thumb, "jpg"); // annulation : aucune face posée
-          }}
-        />
       )}
     </div>
   );
