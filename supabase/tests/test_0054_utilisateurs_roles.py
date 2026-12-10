@@ -49,7 +49,8 @@ def test_chauffeur_ne_cree_ni_ne_modifie(conn, actors):
         with pytest.raises(psycopg.errors.InsufficientPrivilege):
             with conn.transaction():
                 cur.execute(
-                    "INSERT INTO api.utilisateurs (email, role, roles, actif) VALUES ('x@kerlam.fr', 'bureau', ARRAY['bureau'], true)"
+                    "INSERT INTO api.utilisateurs (email, role, roles, actif) "
+                    "VALUES ('x@kerlam.fr', 'bureau', ARRAY['bureau'], true)"
                 )
         cur.execute("UPDATE api.utilisateurs SET roles = ARRAY['bureau'] WHERE email = 'chauffeur2@kerlam.fr'")
         assert cur.rowcount == 0
