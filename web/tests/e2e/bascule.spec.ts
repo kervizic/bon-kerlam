@@ -4,7 +4,7 @@ test.describe("bascule Chauffeur / Bureau", () => {
   test("mobile : dans l'en-tête, actif = icône + texte, inactif = icône seule, 360 px sans débordement", async ({ page, isMobile }) => {
     test.skip(!isMobile, "mobile");
     await page.setViewportSize({ width: 360, height: 780 });
-    await page.goto("?demo=1#/dashboard");
+    await page.goto("?demo=1#/lv");
     const header = page.locator("header").first();
     const sw = header.getByRole("tablist", { name: "Changer de vue" });
     await expect(sw).toBeVisible();
@@ -16,16 +16,16 @@ test.describe("bascule Chauffeur / Bureau", () => {
     await sw.getByRole("tab", { name: "Chauffeur" }).click();
     await expect(page).toHaveURL(/#\/mes-lv$/);
     await expect(sw.getByRole("tab", { name: "Chauffeur" })).toHaveAttribute("aria-selected", "true");
-    // Chauffeur : plus de menu « … » (Manu 08/12/2026) ; bureau : le menu ne contient pas la bascule.
+    // Plus de menu « … » ni côté chauffeur (Manu 08/12/2026) ni côté bureau (Manu 09/12/2026).
     await expect(page.getByRole("tab", { name: "Plus", exact: true })).toHaveCount(0);
     await sw.getByRole("tab", { name: "Bureau" }).click();
-    await page.getByRole("tab", { name: "Plus", exact: true }).click();
-    await expect(page.getByRole("dialog").getByRole("tablist", { name: "Changer de vue" })).toHaveCount(0);
+    await expect(page).toHaveURL(/#\/lv$/);
+    await expect(page.getByRole("tab", { name: "Plus", exact: true })).toHaveCount(0);
   });
 
-  test("ordinateur : même bascule dans le menu de gauche", async ({ page, isMobile }) => {
+  test("ordinateur : même bascule, en haut à droite (Manu 09/12/2026)", async ({ page, isMobile }) => {
     test.skip(isMobile, "ordinateur");
-    await page.goto("?demo=1#/dashboard");
+    await page.goto("?demo=1#/lv");
     const sw = page.getByRole("tablist", { name: "Changer de vue" });
     await expect(sw.getByRole("tab", { name: "Bureau" })).toHaveAttribute("aria-selected", "true");
     await sw.getByRole("tab", { name: "Chauffeur" }).click();

@@ -2,29 +2,32 @@ import { expect, test } from "@playwright/test";
 import { activerSansGeste } from "./helpers/glisser";
 import { expectNoAxeViolations } from "./helpers/axe";
 
+// Menu du bureau (Manu 09/12/2026) : les anciens écrans sont des sections des pages Clients et
+// Entreprise (anciennes adresses redirigées). [adresse, section, titre de la liste, recherche].
 const SCREENS = [
-  ["projets", "Projets"],
-  ["camions", "Camions"],
-  ["chauffeurs", "Chauffeurs"],
-  ["articles", "Articles"],
-  ["prestations", "Prestations"],
-  ["utilisateurs", "Utilisateurs"],
+  ["projets", "sites-chantiers", "Projets", "Sites et chantiers"],
+  ["camions", "camions", "Camions", "Camions"],
+  ["chauffeurs", "equipe", "Équipe", "Équipe"],
+  ["articles", "articles", "Articles", "Articles"],
+  ["prestations", "prestations", "Prestations", "Prestations"],
+  ["utilisateurs", "equipe", "Équipe", "Équipe"],
 ] as const;
 
 test.describe("bureau : référentiels (mode démo)", () => {
-  for (const [route, title] of SCREENS) {
-    test(`${title} : liste (tableau ou cartes), recherche, fiche, axe`, async ({ page, isMobile }) => {
+  for (const [route, section, title, recherche] of SCREENS) {
+    test(`${route} : section ${title}, liste (tableau ou cartes), recherche, fiche, axe`, async ({ page, isMobile }) => {
       await page.goto(`?demo=1#/${route}`);
-      await expect(page.getByRole("heading", { level: 1, name: title })).toBeVisible();
-      const list = isMobile ? page.getByRole("list", { name: title }) : page.getByRole("region", { name: title }).getByRole("table");
+      const sec = page.locator(`#section-${section}`);
+      await expect(sec.getByRole("heading", { name: title, exact: true })).toBeVisible();
+      const list = isMobile ? sec.getByRole("list", { name: title }) : sec.getByRole("region", { name: title }).getByRole("table");
       await expect(list).toBeVisible();
       const open = list.getByRole("button", { name: /^Ouvrir / }).first();
       await open.click();
       await expect(page.getByRole("dialog")).toBeVisible();
       await expectNoAxeViolations(page);
       await page.keyboard.press("Escape");
-      await page.getByRole("searchbox", { name: `Rechercher : ${title}` }).fill("zzzzzz-introuvable");
-      await expect(page.getByText("Aucun résultat")).toBeVisible();
+      await sec.getByRole("searchbox", { name: `Rechercher : ${recherche}` }).fill("zzzzzz-introuvable");
+      await expect(sec.getByText("Aucun résultat").first()).toBeVisible();
     });
   }
 
@@ -70,19 +73,20 @@ test.describe("bureau : référentiels (mode démo)", () => {
 test.describe("bureau : compléments (mode démo)", () => {
   test("Articles : « Fusionner avec… » sans fonction serveur = message explicatif", async ({ page }) => {
     await page.goto("?demo=1#/articles");
-    await page.getByRole("button", { name: /^Ouvrir / }).first().click();
+    await page.locator("#section-articles").getByRole("button", { name: /^Ouvrir / }).first().click();
     await page.getByLabel("Article cible de la fusion").selectOption({ index: 1 });
     await page.getByRole("dialog").getByRole("button", { name: "Fusionner", exact: true }).click();
     await expect(page.getByText("Fusion non disponible dans cette bêta")).toBeVisible();
   });
 
   test("Chauffeurs : section « Documents » pour l'admin seulement", async ({ page }) => {
+    // Équipe (Manu 09/12/2026) : la fiche d'une personne qui a une fiche chauffeur.
     await page.goto("?demo=1&role=admin#/chauffeurs");
-    await page.getByRole("button", { name: /^Ouvrir / }).first().click();
+    await page.locator("#section-equipe").getByRole("button", { name: /^Ouvrir Marc Dubreuil/ }).first().click();
     await expect(page.getByRole("dialog").getByRole("heading", { name: "Documents" })).toBeVisible();
     await page.goto("?demo=1&role=bureau#/chauffeurs");
     await page.reload();
-    await page.getByRole("button", { name: /^Ouvrir / }).first().click();
+    await page.locator("#section-equipe").getByRole("button", { name: /^Ouvrir Marc Dubreuil/ }).first().click();
     await expect(page.getByRole("dialog").getByRole("button", { name: "Départ du salarié" })).toBeVisible();
     await expect(page.getByRole("dialog").getByRole("heading", { name: "Documents" })).toHaveCount(0);
   });
@@ -107,7 +111,7 @@ test("clavier : tri au clavier, ouverture d'une fiche par Entrée, fermeture par
 
 test("Chauffeurs (admin) : documents avec les briques du chauffeur (écran dans la fiche, sélecteur, glisser)", async ({ page }) => {
   await page.goto("?demo=1&role=admin#/chauffeurs");
-  await page.getByRole("button", { name: /^Ouvrir / }).first().click();
+  await page.locator("#section-equipe").getByRole("button", { name: /^Ouvrir Marc Dubreuil/ }).first().click();
   const fiche = page.getByRole("dialog").first();
   // Même liste que le chauffeur : vignette + type + échéance, partage en icône.
   await expect(fiche.getByRole("list", { name: "Documents" })).toBeVisible();
@@ -132,10 +136,10 @@ test("Chauffeurs (admin) : documents avec les briques du chauffeur (écran dans 
   await expect(fiche.getByRole("list", { name: "Documents" }).getByText("Valable jusqu'au 01/03/2027")).toHaveCount(0);
 });
 
-test("ancienne adresse « Documents des chauffeurs » : admin -> Chauffeurs, sinon Mes documents", async ({ page }) => {
+test("ancienne adresse « Documents des chauffeurs » : admin -> Équipe, sinon Mes documents", async ({ page }) => {
   await page.goto("?demo=1&role=admin#/documents-chauffeurs");
-  await expect(page).toHaveURL(/#\/chauffeurs$/);
-  await expect(page.getByRole("heading", { level: 1, name: "Chauffeurs" })).toBeVisible();
+  await expect(page).toHaveURL(/#\/entreprise\/equipe$/);
+  await expect(page.locator("#section-equipe").getByRole("heading", { name: "Équipe" })).toBeVisible();
   await page.goto("?demo=1&role=chauffeur#/documents-chauffeurs");
   await page.reload();
   await expect(page).toHaveURL(/#\/mes-documents$/);

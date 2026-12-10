@@ -27,6 +27,9 @@ export interface EntreeSommaire {
 
 type EtatSommaire = { route: string; entrees: EntreeSommaire[]; active: string | null };
 let etat: EtatSommaire = { route: "", entrees: [], active: null };
+/** Section choisie (sommaire, adresse) : gardée surlignée pendant le défilement qu'elle déclenche,
+ *  même si la page ne peut pas la monter jusqu'en haut (dernières sections). */
+let choisieJusqua = 0;
 const abonnes = new Set<() => void>();
 const publier = (e: Partial<EtatSommaire>) => {
   etat = { ...etat, ...e };
@@ -104,7 +107,7 @@ export function PageSection({
       {!replie && recherche && (
         <ListToolbar
           label={`Outils : ${titre}`}
-          search={<ListSearch value={recherche.valeur} onChange={recherche.onChange} label={`Rechercher : ${titre}`} placeholder={recherche.placeholder} name={`section-${id}`} />}
+          search={<ListSearch value={recherche.valeur} onChange={recherche.onChange} label={`Rechercher : ${titre}`} placeholder={recherche.placeholder} name={`section_${id.replace(/-/g, "_")}`} />}
         />
       )}
       <div id={corps} hidden={replie} className="flex flex-col gap-4">
@@ -136,13 +139,30 @@ export function SectionsPage({ route, titre, sections }: { route: string; titre:
   useEffect(() => {
     if (!section) return;
     const el = document.getElementById(`section-${section}`);
+    choisieJusqua = Date.now() + 2000;
     if (el) el.scrollIntoView({ block: "start", behavior: window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
     publier({ active: section });
+    // Lien direct : les listes au-dessus se chargent après coup et poussent la section ; on la
+    // recale tant que la page grandit (2 s au plus), sans gêner un défilement de l'utilisateur.
+    if (!el || typeof ResizeObserver === "undefined") return;
+    let derniere = document.documentElement.scrollHeight;
+    const ro = new ResizeObserver(() => {
+      const h = document.documentElement.scrollHeight;
+      if (h !== derniere && Date.now() < choisieJusqua) el.scrollIntoView({ block: "start" });
+      derniere = h;
+    });
+    ro.observe(document.body);
+    const fin = setTimeout(() => ro.disconnect(), 2000);
+    return () => {
+      clearTimeout(fin);
+      ro.disconnect();
+    };
   }, [section]);
 
   // Surlignage : la section dont le haut est passé sous la barre du haut (ou la première).
   useEffect(() => {
     const surDefilement = () => {
+      if (Date.now() < choisieJusqua) return;
       const els = [...document.querySelectorAll<HTMLElement>("[data-section]")];
       if (!els.length) return;
       let active = els[0]!.dataset.section!;
@@ -186,6 +206,7 @@ export function Sommaire({ className }: { className?: string }) {
             aria-current={actif ? "location" : undefined}
             onClick={(ev) => {
               ev.preventDefault();
+              choisieJusqua = Date.now() + 2000;
               navigate(`/${route}/${e.id}`);
               // Même section redemandée : l'adresse ne change pas, on défile quand même.
               document.getElementById(`section-${e.id}`)?.scrollIntoView({ block: "start" });

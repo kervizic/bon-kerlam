@@ -83,6 +83,7 @@ export default defineConfig({
         "tour-lieux-suivant.spec.ts",
         "documents-partages.spec.ts",
         "captures-signer-filtre.spec.ts",
+        "menu-bureau.spec.ts",
         "captures-retouches.spec.ts",
         "captures-documents.spec.ts",
         "captures-barre-titres.spec.ts",

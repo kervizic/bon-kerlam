@@ -30,14 +30,14 @@ test("lien direct prioritaire sur la page mémorisée", async ({ page }) => {
   await expect(page.getByText("KER-03042").first()).toBeVisible();
 });
 
-test("bureau : tableau de bord par défaut, puis la dernière page du bureau", async ({ page }) => {
-  await page.goto("?demo=1#/dashboard");
-  await page.getByText("Camions actifs").waitFor();
+test("bureau : Lettres par défaut (Manu 09/12/2026), puis la dernière page du bureau", async ({ page }) => {
+  await page.goto("?demo=1#/lv");
+  await page.getByText("KER-03042").first().waitFor();
   await page.goto("?demo=1");
-  await expect(page).toHaveURL(/#\/dashboard$/);
-  await page.goto("?demo=1#/planning");
-  await page.getByRole("heading", { level: 1, name: "Planning" }).waitFor();
+  await expect(page).toHaveURL(/#\/lv$/);
+  await page.goto("?demo=1#/clients");
+  await page.getByRole("heading", { level: 1, name: "Clients" }).waitFor();
   await page.goto("about:blank");
   await page.goto("?demo=1");
-  await expect(page).toHaveURL(/#\/planning$/);
+  await expect(page).toHaveURL(/#\/clients$/);
 });

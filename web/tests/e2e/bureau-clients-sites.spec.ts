@@ -6,7 +6,7 @@ test.describe("bureau : clients et sites (mode démo)", () => {
   test("Clients : fiche avec adresses et contacts signataires, axe", async ({ page }) => {
     await page.goto("?demo=1#/clients");
     await expect(page.getByRole("heading", { level: 1, name: "Clients" })).toBeVisible();
-    await page.getByRole("button", { name: /^Ouvrir / }).first().click();
+    await page.locator("#section-clients").getByRole("button", { name: /^Ouvrir / }).first().click();
     const sheet = page.getByRole("dialog");
     await expect(sheet.getByRole("heading", { name: "Contacts signataires" })).toBeVisible();
     await expect(sheet.getByText("Signe les lettres de voiture.")).toBeVisible();
@@ -35,13 +35,15 @@ test.describe("bureau : clients et sites (mode démo)", () => {
     await context.grantPermissions(["geolocation"]);
     await context.setGeolocation({ latitude: 48.8234, longitude: 2.3908 });
     await page.goto("?demo=1#/sites");
-    await expect(page.getByRole("heading", { level: 1, name: "Sites" })).toBeVisible();
-    const near = page.getByRole("button", { name: "Près de moi" });
+    // Menu du bureau : Sites est une partie de « Sites et chantiers » (page Clients).
+    const sec = page.locator("#section-sites-chantiers");
+    await expect(sec.getByRole("heading", { name: "Sites", exact: true })).toBeVisible();
+    const near = sec.getByRole("button", { name: "Près de moi" });
     await near.click();
     await expect(near).toHaveAttribute("aria-pressed", "true");
-    const first = page.getByRole("button", { name: /^Ouvrir / }).first();
+    const first = sec.getByRole("button", { name: /^Ouvrir / }).first();
     await expect(first).toHaveAccessibleName(/^Ouvrir Cemex Ivry béton/);
-    if (!isMobile) await expect(page.getByRole("columnheader", { name: /Distance/ })).toBeVisible();
+    if (!isMobile) await expect(sec.getByRole("columnheader", { name: /Distance/ })).toBeVisible();
     await first.click();
     const sheet = page.getByRole("dialog");
     await expect(sheet.getByLabel("Client (chantier uniquement)")).toHaveCount(0);
@@ -53,7 +55,7 @@ test.describe("bureau : clients et sites (mode démo)", () => {
 
 test("Sites : onglet « Terminés », réouverture d'un site (écart voulu avec front/)", async ({ page }) => {
   await page.goto("?demo=1#/sites");
-  await expect(page.getByRole("heading", { level: 1, name: "Sites" })).toBeVisible();
+  await expect(page.locator("#section-sites-chantiers").getByRole("heading", { name: "Sites", exact: true })).toBeVisible();
   await expect(page.getByRole("button", { name: /^Ouvrir Centrale à béton Démo Gournay/ })).toHaveCount(0);
   await page.getByRole("tab", { name: "Terminés" }).click();
   const open = page.getByRole("button", { name: /^Ouvrir Centrale à béton Démo Gournay/ });

@@ -16,7 +16,7 @@ import { SCREENS, screenUrl } from "./helpers/screens";
  * - les messages temporaires (sonner) et le texte réservé aux lecteurs d'écran (.sr-only).
  */
 const ADMIS =
-  'header, nav[aria-label="Navigation rapide"], [data-sidebar], [data-slot="sidebar"], [data-viewer], [role="dialog"]:has([data-outil-metier]), [data-outil-metier], [role="alertdialog"], [data-sonner-toaster], .sr-only';
+  'header, nav[aria-label="Navigation rapide"], aside[aria-label="Sections de la page"], [data-sidebar], [data-slot="sidebar"], [data-viewer], [role="dialog"]:has([data-outil-metier]), [data-outil-metier], [role="alertdialog"], [data-sonner-toaster], .sr-only';
 
 async function flottants(page: Page) {
   return page.evaluate((admisSel) => {

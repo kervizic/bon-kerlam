@@ -35,7 +35,7 @@ async function addDoc(page: Page) {
 test.describe("Documents (mode démo)", () => {
   test("liste : spécimens, type court, échéance orange / rouge, plus de « Montrer »", async ({ page }) => {
     await page.goto("?demo=1#/mes-documents");
-    const list = page.getByRole("list", { name: "Documents" });
+    const list = page.getByRole("list", { name: "Documents", exact: true });
     await expect(list.getByRole("listitem")).toHaveCount(6);
     await expect(list.getByRole("button", { name: "Montrer" })).toHaveCount(0);
     await expect(list.getByRole("listitem").filter({ hasText: "Carte conducteur" }).locator('[data-status="soon"]')).toContainText("Valable jusqu'au");
@@ -50,7 +50,7 @@ test.describe("Documents (mode démo)", () => {
 
   test("ajout dans la page : type, recto, n°, échéance ; visionneuse ; suppression", async ({ page, isMobile }) => {
     await addDoc(page);
-    const ligne = page.getByRole("list", { name: "Documents" }).getByRole("listitem").filter({ hasText: "Attestation test" });
+    const ligne = page.getByRole("list", { name: "Documents", exact: true }).getByRole("listitem").filter({ hasText: "Attestation test" });
     await expect(ligne).toContainText("Valable jusqu'au 01/03/2027");
     // Toucher la ligne = visionneuse (recto en mémoire), focus rendu à la fermeture.
     const voir = ligne.getByRole("button", { name: /^Voir Attestation test/ });
@@ -103,7 +103,7 @@ test.describe("Documents (mode démo)", () => {
     await (await chooser).setFiles({ name: "attestation.pdf", mimeType: "application/pdf", buffer: Buffer.from("%PDF-1.4\n%%EOF\n") });
     await expect(page.getByRole("heading", { level: 1, name: "Autre" })).toBeVisible();
     await page.getByRole("button", { name: "Documents" }).first().click();
-    await expect(page.getByRole("list", { name: "Documents" }).getByRole("button", { name: /^Voir Autre\b/ })).toHaveCount(1);
+    await expect(page.getByRole("list", { name: "Documents", exact: true }).getByRole("button", { name: /^Voir Autre\b/ })).toHaveCount(1);
   });
 
   test("PDF trop volumineux refusé", async ({ page }) => {
@@ -129,7 +129,7 @@ test.describe("Documents (mode démo)", () => {
     test(`axe Documents (${theme})`, async ({ page }) => {
       await page.emulateMedia({ colorScheme: theme === "sombre" ? "dark" : "light" });
       await page.goto("?demo=1#/mes-documents");
-      await page.getByRole("list", { name: "Documents" }).waitFor();
+      await page.getByRole("list", { name: "Documents", exact: true }).waitFor();
       await page.waitForTimeout(400);
       await expectNoAxeViolations(page);
       await activerSansGeste(page.getByRole("button", { name: "Modifier : Permis de conduire" }));

@@ -29,7 +29,6 @@ export const SCREENS: Screen[] = [
   },
   { name: "mes-documents", url: "#/mes-documents", ready: (p) => p.getByRole("heading", { level: 1 }).waitFor() },
   { name: "reglages", url: "#/reglages", ready: (p) => p.getByRole("heading", { level: 1, name: "Réglages" }).waitFor() },
-  { name: "tableau-de-bord", url: "#/dashboard", ready: (p) => p.getByText("Camions actifs").waitFor() },
   { name: "lettres-bureau", url: "#/lv", ready: (p) => p.getByText("KER-03042").first().waitFor() },
   {
     name: "lettres-bureau-recherche",
@@ -41,9 +40,9 @@ export const SCREENS: Screen[] = [
     },
   },
   { name: "bascule-chauffeur", url: "#/mes-lv", ready: (p) => p.getByRole("tablist", { name: "Changer de vue" }).first().waitFor() },
-  { name: "bascule-bureau", url: "#/dashboard", ready: (p) => p.getByText("Camions actifs").waitFor() },
-  { name: "planning", url: "#/planning", ready: (p) => p.getByRole("heading", { level: 1, name: "Planning" }).waitFor() },
-  ...(["projets", "clients", "sites", "camions", "chauffeurs", "articles", "prestations", "utilisateurs"] as const).map((r) => ({
+  { name: "bascule-bureau", url: "#/lv", ready: (p) => p.getByText("KER-03042").first().waitFor() },
+  // Menu du bureau (Manu 09/12/2026) : pages à sections Clients et Entreprise.
+  ...(["clients", "entreprise"] as const).map((r) => ({
     name: r,
     url: `#/${r}`,
     ready: (p: Page) => p.getByRole("button", { name: /^Ouvrir / }).first().waitFor(),

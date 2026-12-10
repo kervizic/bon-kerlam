@@ -101,7 +101,7 @@ test.describe("page publique du partage", () => {
 
 test("bureau (admin) : partager les documents d'un chauffeur", async ({ page }) => {
   await page.goto("?demo=1&role=admin#/chauffeurs");
-  await page.getByRole("button", { name: /^Ouvrir / }).first().click();
+  await page.locator("#section-equipe").getByRole("button", { name: /^Ouvrir Marc Dubreuil/ }).first().click();
   const fiche = page.getByRole("dialog").first();
   // Civilité (0048) : modifiable dans la fiche, « M. » pour Marc DUBREUIL.
   await expect(fiche.getByLabel("Civilité")).toHaveValue("M.");

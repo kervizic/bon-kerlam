@@ -10,18 +10,19 @@ test.describe("coquille (mode démo)", () => {
     await expect(page).toHaveURL(/#\/today$/);
     void isMobile; // la bascule est dans l'en-tête (mobile) ou le menu de gauche (ordinateur)
     await page.getByRole("tablist", { name: "Changer de vue" }).getByRole("tab", { name: "Bureau" }).click();
-    await expect(page).toHaveURL(/#\/dashboard$/);
-    await expect(page.getByRole("heading", { level: 1, name: "Tableau de bord" })).toBeVisible();
+    // Menu du bureau (Manu 09/12/2026) : Lettres à la première ouverture.
+    await expect(page).toHaveURL(/#\/lv$/);
+    await expect(page.getByRole("heading", { level: 1, name: "Lettres de voiture" })).toBeVisible();
   });
 
-  test("navigation vers chaque section bureau", async ({ page, isMobile }) => {
-    await page.goto(`${DEMO}#/dashboard`);
-    for (const name of ["Planning", "Clients", "Réglages"]) {
-      if (isMobile) await page.getByRole("tab", { name: "Plus", exact: true }).click();
-      await page.getByRole("link", { name, exact: true }).click();
-      await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
+  test("navigation vers chaque menu du bureau", async ({ page, isMobile }) => {
+    await page.goto(`${DEMO}#/lv`);
+    for (const name of ["Clients", "Entreprise", "Réglages", "Lettres"]) {
+      if (isMobile) await page.getByRole("navigation", { name: "Navigation rapide" }).getByRole("tab", { name, exact: true }).click();
+      else await page.getByRole("navigation", { name: "Menus bureau" }).getByRole("link", { name, exact: true }).click();
+      await expect(page.getByRole("heading", { level: 1, name: name === "Lettres" ? "Lettres de voiture" : name })).toBeVisible();
       // Une seule entrée active dans le menu (la barre du bas a son propre repère).
-      await expect(page.locator('[aria-current="page"]:not(nav[aria-label="Navigation rapide"] *)')).toHaveCount(1);
+      if (!isMobile) await expect(page.locator('[aria-current="page"]:not(nav[aria-label="Navigation rapide"] *)')).toHaveCount(1);
     }
   });
 
@@ -69,8 +70,8 @@ test.describe("coquille (mode démo)", () => {
     await expect(bar.getByText(/Aujourd'hui|Mes lettres|Plus/)).toHaveCount(0);
   });
 
-  test("vue Bureau : Réglages et Documents (par « Plus ») gardent leur titre visible", async ({ page }) => {
-    await page.goto(`${DEMO}#/dashboard`);
+  test("vue Bureau : Réglages et Documents gardent leur titre visible", async ({ page }) => {
+    await page.goto(`${DEMO}#/lv`);
     for (const [url, titre] of [["reglages", "Réglages"], ["mes-documents", "Documents"]] as const) {
       await page.goto(`${DEMO}#/${url}`);
       const h1 = page.getByRole("heading", { level: 1, name: titre });
@@ -79,19 +80,16 @@ test.describe("coquille (mode démo)", () => {
     }
   });
 
-  test("barre du bas bureau : 3 raccourcis + « Plus » (menu complet conservé)", async ({ page, isMobile }) => {
+  test("barre du bas bureau : Lettres, Clients, Entreprise, Réglages, sans « Plus »", async ({ page, isMobile }) => {
     test.skip(!isMobile, "mobile");
-    await page.goto(`${DEMO}#/dashboard`);
+    await page.goto(`${DEMO}#/lv`);
     const bar = page.getByRole("navigation", { name: "Navigation rapide" });
-    for (const n of ["Tableau", "Lettres", "Planning", "Plus"]) await expect(bar.getByRole("tab", { name: n, exact: true })).toHaveCount(1);
-    await bar.getByRole("tab", { name: "Lettres", exact: true }).click();
-    await expect(page).toHaveURL(/#\/lv$/);
-    await bar.getByRole("tab", { name: "Plus", exact: true }).click();
-    const menu = page.getByRole("navigation", { name: "Toutes les sections" });
-    await menu.getByRole("link", { name: "Documents" }).click();
-    await expect(page).toHaveURL(/#\/mes-documents$/);
-    // Section du menu : « Plus » marqué actif.
-    await expect(bar.getByRole("tab", { name: "Plus" })).toHaveAttribute("aria-selected", "true");
+    await expect(bar.getByRole("tab")).toHaveCount(4);
+    for (const n of ["Lettres", "Clients", "Entreprise", "Réglages"]) await expect(bar.getByRole("tab", { name: n, exact: true })).toHaveCount(1);
+    await expect(bar.getByRole("tab", { name: "Plus" })).toHaveCount(0);
+    await bar.getByRole("tab", { name: "Entreprise", exact: true }).click();
+    await expect(page).toHaveURL(/#\/entreprise$/);
+    await expect(bar.getByRole("tab", { name: "Entreprise" })).toHaveAttribute("aria-selected", "true");
   });
 
   test("thème Auto / Clair / Sombre (Réglages) : appliqué, mémorisé, suit le système", async ({ page }) => {
@@ -112,43 +110,28 @@ test.describe("coquille (mode démo)", () => {
 
   test("navigation clavier : lien d'évitement puis menu", async ({ page, isMobile }) => {
     test.skip(isMobile, "clavier vérifié sur ordinateur");
-    await page.goto(`${DEMO}#/dashboard`);
+    await page.goto(`${DEMO}#/lv`);
     await page.keyboard.press("Tab");
     const skip = page.getByRole("link", { name: "Aller au contenu" });
     await expect(skip).toBeFocused();
     await page.keyboard.press("Enter");
     await expect(page.locator("#main")).toBeFocused();
     // Retour au menu : on atteint les liens au clavier et Entrée navigue.
-    await page.getByRole("link", { name: "Clients", exact: true }).focus();
+    const menus = page.getByRole("navigation", { name: "Menus bureau" });
+    await menus.getByRole("link", { name: "Clients", exact: true }).focus();
     await page.keyboard.press("Enter");
     await expect(page).toHaveURL(/#\/clients$/);
-    await expect(page.getByRole("link", { name: "Clients", exact: true })).toHaveAttribute("aria-current", "page");
+    await expect(menus.getByRole("link", { name: "Clients", exact: true })).toHaveAttribute("aria-current", "page");
   });
 
   for (const theme of ["clair", "sombre"] as const) {
     test(`axe : aucune violation WCAG A/AA (${theme})`, async ({ page }) => {
-      await page.goto(`${DEMO}&theme=${theme}#/dashboard`);
-      await expect(page.getByRole("heading", { level: 1, name: "Tableau de bord" })).toBeVisible();
+      await page.goto(`${DEMO}&theme=${theme}#/lv`);
+      await expect(page.getByRole("heading", { level: 1, name: "Lettres de voiture" })).toBeVisible();
       await page.waitForTimeout(400); // fin des fondus d'entrée
       await axe(page);
       await page.goto(`${DEMO}&theme=${theme}&etat=erreur#/camions`);
-      await expect(page.getByRole("alert")).toBeVisible();
-      await axe(page);
-    });
-  }
-});
-
-test.describe("menu « Plus » (mobile)", () => {
-  for (const theme of ["clair", "sombre"] as const) {
-    test(`Drawer : une seule entrée active, déconnexion, axe (${theme})`, async ({ page, isMobile }) => {
-      test.skip(!isMobile, "menu mobile");
-      await page.goto(`?demo=1&theme=${theme}#/clients`);
-      await page.getByRole("tab", { name: "Plus", exact: true }).click();
-      const menu = page.getByRole("navigation", { name: "Toutes les sections" });
-      await expect(menu).toBeVisible();
-      await expect(menu.locator('[aria-current="page"]')).toHaveCount(1);
-      await expect(page.getByRole("dialog").getByRole("button", { name: "Se déconnecter" })).toBeVisible();
-      await page.waitForTimeout(400);
+      await expect(page.getByRole("alert").first()).toBeVisible();
       await axe(page);
     });
   }
