@@ -524,3 +524,21 @@ l'ancien dossier.
 
 - Commit db49072, `/opt/bon-kerlam/react-releases/20261210-112206/`, lien basculé. Interface seule.
 - Retour : `ln -sfn /opt/bon-kerlam/react-releases/20261210-094123 /opt/bon-kerlam/react`
+
+## Documents d'entreprise et de clients : migration 0052 et interface (10/12/2026, 11 h 48)
+
+- Accord de Manu : « ne met pas les vieux doc. vas y go ». Tests SQL de la 0052 verts en CI ;
+  suite complète de la branche documents verte (Vitest 404, Playwright 795).
+- Sauvegarde : `/opt/bon-kerlam/backups/20261210-114756-avant-0052/` (bon-db.dump 1,15 Mo,
+  liste des objets 1 173 lignes, comptes avant, script inverse, RETOUR-ARRIERE.txt).
+- 0052_documents_partages appliquée (sha 83affb0a24ea, identique au fichier validé par la CI),
+  `apply.py --apply --no-backup` dans un conteneur éphémère de l'image worker, fichiers par tar.
+  Vérifié : tables, vues, RLS, règles storage, bucket privé ; essai des droits annulé (chauffeur :
+  lecture seule ; bureau : écriture) ; comptes inchangés (31 lettres, 47 tours, 60 lignes,
+  30 documents chauffeur, 32 clients), KER-03016 même empreinte.
+- Interface : commit f28396c, `/opt/bon-kerlam/react-releases/20261210-114931/`, lien basculé.
+- Dépôt des documents : NON fait (connexion du compte de Manu impossible sans mail ni secret) ;
+  Manu les dépose depuis l'écran Documents du bureau.
+- Retours arrière :
+  - base : `docker exec -i bon-db psql -U postgres -d postgres -v ON_ERROR_STOP=1 < /opt/bon-kerlam/backups/20261210-114756-avant-0052/0052_down.sql` ;
+  - interface : `ln -sfn /opt/bon-kerlam/react-releases/20261210-112206 /opt/bon-kerlam/react`.
