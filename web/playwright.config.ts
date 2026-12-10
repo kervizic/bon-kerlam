@@ -81,6 +81,7 @@ export default defineConfig({
         "photo-position.spec.ts",
         "panneaux-menu.spec.ts",
         "tour-lieux-suivant.spec.ts",
+        "documents-partages.spec.ts",
         "captures-retouches.spec.ts",
         "captures-documents.spec.ts",
         "captures-barre-titres.spec.ts",

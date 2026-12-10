@@ -23,6 +23,10 @@ import { photoPaths, rowOf, isDuplicate } from "@/lib/logic/photo-queue";
 import { STORAGE } from "@/lib/storage-keys";
 import { readConfig } from "./config";
 import type {
+  DocumentPartage,
+  DocumentPartageAlbum,
+  DocumentPartageEnvoi,
+  DocumentPartageFichier,
   AddressSuggestion,
   AdresseChantier,
   Article,
@@ -763,6 +767,75 @@ export async function sendDocumentOp(op: DocumentOp): Promise<void> {
 export async function signedUrlsDocuments(paths: string[], expiresInSec = 120): Promise<Record<string, string>> {
   if (!paths.length) return {};
   const { data, error } = await requireClient().storage.from(PERSO_DOCS_BUCKET).createSignedUrls(paths, expiresInSec);
+  if (error) throw error;
+  const out: Record<string, string> = {};
+  for (const r of data || []) if (r && r.signedUrl && !r.error && r.path) out[r.path] = r.signedUrl;
+  return out;
+}
+
+// ------------------------------------ Documents d'entreprise et de clients (0052) --
+// Lecture : tout compte actif ; écriture : bureau (RLS + policies storage, migration 0052).
+const PARTAGES_BUCKET = "documents-entreprise";
+
+export async function listDocumentsPartages(): Promise<DocumentPartageAlbum[]> {
+  const c = requireClient();
+  const [docs, fichiers] = await Promise.all([
+    c.from("documents_partages").select("*").order("created_at", { ascending: true }),
+    c.from("documents_partages_fichiers").select("*").order("ordre", { ascending: true }),
+  ]);
+  if (docs.error) throw docs.error;
+  if (fichiers.error) throw fichiers.error;
+  const par = new Map<string, DocumentPartageFichier[]>();
+  for (const f of (fichiers.data || []) as DocumentPartageFichier[]) {
+    if (!par.has(f.document_id)) par.set(f.document_id, []);
+    par.get(f.document_id)!.push(f);
+  }
+  return ((docs.data || []) as DocumentPartage[]).map((d) => ({ ...d, fichiers: par.get(d.id) ?? [] }));
+}
+
+/** Colonnes écrites (client_effectif_id est calculé par la vue). */
+const PARTAGE_COLONNES = ["id", "portee", "client_id", "chauffeur_id", "type", "libelle", "date_document", "expiration"] as const;
+
+export async function enregistrerDocumentPartage(envoi: DocumentPartageEnvoi): Promise<void> {
+  const c = requireClient();
+  const bucket = c.storage.from(PARTAGES_BUCKET);
+  // 1. Fichiers d'abord (un échec ne laisse pas de ligne sans fichier).
+  for (const n of envoi.nouveaux)
+    for (const [path, blob] of Object.entries(n.blobs)) {
+      const { error } = await bucket.upload(path, blob, { contentType: blob.type || "image/jpeg", upsert: false, cacheControl: "31536000" });
+      if (error && !isDuplicate(error)) throw error;
+    }
+  // 2. Document (création ou modification).
+  const row = Object.fromEntries(Object.entries(envoi.doc).filter(([k]) => (PARTAGE_COLONNES as readonly string[]).includes(k)));
+  const up = await c.from("documents_partages").update(row).eq("id", envoi.doc.id).select("id");
+  if (up.error) throw up.error;
+  if (!up.data?.length) {
+    const ins = await c.from("documents_partages").insert(row);
+    if (ins.error && !isDuplicate(ins.error)) throw ins.error;
+  }
+  // 3. Album : retraits, ajouts, ordre.
+  if (envoi.retires.length) {
+    const { error } = await c.from("documents_partages_fichiers").delete().in("id", envoi.retires);
+    if (error) throw error;
+  }
+  if (envoi.nouveaux.length) {
+    const { error } = await c.from("documents_partages_fichiers").insert(envoi.nouveaux.map((n) => ({ id: n.fichier.id, document_id: n.fichier.document_id, ordre: n.fichier.ordre, path: n.fichier.path })));
+    if (error && !isDuplicate(error)) throw error;
+  }
+  for (const o of envoi.ordre) {
+    const { error } = await c.from("documents_partages_fichiers").update({ ordre: o.ordre }).eq("id", o.id);
+    if (error) throw error;
+  }
+}
+
+export async function supprimerDocumentPartage(id: string): Promise<void> {
+  const { error } = await requireClient().from("documents_partages").delete().eq("id", id);
+  if (error) throw error;
+}
+
+export async function signedUrlsDocumentsPartages(paths: string[], expiresInSec = 300): Promise<Record<string, string>> {
+  if (!paths.length) return {};
+  const { data, error } = await requireClient().storage.from(PARTAGES_BUCKET).createSignedUrls(paths, expiresInSec);
   if (error) throw error;
   const out: Record<string, string> = {};
   for (const r of data || []) if (r && r.signedUrl && !r.error && r.path) out[r.path] = r.signedUrl;

@@ -370,6 +370,52 @@ export interface DocumentChauffeur {
   updated_at?: string;
 }
 
+/** Migration 0052 : documents d'entreprise et de clients (album de fichiers). */
+export type DocPartagePortee = "entreprise" | "client";
+export type DocPartageType =
+  | "licence_transport" | "duer" | "recepisse_dechets"
+  | "charte" | "protocole_securite" | "plan_prevention" | "acces_site" | "attestation_louageur"
+  | "autre";
+
+/** api.documents_partages */
+export interface DocumentPartage {
+  id: Uuid;
+  portee: DocPartagePortee;
+  client_id: Id | null;
+  /** Client conservé après une fusion (lecture seule). */
+  client_effectif_id?: Id | null;
+  /** Attestation de louageur seulement. */
+  chauffeur_id: Id | null;
+  type: DocPartageType;
+  libelle: string | null;
+  date_document: string | null;
+  expiration: string | null;
+  created_at?: string;
+  updated_at?: string;
+}
+
+/** api.documents_partages_fichiers : une page de l'album. */
+export interface DocumentPartageFichier {
+  id: Uuid;
+  document_id: Uuid;
+  ordre: number;
+  path: string;
+  created_at?: string;
+}
+
+export type DocumentPartageAlbum = DocumentPartage & { fichiers: DocumentPartageFichier[] };
+
+/** Enregistrement d'un document et de son album (bureau, en ligne). */
+export interface DocumentPartageEnvoi {
+  doc: DocumentPartage;
+  /** Fichiers à ajouter : chemin storage -> contenu (miniature comprise pour une image). */
+  nouveaux: Array<{ fichier: DocumentPartageFichier; blobs: Record<string, Blob> }>;
+  /** Ordre final de TOUS les fichiers conservés. */
+  ordre: Array<{ id: Uuid; ordre: number }>;
+  /** Fichiers retirés de l'album. */
+  retires: Uuid[];
+}
+
 /** Opération de la file d'envoi des documents (sendDocumentOp). */
 export type DocumentOp =
   | { kind: "delete"; docId: Uuid }

@@ -22,6 +22,9 @@ import { rowOf, thumbPathOf } from "@/lib/logic/photo-queue";
 import * as live from "./supabase-client";
 import * as seed from "./demo-data";
 import type {
+  DocumentPartage,
+  DocumentPartageAlbum,
+  DocumentPartageEnvoi,
   AddressSuggestion,
   AdresseChantier,
   Article,
@@ -110,6 +113,8 @@ interface DemoDb {
   mesures?: Record<string, DerniereMesure & { chauffeur_id: string }>;
   ligne_photos?: LignePhoto[];
   documents_chauffeur?: DocumentChauffeur[];
+  /** 0052 : documents d'entreprise et de clients (albums). */
+  documents_partages?: DocumentPartageAlbum[];
 }
 
 const demoDb: DemoDb | null = DEMO
@@ -946,6 +951,91 @@ export async function sendDocumentOp(op: DocumentOp): Promise<void> {
   }
   return live.sendDocumentOp(op);
 }
+/* -------------------------------- Documents d'entreprise et de clients (0052) == */
+// Démo : données FICTIVES (aucun vrai document) ; fichiers en Blob local comme « Mes documents ».
+function demoPartagesSeed(): DocumentPartageAlbum[] {
+  const docs: DocumentPartageAlbum[] = [];
+  const add = (n: number, d: Omit<DocumentPartage, "id">, pages: Array<[string, string, number] | ["pdf", string, number]>) => {
+    const id = `e0000000-0000-4000-8000-0000000000${String(n).padStart(2, "0")}`;
+    const fichiers = pages.map(([kind, titre, x], k) => {
+      const fid = `f${String(n).padStart(2, "0")}00000-0000-4000-8000-0000000000${String(k).padStart(2, "0")}`;
+      const pdf = kind === "pdf";
+      const path = `d/${id}/${fid}.${pdf ? "pdf" : "jpg"}`;
+      if (pdf) demoDocBlobs.set(path, demoPdf(titre, x));
+      else {
+        const b = demoCardSvg(titre, "SPÉCIMEN", x);
+        demoDocBlobs.set(path, b);
+        demoDocBlobs.set(path.replace(/\.jpg$/, ".thumb.jpg"), b);
+      }
+      return { id: fid, document_id: id, ordre: k, path, created_at: "2026-12-01T08:00:00Z" };
+    });
+    docs.push({ id, ...d, created_at: "2026-12-01T08:00:00Z", updated_at: "2026-12-01T08:00:00Z", fichiers });
+  };
+  const base = { client_id: null, chauffeur_id: null, libelle: null, date_document: null, expiration: null } as const;
+  add(1, { ...base, portee: "entreprise", type: "licence_transport", expiration: "2028-11-30" },
+    [["LICENCE N° 1", "Copie conforme", 30], ["LICENCE N° 2", "Copie conforme", 30], ["LICENCE N° 3", "Copie conforme", 30]]);
+  add(2, { ...base, portee: "entreprise", type: "duer", date_document: "2026-02-18" }, [["pdf", "Document unique (fictif)", 3]]);
+  add(3, { ...base, portee: "entreprise", type: "recepisse_dechets", date_document: "2024-04-26" }, [["pdf", "Recepisse dechets (fictif)", 1]]);
+  add(4, { ...base, portee: "client", client_id: 6, type: "charte" }, [["pdf", "Charte louageurs (fictif)", 2]]);
+  add(5, { ...base, portee: "client", client_id: 6, type: "protocole_securite", date_document: "2026-01-21" }, [["pdf", "Protocole chargement (fictif)", 2]]);
+  add(6, { ...base, portee: "client", client_id: 6, chauffeur_id: 1, type: "attestation_louageur", date_document: "2026-10-16" }, [["pdf", "Attestation louageur (fictif)", 1]]);
+  add(7, { ...base, portee: "client", client_id: 1, type: "plan_prevention", expiration: "2027-03-31" }, [["pdf", "Plan de prevention (fictif)", 2]]);
+  return docs;
+}
+function demoDocsPartages(): DocumentPartageAlbum[] {
+  const d = db();
+  if (!d.documents_partages) d.documents_partages = demoPartagesSeed();
+  return d.documents_partages;
+}
+export async function listDocumentsPartages(): Promise<DocumentPartageAlbum[]> {
+  if (DEMO) {
+    await demoRequireNetwork();
+    return demoDocsPartages().map((x) => ({ ...x, fichiers: x.fichiers.map((f) => ({ ...f })) }));
+  }
+  return live.listDocumentsPartages();
+}
+export async function enregistrerDocumentPartage(envoi: DocumentPartageEnvoi): Promise<void> {
+  if (DEMO) {
+    await demoRequireNetwork();
+    const list = demoDocsPartages();
+    for (const n of envoi.nouveaux) for (const [p, b] of Object.entries(n.blobs)) demoDocBlobs.set(p, b);
+    let row = list.find((x) => x.id === envoi.doc.id);
+    if (!row) {
+      row = { ...envoi.doc, created_at: new Date().toISOString(), fichiers: [] };
+      list.push(row);
+    } else Object.assign(row, envoi.doc);
+    row.updated_at = new Date().toISOString();
+    row.fichiers = row.fichiers.filter((f) => !envoi.retires.includes(f.id)).concat(envoi.nouveaux.map((n) => ({ ...n.fichier })));
+    for (const o of envoi.ordre) {
+      const f = row.fichiers.find((x) => x.id === o.id);
+      if (f) f.ordre = o.ordre;
+    }
+    return;
+  }
+  return live.enregistrerDocumentPartage(envoi);
+}
+export async function supprimerDocumentPartage(id: string): Promise<void> {
+  if (DEMO) {
+    await demoRequireNetwork();
+    const d = db();
+    d.documents_partages = demoDocsPartages().filter((x) => x.id !== id);
+    return;
+  }
+  return live.supprimerDocumentPartage(id);
+}
+export async function signedUrlsDocumentsPartages(paths: string[]): Promise<Record<string, string>> {
+  if (DEMO) {
+    await demoRequireNetwork();
+    const out: Record<string, string> = {};
+    for (const p of paths) {
+      const b = demoDocBlobs.get(p);
+      if (b) out[p] = URL.createObjectURL(b);
+    }
+    return out;
+  }
+  return live.signedUrlsDocumentsPartages(paths);
+}
+
 export async function signedUrlsDocuments(paths: string[]): Promise<Record<string, string>> {
   if (DEMO) {
     await demoRequireNetwork();

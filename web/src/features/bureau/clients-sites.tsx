@@ -21,6 +21,7 @@ import { notifyError, notifySuccess } from "@/lib/notify";
 import { clientDisplayName } from "@/features/today/today-logic";
 import { formatDistance, haversine } from "@/features/today/lieu-sheet";
 import { EntityScreen, toId, type EntitySpec } from "./entity-screen";
+import { DocumentsDuClient } from "@/features/documents/documents-partages";
 import { useFusion } from "./fusion";
 import { TYPO } from "@/lib/typo";
 
@@ -171,6 +172,8 @@ export function ClientsPage() {
       <>
         <AdressesSection client={c} />
         <ContactsSection client={c} />
+        {/* 0052 : dossier du client (mêmes lignes que l'entrée Documents du bureau). */}
+        <DocumentsDuClient clientId={c.id} nomClient={c.raison_sociale} />
       </>
     ),
     toolbar: fusion.button,

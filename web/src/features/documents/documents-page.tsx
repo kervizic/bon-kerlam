@@ -56,6 +56,7 @@ import { onLogout } from "@/app/session";
 import { useChauffeurQuery } from "@/lib/api/queries";
 import { docsStore, useDocs, useDocsCharges, type Doc } from "./docs-store";
 import { PartageDialog } from "./partage-dialog";
+import { DocumentsPartagesSections } from "./documents-partages";
 import { PartagesJournal } from "./partages-journal";
 import { ScannerDialog, type ScanResult } from "./scanner";
 import { activeEngine } from "./engine-choice";
@@ -283,6 +284,9 @@ export function DocumentsPage() {
         <DocumentsListe docs={docs} onShow={(d) => setShowing({ doc: d, side: d.recto_path ? "recto" : "verso" })} onModifier={(d) => open(d.id!)} onSupprimer={(d) => void remove(d)} />
       )}
       <PartagesJournal />
+      {/* 0052 : documents d'entreprise et de clients, sous les documents personnels.
+          Vue chauffeur : lecture ; vue bureau : ajout, modification, suppression. */}
+      <DocumentsPartagesSections edition={mode === "bureau" && !!profile?.roles.includes("bureau")} />
       {partage && <PartageDialog open onClose={() => setPartage(false)} docs={docs} />}
       {viewer}
     </div>

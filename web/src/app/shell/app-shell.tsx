@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { outbox } from "@/lib/offline/sync";
 import { linePhotos } from "@/features/photos/line-photos-store";
+import { partagesStore } from "@/features/documents/partages-store";
 import { docsStore } from "@/features/documents/docs-store";
 import { useProfile } from "../session";
 import { Outlet } from "react-router";
@@ -38,6 +39,8 @@ export function AppShell() {
     const t = setTimeout(() => {
       docsStore.setContext(profile.email, profile.id ?? null);
       void docsStore.load();
+      // 0052 : documents d'entreprise et de clients, eux aussi lisibles hors réseau.
+      void partagesStore.load();
     }, 1500);
     return () => clearTimeout(t);
   }, [profile]);

@@ -35,7 +35,9 @@ describe("noms de stockage", () => {
 
   it("les noms définitifs repris de front/ existent bien dans front/ (sidebarOpen et lvEtats exceptés)", () => {
     const { sidebarOpen: _nouveau, lvEtats: _nouveau2, dernieresPages: _nouveau3, vueMemorisee: _nouveau4, journalConnexion: _nouveau5, ...local } = PRODUCTION_NAMES.local;
-    const names = leaves({ ...PRODUCTION_NAMES, local });
+    // 0052 : cache des documents d'entreprise et de clients, nouveau (absent de front/).
+    const { partagesCache: _nouveau6, partagesCacheDemo: _nouveau7, ...indexedDb } = PRODUCTION_NAMES.indexedDb;
+    const names = leaves({ ...PRODUCTION_NAMES, local, indexedDb });
     for (const name of names) expect(frontSources, name).toMatch(new RegExp(`["\`]${name}`));
   });
 

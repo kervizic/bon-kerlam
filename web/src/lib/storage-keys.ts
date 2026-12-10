@@ -51,6 +51,9 @@ export const PRODUCTION_NAMES = {
     docsCacheDemo: "bon-docs-cache-demo",
     docsQueue: "bon-docs-queue",
     docsQueueDemo: "bon-docs-queue-demo",
+    /** 0052 : documents d'entreprise et de clients, lisibles hors réseau. */
+    partagesCache: "bon-partages-cache",
+    partagesCacheDemo: "bon-partages-cache-demo",
   },
   /** Préfixe des caches du service worker (`bon-kerlam-<version>` dans front/sw.js). */
   cachePrefix: "bon-kerlam",
