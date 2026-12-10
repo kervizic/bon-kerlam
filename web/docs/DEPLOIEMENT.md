@@ -624,3 +624,9 @@ l'ancien dossier.
 - Retour (écrit avant la bascule) : `ln -sfn /opt/bon-kerlam/react-releases/20261210-194414 /opt/bon-kerlam/react`
 - Commit 9a409a0, `/opt/bon-kerlam/react-releases/20261210-202619/`, lien basculé, version.json du 10/12 19:03 UTC. Interface seule, écrans de l'essai seulement. CI : 865 verts ; échecs
   seulement sur les 3 tests de glisser iPhone connus (WebKit Linux).
+
+## Scanner de documents pour tous, cadrage en icônes (10/12/2026, soir)
+
+- Retour (écrit avant la bascule) : `ln -sfn /opt/bon-kerlam/react-releases/20261210-202619 /opt/bon-kerlam/react`
+- Commit ddb132e (interface) + correctif de test, `/opt/bon-kerlam/react-releases/20261210-223303/`, lien basculé, version.json du 10/12 21:06 UTC. CI : 864 verts ; échecs seulement sur les tests de
+  glisser iPhone connus ; 1 test instable (cadrages enchaînés) corrigé dans le test.
