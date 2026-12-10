@@ -150,12 +150,14 @@ CREATE POLICY documents_partages_fichiers_write ON bon.documents_partages_fichie
 -- 6. API -----------------------------------------------------------------------------
 -- client_effectif_id : client conservé après une fusion (bon.fusionner_clients ne supprime
 -- jamais un client, il pose merged_into_id) -> le dossier suit le client conservé.
+-- Sous-requête (colonne en lecture seule) et non jointure : la vue reste modifiable
+-- automatiquement (une vue avec jointure refuse INSERT / UPDATE / DELETE).
 CREATE OR REPLACE VIEW api.documents_partages WITH (security_invoker = true) AS
-  SELECT d.id, d.portee, d.client_id, COALESCE(c.merged_into_id, d.client_id) AS client_effectif_id,
+  SELECT d.id, d.portee, d.client_id,
+         COALESCE((SELECT c.merged_into_id FROM bon.clients c WHERE c.id = d.client_id), d.client_id) AS client_effectif_id,
          d.chauffeur_id, d.type, d.libelle, d.date_document, d.expiration,
          d.created_by, d.created_at, d.updated_at
-    FROM bon.documents_partages d
-    LEFT JOIN bon.clients c ON c.id = d.client_id;
+    FROM bon.documents_partages d;
 ALTER VIEW api.documents_partages OWNER TO postgres;
 REVOKE ALL ON api.documents_partages FROM anon;
 GRANT SELECT, INSERT, UPDATE, DELETE ON api.documents_partages TO authenticated;
