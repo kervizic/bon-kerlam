@@ -634,3 +634,4 @@ l'ancien dossier.
 ## Scanner : format imposé par le type de document (10/12/2026, nuit)
 
 - Retour (écrit avant la bascule) : `ln -sfn /opt/bon-kerlam/react-releases/20261210-223303 /opt/bon-kerlam/react`
+- Commit 1b940c7, `/opt/bon-kerlam/react-releases/20261210-235114/`, lien basculé, version.json du 10/12 22:38 UTC. Démarrage et précache inchangés (3,87 Mo). CI (après relance des jobs en échec) : 876 verts ; échecs seulement sur les 4 tests iPhone instables connus (glisser, signature, poignée, ligne glissée).
