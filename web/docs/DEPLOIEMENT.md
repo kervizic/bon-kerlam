@@ -519,3 +519,8 @@ l'ancien dossier.
 
 - Commit a21f031, `/opt/bon-kerlam/react-releases/20261210-094123/`, lien basculé. Interface seule.
 - Retour : `ln -sfn /opt/bon-kerlam/react-releases/20261209-223654 /opt/bon-kerlam/react`
+
+## Signer à une action, filtre des états (10/12/2026, 11 h 22)
+
+- Commit db49072, `/opt/bon-kerlam/react-releases/20261210-112206/`, lien basculé. Interface seule.
+- Retour : `ln -sfn /opt/bon-kerlam/react-releases/20261210-094123 /opt/bon-kerlam/react`
