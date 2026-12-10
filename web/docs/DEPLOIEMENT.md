@@ -514,3 +514,8 @@ l'ancien dossier.
 - Contrôles : KER-03016 (envoyée, document 80) inchangée (même empreinte, cache non touché) ;
   aucune lettre signée re-rendue ; PDF de contrôle KER-03022 (compte n°1, non signée) regardé.
 - Retour : `docker tag ghcr.io/kervizic/bon-kerlam-worker:0.1.0-beta.38-avant-pdf-v12 ghcr.io/kervizic/bon-kerlam-worker:0.1.0-beta.38 && cd /opt/bon-kerlam/deploy && docker compose up -d --no-deps worker`
+
+## Signature plein écran, lieux du nouveau tour (10/12/2026, 9 h 41)
+
+- Commit a21f031, `/opt/bon-kerlam/react-releases/20261210-094123/`, lien basculé. Interface seule.
+- Retour : `ln -sfn /opt/bon-kerlam/react-releases/20261209-223654 /opt/bon-kerlam/react`

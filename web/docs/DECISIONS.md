@@ -1381,3 +1381,13 @@ photos-lignes), chemins dans le contexte (empreinte), images lues au rendu ; abs
 = ignorée. Signature : inchangée dans son principe, le champ Documenso est MESURÉ sur l'ancre
 #doc-signature placée dans l'espace réservé sous le nom (tests 0, 1, 8, 14 et 30 trajets ;
 repère rouge sur les rendus réels).
+
+## Signature plein écran, lieux du nouveau tour (10/12/2026)
+
+Manu : « Le panneau de signature, il ne va pas jusqu'en haut ». Cause : depuis 182706, le plein
+écran prenait la hauteur « agrandi » (zone visible moins l'en-tête de 3,5 rem et l'encoche) ; il
+couvre désormais tout l'écran, contenu décalé sous l'encoche, « Valider » en bas.
+Manu : « si il y a un retour ça doit être comme l'aller. Si il n'y a pas de retour ça doit être
+inversé ». `lieuxDuTourSuivant` (tour-prefill) : précédent avec retour = lieux de l'aller ; sans
+retour = inversés (site, adresse, position). Articles : règle inchangée (dernier aller vers le
+site de déchargement du nouveau tour). Premier tour et précédent sans lieu : inchangés.
