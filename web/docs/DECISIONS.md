@@ -1369,3 +1369,15 @@ onglet est un toucher hors du panneau : fermeture habituelle (mêmes effets : fi
 saisie enregistrée ; motif d'annulation = effacé, rien d'annulé), puis navigation. Voile toujours
 arrêté au bord haut de la barre. Le piège à focus de la modale reste : au clavier, la barre ne
 s'atteint pas par Tab tant que le panneau est ouvert (comportement d'avant).
+
+## PDF de la lettre de voiture : maquette v12 (10/12/2026)
+
+`worker/app/templates/lv.html` = gabarit v12 tel quel (logo SVG Sarpanch embarqué). pdf.py fournit
+date en toutes lettres, un créneau par ligne (« de 7 h 00 à 16 h 00 »), quantités avec espace
+insécable, numéro de trajet (aller et retour comptés chacun, sans libellé), « non renseigné »
+pour une valeur absente, et plus aucun tiret long (le récapitulatif avant signature affiche
+désormais les horaires au même format). Photos : MINIATURES seulement (`….thumb.jpg`, bucket
+photos-lignes), chemins dans le contexte (empreinte), images lues au rendu ; absente ou illisible
+= ignorée. Signature : inchangée dans son principe, le champ Documenso est MESURÉ sur l'ancre
+#doc-signature placée dans l'espace réservé sous le nom (tests 0, 1, 8, 14 et 30 trajets ;
+repère rouge sur les rendus réels).

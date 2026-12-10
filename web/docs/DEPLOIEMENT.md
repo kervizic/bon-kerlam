@@ -502,3 +502,15 @@ l'ancien dossier.
 
 - Commit 6d31907, `/opt/bon-kerlam/react-releases/20261209-223654/`, lien basculé. Interface seule.
 - Retour : `ln -sfn /opt/bon-kerlam/react-releases/20261209-221604 /opt/bon-kerlam/react`
+
+## PDF de la lettre de voiture, maquette v12 (10/12/2026, 9 h 00)
+
+- Validation de Manu (10/12/2026) : « ok bien vu. ce model me va . Met le en place ».
+- Worker : image `ghcr.io/kervizic/bon-kerlam-worker:0.1.0-beta.43-pdf-v12` (commit fa56cfb), aussi
+  étiquetée `0.1.0-beta.38` ; ancienne image conservée en `0.1.0-beta.38-avant-pdf-v12`
+  (sha256:83492af9bebd). Redémarré seul, sain. Aucune migration, interface inchangée.
+- Sauvegarde : `/opt/bon-kerlam/backups/20261210-085949-pdf-v12/` (cache PDF d'avant, compose,
+  image d'avant, RETOUR-ARRIERE.txt).
+- Contrôles : KER-03016 (envoyée, document 80) inchangée (même empreinte, cache non touché) ;
+  aucune lettre signée re-rendue ; PDF de contrôle KER-03022 (compte n°1, non signée) regardé.
+- Retour : `docker tag ghcr.io/kervizic/bon-kerlam-worker:0.1.0-beta.38-avant-pdf-v12 ghcr.io/kervizic/bon-kerlam-worker:0.1.0-beta.38 && cd /opt/bon-kerlam/deploy && docker compose up -d --no-deps worker`
