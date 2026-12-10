@@ -48,3 +48,31 @@ export function useClientBonCourant(email: string | null | undefined): IdLike | 
     () => (email ? (lire(email)?.clientId ?? null) : null),
   );
 }
+
+/* ------------------------------------------- fiche chauffeur du compte (vue chauffeur) -- */
+const cleFiche = (email: string) => `${STORAGE.local.vueMemorisee}:${empreinteCompte(email)}:["ma-fiche"]`;
+
+/** Fiche chauffeur liée au compte (même e-mail), mémorisée pour le hors réseau ; null : aucune. */
+export function publierMaFiche(email: string | null | undefined, ficheId: IdLike | null): void {
+  if (!email) return;
+  const v = ficheId == null ? "null" : JSON.stringify(ficheId);
+  if (readStorage(cleFiche(email)) === v) return;
+  writeStorage(cleFiche(email), v);
+  abonnes.forEach((f) => f());
+}
+
+/** Fiche chauffeur du compte ; null : aucune ou pas encore connue (on ne montre alors aucune
+ *  attestation nominative). */
+export function useMaFiche(email: string | null | undefined): IdLike | null {
+  return useSyncExternalStore(
+    (f) => (abonnes.add(f), () => abonnes.delete(f)),
+    () => {
+      if (!email) return null;
+      try {
+        return (JSON.parse(readStorage(cleFiche(email)) ?? "null") as IdLike | null) ?? null;
+      } catch {
+        return null;
+      }
+    },
+  );
+}

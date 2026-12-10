@@ -57,7 +57,8 @@ import { useChauffeurQuery } from "@/lib/api/queries";
 import { docsStore, useDocs, useDocsCharges, type Doc } from "./docs-store";
 import { PartageDialog } from "./partage-dialog";
 import { DocumentsPartagesSections, usePartagesVisibles } from "./documents-partages";
-import { useClientBonCourant } from "@/lib/offline/bon-courant";
+import { publierMaFiche, useClientBonCourant, useMaFiche } from "@/lib/offline/bon-courant";
+import type { IdLike } from "@/lib/api/types";
 import { PartagesJournal } from "./partages-journal";
 import { ScannerDialog, type ScanResult } from "./scanner";
 import { activeEngine } from "./engine-choice";
@@ -233,7 +234,12 @@ export function DocumentsPage() {
   const clientCourant = useClientBonCourant(profile?.email);
   // Partage (Manu 10/12/2026 : « tous les docs ») : aussi les documents d'entreprise et de
   // clients que l'écran montre (jamais un document non affiché).
-  const visibles = usePartagesVisibles(edition ? undefined : clientCourant);
+  // Vue chauffeur (Manu 10/12/2026) : seulement SA attestation, même avec le rôle bureau.
+  const maFiche = useMaFiche(profile?.email);
+  useEffect(() => {
+    if (chauffeur.isSuccess) publierMaFiche(profile?.email, (chauffeur.data?.id as IdLike | undefined) ?? null);
+  }, [chauffeur.isSuccess, chauffeur.data?.id, profile?.email]);
+  const visibles = usePartagesVisibles(edition ? undefined : clientCourant, edition ? undefined : maFiche);
   // Identifiant du propriétaire : profil (id) en ligne ; en démo, la fiche chauffeur.
   const userId = profile?.id ?? chauffeur.data?.id ?? null;
 
@@ -292,7 +298,7 @@ export function DocumentsPage() {
       {/* 0052 : documents d'entreprise et de clients, sous les documents personnels.
           Vue chauffeur : lecture, Clients = dossier du client du bon en cours seulement
           (Manu 10/12/2026) ; vue bureau : tout, avec ajout, modification, suppression. */}
-      <DocumentsPartagesSections edition={edition} clientCourant={edition ? undefined : clientCourant} />
+      <DocumentsPartagesSections edition={edition} clientCourant={edition ? undefined : clientCourant} chauffeurMoi={edition ? undefined : maFiche} />
       {/* Manu 10/12/2026 : « Passe la section partage a la fin et repliee stp. » */}
       <PartagesJournal repliable />
       {partage && <PartageDialog open onClose={() => setPartage(false)} docs={docs} partages={visibles} />}

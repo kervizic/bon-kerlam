@@ -115,7 +115,14 @@ export function nbFichiersTexte(doc: Pick<DocumentPartageAlbum, "fichiers">): st
  * défini) : le seul dossier du client du bon en cours, et aucune partie Clients sans client.
  * Même liste pour l'écran et pour la sélection d'un partage (on ne partage que ce qu'on voit).
  */
-export function partagesAffiches<T extends DocumentPartage>(docs: readonly T[], nomClient: (id: IdLike) => string | null, clientCourant?: IdLike | null) {
+export function partagesAffiches<T extends DocumentPartage>(
+  tous: readonly T[], nomClient: (id: IdLike) => string | null, clientCourant?: IdLike | null,
+  /** Vue chauffeur (Manu 10/12/2026 : « les gens qui on bureau ne voient que leur doc ») : fiche
+   *  chauffeur du compte ; une attestation nominative n'est gardée que si c'est la sienne (null :
+   *  aucune). Absent (vue bureau) : tout. La base renvoie tout à un compte qui a le rôle bureau. */
+  chauffeurMoi?: IdLike | null,
+) {
+  const docs = chauffeurMoi === undefined ? tous : tous.filter((d) => d.chauffeur_id == null || (chauffeurMoi != null && String(d.chauffeur_id) === String(chauffeurMoi)));
   const entreprise = docsEntreprise(docs);
   if (clientCourant === undefined) return { entreprise, dossiers: dossiersClients(docs, nomClient), avecClients: true };
   if (clientCourant === null) return { entreprise, dossiers: [], avecClients: false };

@@ -104,4 +104,22 @@ describe("doc-partages", () => {
       expect(ids(partagesAffiches(docs, nom))).toEqual([["Client A", ["a1", "a2"]], ["Client B", ["b1"]]]);
     });
   });
+
+  it("vue chauffeur d'un compte qui a aussi le rôle bureau : seulement SA propre attestation", () => {
+    const docs = [
+      doc({ id: "e", portee: "entreprise", type: "duer" }),
+      doc({ id: "m", portee: "client", client_id: 1, type: "attestation_louageur", chauffeur_id: 4 }),
+      doc({ id: "a", portee: "client", client_id: 1, type: "attestation_louageur", chauffeur_id: 5 }),
+      doc({ id: "b", portee: "client", client_id: 1, type: "attestation_louageur", chauffeur_id: 6 }),
+      doc({ id: "c", portee: "client", client_id: 1, type: "charte" }),
+    ];
+    const nom = () => "Franciliane";
+    const ids = (r: ReturnType<typeof partagesAffiches>) => r.dossiers.flatMap((g) => g.docs.map((d) => d.id));
+    expect(ids(partagesAffiches(docs, nom, 1, 4))).toEqual(["m", "c"]);
+    expect(ids(partagesAffiches(docs, nom, 1, "4"))).toEqual(["m", "c"]);
+    // Compte sans fiche chauffeur (ou fiche pas encore connue) : aucune attestation nominative.
+    expect(ids(partagesAffiches(docs, nom, 1, null))).toEqual(["c"]);
+    // Vue bureau : tout.
+    expect(ids(partagesAffiches(docs, nom, 1))).toEqual(["m", "a", "b", "c"]);
+  });
 });

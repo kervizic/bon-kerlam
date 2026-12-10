@@ -206,11 +206,11 @@ function Repliable({ titre, nombre, children, ouvertDefaut = true, niveau = "h2"
 }
 
 /** Documents partagés que le chauffeur voit (sélection d'un partage) et leurs titres. */
-export function usePartagesVisibles(clientCourant?: IdLike | null) {
+export function usePartagesVisibles(clientCourant?: IdLike | null, chauffeurMoi?: IdLike | null) {
   const docs = usePartages();
   const chauffeurs = useChauffeursNoms();
   const clients = useClientsNoms();
-  const { entreprise, dossiers } = partagesAffiches(docs, clients.nom, clientCourant);
+  const { entreprise, dossiers } = partagesAffiches(docs, clients.nom, clientCourant, chauffeurMoi);
   return {
     groupes: [
       ...(entreprise.length ? [{ titre: "Entreprise", docs: trierDocsPartages(entreprise, chauffeurs.nom) }] : []),
@@ -253,12 +253,14 @@ function usePartagesUi(edition: boolean, nomChauffeur: (id: IdLike) => string | 
  * `recherche` : recherche de la section (titre, type, client, chauffeur), par morceaux.
  */
 export function DocumentsPartagesSections({
-  edition, niveau = "h2", recherche = "", clientCourant,
+  edition, niveau = "h2", recherche = "", clientCourant, chauffeurMoi,
 }: {
   edition: boolean; niveau?: "h2" | "h3"; recherche?: string;
   /** Chauffeur (Manu 10/12/2026) : client du bon en cours ; null = pas de bon en cours ou bon
    *  sans client (partie Clients absente). Absent (bureau) : tous les dossiers. */
   clientCourant?: IdLike | null;
+  /** Vue chauffeur : fiche liée au compte (seule SA attestation). Absent (bureau) : tout. */
+  chauffeurMoi?: IdLike | null;
 }) {
   const docs = usePartages();
   const charges = usePartagesCharges();
@@ -270,7 +272,7 @@ export function DocumentsPartagesSections({
   const trouves = recherche.trim()
     ? docs.filter((d) => correspond([titreDocPartage(d, chauffeurs.nom), TYPES_PARTAGES[d.type], d.libelle ?? "", clients.nom(clientDuDoc(d) ?? "") ?? ""].join(" "), recherche))
     : docs;
-  const { entreprise, dossiers, avecClients } = partagesAffiches(trouves, clients.nom, clientCourant);
+  const { entreprise, dossiers, avecClients } = partagesAffiches(trouves, clients.nom, clientCourant, chauffeurMoi);
   if (!edition && charges && docs.length === 0) return null;
 
   return (

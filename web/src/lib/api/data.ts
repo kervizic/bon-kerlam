@@ -985,6 +985,9 @@ function demoPartagesSeed(): DocumentPartageAlbum[] {
   add(5, { ...base, portee: "client", client_id: 6, type: "protocole_securite", date_document: "2026-01-21" }, [["pdf", "Protocole chargement (fictif)", 2]]);
   add(6, { ...base, portee: "client", client_id: 6, chauffeur_id: 1, type: "attestation_louageur", date_document: "2026-10-16" }, [["pdf", "Attestation louageur (fictif)", 1]]);
   add(7, { ...base, portee: "client", client_id: 1, type: "plan_prevention", expiration: "2027-03-31" }, [["pdf", "Plan de prevention (fictif)", 2]]);
+  // Attestation d'un AUTRE chauffeur chez le même client (Manu 10/12/2026) : jamais montrée dans
+  // la vue chauffeur, même à un compte qui a aussi le rôle bureau.
+  add(8, { ...base, portee: "client", client_id: 6, chauffeur_id: 3, type: "attestation_louageur", date_document: "2026-10-16" }, [["pdf", "Attestation louageur (fictif)", 1]]);
   return docs;
 }
 function demoDocsPartages(): DocumentPartageAlbum[] {

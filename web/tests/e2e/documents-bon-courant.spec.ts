@@ -79,6 +79,28 @@ test.describe("Clients = dossier du client du bon en cours", () => {
   });
 });
 
+test.describe("compte bureau + chauffeur, vue chauffeur : seulement SA propre attestation (Manu 10/12/2026)", () => {
+  test("écran et sélection du partage : celle de Marc Dubreuil, jamais celle de Hugo Lefèvre ; vue bureau : les deux", async ({ page }) => {
+    // ?demo=1 : compte de démo avec les rôles bureau ET chauffeur (la base lui renvoie tout).
+    await ouvrirBon(page, "?demo=1");
+    await changerClient(page, "Veolia");
+    await documents(page);
+    const veolia = page.getByRole("list", { name: VEOLIA });
+    await expect(veolia.getByRole("button", { name: "Voir Attestation de louageur : Marc Dubreuil" })).toBeVisible();
+    await expect(page.getByRole("button", { name: /Attestation de louageur : Hugo/ })).toHaveCount(0);
+    await expect(titreClients(page)).toHaveText("Clients (3)");
+    await page.getByRole("button", { name: "Partager mes documents" }).click();
+    const dlg = page.getByRole("dialog", { name: "Partager les documents" });
+    await expect(dlg.getByRole("checkbox", { name: "Attestation de louageur : Marc Dubreuil" })).toBeVisible();
+    await expect(dlg.getByRole("checkbox", { name: /Hugo/ })).toHaveCount(0);
+    await page.keyboard.press("Escape");
+    await page.goto("?demo=1&role=admin#/entreprise/documents");
+    const section = page.locator("#section-documents");
+    await expect(section.getByRole("button", { name: "Voir Attestation de louageur : Hugo Lefèvre" })).toBeVisible();
+    await expect(section.getByRole("button", { name: "Voir Attestation de louageur : Marc Dubreuil" })).toBeVisible();
+  });
+});
+
 test.describe("section Partages", () => {
   test("tout en bas, repliée par défaut, nombre affiché, dépliage mémorisé", async ({ page }) => {
     await ouvrirBon(page);
