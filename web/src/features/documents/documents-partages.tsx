@@ -33,6 +33,7 @@ import {
   fichiersTries, MAX_FICHIERS, nbFichiersTexte, titreDocPartage, trierDocsPartages, TYPES_PAR_PORTEE, TYPES_PARTAGES,
 } from "@/lib/logic/doc-partages";
 import { thumbOf } from "@/lib/logic/doc-store";
+import { correspond } from "@/lib/logic/recherche";
 import { notifyError, notifySuccess } from "@/lib/notify";
 import { TYPO } from "@/lib/typo";
 import { useMediaQuery } from "@/lib/use-media-query";
@@ -181,12 +182,13 @@ function ListePartages({
 }
 
 /** Section repliable : en-tête de section commun, « Replier / Déplier » à droite (état annoncé). */
-function Repliable({ titre, nombre, children, ouvertDefaut = true }: { titre: string; nombre: number; children: React.ReactNode; ouvertDefaut?: boolean }) {
+function Repliable({ titre, nombre, children, ouvertDefaut = true, niveau = "h2" }: { titre: string; nombre: number; children: React.ReactNode; ouvertDefaut?: boolean; niveau?: "h2" | "h3" }) {
   const [ouvert, setOuvert] = useState(ouvertDefaut);
   const id = useId();
   return (
     <section aria-labelledby={`${id}-t`} className="flex flex-col gap-2">
       <SectionHeader
+        as={niveau}
         id={`${id}-t`}
         title={`${titre} (${nombre})`}
         action={
@@ -230,7 +232,11 @@ function usePartagesUi(edition: boolean, nomChauffeur: (id: IdLike) => string | 
  * `edition` vient de l'appelant (rôle bureau) ; la base refuse de toute façon toute écriture
  * d'un chauffeur (RLS 0052).
  */
-export function DocumentsPartagesSections({ edition }: { edition: boolean }) {
+/**
+ * `niveau` : h3 quand la liste est elle-même dans une section de page (Entreprise > Documents).
+ * `recherche` : recherche de la section (titre, type, client, chauffeur), par morceaux.
+ */
+export function DocumentsPartagesSections({ edition, niveau = "h2", recherche = "" }: { edition: boolean; niveau?: "h2" | "h3"; recherche?: string }) {
   const docs = usePartages();
   const charges = usePartagesCharges();
   const chauffeurs = useChauffeursNoms();
@@ -238,13 +244,16 @@ export function DocumentsPartagesSections({ edition }: { edition: boolean }) {
   const ui = usePartagesUi(edition, chauffeurs.nom);
   useEffect(() => void partagesStore.load(), []);
 
-  const entreprise = docsEntreprise(docs);
-  const dossiers = dossiersClients(docs, clients.nom);
+  const trouves = recherche.trim()
+    ? docs.filter((d) => correspond([titreDocPartage(d, chauffeurs.nom), TYPES_PARTAGES[d.type], d.libelle ?? "", clients.nom(clientDuDoc(d) ?? "") ?? ""].join(" "), recherche))
+    : docs;
+  const entreprise = docsEntreprise(trouves);
+  const dossiers = dossiersClients(trouves, clients.nom);
   if (!edition && charges && docs.length === 0) return null;
 
   return (
     <div className="flex flex-col gap-4">
-      <Repliable titre="Entreprise" nombre={entreprise.length}>
+      <Repliable niveau={niveau} titre="Entreprise" nombre={entreprise.length}>
         {edition && (
           <AddTextButton className="-ml-3 self-start" onClick={() => ui.setEditeur({ doc: null, portee: "entreprise", clientId: null })}>
             Ajouter un document d'entreprise
@@ -256,7 +265,7 @@ export function DocumentsPartagesSections({ edition }: { edition: boolean }) {
           <ListePartages docs={entreprise} label="Documents de l'entreprise" edition={edition} nomChauffeur={chauffeurs.nom} onShow={ui.setMontre} onModifier={(d) => ui.setEditeur({ doc: d, portee: d.portee, clientId: clientDuDoc(d) })} />
         )}
       </Repliable>
-      <Repliable titre="Clients" nombre={dossiers.reduce((n, g) => n + g.docs.length, 0)}>
+      <Repliable niveau={niveau} titre="Clients" nombre={dossiers.reduce((n, g) => n + g.docs.length, 0)}>
         {edition && (
           <AddTextButton className="-ml-3 self-start" onClick={() => ui.setEditeur({ doc: null, portee: "client", clientId: null })}>
             Ajouter un document client
@@ -267,7 +276,7 @@ export function DocumentsPartagesSections({ edition }: { edition: boolean }) {
         ) : (
           dossiers.map((g) => (
             <section key={String(g.clientId)} aria-label={g.nom} className="flex flex-col gap-2">
-              <h3 className={TYPO.titreCarte}>{g.nom}</h3>
+              {niveau === "h3" ? <h4 className={TYPO.titreCarte}>{g.nom}</h4> : <h3 className={TYPO.titreCarte}>{g.nom}</h3>}
               <ListePartages docs={g.docs} label={`Documents de ${g.nom}`} edition={edition} nomChauffeur={chauffeurs.nom} onShow={ui.setMontre} onModifier={(d) => ui.setEditeur({ doc: d, portee: d.portee, clientId: clientDuDoc(d) })} />
             </section>
           ))

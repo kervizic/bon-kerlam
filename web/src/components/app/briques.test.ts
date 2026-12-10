@@ -53,7 +53,6 @@ describe("briques partagées : pas de variante locale dans les écrans", () => {
       "features/settings/settings-page.tsx",
       "features/settings/reglages-bureau.tsx",
       "features/install/install-button.tsx",
-      "features/bureau/dashboard-planning.tsx",
       "features/bureau/fusion.tsx",
       "features/auth/login-screen.tsx",
       "features/documents/documents-page.tsx",

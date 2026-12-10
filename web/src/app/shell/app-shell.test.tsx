@@ -25,7 +25,7 @@ describe("coquille (mode démo)", () => {
   it("accueil chauffeur par défaut : Bon (#/today) la première fois, menu chauffeur", async () => {
     boot("/?demo=1");
     await waitFor(() => expect(window.location.hash).toBe("#/today"));
-    const nav = screen.getByRole("navigation", { name: "Sections chauffeur" });
+    const nav = screen.getByRole("navigation", { name: "Menus chauffeur" });
     expect(within(nav).getByRole("link", { name: "Bon" })).toBeTruthy();
     expect(within(nav).queryByRole("link", { name: "Clients" })).toBeNull();
     // une seule entrée active
@@ -33,14 +33,15 @@ describe("coquille (mode démo)", () => {
   });
 
   it("une route bureau bascule la vue en Bureau et la mémorise", async () => {
-    boot("/?demo=1#/planning");
-    expect(await screen.findByRole("heading", { level: 1, name: "Planning" }, { timeout: 5000 })).toBeTruthy();
-    expect(screen.getByRole("navigation", { name: "Sections bureau" })).toBeTruthy();
+    boot("/?demo=1#/clients");
+    expect(await screen.findByRole("heading", { level: 1, name: "Clients" }, { timeout: 5000 })).toBeTruthy();
+    const nav = screen.getByRole("navigation", { name: "Menus bureau" });
+    expect(within(nav).getAllByRole("link").map((a) => a.textContent)).toEqual(["Lettres", "Clients", "Entreprise", "Réglages"]);
     await waitFor(() => expect(localStorage.getItem(STORAGE.local.viewMode)).toBe("bureau"));
   });
 
   it("le sélecteur Chauffeur | Bureau ouvre l'accueil du mode", async () => {
-    boot("/?demo=1#/dashboard");
+    boot("/?demo=1#/lv");
     const tab = (await screen.findAllByRole("tab", { name: "Chauffeur" }))[0]!; // en-tête (mobile) et menu (ordinateur) : même bascule
     fireEvent.mouseDown(tab, { button: 0 });
     fireEvent.click(tab);
@@ -52,18 +53,23 @@ describe("coquille (mode démo)", () => {
     await waitFor(() => expect(window.location.hash).toBe("#/today"));
   });
 
-  it("?screen= de front/ ouvre l'écran demandé", async () => {
+  it("?screen= de front/ ouvre l'écran demandé (ancien Tableau de bord : Lettres)", async () => {
     boot("/?demo=1&screen=tableau-de-bord");
-    expect(await screen.findByRole("heading", { level: 1, name: "Tableau de bord" })).toBeTruthy();
+    await waitFor(() => expect(window.location.hash).toBe("#/lv"));
+  });
+
+  it("anciennes adresses du bureau : redirigées vers leur section", async () => {
+    boot("/?demo=1#/planning");
+    await waitFor(() => expect(window.location.hash).toBe("#/lv"));
   });
 
   it("états standard forcés en démo : chargement, vide, erreur", async () => {
     const { unmount } = boot("/?demo=1&etat=chargement#/camions");
-    expect((await screen.findByRole("status")).getAttribute("aria-busy")).toBe("true");
+    await waitFor(() => expect(screen.getAllByRole("status").some((s) => s.getAttribute("aria-busy") === "true")).toBe(true));
     unmount();
     const r2 = boot("/?demo=1&etat=erreur#/camions");
-    expect(await screen.findByRole("alert")).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Réessayer" })).toBeTruthy();
+    expect((await screen.findAllByRole("alert")).length).toBeGreaterThan(0);
+    expect(screen.getAllByRole("button", { name: "Réessayer" }).length).toBeGreaterThan(0);
     r2.unmount();
     boot("/?demo=1&etat=vide#/camions");
     expect(await screen.findByRole("heading", { name: "Aucun camion." })).toBeTruthy();

@@ -133,7 +133,7 @@ function AdressesSection({ client }: { client: Client }) {
 }
 
 /* ------------------------------------------------------------------ Clients */
-export function ClientsPage() {
+export function ClientsPage({ section }: { section?: { page: string; id: string } } = {}) {
   const qc = useQueryClient();
   const key = ["bureau", "clients"];
   const rows = useQuery({ queryKey: key, queryFn: async () => (await data()).listClients() });
@@ -182,14 +182,14 @@ export function ClientsPage() {
   };
   return (
     <>
-      <EntityScreen spec={spec} />
+      <EntityScreen spec={spec} section={section} />
       {fusion.sheet}
     </>
   );
 }
 
 /* -------------------------------------------------------------------- Sites */
-export function SitesPage() {
+export function SitesPage({ section, integre }: { section?: { page: string; id: string }; integre?: { recherche: string } } = {}) {
   const qc = useQueryClient();
   const key = ["bureau", "sites"];
   const rows = useQuery({ queryKey: key, queryFn: async () => (await data()).listSites() });
@@ -297,7 +297,7 @@ export function SitesPage() {
   if (near) spec.order = (list) => [...list].sort((a, b) => (dist(a) ?? Infinity) - (dist(b) ?? Infinity));
   return (
     <>
-      <EntityScreen spec={spec} />
+      <EntityScreen spec={spec} section={section} integre={integre} />
       {fusion.sheet}
     </>
   );

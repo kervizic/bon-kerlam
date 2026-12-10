@@ -36,6 +36,8 @@ export const PRODUCTION_NAMES = {
     vueMemorisee: "bon_vue_memorisee",
     /** Nouveau : journal local des arrivées sur l'écran de connexion (date + raison). */
     journalConnexion: "bon_journal_connexion",
+    /** Nouveau : sections repliées des pages du bureau (Manu 09/12/2026). */
+    sectionsRepliees: "bon_sections_repliees",
   },
   session: {
     updated: "bon_updated",

@@ -1,11 +1,8 @@
-import { Ellipsis } from "lucide-react";
-import { useState } from "react";
 import { useLocation, useNavigate } from "react-router";
 import { Tabs, TabsItem } from "@/components/ui/tabs";
 import { ONGLETS_SANS_PASTILLE, ONGLETS_TAILLES } from "@/lib/tabs-style";
 import { cn } from "@/lib/utils";
-import { MoreDrawer } from "./more-drawer";
-import { BOTTOM_BAR, BOTTOM_BAR_MORE, getRoute } from "../routes";
+import { BOTTOM_BAR, getRoute } from "../routes";
 import { useViewMode } from "../view-mode";
 
 /**
@@ -14,19 +11,17 @@ import { useViewMode } from "../view-mode";
  * onglet ACTIF = icône + libellé sur la même ligne, en orange, semi-gras, sans
  * pastille ; onglets INACTIFS = icône seule, grise (nom accessible conservé).
  * Tailles partagées avec la bascule Chauffeur / Bureau (ONGLETS_TAILLES) : icône
- * 24 px, libellé 16 px. Chauffeur : Bon, Liste, Documents, Réglages ; bureau :
- * 3 raccourcis + « Plus » (menu complet).
+ * 24 px, libellé 16 px. Chauffeur : Bon, Liste, Documents, Réglages ; bureau (Manu
+ * 09/12/2026) : Lettres, Clients, Entreprise, Réglages (plus de « Plus »).
  */
 export function BottomBar() {
   const { mode } = useViewMode();
   const { pathname } = useLocation();
   const navigate = useNavigate();
-  const [moreOpen, setMoreOpen] = useState(false);
   const items = BOTTOM_BAR[mode];
-  const withMore = BOTTOM_BAR_MORE[mode];
-  const current = pathname.replace(/^\//, "");
+  // Premier segment : #/clients/articles reste sur l'onglet Clients.
+  const current = pathname.replace(/^\//, "").split("/")[0];
   const found = items.findIndex((id) => id === current);
-  const moreIndex = items.length;
 
   return (
     // Barre ACTIVE même sous un panneau du bas (Manu 09/12/2026 : « Le menu doit rester
@@ -46,7 +41,7 @@ export function BottomBar() {
         activeLabel
         aria-label="Sections"
         className="w-full justify-between"
-        selectedIndex={found === -1 ? (withMore ? moreIndex : -1) : found}
+        selectedIndex={found}
         onSelect={(i) => {
           const id = items[i];
           if (id) void navigate(`/${id}`);
@@ -56,11 +51,7 @@ export function BottomBar() {
           const r = getRoute(id);
           return <TabsItem key={id} index={i} icon={r.icon} label={r.shortLabel ?? r.label} />;
         })}
-        {/* onClick (et non onSelect) : « Plus » reste sélectionné sur les sections
-            du menu, un 2e appui doit quand même rouvrir le menu. */}
-        {withMore && <TabsItem index={moreIndex} icon={Ellipsis} label="Plus" aria-haspopup="dialog" onClick={() => setMoreOpen(true)} />}
       </Tabs>
-      {withMore && <MoreDrawer open={moreOpen} onOpenChange={setMoreOpen} />}
     </nav>
   );
 }

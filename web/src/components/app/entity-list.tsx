@@ -11,7 +11,7 @@ import { Etiquette, type TonEtiquette } from "@/components/app/etiquette";
 import { ListSearch, ListToolbar } from "@/components/app/list-toolbar";
 import { EmptyState, ErrorState, LoadingState } from "@/components/app/page-state";
 import { HoverActions, SwipeRow, type RowAction as RowActionSwipe } from "@/components/app/swipe-row";
-import { normalizeText } from "@/features/today/today-logic";
+import { correspond } from "@/lib/logic/recherche";
 import { useMediaQuery } from "@/lib/use-media-query";
 
 /** Point de rupture du tableau (datatable) : cartes en dessous. */
@@ -72,6 +72,8 @@ export interface EntityListProps<T> {
   filter?: (row: T) => boolean;
   /** Sélection multiple (ex. signature groupée) : colonne de cases en tête. */
   select?: { can: (row: T) => boolean; is: (row: T) => boolean; onChange: (row: T, checked: boolean) => void };
+  /** Recherche fournie par l'en-tête de section (pages du bureau) : la liste n'affiche pas son propre champ. */
+  recherche?: string;
 }
 
 /** Ton des données -> ton de l'étiquette d'état unique (plus de pastille, 09/12/2026). */
@@ -114,17 +116,19 @@ function swipeActions<T>(row: T, actions: RowAction<T>[], name: string): RowActi
 const textOf = (n: ReactNode): string => (typeof n === "string" || typeof n === "number" ? String(n) : "");
 
 export function EntityList<T>(props: EntityListProps<T>) {
-  const { label, rows, loading, error, onRetry, rowKey, columns, searchText, searchPlaceholder, cardTitle, cardSubtitle, pills, onOpen, openLabel, actions = [], emptyTitle, emptyDescription, toolbar, filter, select } = props;
+  const { label, rows, loading, error, onRetry, rowKey, columns, searchText, searchPlaceholder, cardTitle, cardSubtitle, pills, onOpen, openLabel, actions = [], emptyTitle, emptyDescription, toolbar, filter, select, recherche } = props;
   const wide = useMediaQuery(TABLE_QUERY);
   const coarse = useMediaQuery("(pointer: coarse)");
   const [openKey, setOpenKey] = useState<string | number | null>(null);
-  const [q, setQ] = useState("");
+  const [qLocale, setQ] = useState("");
+  // Recherche venue de l'en-tête de section (pages du bureau) ou champ propre à la liste.
+  const q = recherche ?? qLocale;
 
   const visible = useMemo(() => {
-    const nq = normalizeText(q);
     let list = rows ?? [];
     if (filter) list = list.filter(filter);
-    if (nq && searchText) list = list.filter((r) => normalizeText(searchText(r)).includes(nq));
+    // Recherche par morceaux, comme celle des lettres : chaque mot doit se retrouver quelque part.
+    if (q.trim() && searchText) list = list.filter((r) => correspond(searchText(r), q));
     return list; // tri : en-têtes du DataTable (ordinateur)
   }, [rows, q, filter, searchText]);
 
@@ -135,7 +139,7 @@ export function EntityList<T>(props: EntityListProps<T>) {
   const header = (
     <>
       {toolbar && <div className="flex flex-wrap items-center gap-x-2 gap-y-1">{toolbar}</div>}
-      {searchText && (
+      {searchText && recherche === undefined && (
         <ListToolbar label={`Outils : ${label}`} search={<ListSearch value={q} onChange={setQ} label={`Rechercher : ${label}`} placeholder={searchPlaceholder} />} />
       )}
     </>

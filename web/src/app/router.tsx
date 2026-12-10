@@ -15,6 +15,7 @@ import {
   getRoute,
   isRouteId,
   routeForDemoScreen,
+  REDIRECTIONS,
   type RouteId,
 } from "./routes";
 import { canSwitchMode, useProfile, useSession } from "./session";
@@ -41,17 +42,10 @@ const SCREENS: Partial<Record<RouteId, LazyExoticComponent<ComponentType>>> = {
     () => import("@/features/documents/documents-page"),
     "DocumentsPage",
   ),
-  dashboard: screen(() => import("@/features/bureau/dashboard-planning"), "DashboardPage"),
-  planning: screen(() => import("@/features/bureau/dashboard-planning"), "PlanningPage"),
+  // Bureau (Manu 09/12/2026) : Lettres, Clients, Entreprise (pages à sections).
   lv: screen(() => import("@/features/bureau/lettres-bureau"), "LettresBureauPage"),
-  clients: screen(() => import("@/features/bureau/clients-sites"), "ClientsPage"),
-  sites: screen(() => import("@/features/bureau/clients-sites"), "SitesPage"),
-  projets: screen(() => import("@/features/bureau/referentiels"), "ProjetsPage"),
-  camions: screen(() => import("@/features/bureau/referentiels"), "CamionsPage"),
-  chauffeurs: screen(() => import("@/features/bureau/referentiels"), "ChauffeursPage"),
-  articles: screen(() => import("@/features/bureau/referentiels"), "ArticlesPage"),
-  prestations: screen(() => import("@/features/bureau/referentiels"), "PrestationsPage"),
-  utilisateurs: screen(() => import("@/features/bureau/referentiels"), "UtilisateursPage"),
+  clients: screen(() => import("@/features/bureau/pages-bureau"), "ClientsBureauPage"),
+  entreprise: screen(() => import("@/features/bureau/pages-bureau"), "EntrepriseBureauPage"),
 };
 
 // Hôtes globaux et écrans hors session : chargés à la demande eux aussi.
@@ -122,7 +116,12 @@ function RouteById() {
   // Ancienne adresse « Documents des chauffeurs » (front/ beta.38.1) : admin du bureau -> Chauffeurs, sinon Mes documents.
   if (routeId === "documents-chauffeurs") {
     const roles = profile?.roles ?? [];
-    return <Navigate to={roles.includes("admin") && roles.includes("bureau") ? "/chauffeurs" : "/mes-documents"} replace />;
+    return <Navigate to={roles.includes("admin") && roles.includes("bureau") ? "/entreprise/equipe" : "/mes-documents"} replace />;
+  }
+  // Anciennes adresses du bureau (Tableau de bord, Planning, Projets, Sites…) : vers leur nouvelle place.
+  if (routeId in REDIRECTIONS) {
+    if (!profile?.roles.includes("bureau")) return <HomeRedirect />;
+    return <Navigate to={`/${REDIRECTIONS[routeId]}`} replace />;
   }
   if (!isRouteId(routeId)) return <HomeRedirect />;
   // Écrans bureau : rôle bureau exigé (sinon retour à l'accueil, comme front/).
@@ -192,6 +191,8 @@ export function AppRouter() {
         <Route element={<AppShell />}>
           <Route index element={<HomeRedirect />} />
           <Route path=":routeId" element={<RouteById />} />
+          {/* Section d'une page du bureau (#/clients/articles) : lien direct et retour arrière. */}
+          <Route path=":routeId/:section" element={<RouteById />} />
           <Route path="*" element={<HomeRedirect />} />
         </Route>
       </Routes>

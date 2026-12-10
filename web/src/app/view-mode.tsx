@@ -35,7 +35,8 @@ export function ViewModeProvider({ children }: { children: ReactNode }) {
   const [stored, setStored] = useState<ViewMode>(() => (canSwitch ? readStoredMode() : "chauffeur"));
   const location = useLocation();
   const navigate = useNavigate();
-  const routeId = location.pathname.replace(/^\//, "");
+  // Premier segment : #/clients/articles = page « clients » (la section ne compte pas).
+  const routeId = location.pathname.replace(/^\//, "").split("/")[0] ?? "";
 
   // La route affichée impose le mode (calculé au rendu, sans effet en cascade).
   const mode: ViewMode = isRouteId(routeId)

@@ -1,31 +1,20 @@
-import { useCallback, useEffect, useState } from "react";
+import { useEffect } from "react";
 import { outbox } from "@/lib/offline/sync";
 import { linePhotos } from "@/features/photos/line-photos-store";
 import { partagesStore } from "@/features/documents/partages-store";
 import { docsStore } from "@/features/documents/docs-store";
 import { useProfile } from "../session";
 import { Outlet } from "react-router";
-import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
-import { readStorage, writeStorage } from "@/lib/safe-storage";
-import { STORAGE } from "@/lib/storage-keys";
-import { ViewModeProvider } from "../view-mode";
-import { AppSidebar } from "./app-sidebar";
+import { Sommaire, useSommaire } from "@/components/app/page-section";
+import { ViewModeProvider, useViewMode } from "../view-mode";
 import { BottomBar } from "./bottom-bar";
 import { TopBar } from "./top-bar";
 import { useSoftKeyboardFlag } from "@/lib/soft-keyboard";
 
-/** Sous ce seuil (px) : barre du bas + menu en tiroir ; au-dessus : menu latéral. */
+/** Sous ce seuil (px) : barre du bas ; au-dessus : menus dans la barre du haut. */
 export const MOBILE_BREAKPOINT = 768;
 
 export function AppShell() {
-  // Menu latéral ouvert / replié, mémorisé localement (au lieu du cookie
-  // `sidebar_state` de @fluid, qui ne suivrait pas le préfixe de stockage).
-  const [open, setOpen] = useState(() => readStorage(STORAGE.local.sidebarOpen) !== "0");
-  const onOpenChange = useCallback((next: boolean) => {
-    setOpen(next);
-    writeStorage(STORAGE.local.sidebarOpen, next ? "1" : "0");
-  }, []);
-
   // Clavier logiciel ouvert (mobile) : barres fixes du bas masquées (lib/soft-keyboard).
   useSoftKeyboardFlag(`(max-width: ${MOBILE_BREAKPOINT - 0.02}px)`);
   // File d'écritures hors ligne : rejeu au retour du réseau et toutes les 30 s.
@@ -57,16 +46,35 @@ export function AppShell() {
       >
         Aller au contenu
       </a>
-      <SidebarProvider open={open} onOpenChange={onOpenChange} persist={false} mobileBreakpoint={MOBILE_BREAKPOINT}>
-        <AppSidebar />
-        <SidebarInset id="main" tabIndex={-1} className="min-h-svh outline-none">
-          <TopBar />
-          <div className="mx-auto w-full max-w-6xl flex-1 px-4 pt-6 pb-[calc(var(--bottom-bar-h)+1.5rem)] md:px-8 md:pb-10">
-            <Outlet />
-          </div>
-        </SidebarInset>
+      <div className="flex min-h-svh flex-col">
+        <TopBar />
+        <div className="mx-auto flex w-full max-w-[90rem] flex-1 gap-6 px-4 md:px-8">
+          <BandeauSommaire />
+          <main id="main" tabIndex={-1} className="min-w-0 flex-1 pt-6 pb-[calc(var(--bottom-bar-h)+1.5rem)] outline-none md:pb-10">
+            <div className="mx-auto w-full max-w-6xl">
+              <Outlet />
+            </div>
+          </main>
+        </div>
         <BottomBar />
-      </SidebarProvider>
+      </div>
     </ViewModeProvider>
+  );
+}
+
+/**
+ * Bandeau de gauche (ordinateur, vue bureau, Manu 09/12/2026) : sommaire à ancres des sections de
+ * la page affichée. Rien en vue chauffeur, rien sur téléphone, rien sur une page sans sections.
+ */
+function BandeauSommaire() {
+  const { mode } = useViewMode();
+  const { entrees } = useSommaire();
+  if (mode !== "bureau" || !entrees.length) return null;
+  return (
+    <aside aria-label="Sections de la page" className="hidden w-56 shrink-0 md:block">
+      <div className="sticky top-[calc(3.5rem+env(safe-area-inset-top)+1.5rem)] pt-6">
+        <Sommaire />
+      </div>
+    </aside>
   );
 }

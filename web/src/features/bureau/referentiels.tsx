@@ -31,7 +31,7 @@ import { TYPO } from "@/lib/typo";
 
 /* ------------------------------------------------------------------ Projets */
 const PROJET_STATUTS: Record<string, string> = { actif: "Actif", termine: "Terminé", suspendu: "Suspendu" };
-export function ProjetsPage() {
+export function useProjetsSpec(): EntitySpec<Projet> {
   const clients = useClientsQuery();
   const contacts = useContactsQuery();
   const clientNom = (p: Projet) => {
@@ -75,11 +75,15 @@ export function ProjetsPage() {
     ],
     emptyTitle: "Aucun projet.",
   };
-  return <EntityScreen spec={spec} />;
+  return spec;
+}
+
+export function ProjetsPage({ section, integre }: { section?: { page: string; id: string }; integre?: { recherche: string } } = {}) {
+  return <EntityScreen spec={useProjetsSpec()} section={section} integre={integre} />;
 }
 
 /* ------------------------------------------------------------------ Camions */
-export function CamionsPage() {
+export function useCamionsSpec(): EntitySpec<Camion> {
   const reglages = useReglages();
   const materiels = useMaterielsQuery();
   const seuil = alerteJours(reglages.data);
@@ -113,11 +117,15 @@ export function CamionsPage() {
     ],
     emptyTitle: "Aucun camion.",
   };
-  return <EntityScreen spec={spec} />;
+  return spec;
+}
+
+export function CamionsPage({ section }: { section?: { page: string; id: string } } = {}) {
+  return <EntityScreen spec={useCamionsSpec()} section={section} />;
 }
 
 /* --------------------------------------------------------------- Chauffeurs */
-export function ChauffeursPage() {
+export function useChauffeursSpec(): EntitySpec<Chauffeur> {
   const camions = useCamionsQuery();
   const profile = useProfile();
   const roles = profile?.roles ?? [];
@@ -183,7 +191,11 @@ export function ChauffeursPage() {
     ),
     emptyTitle: "Aucun chauffeur.",
   };
-  return <EntityScreen spec={spec} />;
+  return spec;
+}
+
+export function ChauffeursPage({ section }: { section?: { page: string; id: string } } = {}) {
+  return <EntityScreen spec={useChauffeursSpec()} section={section} />;
 }
 
 /* ----------------------------------------------------------------- Articles */
@@ -238,7 +250,7 @@ function ArticleFusion({ article }: { article: Article }) {
   );
 }
 
-export function ArticlesPage() {
+export function useArticlesSpec(): EntitySpec<Article> {
   const spec: EntitySpec<Article> = {
     title: "Articles",
     queryKey: ["bureau", "articles"],
@@ -288,7 +300,11 @@ export function ArticlesPage() {
     ),
     emptyTitle: "Aucun article.",
   };
-  return <EntityScreen spec={spec} />;
+  return spec;
+}
+
+export function ArticlesPage({ section }: { section?: { page: string; id: string } } = {}) {
+  return <EntityScreen spec={useArticlesSpec()} section={section} />;
 }
 
 /* -------------------------------------------------------------- Prestations */
@@ -298,7 +314,7 @@ const UNITES_PRESTATION = [
   { value: "unite", label: "unité" },
 ];
 
-export function PrestationsPage() {
+export function usePrestationsSpec(): EntitySpec<Prestation> {
   const spec: EntitySpec<Prestation> = {
     title: "Prestations",
     queryKey: ["bureau", "prestations"],
@@ -322,13 +338,17 @@ export function PrestationsPage() {
     ],
     emptyTitle: "Aucune prestation.",
   };
-  return <EntityScreen spec={spec} />;
+  return spec;
+}
+
+export function PrestationsPage({ section }: { section?: { page: string; id: string } } = {}) {
+  return <EntityScreen spec={usePrestationsSpec()} section={section} />;
 }
 
 /* ------------------------------------------------------------- Utilisateurs */
 const ROLE_LABEL: Record<string, string> = { chauffeur: "Chauffeur", bureau: "Bureau", admin: "Admin" };
 
-export function UtilisateursPage() {
+export function useUtilisateursSpec(): EntitySpec<Utilisateur> {
   const me = useProfile()?.roles ?? [];
   const spec: EntitySpec<Utilisateur> = {
     title: "Utilisateurs",
@@ -379,5 +399,9 @@ export function UtilisateursPage() {
     ),
     emptyTitle: "Aucun utilisateur.",
   };
-  return <EntityScreen spec={spec} />;
+  return spec;
+}
+
+export function UtilisateursPage({ section }: { section?: { page: string; id: string } } = {}) {
+  return <EntityScreen spec={useUtilisateursSpec()} section={section} />;
 }

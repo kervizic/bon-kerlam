@@ -2,7 +2,9 @@
 import { describe, expect, it } from "vitest";
 import {
   BOTTOM_BAR,
+  BOTTOM_BAR_MORE,
   defaultRouteForMode,
+  REDIRECTIONS,
   modeForRoute,
   ROUTES,
   routeForDemoScreen,
@@ -12,18 +14,24 @@ import {
 } from "./routes";
 
 describe("routes (parité front/)", () => {
-  it("mêmes 15 routes que front/assets/app.js", () => {
-    expect(ROUTES.map((r) => r.id).sort()).toEqual(
-      [
-        "dashboard", "today", "mes-lv", "reglages", "lv", "planning", "projets", "clients",
-        "sites", "camions", "chauffeurs", "articles", "prestations", "utilisateurs", "mes-documents",
-      ].sort(),
-    );
+  it("routes : chauffeur inchangé ; bureau réduit à Lettres, Clients, Entreprise (Manu 09/12/2026)", () => {
+    expect(ROUTES.map((r) => r.id).sort()).toEqual(["today", "mes-lv", "lv", "clients", "entreprise", "mes-documents", "reglages"].sort());
+  });
+
+  it("aucune ancienne entrée du bureau perdue : chacune redirige vers sa nouvelle place", () => {
+    const anciennes = ["dashboard", "planning", "projets", "sites", "camions", "chauffeurs", "articles", "prestations", "utilisateurs"];
+    for (const a of anciennes) expect(REDIRECTIONS[a], a).toBeTruthy();
+    expect(REDIRECTIONS).toMatchObject({
+      dashboard: "lv", planning: "lv",
+      projets: "clients/sites-chantiers", sites: "clients/sites-chantiers",
+      articles: "clients/articles", prestations: "clients/prestations",
+      camions: "entreprise/camions", chauffeurs: "entreprise/equipe", utilisateurs: "entreprise/equipe",
+    });
   });
 
   it("accueil par mode", () => {
     expect(defaultRouteForMode("chauffeur")).toBe("mes-lv");
-    expect(defaultRouteForMode("bureau")).toBe("dashboard");
+    expect(defaultRouteForMode("bureau")).toBe("lv");
   });
 
   it("une route bascule le mode ; les routes communes le gardent", () => {
@@ -37,10 +45,12 @@ describe("routes (parité front/)", () => {
     expect(modeForRoute("clients", "chauffeur", false)).toBe("chauffeur");
   });
 
-  it("menus : routes du mode puis communes, sans doublon", () => {
+  it("menus : chauffeur inchangé ; bureau Lettres, Clients, Entreprise, Réglages", () => {
     expect(routesForMode("chauffeur").map((r) => r.id)).toEqual(["today", "mes-lv", "mes-documents", "reglages"]);
-    expect(routesForMode("bureau").map((r) => r.id)).toContain("utilisateurs");
-    expect(routesForMode("bureau").map((r) => r.id)).not.toContain("today");
+    expect(routesForMode("bureau").map((r) => r.id)).toEqual(["lv", "clients", "entreprise", "reglages"]);
+    expect(routesForMode("bureau").map((r) => r.label)).toEqual(["Lettres", "Clients", "Entreprise", "Réglages"]);
+    expect(BOTTOM_BAR.bureau).toEqual(["lv", "clients", "entreprise", "reglages"]);
+    expect(BOTTOM_BAR_MORE).toEqual({ chauffeur: false, bureau: false }); // plus de « Plus »
   });
 
   it("barre du bas : uniquement des routes visibles dans le mode", () => {
@@ -52,7 +62,8 @@ describe("routes (parité front/)", () => {
 
   it("écrans de démo de front/ (screen=…)", () => {
     expect(routeForDemoScreen("aujourdhui")).toBe("today");
-    expect(routeForDemoScreen("tableau-de-bord")).toBe("dashboard");
+    expect(routeForDemoScreen("tableau-de-bord")).toBe("lv");
+    expect(routeForDemoScreen("camions")).toBe("entreprise/camions");
     expect(routeForDemoScreen("site-picker")).toBe("today");
     expect(routeForDemoScreen("clients")).toBe("clients");
     expect(routeForDemoScreen("inconnu")).toBeNull();
@@ -60,15 +71,16 @@ describe("routes (parité front/)", () => {
 });
 
 describe("page d'ouverture (Manu 09/12/2026)", () => {
-  it("rien de mémorisé : Bon côté chauffeur, Tableau de bord côté bureau", () => {
+  it("rien de mémorisé : Bon côté chauffeur, Lettres côté bureau", () => {
     expect(routeAccueil("chauffeur", {}, ["chauffeur"])).toBe("today");
-    expect(routeAccueil("bureau", {}, ["bureau"])).toBe("dashboard");
+    expect(routeAccueil("bureau", {}, ["bureau"])).toBe("lv");
   });
   it("dernière page de la vue, si valide et permise", () => {
     expect(routeAccueil("chauffeur", { chauffeur: "mes-documents" }, ["chauffeur"])).toBe("mes-documents");
-    expect(routeAccueil("bureau", { bureau: "planning" }, ["bureau"])).toBe("planning");
-    expect(routeAccueil("chauffeur", { chauffeur: "planning" }, ["chauffeur", "bureau"])).toBe("today"); // page d'une autre vue
-    expect(routeAccueil("bureau", { bureau: "planning" }, ["chauffeur"])).toBe("dashboard"); // non permise
+    expect(routeAccueil("bureau", { bureau: "entreprise" }, ["bureau"])).toBe("entreprise");
+    expect(routeAccueil("bureau", { bureau: "planning" }, ["bureau"])).toBe("lv"); // ancienne page retirée
+    expect(routeAccueil("chauffeur", { chauffeur: "clients" }, ["chauffeur", "bureau"])).toBe("today"); // page d'une autre vue
+    expect(routeAccueil("bureau", { bureau: "clients" }, ["chauffeur"])).toBe("lv"); // non permise
     expect(routeAccueil("chauffeur", { chauffeur: "nimporte-quoi" }, ["chauffeur"])).toBe("today");
   });
   it("lecture tolérante", () => {

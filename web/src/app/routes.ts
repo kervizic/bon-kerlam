@@ -5,23 +5,7 @@
  * defaultRouteForMode, maybeSwitchModeForRoute, openDemoScreen).
  */
 import type { LucideIcon } from "lucide-react";
-import {
-  Building2,
-  CalendarDays,
-  ClipboardList,
-  Container,
-  FolderKanban,
-  IdCard,
-  LayoutDashboard,
-  List,
-  MapPin,
-  NotebookPen,
-  Package,
-  Settings,
-  UserRound,
-  Users,
-  Wrench,
-} from "lucide-react";
+import { Briefcase, Building2, ClipboardList, IdCard, List, NotebookPen, Settings } from "lucide-react";
 
 export type ViewMode = "chauffeur" | "bureau";
 export type RouteScope = ViewMode | "shared";
@@ -41,17 +25,12 @@ export const ROUTES = [
   // Icônes choisies par Manu (08/12/2026) : notebook-pen (le camion est pris par « Chauffeur »).
   { id: "today", label: "Bon", icon: NotebookPen, scope: "chauffeur" },
   { id: "mes-lv", label: "Liste", icon: List, scope: "chauffeur" },
-  { id: "dashboard", label: "Tableau de bord", shortLabel: "Tableau", icon: LayoutDashboard, scope: "bureau" },
-  { id: "lv", label: "Lettres de voiture", shortLabel: "Lettres", icon: ClipboardList, scope: "bureau" },
-  { id: "planning", label: "Planning", icon: CalendarDays, scope: "bureau" },
-  { id: "projets", label: "Projets", icon: FolderKanban, scope: "bureau" },
+  // Bureau (Manu 09/12/2026) : quatre menus, Lettres · Clients · Entreprise · Réglages. Les anciens
+  // écrans (Tableau de bord, Planning, Projets, Sites, Camions, Chauffeurs, Articles, Prestations,
+  // Utilisateurs) sont des sections de ces pages ou retirés : voir REDIRECTIONS.
+  { id: "lv", label: "Lettres", icon: ClipboardList, scope: "bureau" },
   { id: "clients", label: "Clients", icon: Building2, scope: "bureau" },
-  { id: "sites", label: "Sites", icon: MapPin, scope: "bureau" },
-  { id: "camions", label: "Camions", icon: Container, scope: "bureau" },
-  { id: "chauffeurs", label: "Chauffeurs", icon: UserRound, scope: "bureau" },
-  { id: "articles", label: "Articles", icon: Package, scope: "bureau" },
-  { id: "prestations", label: "Prestations", icon: Wrench, scope: "bureau" },
-  { id: "utilisateurs", label: "Utilisateurs", icon: Users, scope: "bureau" },
+  { id: "entreprise", label: "Entreprise", icon: Briefcase, scope: "bureau" },
   // id-card : une carte, « ça coupe avec les bons » (Manu).
   { id: "mes-documents", label: "Documents", icon: IdCard, scope: "shared" },
   { id: "reglages", label: "Réglages", icon: Settings, scope: "shared" },
@@ -69,37 +48,55 @@ export function getRoute(id: RouteId): AppRoute {
   return BY_ID.get(id)!;
 }
 
-/** Entrées du menu (latéral ou « Plus ») pour un mode : ses routes puis les communes. */
-export function routesForMode(mode: ViewMode): AppRoute[] {
-  return ROUTES.filter((r) => r.scope === mode || r.scope === "shared");
-}
-
 /**
- * Barre du bas (mobile). Chauffeur (Manu 08/12/2026) : 4 onglets, plus de « … » :
- * tout ce que contenait ce menu est dans la barre (Bon, Liste, Documents,
- * Réglages) et la déconnexion dans Réglages. Bureau : 3 raccourcis + « Plus »
- * (le menu reste utile : 12 sections).
+ * Menus par vue (barre du haut sur ordinateur, barre du bas sur téléphone). Bureau (Manu
+ * 09/12/2026) : Lettres · Clients · Entreprise · Réglages. « Documents » (documents personnels)
+ * reste dans la vue chauffeur ; son adresse reste ouverte au bureau.
  */
-export const BOTTOM_BAR: Record<ViewMode, RouteId[]> = {
+export const MENUS: Record<ViewMode, RouteId[]> = {
   chauffeur: ["today", "mes-lv", "mes-documents", "reglages"],
-  bureau: ["dashboard", "lv", "planning"],
+  bureau: ["lv", "clients", "entreprise", "reglages"],
 };
 
-/** Le mode a-t-il un onglet « Plus » (menu complet) dans la barre du bas ? */
-export const BOTTOM_BAR_MORE: Record<ViewMode, boolean> = { chauffeur: false, bureau: true };
+/** Entrées du menu pour un mode. */
+export function routesForMode(mode: ViewMode): AppRoute[] {
+  return MENUS[mode].map((id) => getRoute(id));
+}
 
-/** Accueil : chauffeur = liste des lettres non signées ; bureau = tableau de bord. */
+/** Barre du bas (téléphone) : les mêmes menus, plus d'onglet « Plus ». */
+export const BOTTOM_BAR: Record<ViewMode, RouteId[]> = MENUS;
+
+/** Plus aucun mode n'a d'onglet « Plus » (le menu du bureau tient dans la barre). */
+export const BOTTOM_BAR_MORE: Record<ViewMode, boolean> = { chauffeur: false, bureau: false };
+
+/**
+ * Anciennes adresses du bureau (favoris, liens) -> nouvelle place. Tableau de bord et Planning sont
+ * retirés (Manu 09/12/2026) : vers Lettres. Rien n'est supprimé en base.
+ */
+export const REDIRECTIONS: Readonly<Record<string, string>> = {
+  dashboard: "lv",
+  planning: "lv",
+  projets: "clients/sites-chantiers",
+  sites: "clients/sites-chantiers",
+  articles: "clients/articles",
+  prestations: "clients/prestations",
+  camions: "entreprise/camions",
+  chauffeurs: "entreprise/equipe",
+  utilisateurs: "entreprise/equipe",
+};
+
+/** Accueil : chauffeur = liste des lettres non signées ; bureau = Lettres. */
 export function defaultRouteForMode(mode: ViewMode): RouteId {
-  return mode === "bureau" ? "dashboard" : "mes-lv";
+  return mode === "bureau" ? "lv" : "mes-lv";
 }
 
 /**
  * Page d'ouverture (Manu 09/12/2026 : « On ouvre sur bon la première fois puis là où on
  * était pour les suivantes ») : dernière page visitée dans ce mode, mémorisée sur
  * l'appareil, si elle existe, appartient à ce mode et est permise ; sinon Bon (chauffeur)
- * ou Tableau de bord (bureau, inchangé). Seul l'onglet est mémorisé, jamais une lettre.
+ * ou Lettres (bureau). Seul l'onglet est mémorisé, jamais une lettre.
  */
-export const ACCUEIL_PAR_DEFAUT: Record<ViewMode, RouteId> = { chauffeur: "today", bureau: "dashboard" };
+export const ACCUEIL_PAR_DEFAUT: Record<ViewMode, RouteId> = { chauffeur: "today", bureau: "lv" };
 
 export type DernieresPages = Partial<Record<ViewMode, string>>;
 
@@ -139,26 +136,29 @@ export function modeForRoute(route: RouteId, current: ViewMode, canSwitch: boole
 }
 
 /** `?demo=1&screen=…` : noms d'écrans de front/ (captures CI) -> route. */
-export const DEMO_SCREENS: Record<string, RouteId> = {
+export const DEMO_SCREENS: Record<string, string> = {
   aujourdhui: "today",
   tour: "today",
   "site-picker": "today",
   "mes-lv": "mes-lv",
-  "tableau-de-bord": "dashboard",
-  chauffeurs: "chauffeurs",
-  planning: "planning",
-  projets: "projets",
+  "tableau-de-bord": "lv",
+  planning: "lv",
+  lettres: "lv",
   clients: "clients",
-  sites: "sites",
-  camions: "camions",
-  articles: "articles",
-  prestations: "prestations",
-  utilisateurs: "utilisateurs",
+  entreprise: "entreprise",
+  chauffeurs: "entreprise/equipe",
+  utilisateurs: "entreprise/equipe",
+  camions: "entreprise/camions",
+  projets: "clients/sites-chantiers",
+  sites: "clients/sites-chantiers",
+  articles: "clients/articles",
+  prestations: "clients/prestations",
   reglages: "reglages",
   "mes-documents": "mes-documents",
 };
 
-export function routeForDemoScreen(screen: string): RouteId | null {
+export function routeForDemoScreen(screen: string): string | null {
   if (screen in DEMO_SCREENS) return DEMO_SCREENS[screen]!;
+  if (screen in REDIRECTIONS) return REDIRECTIONS[screen]!;
   return isRouteId(screen) ? screen : null;
 }
