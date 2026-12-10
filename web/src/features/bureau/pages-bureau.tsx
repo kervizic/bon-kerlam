@@ -8,8 +8,7 @@
  */
 import { useState } from "react";
 import { PageSection, SectionsPage } from "@/components/app/page-section";
-import { DocumentsPartagesSections } from "@/features/documents/documents-partages";
-import { usePartages } from "@/features/documents/partages-store";
+import { DocumentsBureauSection } from "@/features/documents/documents-partages";
 import { ClientsPage, SitesPage } from "./clients-sites";
 import { EquipeSection } from "./equipe";
 import { ArticlesPage, CamionsPage, PrestationsPage, ProjetsPage } from "./referentiels";
@@ -31,18 +30,8 @@ function SitesEtChantiers() {
   const [recherche, setRecherche] = useState("");
   return (
     <PageSection page="clients" id="sites-chantiers" titre="Sites et chantiers" recherche={{ valeur: recherche, onChange: setRecherche }}>
-      <SitesPage integre={{ recherche }} />
+      <SitesPage integre={{ recherche, principal: true }} />
       <ProjetsPage integre={{ recherche }} />
-    </PageSection>
-  );
-}
-
-function DocumentsSection() {
-  const [recherche, setRecherche] = useState("");
-  const nombre = usePartages().length;
-  return (
-    <PageSection page="entreprise" id="documents" titre="Documents" nombre={nombre} recherche={{ valeur: recherche, onChange: setRecherche }}>
-      <DocumentsPartagesSections edition niveau="h3" recherche={recherche} />
     </PageSection>
   );
 }
@@ -69,7 +58,7 @@ export function EntrepriseBureauPage() {
       titre="Entreprise"
       sections={[
         { ...SECTIONS_ENTREPRISE[0], rendu: <EquipeSection page="entreprise" /> },
-        { ...SECTIONS_ENTREPRISE[1], rendu: <DocumentsSection /> },
+        { ...SECTIONS_ENTREPRISE[1], rendu: <DocumentsBureauSection page="entreprise" /> },
         { ...SECTIONS_ENTREPRISE[2], rendu: <CamionsPage section={{ page: "entreprise", id: "camions" }} /> },
       ]}
     />

@@ -5,12 +5,12 @@
  * dialogue (ordinateur) ou tiroir (mobile), largeur raisonnable.
  */
 import { useQuery, useQueryClient, type QueryKey } from "@tanstack/react-query";
-import { PageSection } from "@/components/app/page-section";
-import { SectionHeader } from "@/components/app/section-header";
-import { Plus } from "lucide-react";
+import { PageSection, SousSection, useEmplacementAction } from "@/components/app/page-section";
+import { createPortal } from "react-dom";
+import { AjouterButton } from "@/components/app/ajouter-button";
 import { useRef, useState, type ReactNode } from "react";
 import { AutoField, type FieldOption, type FieldValue } from "@/components/app/auto-field";
-import { BrandButton, BrandOutlineButton } from "@/components/app/brand-button";
+import { BrandButton } from "@/components/app/brand-button";
 import { StateToggles } from "@/components/app/list-toolbar";
 import { EntityList, PillBadge, type Column, type Pill, type RowAction } from "@/components/app/entity-list";
 import { FormField, nativeControlClass } from "@/components/app/form-field";
@@ -37,7 +37,8 @@ export interface FieldDef<T> {
 }
 
 export interface CreateSpec<T> {
-  label: string;
+  /** Un seul tour de phrase (Manu 10/12/2026) : « Ajouter un camion », « Ajouter une personne »… */
+  label: `Ajouter ${string}`;
   /** Champ demandé avant la création (front/ : prompt) ; sinon fiche par défaut. */
   ask?: { label: string; type?: "text" | "email"; uppercase?: boolean };
   make: (value: string | null) => Promise<T>;
@@ -155,8 +156,8 @@ export function useCreation<T extends { id: string | number }>(spec: EntitySpec<
       onOpenChange={(o) => !o && setAsking(false)}
       title={spec.create.label}
       footer={
-        <BrandButton leadingIcon={Plus} loading={creating} disabled={!askValue.trim()} onClick={() => void create(askValue.trim())}>
-          Créer
+        <BrandButton loading={creating} disabled={!askValue.trim()} onClick={() => void create(askValue.trim())}>
+          Ajouter
         </BrandButton>
       }
     >
@@ -201,8 +202,9 @@ export function useFicheOuverte<K>() {
  * commun avec Replier / Déplier et recherche, « Nouveau … » en tête du contenu) ; sans
  * `section`, écran autonome (titre de page).
  */
-export function EntityScreen<T extends { id: string | number }>({ spec, section, integre }: { spec: EntitySpec<T>; section?: { page: string; id: string }; integre?: { recherche: string } }) {
+export function EntityScreen<T extends { id: string | number }>({ spec, section, integre }: { spec: EntitySpec<T>; section?: { page: string; id: string }; integre?: { recherche: string; principal?: boolean } }) {
   const { query, patch, ajouter } = useEntite(spec);
+  const emplacement = useEmplacementAction();
   const [openId, setOpenId] = useFicheOuverte<T["id"]>();
   const [incomplete, setIncomplete] = useState(false);
   const [recherche, setRecherche] = useState("");
@@ -219,9 +221,9 @@ export function EntityScreen<T extends { id: string | number }>({ spec, section,
   const columns: Column<T>[] = spec.pills || spec.missing ? [...spec.columns, { id: "etat", header: "État", cell: (r) => <span className="flex flex-wrap gap-1">{pills(r).map((p) => <PillBadge key={p.label} pill={p} />)}</span> }] : spec.columns;
 
   const boutonCreer = spec.create && (
-    <BrandOutlineButton onClick={creation.start} loading={creation.creating} className={section || integre ? "self-start" : undefined}>
+    <AjouterButton onClick={creation.start} loading={creation.creating}>
       {spec.create.label}
-    </BrandOutlineButton>
+    </AjouterButton>
   );
 
   const liste = (
@@ -262,24 +264,34 @@ export function EntityScreen<T extends { id: string | number }>({ spec, section,
     </Sheet>
   );
 
-  // Partie d'une section (ex. « Sites et chantiers ») : sous-titre, recherche de la section.
-  if (integre)
+  // Liste principale d'une section (ex. Sites dans « Sites et chantiers ») : bouton d'ajout dans
+  // l'en-tête de la carte, liste directement dans la carte.
+  if (integre?.principal)
     return (
-      <div className="flex flex-col gap-3">
-        <SectionHeader as="h3" title={spec.title} />
-        {boutonCreer}
+      <>
+        {emplacement && boutonCreer ? createPortal(boutonCreer, emplacement) : null}
         {spec.beforeList}
         {liste}
         {fiche}
         {creation.ui}
-      </div>
+      </>
+    );
+
+  // Partie d'une section (ex. Projets dans « Sites et chantiers ») : sous-section, son bouton.
+  if (integre)
+    return (
+      <SousSection cle={`${spec.queryKey.join("/")}/integre`} titre={spec.title} nombre={query.data?.length ?? null} action={boutonCreer}>
+        {spec.beforeList}
+        {liste}
+        {fiche}
+        {creation.ui}
+      </SousSection>
     );
 
   if (section)
     return (
-      <PageSection page={section.page} id={section.id} titre={spec.title} nombre={query.data?.length ?? null} recherche={{ valeur: recherche, onChange: setRecherche }}>
+      <PageSection page={section.page} id={section.id} titre={spec.title} nombre={query.data?.length ?? null} recherche={{ valeur: recherche, onChange: setRecherche }} action={boutonCreer} ouvrirSur={openId}>
         {spec.description && <p className="text-sm text-muted-foreground">{spec.description}</p>}
-        {boutonCreer}
         {spec.beforeList}
         {liste}
         {fiche}

@@ -583,6 +583,11 @@ export async function listUtilisateurs(): Promise<Utilisateur[]> {
 const crudUtilisateurs = makeCrud<Utilisateur>("utilisateurs");
 export const createUtilisateur = crudUtilisateurs.create;
 export const updateUtilisateur = crudUtilisateurs.update;
+/** Annulation d'un compte tout juste créé (« Ajouter une personne » dont la fiche chauffeur échoue). */
+export async function deleteUtilisateur(id: IdLike): Promise<void> {
+  const { error } = await requireClient().from("utilisateurs").delete().eq("id", id);
+  if (error) throw error;
+}
 
 export async function listReglages(): Promise<Reglage[]> {
   const { data, error } = await requireClient().from("reglages").select("*").order("cle");

@@ -7,7 +7,6 @@ import { SecondaryButton } from "@/components/app/secondary-button";
  * déconnexion confirmée, liens utiles. Les réglages bureau arrivent à l'étape 2b
  * (« Documenso » y deviendra « Signature électronique »).
  */
-import { useViewMode } from "@/app/view-mode";
 import { KeyRound, LogOut } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 import { confirm } from "@/components/app/confirm";
@@ -123,8 +122,7 @@ export function SettingsPage() {
   const { preference, setPreference } = useTheme();
   const [navApp, setNavAppState] = useState(getNavApp());
   const { profile, email, logout } = useSession();
-  // Titre visible retiré côté chauffeur seulement (l'onglet le dit) ; bureau : via « Plus », titre gardé.
-  const { mode } = useViewMode();
+  // Titre réservé aux lecteurs d'écran, chauffeur et bureau (Manu 10/12/2026 : le menu le dit déjà).
 
   const askLogout = async () => {
     const ok = await confirm({
@@ -138,7 +136,7 @@ export function SettingsPage() {
 
   return (
     <div className="mx-auto flex max-w-2xl flex-col gap-4">
-      <PageHeader title="Réglages" titleId="page-title" hideTitle={mode === "chauffeur"} />
+      <PageHeader title="Réglages" titleId="page-title" hideTitle />
 
       {/* Documents : onglet de la barre du bas (Manu 08/12/2026), plus ici. */}
       <Section id="reglages-theme" title="Thème" description="« Auto » suit le réglage clair / sombre du téléphone.">

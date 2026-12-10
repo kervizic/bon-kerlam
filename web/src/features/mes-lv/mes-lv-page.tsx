@@ -172,7 +172,7 @@ export function MesLvPage({ bureau = false }: { bureau?: boolean } = {}) {
       <PageHeader
         title={bureau ? "Lettres de voiture" : "Liste"}
         titleId="page-title"
-        hideTitle={!bureau}
+        hideTitle
       />
 
       {/* Ligne du filtre : liste déroulante à choix multiples (Manu 10/12/2026), ⓘ tout à droite. */}

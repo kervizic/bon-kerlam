@@ -14,6 +14,8 @@ import { useQuery } from "@tanstack/react-query";
 import { ChevronDown, ChevronUp, FileText, ImagePlus, Pencil, Trash2 } from "lucide-react";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { AddTextButton } from "@/components/app/add-text-button";
+import { AjouterButton } from "@/components/app/ajouter-button";
+import { PageSection, SousSection } from "@/components/app/page-section";
 import { BrandButton } from "@/components/app/brand-button";
 import { confirm } from "@/components/app/confirm";
 import { FormField, nativeControlClass } from "@/components/app/form-field";
@@ -226,7 +228,7 @@ function usePartagesUi(edition: boolean, nomChauffeur: (id: IdLike) => string | 
   const [dernier, setDernier] = useState<PartageLocal | null>(null);
   if (montre && montre !== dernier) setDernier(montre);
   const affiche = montre ?? dernier;
-  const [editeur, setEditeur] = useState<{ doc: PartageLocal | null; portee: DocPartagePortee; clientId: IdLike | null } | null>(null);
+  const [editeur, setEditeur] = useState<{ doc: PartageLocal | null; portee: DocPartagePortee; clientId: IdLike | null; choixPortee?: boolean } | null>(null);
   const titre = affiche ? titreDocPartage(affiche, nomChauffeur) : "Document";
   const visionneuse = (
     <LazyViewer
@@ -314,6 +316,53 @@ export function DocumentsPartagesSections({
   );
 }
 
+/**
+ * Entreprise > Documents (bureau, Manu 10/12/2026, proposition A) : carte « Documents », UN seul
+ * « Ajouter un document » dans l'en-tête (la fiche demande entreprise ou client), recherche, puis
+ * sous-sections Entreprise et un dossier par client (repliés par défaut, sauf Entreprise).
+ */
+export function DocumentsBureauSection({ page }: { page: string }) {
+  const docs = usePartages();
+  const charges = usePartagesCharges();
+  const chauffeurs = useChauffeursNoms();
+  const clients = useClientsNoms();
+  const ui = usePartagesUi(true, chauffeurs.nom);
+  const [recherche, setRecherche] = useState("");
+  useEffect(() => void partagesStore.load({ originaux: false }), []);
+  const trouves = recherche.trim()
+    ? docs.filter((d) => correspond([titreDocPartage(d, chauffeurs.nom), TYPES_PARTAGES[d.type], d.libelle ?? "", clients.nom(clientDuDoc(d) ?? "") ?? ""].join(" "), recherche))
+    : docs;
+  const { entreprise, dossiers } = partagesAffiches(trouves, clients.nom);
+  const modifier = (d: PartageLocal) => ui.setEditeur({ doc: d, portee: d.portee, clientId: clientDuDoc(d) });
+  return (
+    <PageSection
+      page={page}
+      id="documents"
+      titre="Documents"
+      nombre={docs.length}
+      recherche={{ valeur: recherche, onChange: setRecherche }}
+      action={<AjouterButton onClick={() => ui.setEditeur({ doc: null, portee: "entreprise", clientId: null, choixPortee: true })}>Ajouter un document</AjouterButton>}
+    >
+      <div className="flex flex-col">
+        <SousSection cle={`${page}/documents/entreprise`} titre="Entreprise" nombre={entreprise.length}>
+          {entreprise.length === 0 ? (
+            <p className="text-sm text-muted-foreground">{charges ? "Aucun document d'entreprise." : "Chargement…"}</p>
+          ) : (
+            <ListePartages docs={entreprise} label="Documents de l'entreprise" edition nomChauffeur={chauffeurs.nom} onShow={ui.setMontre} onModifier={modifier} />
+          )}
+        </SousSection>
+        {dossiers.map((g) => (
+          <SousSection key={String(g.clientId)} cle={`${page}/documents/client-${String(g.clientId)}`} titre={g.nom} nombre={g.docs.length} replieeParDefaut={!recherche.trim()}>
+            <ListePartages docs={g.docs} label={`Documents de ${g.nom}`} edition nomChauffeur={chauffeurs.nom} onShow={ui.setMontre} onModifier={modifier} />
+          </SousSection>
+        ))}
+      </div>
+      {ui.visionneuse}
+      {ui.editeurUi}
+    </PageSection>
+  );
+}
+
 /** Fiche client (bureau) : le dossier de CE client, mêmes lignes que l'entrée Documents. */
 export function DocumentsDuClient({ clientId, nomClient }: { clientId: IdLike; nomClient: string }) {
   const docs = usePartages();
@@ -326,9 +375,9 @@ export function DocumentsDuClient({ clientId, nomClient }: { clientId: IdLike; n
   return (
     <section aria-labelledby={id} className="flex flex-col gap-2">
       <SectionHeader as="h3" id={id} title="Documents du client" />
-      <AddTextButton className="-ml-3 self-start" onClick={() => ui.setEditeur({ doc: null, portee: "client", clientId })}>
+      <AjouterButton className="self-start" onClick={() => ui.setEditeur({ doc: null, portee: "client", clientId })}>
         Ajouter un document
-      </AddTextButton>
+      </AjouterButton>
       {liste.length === 0 ? (
         <p className="text-sm text-muted-foreground">{charges ? "Aucun document." : "Chargement…"}</p>
       ) : (
@@ -371,7 +420,7 @@ async function preparer(file: File): Promise<{ ext: "jpg" | "pdf"; blob: Blob; t
   }
 }
 
-function EditeurPartage({ doc, portee, clientId, onFermer }: { doc: PartageLocal | null; portee: DocPartagePortee; clientId: IdLike | null; onFermer: () => void }) {
+function EditeurPartage({ doc, portee, clientId, choixPortee = false, onFermer }: { doc: PartageLocal | null; portee: DocPartagePortee; clientId: IdLike | null; choixPortee?: boolean; onFermer: () => void }) {
   const chauffeurs = useChauffeursNoms();
   const clients = useClientsNoms();
   const [docId] = useState(() => doc?.id ?? crypto.randomUUID());
@@ -425,7 +474,7 @@ function EditeurPartage({ doc, portee, clientId, onFermer }: { doc: PartageLocal
     }
   };
 
-  const titre = doc ? `Modifier : ${titreDocPartage(d, chauffeurs.nom)}` : d.portee === "client" ? "Nouveau document client" : "Nouveau document d'entreprise";
+  const titre = doc ? `Modifier : ${titreDocPartage(d, chauffeurs.nom)}` : choixPortee ? "Ajouter un document" : d.portee === "client" ? "Nouveau document client" : "Nouveau document d'entreprise";
   return (
     <Sheet
       open
@@ -438,6 +487,24 @@ function EditeurPartage({ doc, portee, clientId, onFermer }: { doc: PartageLocal
       }
     >
       <div className="flex flex-col gap-4 pb-2">
+        {choixPortee && !doc && (
+          <FormField label="Document">
+            {(p) => (
+              <select
+                {...p}
+                className={nativeControlClass}
+                value={d.portee}
+                onChange={(e) => {
+                  const pt = e.target.value as DocPartagePortee;
+                  change({ portee: pt, type: TYPES_PAR_PORTEE[pt][0]!, client_id: null, chauffeur_id: null });
+                }}
+              >
+                <option value="entreprise">De l'entreprise</option>
+                <option value="client">D'un client</option>
+              </select>
+            )}
+          </FormField>
+        )}
         {d.portee === "client" && (
           <FormField label="Client" missing={d.client_id == null}>
             {(p) => (

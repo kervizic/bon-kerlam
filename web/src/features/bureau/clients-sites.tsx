@@ -8,9 +8,10 @@ import { SecondaryButton } from "@/components/app/secondary-button";
 import { TextAction } from "@/components/app/text-action";
 import { ONGLETS_SANS_PASTILLE } from "@/lib/tabs-style";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { LocateFixed, Navigation2, Plus, RotateCcw, Trash2 } from "lucide-react";
+import { LocateFixed, Navigation2, RotateCcw, Trash2 } from "lucide-react";
 import { Tabs, TabsItem } from "@/components/ui/tabs";
 import { useState } from "react";
+import { AjouterButton } from "@/components/app/ajouter-button";
 import { AutoField } from "@/components/app/auto-field";
 import { confirm } from "@/components/app/confirm";
 import { loadData, useClientsQuery, useSiteSocietesQuery } from "@/lib/api/queries";
@@ -76,8 +77,7 @@ function ContactsSection({ client }: { client: Client }) {
           </div>
         );
       })}
-      <SecondaryButton
-        leadingIcon={Plus}
+      <AjouterButton
         className="self-start"
         onClick={async () => {
           try {
@@ -88,8 +88,8 @@ function ContactsSection({ client }: { client: Client }) {
           }
         }}
       >
-        Contact signataire
-      </SecondaryButton>
+        Ajouter un contact
+      </AjouterButton>
     </section>
   );
 }
@@ -114,8 +114,7 @@ function AdressesSection({ client }: { client: Client }) {
           <AutoField label="Adresse principale" type="checkbox" value={!!a.is_principale} onSave={(v) => save(a, { is_principale: v === true })} />
         </div>
       ))}
-      <SecondaryButton
-        leadingIcon={Plus}
+      <AjouterButton
         className="self-start"
         onClick={async () => {
           try {
@@ -126,8 +125,8 @@ function AdressesSection({ client }: { client: Client }) {
           }
         }}
       >
-        Adresse
-      </SecondaryButton>
+        Ajouter une adresse
+      </AjouterButton>
     </section>
   );
 }
@@ -151,7 +150,7 @@ export function ClientsPage({ section }: { section?: { page: string; id: string 
     related: [["clients"]],
     list: async () => (await data()).listClients(),
     update: async (id, p) => (await data()).updateClient(id, p),
-    create: { label: "Nouveau client", make: async () => (await data()).createClient({ raison_sociale: "Nouveau client", actif: true }) },
+    create: { label: "Ajouter un client", make: async () => (await data()).createClient({ raison_sociale: "Nouveau client", actif: true }) },
     columns: [
       { id: "nom", header: "Client", cell: (c) => clientDisplayName(c), sort: (c) => clientDisplayName(c) },
       { id: "adresse", header: "Adresse", cell: (c) => c.adresse ?? "", sort: (c) => c.adresse ?? "" },
@@ -189,7 +188,7 @@ export function ClientsPage({ section }: { section?: { page: string; id: string 
 }
 
 /* -------------------------------------------------------------------- Sites */
-export function SitesPage({ section, integre }: { section?: { page: string; id: string }; integre?: { recherche: string } } = {}) {
+export function SitesPage({ section, integre }: { section?: { page: string; id: string }; integre?: { recherche: string; principal?: boolean } } = {}) {
   const qc = useQueryClient();
   const key = ["bureau", "sites"];
   const rows = useQuery({ queryKey: key, queryFn: async () => (await data()).listSites() });
@@ -233,7 +232,7 @@ export function SitesPage({ section, integre }: { section?: { page: string; id: 
     related: [["sites"], key, keyTermines],
     list: async () => (termines ? (await data()).listSitesTermines() : (await data()).listSites()),
     update: async (id, p) => (await data()).updateSite(id, p),
-    create: { label: "Nouveau site", make: async () => (await data()).createSite({ nom: "Nouveau site", portee: "commun", statut: "actif" } as Partial<Site>) },
+    create: { label: "Ajouter un site", make: async () => (await data()).createSite({ nom: "Nouveau site", portee: "commun", statut: "actif" } as Partial<Site>) },
     columns: [
       { id: "nom", header: "Site", cell: (s) => s.nom, sort: (s) => s.nom },
       { id: "societe", header: "Société", cell: societe, sort: societe },

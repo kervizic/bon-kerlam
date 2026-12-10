@@ -766,6 +766,13 @@ export async function rpcDerniereQuantiteEstimee(chauffeurId: IdLike, clientId: 
 
 export async function createUtilisateur(fields: Partial<Utilisateur>): Promise<Utilisateur> { return DEMO ? dUtilisateurs.create(fields) : live.createUtilisateur(fields); }
 export async function updateUtilisateur(id: IdLike, patch: Partial<Utilisateur>): Promise<Utilisateur | null> { return DEMO ? dUtilisateurs.update(id, patch) : live.updateUtilisateur(id, patch); }
+export async function deleteUtilisateur(id: IdLike): Promise<void> {
+  if (DEMO) {
+    setRows("utilisateurs", rows("utilisateurs").filter((r) => String(r.id) !== String(id)));
+    return;
+  }
+  return live.deleteUtilisateur(id);
+}
 
 export async function rpcFusionnerArticle(): Promise<never> {
   if (DEMO) throw new Error("RPC_ABSENTE");

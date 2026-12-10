@@ -5,8 +5,7 @@ import { partagesStore } from "@/features/documents/partages-store";
 import { docsStore } from "@/features/documents/docs-store";
 import { useProfile } from "../session";
 import { Outlet } from "react-router";
-import { Sommaire, useSommaire } from "@/components/app/page-section";
-import { ViewModeProvider, useViewMode } from "../view-mode";
+import { ViewModeProvider } from "../view-mode";
 import { BottomBar } from "./bottom-bar";
 import { TopBar } from "./top-bar";
 import { useSoftKeyboardFlag } from "@/lib/soft-keyboard";
@@ -50,7 +49,6 @@ export function AppShell() {
       <div className="flex min-h-svh flex-col">
         <TopBar />
         <div className="mx-auto flex w-full max-w-[90rem] flex-1 gap-6 px-4 md:px-8">
-          <BandeauSommaire />
           <main id="main" tabIndex={-1} className="min-w-0 flex-1 pt-6 pb-[calc(var(--bottom-bar-h)+1.5rem)] outline-none md:pb-10">
             <div className="mx-auto w-full max-w-6xl">
               <Outlet />
@@ -60,22 +58,5 @@ export function AppShell() {
         <BottomBar />
       </div>
     </ViewModeProvider>
-  );
-}
-
-/**
- * Bandeau de gauche (ordinateur, vue bureau, Manu 09/12/2026) : sommaire à ancres des sections de
- * la page affichée. Rien en vue chauffeur, rien sur téléphone, rien sur une page sans sections.
- */
-function BandeauSommaire() {
-  const { mode } = useViewMode();
-  const { entrees } = useSommaire();
-  if (mode !== "bureau" || !entrees.length) return null;
-  return (
-    <aside aria-label="Sections de la page" className="hidden w-56 shrink-0 md:block">
-      <div className="sticky top-[calc(3.5rem+env(safe-area-inset-top)+1.5rem)] pt-6">
-        <Sommaire />
-      </div>
-    </aside>
   );
 }

@@ -18,7 +18,8 @@ test.describe("bureau : référentiels (mode démo)", () => {
     test(`${route} : section ${title}, liste (tableau ou cartes), recherche, fiche, axe`, async ({ page, isMobile }) => {
       await page.goto(`?demo=1#/${route}`);
       const sec = page.locator(`#section-${section}`);
-      await expect(sec.getByRole("heading", { name: title, exact: true })).toBeVisible();
+      // En-tête de carte (Manu 10/12/2026) : titre suivi du nombre d'éléments.
+      await expect(sec.getByRole("heading", { name: new RegExp(`^${title}( \\d+)?$`) })).toBeVisible();
       const list = isMobile ? sec.getByRole("list", { name: title }) : sec.getByRole("region", { name: title }).getByRole("table");
       await expect(list).toBeVisible();
       const open = list.getByRole("button", { name: /^Ouvrir / }).first();
@@ -33,9 +34,9 @@ test.describe("bureau : référentiels (mode démo)", () => {
 
   test("Camions : création (immatriculation en majuscules), champ enregistré à la volée, tri", async ({ page, isMobile }) => {
     await page.goto("?demo=1#/camions");
-    await page.getByRole("button", { name: "Nouveau camion" }).click();
+    await page.getByRole("button", { name: "Ajouter un camion" }).click();
     await page.getByLabel("Immatriculation du nouveau camion").fill("zz-123-zz");
-    await page.getByRole("button", { name: "Créer" }).click();
+    await page.getByRole("dialog").getByRole("button", { name: "Ajouter", exact: true }).click();
     const sheet = page.getByRole("dialog", { name: "ZZ-123-ZZ" });
     await expect(sheet).toBeVisible();
     await sheet.getByLabel("Type").fill("Semi benne");

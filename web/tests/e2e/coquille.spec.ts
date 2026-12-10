@@ -70,14 +70,18 @@ test.describe("coquille (mode démo)", () => {
     await expect(bar.getByText(/Aujourd'hui|Mes lettres|Plus/)).toHaveCount(0);
   });
 
-  test("vue Bureau : Réglages et Documents gardent leur titre visible", async ({ page }) => {
-    await page.goto(`${DEMO}#/lv`);
-    for (const [url, titre] of [["reglages", "Réglages"], ["mes-documents", "Documents"]] as const) {
+  test("vue Bureau : plus de titre visible sur Lettres, Clients, Entreprise, Réglages (lecteurs d'écran seulement) ; Documents le garde", async ({ page }) => {
+    // Manu 10/12/2026 : « Eneleve le titre de la page aussi come entreprise !! c'est inutile le menu est deja affiché !! »
+    for (const [url, titre] of [["lv", "Lettres de voiture"], ["clients", "Clients"], ["entreprise", "Entreprise"], ["reglages", "Réglages"]] as const) {
       await page.goto(`${DEMO}#/${url}`);
       const h1 = page.getByRole("heading", { level: 1, name: titre });
-      await expect(h1).toBeVisible();
-      expect((await h1.boundingBox())!.width).toBeGreaterThan(40);
+      await expect(h1).toBeAttached();
+      await expect(h1).toHaveClass(/sr-only/);
     }
+    await page.goto(`${DEMO}#/mes-documents`);
+    const h1 = page.getByRole("heading", { level: 1, name: "Documents" });
+    await expect(h1).toBeVisible();
+    expect((await h1.boundingBox())!.width).toBeGreaterThan(40);
   });
 
   test("barre du bas bureau : Lettres, Clients, Entreprise, Réglages, sans « Plus »", async ({ page, isMobile }) => {

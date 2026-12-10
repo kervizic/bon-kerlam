@@ -45,7 +45,7 @@ export function useProjetsSpec(): EntitySpec<Projet> {
     list: async () => (await data()).listProjets(),
     update: async (id, p) => (await data()).updateProjet(id, p),
     create: {
-      label: "Nouveau projet",
+      label: "Ajouter un projet",
       guard: () => (clients.data?.length ? null : "Créez d'abord un client."),
       make: async () => (await data()).createProjet({ client_id: clients.data![0]!.id, nom: "Nouveau projet", statut: "actif" }),
     },
@@ -78,7 +78,7 @@ export function useProjetsSpec(): EntitySpec<Projet> {
   return spec;
 }
 
-export function ProjetsPage({ section, integre }: { section?: { page: string; id: string }; integre?: { recherche: string } } = {}) {
+export function ProjetsPage({ section, integre }: { section?: { page: string; id: string }; integre?: { recherche: string; principal?: boolean } } = {}) {
   return <EntityScreen spec={useProjetsSpec()} section={section} integre={integre} />;
 }
 
@@ -93,7 +93,7 @@ export function useCamionsSpec(): EntitySpec<Camion> {
     related: [["camions"]],
     list: async () => (await data()).listCamions(),
     update: async (id, p) => (await data()).updateCamion(id, p),
-    create: { label: "Nouveau camion", ask: { label: "Immatriculation du nouveau camion", uppercase: true }, make: async (v) => (await data()).createCamion({ immatriculation: (v ?? "").toUpperCase(), actif: true }) },
+    create: { label: "Ajouter un camion", ask: { label: "Immatriculation du nouveau camion", uppercase: true }, make: async (v) => (await data()).createCamion({ immatriculation: (v ?? "").toUpperCase(), actif: true }) },
     columns: [
       { id: "immat", header: "Immatriculation", cell: (c) => c.immatriculation, sort: (c) => c.immatriculation },
       { id: "type", header: "Type", cell: (c) => c.type ?? "", sort: (c) => c.type ?? "" },
@@ -136,7 +136,7 @@ export function useChauffeursSpec(): EntitySpec<Chauffeur> {
     related: [["chauffeurs"]],
     list: async () => (await data()).listChauffeurs(),
     update: async (id, p) => (await data()).updateChauffeur(id, p),
-    create: { label: "Nouveau chauffeur", ask: { label: "Nom du nouveau chauffeur" }, make: async (v) => (await data()).createChauffeur({ nom: v ?? "", actif: true }) },
+    create: { label: "Ajouter un chauffeur", ask: { label: "Nom du nouveau chauffeur" }, make: async (v) => (await data()).createChauffeur({ nom: v ?? "", actif: true }) },
     columns: [
       { id: "nom", header: "Nom", cell: (c) => c.nom, sort: (c) => c.nom },
       { id: "email", header: "E-mail", cell: (c) => c.email ?? "", sort: (c) => c.email ?? "" },
@@ -257,7 +257,7 @@ export function useArticlesSpec(): EntitySpec<Article> {
     related: [["articles"]],
     list: async () => (await data()).listArticlesAll(),
     update: async (id, p) => (await data()).updateArticle(id, p),
-    create: { label: "Nouvel article", ask: { label: "Nom du nouvel article" }, make: async (v) => (await data()).createArticle({ nom: v ?? "", unites: ["t"], actif: true }) },
+    create: { label: "Ajouter un article", ask: { label: "Nom du nouvel article" }, make: async (v) => (await data()).createArticle({ nom: v ?? "", unites: ["t"], actif: true }) },
     columns: [
       { id: "nom", header: "Article", cell: (a) => a.nom, sort: (a) => a.nom },
       { id: "unites", header: "Unités", cell: (a) => (a.unites ?? []).map((u) => UNITES_ARTICLE.find(([v]) => v === u)?.[1] ?? u).join(", ") },
@@ -321,7 +321,7 @@ export function usePrestationsSpec(): EntitySpec<Prestation> {
     related: [["prestations"]],
     list: async () => (await data()).listPrestationsAll(),
     update: async (id, p) => (await data()).updatePrestation(id, p),
-    create: { label: "Nouvelle prestation", ask: { label: "Libellé de la nouvelle prestation" }, make: async (v) => (await data()).createPrestation({ libelle: v ?? "", unite_defaut: "jour", actif: true }) },
+    create: { label: "Ajouter une prestation", ask: { label: "Libellé de la nouvelle prestation" }, make: async (v) => (await data()).createPrestation({ libelle: v ?? "", unite_defaut: "jour", actif: true }) },
     columns: [
       { id: "libelle", header: "Prestation", cell: (p) => p.libelle, sort: (p) => p.libelle },
       { id: "unite", header: "Unité par défaut", cell: (p) => UNITES_PRESTATION.find((u) => u.value === p.unite_defaut)?.label ?? p.unite_defaut ?? "", sort: (p) => p.unite_defaut ?? "" },
@@ -356,7 +356,7 @@ export function useUtilisateursSpec(): EntitySpec<Utilisateur> {
     queryKey: ["bureau", "utilisateurs"],
     list: async () => (await data()).listUtilisateurs(),
     update: async (id, p) => (await data()).updateUtilisateur(id, p),
-    create: { label: "Nouvel utilisateur", ask: { label: "E-mail du nouvel utilisateur", type: "email" }, make: async (v) => (await data()).createUtilisateur({ email: (v ?? "").toLowerCase(), role: "chauffeur", roles: ["chauffeur"], actif: true }) },
+    create: { label: "Ajouter un utilisateur", ask: { label: "E-mail du nouvel utilisateur", type: "email" }, make: async (v) => (await data()).createUtilisateur({ email: (v ?? "").toLowerCase(), role: "chauffeur", roles: ["chauffeur"], actif: true }) },
     columns: [
       { id: "email", header: "E-mail", cell: (u) => u.email, sort: (u) => u.email },
       { id: "nom", header: "Nom", cell: (u) => u.nom ?? "", sort: (u) => u.nom ?? "" },

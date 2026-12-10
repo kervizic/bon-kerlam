@@ -74,6 +74,9 @@ test.describe("Clients = dossier du client du bon en cours", () => {
   test("bureau : tous les dossiers, inchangé", async ({ page }) => {
     await page.goto("?demo=1&role=admin#/entreprise/documents");
     const section = page.locator("#section-documents");
+    // Dossiers clients en sous-sections repliées (proposition A) : on les déplie.
+    await section.getByRole("button", { name: /^Veolia Eau Épinay \d+$/ }).click();
+    await section.getByRole("button", { name: /^Travaux Publics Chantereine \d+$/ }).click();
     await expect(section.getByRole("list", { name: VEOLIA })).toBeVisible();
     await expect(section.getByRole("list", { name: CHANTEREINE })).toBeVisible();
   });
@@ -96,6 +99,7 @@ test.describe("compte bureau + chauffeur, vue chauffeur : seulement SA propre at
     await page.keyboard.press("Escape");
     await page.goto("?demo=1&role=admin#/entreprise/documents");
     const section = page.locator("#section-documents");
+    await section.getByRole("button", { name: /^Veolia Eau Épinay \d+$/ }).click();
     await expect(section.getByRole("button", { name: "Voir Attestation de louageur : Hugo Lefèvre" })).toBeVisible();
     await expect(section.getByRole("button", { name: "Voir Attestation de louageur : Marc Dubreuil" })).toBeVisible();
   });

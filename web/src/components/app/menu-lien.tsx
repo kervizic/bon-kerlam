@@ -1,6 +1,9 @@
 /**
- * LIEN DE MENU de la barre du haut (ordinateur, Manu 09/12/2026) : icône + libellé, 48 px ; menu
- * actif en orange semi-gras (même code couleur que la barre du bas et que la bascule de vue).
+ * LIEN DE MENU de la barre du haut (ordinateur). Charte (Manu 10/12/2026 : « On affiche les logo
+ * de tout et le texte du menu ouvert ? ») : même règle que la barre du bas et la bascule de vue.
+ * - menu inactif : icône seule, grise, 24 px, cible de 48 px ; nom au survol (title) et pour les
+ *   lecteurs d'écran ;
+ * - menu ouvert : icône + libellé sur la même ligne, en orange.
  */
 import type { LucideIcon } from "lucide-react";
 import { NavLink } from "react-router";
@@ -11,13 +14,14 @@ export function MenuLien({ to, icon: Icone, actif, children }: { to: string; ico
     <NavLink
       to={to}
       aria-current={actif ? "page" : undefined}
+      title={actif ? undefined : children}
       className={cn(
-        "flex min-h-12 items-center gap-2 rounded-lg px-3 text-[length:var(--fs-body)] outline-none hover:bg-hover focus-visible:ring-1 focus-visible:ring-[color:var(--focus-ring)]",
-        actif ? "font-semibold text-[color:var(--brand-outline)]" : "font-medium text-muted-foreground hover:text-foreground",
+        "flex min-h-12 min-w-12 items-center justify-center gap-2 rounded-lg text-[length:var(--fs-body)] outline-none hover:bg-hover focus-visible:ring-1 focus-visible:ring-[color:var(--focus-ring)]",
+        actif ? "px-3 font-semibold text-[color:var(--brand-outline)]" : "text-muted-foreground hover:text-foreground",
       )}
     >
-      <Icone className="size-5 shrink-0" aria-hidden="true" />
-      {children}
+      <Icone className="size-6 shrink-0" aria-hidden="true" />
+      <span className={actif ? undefined : "sr-only"}>{children}</span>
     </NavLink>
   );
 }

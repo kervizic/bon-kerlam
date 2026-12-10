@@ -96,7 +96,7 @@ test.describe("bureau : ajout, ordre, fiche client", () => {
 
   test("attestation de louageur : chauffeur obligatoire, visible sur la fiche du client", async ({ page }) => {
     await page.goto("?demo=1&role=admin#/clients");
-    await page.getByRole("button", { name: /^Ouvrir Veolia/ }).first().click();
+    await page.locator("#section-clients").getByRole("button", { name: /^Ouvrir Veolia/ }).first().click();
     const dossier = page.getByRole("list", { name: "Documents de Veolia Eau Épinay" });
     await expect(dossier.getByRole("button", { name: "Voir Attestation de louageur : Marc Dubreuil" })).toBeVisible();
     await expect(dossier.getByRole("button", { name: /^Voir Charte/ })).toBeVisible();
