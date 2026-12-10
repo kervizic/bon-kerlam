@@ -11,8 +11,8 @@
  * « Entreprise > Documents ».
  */
 import { useQuery } from "@tanstack/react-query";
-import { ChevronDown, ChevronUp, FileText, ImagePlus, Pencil, Trash2 } from "lucide-react";
-import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { Camera, ChevronDown, ChevronUp, FileText, ImagePlus, Pencil, Trash2 } from "lucide-react";
+import { Suspense, useEffect, useId, useMemo, useRef, useState } from "react";
 import { AddTextButton } from "@/components/app/add-text-button";
 import { AjouterButton } from "@/components/app/ajouter-button";
 import { PageSection, SousSection } from "@/components/app/page-section";
@@ -41,6 +41,8 @@ import { TYPO } from "@/lib/typo";
 import { useMediaQuery } from "@/lib/use-media-query";
 import { cn } from "@/lib/utils";
 import { vignettePdf } from "./pdf-vignette";
+import { CadrageEssai, CameraEssai, versFichier } from "./scanner-essai";
+import { useScannerEssai } from "@/lib/scanner-essai";
 import { partagesStore, usePartages, usePartagesCharges, type PartageLocal } from "./partages-store";
 
 const MAX_OCTETS = 10 * 1024 * 1024;
@@ -433,13 +435,22 @@ function EditeurPartage({ doc, portee, clientId, choixPortee = false, onFermer }
   const [occupe, setOccupe] = useState(false);
   const input = useRef<HTMLInputElement>(null);
   const change = (p: Partial<DocumentPartage>) => setD((x) => ({ ...x, ...p }));
+  // Essai du nouveau scanner (Réglages, rôle bureau) : chaque image passe par le cadrage Scanic,
+  // puis par la préparation actuelle (JPEG 2 000 px, miniature) ; caméra dans la page.
+  const essai = useScannerEssai();
+  const [cadrage, setCadrage] = useState<{ file: File; fin: (f: File | null) => void } | null>(null);
+  const [camera, setCamera] = useState(false);
+  const cadrer = (file: File) => new Promise<File | null>((fin) => setCadrage({ file, fin }));
   const erreur = erreurDocPartage(d, fichiers.length);
 
-  const ajouter = async (liste: FileList | null) => {
+  const ajouter = async (liste: FileList | File[] | null) => {
     const files = Array.from(liste ?? []);
     if (fichiers.length + files.length > MAX_FICHIERS) notifyError(`${MAX_FICHIERS} fichiers au maximum par document.`);
     const ajoutes: FichierBrouillon[] = [];
-    for (const f of files.slice(0, Math.max(0, MAX_FICHIERS - fichiers.length))) {
+    for (const brut of files.slice(0, Math.max(0, MAX_FICHIERS - fichiers.length))) {
+      const image = !(brut.type === "application/pdf" || /\.pdf$/i.test(brut.name));
+      const f = essai && image ? await cadrer(brut) : brut;
+      if (!f) continue;
       const r = await preparer(f);
       if (!r) continue;
       const id = crypto.randomUUID();
@@ -570,7 +581,43 @@ function EditeurPartage({ doc, portee, clientId, choixPortee = false, onFermer }
           <TextAction icon={ImagePlus} className="-ml-3 self-start" disabled={fichiers.length >= MAX_FICHIERS} onClick={() => { if (input.current) { input.current.value = ""; input.current.click(); } }}>
             Ajouter des fichiers
           </TextAction>
+          {essai && (
+            <TextAction icon={Camera} className="-ml-3 self-start" disabled={fichiers.length >= MAX_FICHIERS} onClick={() => setCamera(true)}>
+              Prendre une photo (essai)
+            </TextAction>
+          )}
           <input ref={input} type="file" accept="image/*,application/pdf" multiple hidden data-testid="partage-input" onChange={(e) => void ajouter(e.currentTarget.files)} />
+          {camera && (
+            <Suspense fallback={null}>
+              <CameraEssai
+                onPhoto={(f) => {
+                  setCamera(false);
+                  void ajouter([f]);
+                }}
+                onFichier={() => {
+                  setCamera(false);
+                  if (input.current) {
+                    input.current.value = "";
+                    input.current.click();
+                  }
+                }}
+                onFermer={() => setCamera(false)}
+              />
+            </Suspense>
+          )}
+          {cadrage && (
+            <Suspense fallback={null}>
+              <CadrageEssai
+                file={cadrage.file}
+                onDone={(img) => {
+                  const { fin, file } = cadrage;
+                  setCadrage(null);
+                  if (!img) return fin(null);
+                  void versFichier(img, file.name.replace(/\.[^.]+$/, "") + ".jpg").then(fin, () => fin(null));
+                }}
+              />
+            </Suspense>
+          )}
         </section>
         {erreur && <p role="status" className="text-sm text-muted-foreground">{erreur}</p>}
       </div>

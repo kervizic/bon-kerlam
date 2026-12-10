@@ -20,6 +20,8 @@ import { useSession, type AuthApi } from "@/app/session";
 import { formatDateFr } from "@/lib/format";
 import { InstallSection } from "@/features/install/install-button";
 import { ReglagesBureau } from "./reglages-bureau";
+import { Checkbox } from "@/components/ui/checkbox";
+import { setScannerEssai, useScannerEssaiInterrupteur } from "@/lib/scanner-essai";
 import { TYPO } from "@/lib/typo";
 
 function Section({ title, id, children, description }: { title: string; id: string; children: ReactNode; description?: string }) {
@@ -166,6 +168,8 @@ export function SettingsPage() {
 
       <ReglagesBureau />
 
+      <ScannerEssaiSection />
+
       <InstallSection />
 
       <Section id="reglages-compte" title="Compte">
@@ -194,3 +198,20 @@ export function SettingsPage() {
   );
 }
 
+/**
+ * Essai du nouveau scanner (Manu 10/12/2026) : compte avec le rôle bureau seulement, éteint par
+ * défaut, mémorisé sur cet appareil. Éteint : scanner actuel inchangé pour tout le monde.
+ */
+function ScannerEssaiSection() {
+  const { profile } = useSession();
+  const on = useScannerEssaiInterrupteur();
+  if (!profile?.roles.includes("bureau")) return null;
+  return (
+    <Section id="reglages-scanner-essai" title="Nouveau scanner (essai)" description="Photo dans l'appli avec lampe si possible, coins détectés et déplaçables, zoom. Sur cet appareil seulement.">
+      <label className="flex min-h-12 items-center gap-3">
+        <Checkbox checked={on} onCheckedChange={(c) => setScannerEssai(c === true)} />
+        Nouveau scanner (essai)
+      </label>
+    </Section>
+  );
+}

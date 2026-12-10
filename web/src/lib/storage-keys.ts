@@ -38,6 +38,8 @@ export const PRODUCTION_NAMES = {
     journalConnexion: "bon_journal_connexion",
     /** Nouveau : sections repliées des pages du bureau (Manu 09/12/2026). */
     sectionsRepliees: "bon_sections_repliees",
+    /** Nouveau : essai du nouveau scanner (Réglages, rôle bureau, Manu 10/12/2026). */
+    scannerEssai: "bon_scanner_essai",
   },
   session: {
     updated: "bon_updated",

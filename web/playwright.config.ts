@@ -37,6 +37,7 @@ export default defineConfig({
       testMatch: [
         "hauteurs.spec.ts",
         "documents-bon-courant.spec.ts",
+        "scanner-essai.spec.ts",
         "recherche-clavier.spec.ts",
         "horaires.spec.ts",
         "tours.spec.ts",

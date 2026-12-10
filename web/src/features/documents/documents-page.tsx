@@ -25,7 +25,7 @@ import { IconAction } from "@/components/app/icon-action";
 import { InfoPopover } from "@/components/app/info-popover";
 import { useViewMode } from "@/app/view-mode";
 import { ArrowLeftRight, Clock, FileText, Pencil, Share2, Trash2 } from "lucide-react";
-import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import { createContext, Suspense, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { useSearchParams } from "react-router";
 import { AddTextButton } from "@/components/app/add-text-button";
 import { confirm } from "@/components/app/confirm";
@@ -60,7 +60,10 @@ import { DocumentsPartagesSections, usePartagesVisibles } from "./documents-part
 import { publierMaFiche, useClientBonCourant, useMaFiche } from "@/lib/offline/bon-courant";
 import type { IdLike } from "@/lib/api/types";
 import { PartagesJournal } from "./partages-journal";
-import { ScannerDialog, type ScanResult } from "./scanner";
+import { exportScan, ScannerDialog, type ScanResult } from "./scanner";
+import { CadrageEssai, CameraEssai } from "./scanner-essai";
+import { useScannerEssai } from "@/lib/scanner-essai";
+import { enhance } from "@/lib/logic/doc-scanner";
 import { activeEngine } from "./engine-choice";
 import { LazyViewer } from "@/features/viewer/viewer-lazy";
 import { docViewerItems } from "@/features/viewer/sources";
@@ -412,6 +415,9 @@ export function DocEditor({
   const [exists, setExists] = useState(!!doc);
   const [state, setState] = useState(doc?.pending ? "Enregistré sur le téléphone, envoi au retour du réseau." : "");
   const [scan, setScan] = useState<{ file: File; side: "recto" | "verso" } | null>(null);
+  // Essai du nouveau scanner (Réglages, rôle bureau) : caméra dans la page puis cadrage Scanic.
+  const essai = useScannerEssai();
+  const [camera, setCamera] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const side = useRef<"recto" | "verso">("recto");
   const fileInput = useRef<HTMLInputElement>(null);
@@ -466,8 +472,16 @@ export function DocEditor({
     setScan({ file, side: side.current }); // une image passe toujours par le recadrage
   };
 
+  const ouvrirFichier = () => {
+    const input = fileInput.current;
+    if (!input) return;
+    input.value = "";
+    input.click(); // dans le geste utilisateur (iOS)
+  };
+
   const pick = (s: "recto" | "verso") => {
     side.current = s;
+    if (essai) return setCamera(true);
     const input = fileInput.current;
     if (!input) return;
     input.value = "";
@@ -578,7 +592,39 @@ export function DocEditor({
       )}
 
       <input ref={fileInput} type="file" accept={DOC_FILE_ACCEPT} hidden data-testid="doc-input" onChange={(e) => void onFile(e.currentTarget.files?.[0])} />
-      {scan && (
+      {camera && (
+        <Suspense fallback={null}>
+          <CameraEssai
+            onPhoto={(f) => {
+              setCamera(false);
+              void onFile(f);
+            }}
+            onFichier={() => {
+              setCamera(false);
+              ouvrirFichier();
+            }}
+            onFermer={() => setCamera(false)}
+          />
+        </Suspense>
+      )}
+      {scan && essai && (
+        <Suspense fallback={null}>
+          <CadrageEssai
+            file={scan.file}
+            onReprendre={() => {
+              setScan(null);
+              pick(scan.side);
+            }}
+            onDone={(img) => {
+              const s = scan.side;
+              setScan(null);
+              // Même circuit que le scanner actuel : rendu couleur, JPEG 0,85, vignette 360 px.
+              if (img) void exportScan(enhance(img, "couleur")).then((r) => setFace(s, r.blob, r.thumb, "jpg"));
+            }}
+          />
+        </Suspense>
+      )}
+      {scan && !essai && (
         <ScannerDialog
           file={scan.file}
           engine={activeEngine()}

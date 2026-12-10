@@ -181,6 +181,9 @@ export default defineConfig(({ mode }) => ({
         // Préfixe de cache centralisé (bonr-kerlam pendant la phase de test).
         cacheId: STORAGE.cachePrefix,
         globPatterns: ["**/*.{js,mjs,css,html,woff2,png,svg,webmanifest}"],
+        // Détecteur « ML » de Scanic (essai du scanner, 10/12/2026) : jamais utilisé (il irait
+        // chercher son modèle sur un CDN, interdit par la CSP) ; hors du précache.
+        globIgnores: ["**/scanic-mlDetector-*.js", "**/scanic-ort.wasm.min-*.js"],
         navigateFallback: `${BASE}index.html`,
         // Jamais remplacées par l'appli : page publique du partage, pages publiques statiques
         // (conditions, confidentialité, guide d'installation), worker, ancienne adresse /react/
