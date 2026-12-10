@@ -1501,3 +1501,24 @@ Franciliane) restaient visibles, le filtre « client du bon » ne les distinguai
   la bascule Chauffeur / Bureau suivait déjà cette règle.
 - Réglages : blocs déjà bordés, communs à la vue chauffeur, laissés tels quels (la vue chauffeur
   ne devait pas changer).
+
+## Essai du nouveau scanner : Scanic, caméra dans la page, lampe (Manu 10/12/2026)
+
+« Le truc pour cadrer n'est pas fou ... on ne peut pas zoomer pour recadrer ... rien n'existe deja
+fait ? » puis « ok » ; « la prise de photo ne permet pas de mettre le flash ».
+- Bibliothèque : Scanic 1.8.0 (MIT, 17/11/2026, aucune dépendance), version figée. Son cœur
+  WebAssembly est refusé par la CSP du site (script-src 'self', sans 'wasm-unsafe-eval') dans
+  Chromium : Scanic bascule de lui-même sur son implémentation JavaScript (prouvé par les tests
+  sous la CSP exacte). Détecteur « ml » jamais utilisé (2 Mo depuis un CDN), hors précache.
+  react-easy-crop (MIT) écarté : rectangle fixe, sans coins ni redressement.
+- Derrière l'interrupteur Réglages > « Nouveau scanner (essai) » (rôle bureau, éteint par
+  défaut, mémorisé sur l'appareil, `lib/scanner-essai.ts`) ; éteint = scanner actuel inchangé.
+- Détection : seuil de confiance 0,65, aire minimale 8 %, cadre de l'image refusé, seconde passe
+  à seuils bas (faible contraste), 4 s au plus ; sinon coins aux bords.
+- Écran plein écran (`scanner-essai/cadrage-essai.tsx`, outil métier admis) : coins de 48 px,
+  loupe, zoom à deux doigts, déplacement, pivot, « Reprendre » / « Valider ». Image redressée
+  plafonnée à 2 000 px puis circuit actuel (rendu couleur, JPEG 0,85, vignette 360 px ; partagés :
+  préparation actuelle).
+- Caméra dans la page (`camera-essai.tsx`) : bouton Lampe si la piste annonce `torch`.
+- Poids : démarrage inchangé (+1 Ko), précache 3,77 Mo -> 3,87 Mo ; cadrage 94 Ko (39 Ko gzip)
+  et caméra 4 Ko, chargés à la demande.

@@ -593,3 +593,11 @@ l'ancien dossier.
 - Retours :
   - base : `docker exec -i bon-db psql -U postgres -d postgres -v ON_ERROR_STOP=1 < supabase/down/0054_down.sql`
   - interface : `ln -sfn /opt/bon-kerlam/react-releases/20261210-152601 /opt/bon-kerlam/react`
+
+## Essai du nouveau scanner, derrière un interrupteur (10/12/2026, 16 h 59)
+
+- Commit 39e3044, `/opt/bon-kerlam/react-releases/20261210-165941/`, lien basculé. Interface seule ;
+  dépendance ajoutée : scanic 1.8.0 (MIT, version figée). Interrupteur éteint par défaut.
+- CI : 825 tests verts ; échecs seulement sur les 3 tests de glisser du projet iPhone (WebKit
+  Linux de la CI), verts en local (207/207).
+- Retour : `ln -sfn /opt/bon-kerlam/react-releases/20261210-155945 /opt/bon-kerlam/react`
