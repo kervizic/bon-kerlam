@@ -15,11 +15,12 @@
 -- @down:          voir supabase/down/0053_down.sql
 
 -- 1. Règle de lecture ---------------------------------------------------------------
+-- Résultat toujours vrai ou faux (jamais inconnu), y compris sans session.
 -- SECURITY DEFINER : lit bon.chauffeurs quel que soit le droit de l'appelant.
 CREATE OR REPLACE FUNCTION bon.doc_partage_lisible(p_chauffeur bigint) RETURNS boolean
   LANGUAGE sql STABLE SECURITY DEFINER SET search_path = bon, pg_temp AS $$
-  SELECT bon.is_bureau()
-      OR (bon.is_member() AND (
+  SELECT COALESCE(bon.is_bureau(), false)
+      OR (COALESCE(bon.is_member(), false) AND (
             p_chauffeur IS NULL
             OR EXISTS (SELECT 1 FROM bon.chauffeurs c
                         WHERE c.id = p_chauffeur AND c.email IS NOT NULL
@@ -34,11 +35,13 @@ CREATE OR REPLACE FUNCTION bon.doc_partage_doc_lisible(p_doc uuid) RETURNS boole
 $$;
 
 -- Objet du bucket (d/<document>/<fichier>[.thumb].jpg|pdf) : bureau, ou document lisible.
+-- CASE : l'identifiant n'est converti que si le chemin est bien formé.
 CREATE OR REPLACE FUNCTION bon.doc_partage_objet_lisible(p_name text) RETURNS boolean
   LANGUAGE sql STABLE SECURITY DEFINER SET search_path = bon, pg_temp AS $$
-  SELECT bon.is_bureau()
-      OR (p_name ~ '^d/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/'
-          AND bon.doc_partage_doc_lisible(substring(p_name from 3 for 36)::uuid))
+  SELECT COALESCE(bon.is_bureau(), false)
+      OR CASE WHEN COALESCE(p_name, '') ~ '^d/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/'
+              THEN bon.doc_partage_doc_lisible(substring(p_name from 3 for 36)::uuid)
+              ELSE false END
 $$;
 
 REVOKE ALL ON FUNCTION bon.doc_partage_lisible(bigint), bon.doc_partage_doc_lisible(uuid),
