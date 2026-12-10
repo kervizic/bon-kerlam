@@ -54,28 +54,23 @@ def test_destinataire_identique_recopie():
 
 def test_zone_signature_reservee():
     html = pdf.render_html(_context())
-    # Maquette épurée (beta.23) : zone vide sans cadre, libellé « Signature ».
-    # beta.29 : une SEULE ancre Documenso (signature) ; le nom est imprimé EN DUR.
-    assert ">Signature<" in html
-    assert "Signature du client" not in html
+    # Maquette v12 : étiquette « Signature du client », nom du signataire, espace réservé
+    # dessous SANS cadre ni tracé ; une SEULE ancre Documenso (signature), nom imprimé en dur.
+    assert ">Signature du client<" in html
     assert 'id="doc-signature"' in html
     assert 'id="doc-nom"' not in html            # plus de champ NAME Documenso
     assert "Claire Fontaine" in html             # nom du signataire imprimé en dur
-    assert "sign-nom" in html
-    assert "sign-box" not in html     # plus de cadre pointillé
+    regle = html[html.index(".cadre {"):html.index("}", html.index(".cadre {"))]
+    assert "border" not in regle and "outline" not in regle   # aucun tracé
 
 
 def test_sign_nom_au_dessus_de_la_zone():
-    # beta.33.5 : le NOM du signataire est positionné AU-DESSUS de la zone de
-    # signature (top 0), l'ancre Documenso en dessous (top 6mm). On vérifie la
-    # règle CSS dans le gabarit rendu (indépendant de WeasyPrint).
+    # v12 : le NOM du signataire est imprimé au-dessus de l'espace réservé, l'ancre
+    # Documenso (44 × 22 mm) est DANS cet espace (24 mm de haut), sous le nom.
     html = pdf.render_html(_context())
-    # Le nom reste imprimé en dur et la zone 44×22 mm est conservée.
-    assert "Claire Fontaine" in html
-    assert "width: 44mm; height: 22mm" in html
-    # Le nom est à top:0 et l'ancre signature plus bas (top:6mm) -> nom au-dessus.
-    assert ".sign-nom { position: absolute; left: 1mm; top: 0;" in html
-    assert "#doc-signature { left: 1mm; top: 6mm;" in html
+    assert html.index("Claire Fontaine") < html.index('id="doc-signature"')
+    assert ".cadre { position: relative; height: 24mm;" in html
+    assert "#doc-signature { position: absolute; display: block; left: 2mm; top: 1mm; width: 44mm; height: 22mm;" in html
 
 
 def test_rendu_ancre_signature_stable_avec_ou_sans_nom():
@@ -106,13 +101,6 @@ def test_rendu_ancre_signature_stable_avec_ou_sans_nom():
     assert 43 < largeur_mm < 45, f"largeur zone = {largeur_mm:.1f} mm (attendu ~44)"
     assert 21 < hauteur_mm < 23, f"hauteur zone = {hauteur_mm:.1f} mm (attendu ~22)"
     assert 1.9 < largeur_mm / hauteur_mm < 2.1, f"ratio = {largeur_mm / hauteur_mm:.2f} (attendu ~2:1)"
-
-
-def test_aucun_tableau():
-    # Dépouillement maximal : AUCUN tableau nulle part dans le PDF.
-    html = pdf.render_html(_context())
-    for tag in ("<table", "<th", "<td", "<thead", "<tbody"):
-        assert tag not in html
 
 
 def test_aucune_mention_legale():
@@ -209,37 +197,42 @@ def test_unite_label_big_bag_pluriel():
 
 def test_pdf_date_francaise_et_siren():
     ctx = _context()
-    ctx["lv"]["date"] = "11/11/2026"  # tel que build_context le produit (date unique)
+    ctx["date_txt"] = pdf.date_txt("2026-11-11")  # tel que build_context le produit
     ctx["transporteur"] = {"nom": "KERLAM", "adresse": "2 rue des Plantes, 77410 Villevaudé",
                            "adresse_courte": "2 rue des Plantes, 77410 Villevaudé", "siren": "838 377 331"}
     html = pdf.render_html(ctx)
-    # beta.23 : ligne « Date : JJ/MM/AAAA » sous le numéro (plus de « Établie… »).
-    assert "Date : 11/11/2026" in html
-    assert "Établie et prise en charge le" not in html
-    assert "838 377 331" in html
-    assert "2 rue des Plantes" in html
+    # v12 : date en toutes lettres sous le numéro.
+    assert "11\u00a0novembre\u00a02026" in html
+    assert "Date :" not in html and "Établie et prise en charge le" not in html
+    assert "SIREN 838 377 331" in html
+    assert "KERLAM, 2 rue des Plantes, 77410 Villevaudé" in html
+
+
+def test_date_txt():
+    assert pdf.date_txt("2026-12-09") == "9\u00a0décembre\u00a02026"
+    assert pdf.date_txt("2026-01-01T00:00:00") == "1\u00a0janvier\u00a02026"
+    assert pdf.date_txt("") == "" and pdf.date_txt(None) == ""
 
 
 def test_format_creneaux():
-    assert pdf.format_creneaux([{"debut": "08:00", "fin": "17:00"}]) == "8h00–17h00"
-    assert (
-        pdf.format_creneaux([{"debut": "08:00", "fin": "12:00"}, {"debut": "13:00", "fin": "17:00"}])
-        == "8h00–12h00 · 13h00–17h00"
-    )
-    # Fin < début (astreinte, lendemain) : rendu tel quel, sans mention.
-    assert pdf.format_creneaux([{"debut": "22:00", "fin": "06:00"}]) == "22h00–6h00"
-    assert pdf.format_creneaux([]) == ""
-    assert pdf.format_creneaux(None) == ""
+    N = "\u00a0"
+    assert pdf.horaires_txt([{"debut": "07:00", "fin": "16:00"}]) == [f"de 7{N}h{N}00 à 16{N}h{N}00"]
+    assert pdf.horaires_txt([{"debut": "08:00", "fin": "12:00"}, {"debut": "13:00", "fin": "17:30"}]) == [
+        f"de 8{N}h{N}00 à 12{N}h{N}00", f"de 13{N}h{N}00 à 17{N}h{N}30"]
+    # Fin < début (astreinte, lendemain) : rendu tel quel ; fin absente : début seul.
+    assert pdf.horaires_txt([{"debut": "22:00", "fin": "06:00"}]) == [f"de 22{N}h{N}00 à 6{N}h{N}00"]
+    assert pdf.horaires_txt([{"debut": "07:00", "fin": None}]) == [f"de 7{N}h{N}00"]
+    # Récapitulatif (une ligne) : plus de tiret long.
+    assert pdf.format_creneaux([{"debut": "08:00", "fin": "12:00"}, {"debut": "13:00", "fin": "17:00"}]) == (
+        f"de 8{N}h{N}00 à 12{N}h{N}00 · de 13{N}h{N}00 à 17{N}h{N}00")
+    assert pdf.format_creneaux([]) == "" and pdf.format_creneaux(None) == ""
 
 
 def test_heures_creneaux_sur_pdf():
     ctx = _context()
-    ctx["lv"].pop("heures_regie", None)
-    ctx["lv"]["heures_aff"] = pdf.format_creneaux(
-        [{"debut": "08:00", "fin": "12:00"}, {"debut": "13:00", "fin": "17:00"}]
-    )
+    ctx["horaires"] = pdf.horaires_txt([{"debut": "08:00", "fin": "12:00"}, {"debut": "13:00", "fin": "17:00"}])
     html = pdf.render_html(ctx)
-    # Maquette épurée (beta.23) : libellé « Heures » (seul) + créneaux en valeur.
-    assert ">Heures<" in html
-    assert "Heures de régie" not in html
-    assert "8h00–12h00 · 13h00–17h00" in html
+    # v12 : libellé « Horaires », un créneau par ligne.
+    assert ">Horaires<" in html
+    assert "de 8\u00a0h\u00a000 à 12\u00a0h\u00a000</span><br>" in html
+    assert "de 13\u00a0h\u00a000 à 17\u00a0h\u00a000</span>" in html

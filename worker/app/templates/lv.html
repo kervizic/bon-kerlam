@@ -4,295 +4,170 @@
 <meta charset="utf-8">
 <title>Lettre de voiture {{ lv.numero or "" }}</title>
 <style>
-  /* ============================================================
-     Lettre de voiture KERLAM — mise en page « Filet épurée » (beta.23).
-     Aucun tableau : parties en colonnes sans bordure, listes à points de
-     conduite (quantité + unité à droite), tours sans titre. Pas de mention
-     légale. Gris choisis pour rester lisibles en impression laser N&B
-     (contraste >= 4,5:1, petit texte >= 8 pt). Polices embarquées (aucun CDN),
-     résolues par base_url = dossier des gabarits.
-     ============================================================ */
+/* Lettre de voiture KERLAM : maquette v12 validée par Manu le 10/12/2026 (« ce modèle me va »), page blanche.
+   Variables fournies par pdf.build_context (+ photos embarquées au rendu) ; logo = global Jinja.
+   La position de la signature est MESURÉE sur l'ancre #doc-signature (pdf.measure_fields).
+   Repères tirés des fiches d'impression effective-web : @page A4 et marges, corps en pt,
+   noir pur pour le texte, échelle typographique serrée (seconde majeure 1,125), capitales
+   espacées pour les petites étiquettes, filets dans une seule direction, en-têtes de tableau
+   répétés, groupes insécables, chiffres tabulaires, espace fine insécable entre nombre et unité. */
+@font-face { font-family: "Inter"; src: url("fonts/Inter-subset.woff2") format("woff2"); font-weight: 100 900; }
 
-  @font-face {
-    font-family: "Sarpanch";
-    src: url("fonts/sarpanch-900.woff2") format("woff2");
-    font-weight: 900; font-style: normal; font-display: block;
-  }
-  /* beta.31 : polices Inter VARIABLES mais SOUS-ENSEMBLÉES (~300 glyphes latins/FR au
-     lieu de ~2900), générées hors ligne par worker/tools/build_fonts.py. WeasyPrint
-     instancie la graisse demandée EXACTEMENT comme avant (rendu identique au pixel),
-     mais sur un jeu de glyphes réduit -> instanciation ~10x plus rapide par lettre. */
-  @font-face {
-    font-family: "Inter";
-    src: url("fonts/Inter-subset.woff2") format("woff2");
-    font-weight: 100 900; font-style: normal;
-  }
-  @font-face {
-    font-family: "Inter";
-    src: url("fonts/Inter-Italic-subset.woff2") format("woff2");
-    font-weight: 100 900; font-style: italic;
-  }
+@page {
+  size: A4 portrait;
+  margin: 15mm 15mm 17mm 15mm;
+  @bottom-left  { content: "KERLAM · Lettre de voiture n° " string(numero); font: 7pt "Inter", sans-serif; color: #5e5e5e; }
+  @bottom-right { content: "Page " counter(page) " sur " counter(pages); font: 7pt "Inter", sans-serif; color: #5e5e5e; }
+}
 
-  :root {
-    --ink: #1D1D1B;        /* corps */
-    --ink-soft: #5B5B57;   /* adresses secondaires (contraste ~6,8:1) */
-    --ink-faint: #6B6B6B;  /* étiquettes petites capitales, pagination (~5,3:1) */
-    --dot: #8A8A85;        /* points de conduite (décor, visibles en N&B) */
-    --line-strong: #1D1D1B;
-    --orange: #FD8008; --grey-logo: #808080;
-  }
+html { font-family: "Inter", sans-serif; font-size: 9.5pt; line-height: 1.38; color: #000; font-synthesis: none; }
+body { margin: 0; }
+.numero { string-set: numero content(); }
+.gris { color: #5e5e5e; }
+.nr { color: #5e5e5e; font-style: normal; }
 
-  @page {
-    size: A4;
-    margin: 15mm 15mm 15mm 15mm;
-    @bottom-center {
-      content: "Page " counter(page) " / " counter(pages);
-      font-family: "Inter", sans-serif; font-size: 8pt; color: #6B6B6B;
-    }
-    @top-left { content: element(runhead); }
-  }
-  @page:first { @top-left { content: none; } }
+/* Étiquettes : petites capitales espacées (fiche : 0,05 à 0,12 em pour les capitales). */
+.etiq { display: block; font-size: 6.8pt; line-height: 1.2; font-weight: 600; letter-spacing: 0.08em;
+        text-transform: uppercase; color: #5e5e5e; margin-bottom: 1.2mm; }
 
-  * { box-sizing: border-box; }
-  body {
-    font-family: "Inter", "Helvetica Neue", Arial, sans-serif;
-    color: var(--ink); font-size: 9.5pt; line-height: 1.38;
-    -weasy-font-variant-numeric: tabular-nums;
-  }
-  .ker { color: var(--grey-logo); }
-  .lam { color: var(--orange); }
+/* En-tête */
+.entete { width: 100%; border-collapse: collapse; }
+.entete td { vertical-align: top; padding: 0; }
+.logo { height: 7mm; width: auto; display: block; }
+.emetteur { margin-top: 2.2mm; font-size: 7.5pt; line-height: 1.35; color: #5e5e5e; }
+.titre { text-align: right; }
+.titre h1 { font-size: 15pt; line-height: 1.05; font-weight: 600; margin: 0; letter-spacing: -0.01em; }
+.titre .num { font-size: 10.5pt; font-weight: 600; margin-top: 1.6mm; }
+.titre .date { font-size: 9.5pt; margin-top: 0.6mm; }
 
-  /* En-tête allégé répété (pages 2+). */
-  .runhead {
-    position: running(runhead); width: 100%; font-size: 8pt; color: var(--ink-soft);
-    border-bottom: 0.5pt solid var(--ink-faint); padding-bottom: 2pt;
-  }
-  .logo-runhead {
-    font-family: "Sarpanch", sans-serif; font-weight: 900; font-size: 10pt;
-    letter-spacing: 0.3pt; margin-right: 10pt;
-  }
-  .runhead-meta { font-size: 8pt; }
+/* Fiche d'informations : quatre colonnes égales, aucune bordure. */
+.infos { width: 100%; border-collapse: collapse; table-layout: fixed; margin-top: 9mm; }
+.infos td { vertical-align: top; padding: 0 4mm 4.5mm 0; }
+.infos .partie { font-weight: 600; }
+.infos .valeur { font-weight: 400; }
 
-  /* En-tête principal. */
-  .doc-header { display: flex; justify-content: space-between; align-items: flex-start; }
-  .identity { max-width: 60%; }
-  .logo { font-family: "Sarpanch", sans-serif; font-weight: 900; font-size: 30pt; letter-spacing: 0.5pt; line-height: 1; }
-  .identity-lines { margin-top: 5pt; font-size: 8.5pt; color: var(--ink-soft); line-height: 1.45; }
-  .title-block { text-align: right; }
-  .doc-title { font-size: 17pt; font-weight: 700; letter-spacing: 0.2pt; line-height: 1; }
-  .doc-number { margin-top: 3pt; font-size: 12pt; font-weight: 700; color: var(--orange); letter-spacing: 0.3pt; }
-  .doc-date { margin-top: 4pt; font-size: 9pt; font-weight: 600; color: var(--ink); }
-  .header-rule { height: 2pt; background: var(--orange); margin: 7pt 0 0; }
+/* Titres de section : une seule hiérarchie, plus d'espace avant qu'après. */
+h2 { font-size: 10.5pt; line-height: 1.2; font-weight: 600; margin: 5mm 0 2mm; break-after: avoid; }
 
-  /* Parties : colonnes espacées, AUCUNE bordure. La gouttière est posée par une
-     marge entre colonnes (et non par flex `gap`, ignoré par WeasyPrint 63.1 du
-     worker, d'où le chevauchement « Noisy-le- KERLAM »). min-width:0 +
-     overflow-wrap autorisent le retour à la ligne au lieu de toucher la colonne
-     suivante, même avec des noms/adresses longs. */
-  .parties { display: flex; margin-top: 11pt; }
-  .party { flex: 1 1 0; min-width: 0; }
-  .party + .party { margin-left: 10mm; }
-  .party-label { font-size: 8pt; text-transform: uppercase; letter-spacing: 0.5pt; color: var(--ink-faint); margin-bottom: 2.5pt; }
-  .party-body { font-size: 9.5pt; font-weight: 600; line-height: 1.35; white-space: pre-line; overflow-wrap: anywhere; }
+/* Prestations : libellé à gauche, quantité alignée à droite. */
+.presta { width: 100%; border-collapse: collapse; }
+.presta td { padding: 0.6mm 0; vertical-align: baseline; }
+.presta td.q { text-align: right; white-space: nowrap; font-weight: 600; font-variant-numeric: lining-nums tabular-nums; width: 30mm; }
 
-  /* Transport. Champs en inline-block (et non en flex imbriqué) : le flex
-     imbriqué provoquait un CHEVAUCHEMENT avec WeasyPrint 63.1 (worker prod) ;
-     l'inline-block rend à l'identique en 69 et reste robuste en 63.1. */
-  .transport { margin-top: 11pt; line-height: 1.7; }
-  .field { display: inline-block; margin-right: 26pt; white-space: nowrap; }
-  .field-k { font-size: 8pt; text-transform: uppercase; letter-spacing: 0.4pt; color: var(--ink-faint); margin-right: 6pt; }
-  .field-v { font-weight: 600; font-size: 9.5pt; }
+/* Transports : filets dans une seule direction (horizontaux), fins et clairs ; en-tête répété. */
+.trajets { width: 100%; border-collapse: collapse; table-layout: fixed; }
+.trajets thead { display: table-header-group; }
+.trajets th { font-size: 6.8pt; line-height: 1.2; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase;
+              color: #5e5e5e; text-align: left; padding: 0 3mm 1.6mm 0; border-bottom: 0.4pt solid #c9c9c9; }
+.trajets th.q, .trajets td.q { text-align: right; padding-right: 0; }
+.trajets tbody { break-inside: avoid; }
+/* v12 : aucun trait entre trajets, séparation par l'espace seul */
+.trajets td { vertical-align: top; padding: 2mm 3mm 0 0; }
+.trajets tr:last-child td { padding-bottom: 2mm; }
+.trajets tr.suite td { padding-top: 0.6mm; }
+.trajets td.n { color: #5e5e5e; font-variant-numeric: lining-nums tabular-nums; }
+.trajets td.q { white-space: nowrap; font-weight: 600; font-variant-numeric: lining-nums tabular-nums; }
+.lieu { font-weight: 600; }
+.adr { display: block; font-size: 7.8pt; line-height: 1.3; color: #5e5e5e; margin-top: 0.4mm; }
+.vide { color: #5e5e5e; }
+.nw { white-space: nowrap; }
 
-  /* Sections. */
-  .block { margin-top: 14pt; }
-  .section-title { font-size: 10.5pt; font-weight: 700; letter-spacing: 0.3pt; margin: 0 0 6pt; padding-bottom: 3pt; border-bottom: 1pt solid var(--line-strong); }
-  .section-title::before { content: ""; display: inline-block; width: 5pt; height: 5pt; background: var(--orange); margin-right: 6pt; vertical-align: 1pt; }
+/* Miniatures : sous le trajet, alignées sur la colonne Chargement, 8 par rangée. */
+.trajets tr.photos td { padding-top: 0.6mm; padding-right: 0; }  /* 8 x 19 + 8 x 2,4 = 171,2 mm <= 173 mm */
+.vignettes { font-size: 0; line-height: 0; }
+.vignettes img { display: inline-block; width: 19mm; height: 14.25mm; object-fit: cover; margin: 0 2.4mm 2.4mm 0; vertical-align: top; }
 
-  /* Lignes à points de conduite (nom à gauche, quantité à droite), AUCUN filet.
-     Technique robuste indépendante de flex (WeasyPrint 63.1 du worker ne faisait
-     pas grandir un élément flex vide) : la quantité flotte à droite, un filet
-     pointillé en arrière-plan (::before) relie les deux, masqué sous les textes
-     par leur fond blanc. */
-  .list { margin-top: 2pt; }
-  .row { position: relative; overflow: hidden; padding: 2pt 0; font-size: 9.5pt; line-height: 1.35; }
-  .row::before {
-    content: ""; position: absolute; left: 0; right: 0; bottom: 4pt;
-    border-bottom: 0.6pt dotted var(--dot);
-  }
-  .row.muted::before { display: none; }
-  .name { position: relative; background: #fff; padding-right: 5pt; }
-  .qty {
-    position: relative; float: right; background: #fff; padding-left: 5pt;
-    font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums;
-  }
-  .muted { color: var(--ink-faint); font-style: italic; }
-
-  /* Tours : pas de titre, chaque extrémité = nom du site (société · adresse)
-     puis l'adresse complète en petit gris ; flèche orange, retour ligne propre. */
-  .tours { margin-top: 2pt; }
-  .tour { break-inside: avoid; margin-bottom: 9pt; }
-  .tour:last-child { margin-bottom: 0; }
-  .route { font-size: 9.5pt; line-height: 1.3; }
-  .place { display: inline-block; vertical-align: top; }
-  .place-name { font-weight: 600; }
-  .place-addr { display: block; font-weight: 400; font-size: 8pt; color: var(--ink-soft); }
-  .route .arrow { color: var(--orange); font-weight: 700; margin: 0 5pt; }
-  .dest-override { color: var(--ink-soft); font-weight: 400; font-size: 8.5pt; }
-  /* beta.38 : libellé discret « Aller » / « Retour » (tour avec retour seulement). */
-  .sens { display: block; font-size: 7.5pt; font-weight: 600; letter-spacing: .04em;
-          text-transform: uppercase; color: var(--ink-soft); margin-bottom: 1pt; }
-  .tour.is-aller { margin-bottom: 4pt; }
-  .goods { padding-left: 10mm; margin-top: 2pt; }
-  .goods .name { font-weight: 400; }
-  .goods .qty { font-weight: 600; }
-
-  /* Signature placée EN FLUX, juste après le dernier transport (plus épinglée en
-     bas de page). break-inside: avoid -> si elle ne tient pas, elle passe entière
-     à la page suivante. Les ancres #doc-signature / #doc-nom (vides, invisibles)
-     matérialisent l'emplacement des champs Documenso ; le worker lit leur position
-     réelle dans le rendu (WeasyPrint `page.anchors`) pour poser les champs. */
-  .signature { margin-top: 16pt; break-inside: avoid; }
-  .sign-title { font-size: 9pt; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5pt; margin-bottom: 3pt; }
-  /* beta.33.2 : zone de signature au ratio 2:1 (70 × 35 mm). Nom imprimé en dessous. */
-  /* beta.33.3 : zone de signature 44 × 22 mm (ratio 2:1, taille par défaut Documenso). */
-  /* beta.33.5 : ordre « SIGNATURE » (titre) -> NOM du signataire -> zone de signature
-     44 × 22 mm (demande Manu, 23/11). Le nom passe AU-DESSUS de la zone. L'espace du
-     nom est réservé EN PERMANENCE (présent ou non) : l'ancre #doc-signature tombe
-     toujours au même endroit (top 6mm), que le nom soit connu ou non (cas « envoi par
-     mail avant signature »). Le worker mesure la position RÉELLE de l'ancre dans le
-     rendu (pdf.measure_fields) -> aucun pourcentage à recalculer ici. */
-  .sign-area { position: relative; width: 46mm; height: 29mm; }
-  .doc-anchor { position: absolute; display: block; line-height: 0; font-size: 0; }
-  .sign-nom { position: absolute; left: 1mm; top: 0; width: 44mm; font-size: 9pt; line-height: 1.3; }
-  #doc-signature { left: 1mm; top: 6mm; width: 44mm; height: 22mm; }
+/* Signature : en bas à droite, gardée avec le dernier trajet (jamais seule sur une page). */
+.signature { width: 72mm; margin: 5mm 0 0 auto; break-inside: avoid; }
+.signature .nom { font-weight: 600; }
+.cadre { position: relative; height: 24mm; margin-top: 1.5mm; }  /* v12 : espace réservé, aucun tracé */
+#doc-signature { position: absolute; display: block; left: 2mm; top: 1mm; width: 44mm; height: 22mm; line-height: 0; font-size: 0; }
 </style>
 </head>
 <body>
 
-  {# En-tête répété allégé (pages 2+), masqué page 1 via @page:first. #}
-  <div class="runhead">
-    <span class="logo-runhead"><span class="ker">KER</span><span class="lam">LAM</span></span>
-    <span class="runhead-meta">Lettre de voiture N° {{ lv.numero or "(non attribué)" }}</span>
-  </div>
+{% macro adr(a) -%}
+{%- set p = (a or "").rsplit(", ", 1) -%}
+{%- if p|length == 2 and p[1][:1].isdigit() %}{{ p[0] }}, <span class="nw">{{ p[1] }}</span>{% else %}{{ a }}{% endif -%}
+{%- endmacro %}
 
-  {# ===================== EN-TÊTE ===================== #}
-  <header class="doc-header">
-    <div class="identity">
-      <div class="logo"><span class="ker">KER</span><span class="lam">LAM</span></div>
-      <div class="identity-lines">
-        {{ transporteur.adresse }}<br>
-        SIREN {{ transporteur.siren or "—" }}
-      </div>
-    </div>
-    <div class="title-block">
-      <div class="doc-title">Lettre de voiture</div>
-      <div class="doc-number">N° {{ lv.numero or "(non attribué)" }}</div>
-      <div class="doc-date">Date : {{ lv.date or "—" }}</div>
-    </div>
-  </header>
-  <div class="header-rule"></div>
+{% macro bloc_adresse(a) -%}
+{%- if a -%}{% set p = a.split(", ") %}<span class="partie">{{ p[0] }}</span>{% for x in p[1:] %}<br>{{ x }}{% endfor %}
+{%- else -%}<span class="nr">non renseigné</span>{%- endif -%}
+{%- endmacro %}
 
-  {# ===================== PARTIES (sans bordures) =====================
-     Si l'expéditeur et le destinataire sont la même société (destinataire
-     « Identique au client », ou mêmes nom et adresse) : une seule colonne. #}
-  <section class="parties">
+{% macro signature() -%}
+<div class="signature">
+  <span class="etiq">Signature du client</span>
+  <div class="nom">{% if lv.signataire_nom %}{{ lv.signataire_nom }}{% else %}<span class="nr">nom non renseigné</span>{% endif %}</div>
+  <div class="cadre"><span id="doc-signature"></span></div>
+</div>
+{%- endmacro %}
+
+<table class="entete"><tr>
+  <td>
+    <img class="logo" src="{{ logo }}" alt="KERLAM">
+    <div class="emetteur">{{ transporteur.nom }}, {{ transporteur.adresse }}<br>SIREN {{ transporteur.siren or "non renseigné" }}</div>
+  </td>
+  <td class="titre">
+    <h1>Lettre de voiture</h1>
+    <div class="num">n° <span class="numero">{{ lv.numero or "(non attribué)" }}</span></div>
+    <div class="date">{{ date_txt or "date non renseignée" }}</div>
+  </td>
+</tr></table>
+
+<table class="infos">
+  <colgroup><col style="width:25%"><col style="width:25%"><col style="width:25%"><col style="width:25%"></colgroup>
+  <tr>
     {% if same_parties %}
-    <div class="party">
-      <div class="party-label">Expéditeur et destinataire</div>
-      <div class="party-body">{{ lv.expediteur or "—" }}</div>
-    </div>
+    <td colspan="2"><span class="etiq">Expéditeur et destinataire</span>{{ bloc_adresse(lv.expediteur) }}</td><td colspan="2"></td>
     {% else %}
-    <div class="party">
-      <div class="party-label">Expéditeur</div>
-      <div class="party-body">{{ lv.expediteur or "—" }}</div>
-    </div>
-    <div class="party">
-      <div class="party-label">Destinataire</div>
-      <div class="party-body">{{ lv.destinataire or "—" }}</div>
-    </div>
+    <td colspan="2"><span class="etiq">Expéditeur</span>{{ bloc_adresse(lv.expediteur) }}</td>
+    <td colspan="2"><span class="etiq">Destinataire</span>{{ bloc_adresse(lv.destinataire) }}</td>
     {% endif %}
-    <div class="party">
-      <div class="party-label">Transporteur</div>
-      <div class="party-body">{{ transporteur.nom }}<br>{{ transporteur.adresse_courte }}</div>
-    </div>
-  </section>
+  </tr>
+  <tr>
+    <td><span class="etiq">Camion</span>{% if lv.camion %}{{ lv.camion }}{% else %}<span class="nr">non renseigné</span>{% endif %}</td>
+    <td><span class="etiq">Chauffeur</span>{% if lv.chauffeur %}{{ lv.chauffeur }}{% else %}<span class="nr">non renseigné</span>{% endif %}</td>
+    <td><span class="etiq">Horaires</span>{% if horaires %}{% for h in horaires %}<span class="nw">{{ h }}</span>{% if not loop.last %}<br>{% endif %}{% endfor %}{% else %}<span class="nr">non renseignés</span>{% endif %}</td>
+    <td>{% if lv.projets_aff %}<span class="etiq">{{ "Projets" if "," in lv.projets_aff else "Projet" }}</span>{{ lv.projets_aff }}{% endif %}</td>
+  </tr>
+</table>
 
-  {# ===================== TRANSPORT ===================== #}
-  <section class="transport">
-    <div class="field"><span class="field-k">Véhicule</span><span class="field-v">{{ lv.camion or "—" }}</span></div>
-    <div class="field"><span class="field-k">Chauffeur</span><span class="field-v">{{ lv.chauffeur or "—" }}</span></div>
-    {% if lv.projets_aff %}<div class="field"><span class="field-k">{{ "Projets" if "," in lv.projets_aff else "Projet" }}</span><span class="field-v">{{ lv.projets_aff }}</span></div>{% endif %}
-    {% if lv.heures_aff %}<div class="field"><span class="field-k">Heures</span><span class="field-v">{{ lv.heures_aff }}</span></div>{% endif %}
-  </section>
+{% if prestations %}
+<h2>Prestations</h2>
+<table class="presta">
+  {% for p in prestations %}<tr><td>{{ p.libelle }}{% if p.materiel %}, {{ p.materiel }}{% endif %}</td><td class="q">{{ p.qte_txt }}</td></tr>{% endfor %}
+</table>
+{% endif %}
 
-  {# ===================== PRESTATIONS (liste, masquée si vide) ===================== #}
-  {% if prestations %}
-  <section class="block">
-    <h2 class="section-title">Prestations</h2>
-    <div class="list">
-    {% for p in prestations %}
-      {# Seul le libellé de la prestation est imprimé — jamais le commentaire interne. #}
-      <div class="row">
-        <span class="name">{{ p.libelle }}{% if p.materiel and p.materiel != "—" %} — {{ p.materiel }}{% endif %}</span>
-        <span class="qty">{{ p.quantite_aff }} {{ p.unite_aff or p.unite }}</span>
-      </div>
+{% if tours %}
+<h2>État récapitulatif des transports</h2>
+<table class="trajets">
+  <colgroup><col style="width:7mm"><col style="width:52mm"><col style="width:52mm"><col><col style="width:22mm"></colgroup>
+  <thead><tr><th>N°</th><th>Chargement</th><th>Déchargement</th><th>Marchandise</th><th class="q">Quantité</th></tr></thead>
+  {% for t in tours %}
+  {% set lignes = t.lignes if t.lignes else [none] %}
+  <tbody>
+    {% for l in lignes %}
+    <tr{% if not loop.first %} class="suite"{% endif %}>
+      {% if loop.first %}
+      <td class="n" rowspan="{{ lignes|length }}">{{ t.rang }}</td>
+      <td rowspan="{{ lignes|length }}"><span class="lieu">{{ t.chargement_nom or t.chargement_adresse or "non renseigné" }}</span>{% if t.chargement_nom and t.chargement_adresse %}<span class="adr">{{ adr(t.chargement_adresse) }}</span>{% endif %}</td>
+      <td rowspan="{{ lignes|length }}"><span class="lieu">{{ t.dechargement_nom or t.dechargement_adresse or "non renseigné" }}</span>{% if t.dechargement_nom and t.dechargement_adresse %}<span class="adr">{{ adr(t.dechargement_adresse) }}</span>{% endif %}{% if t.destinataire_nom %}<span class="adr">Pour {{ t.destinataire_nom }}</span>{% endif %}</td>
+      {% endif %}
+      {% if l %}<td>{{ l.nom }}</td><td class="q">{{ l.qte_txt }}</td>{% else %}<td class="vide">Aucune marchandise</td><td class="q"></td>{% endif %}
+    </tr>
     {% endfor %}
-    </div>
-  </section>
-  {% endif %}
-
-  {# ===================== ÉTAT RÉCAPITULATIF DES TOURS ===================== #}
-  <section class="block">
-    <h2 class="section-title">État récapitulatif des transports</h2>
-    <div class="tours">
-    {% for tour in tours %}
-      <div class="tour{% if tour.sens_aff == 'Aller' %} is-aller{% endif %}">
-        {% if tour.sens_aff %}<span class="sens">{{ tour.sens_aff }}</span>{% endif %}
-        <div class="route">
-          <span class="place">
-            <span class="place-name">{{ tour.chargement_nom or tour.chargement_adresse or "—" }}</span>
-            {% if tour.chargement_nom and tour.chargement_adresse %}<span class="place-addr">{{ tour.chargement_adresse }}</span>{% endif %}
-          </span>
-          <span class="arrow">→</span>
-          <span class="place">
-            <span class="place-name">{{ tour.dechargement_nom or tour.dechargement_adresse or "—" }}</span>
-            {% if tour.dechargement_nom and tour.dechargement_adresse %}<span class="place-addr">{{ tour.dechargement_adresse }}</span>{% endif %}
-            {% if tour.destinataire_nom %}<span class="dest-override"> · {{ tour.destinataire_nom }}</span>{% endif %}
-          </span>
-        </div>
-        <div class="goods">
-        {% for ligne in tour.lignes %}
-          {# Seul le NOM de l'article est imprimé — jamais le commentaire interne. #}
-          <div class="row">
-            <span class="name">{{ ligne.nom }}</span>
-            <span class="qty">{{ ligne.quantite_aff }} {{ ligne.unite_aff or ligne.unite }}</span>
-          </div>
-        {% else %}
-          <div class="row muted">Aucune ligne.</div>
-        {% endfor %}
-        </div>
-      </div>
-    {% else %}
-      <div class="muted">Aucun tour enregistré.</div>
-    {% endfor %}
-    </div>
-  </section>
-
-  {# ===================== SIGNATURE =====================
-     Placée EN FLUX juste après le dernier transport (break-inside: avoid). Les
-     deux ancres invisibles matérialisent l'emplacement des champs Documenso ; le
-     worker lit leur position réelle (page + x/y) dans le rendu. #}
-  <div class="signature">
-    <div class="sign-title">Signature</div>
-    {# beta.29 : Documenso ne pose plus que la SIGNATURE (ancre invisible). Le NOM
-       du signataire est imprimé EN DUR. beta.33.5 : le nom passe AU-DESSUS de la
-       zone de signature (CSS). Si aucun nom (envoi par mail avant signature), la
-       zone reste au même endroit, l'espace du nom étant réservé en permanence. #}
-    <div class="sign-area">
-      {% if lv.signataire_nom %}<div class="sign-nom">{{ lv.signataire_nom }}</div>{% endif %}
-      <span id="doc-signature" class="doc-anchor"></span>
-    </div>
-  </div>
-
+    {% if t.photos %}
+    <tr class="photos"><td></td><td colspan="4"><div class="vignettes">{% for ph in t.photos %}<img src="{{ ph }}" alt="">{% endfor %}</div></td></tr>
+    {% endif %}
+    {% if loop.last %}<tr><td colspan="5" style="padding:0;border-top:0">{{ signature() }}</td></tr>{% endif %}
+  </tbody>
+  {% endfor %}
+</table>
+{% else %}
+{{ signature() }}
+{% endif %}
 </body>
 </html>

@@ -53,17 +53,17 @@ def test_prestations_bloc_present_et_place_avant_tours():
             "quantite": 2,
             "unite": "jour",
             "unite_aff": pdf.unite_label("jour", 2),
+            "qte_txt": pdf.qte_txt("2", pdf.unite_label("jour", 2)),
             "materiel": "Kubota U17",
         }
     ]
     html = pdf.render_html(_context(prestations))
     # Le bloc et son contenu apparaissent.
-    assert "Prestations" in html
-    assert "Location mini-pelle" in html
-    assert "Kubota U17" in html
-    assert "jours" in html  # unité accordée au pluriel
+    assert "<h2>Prestations</h2>" in html
+    assert "Location mini-pelle, Kubota U17" in html   # v12 : matériel après une virgule
+    assert "2\u00a0jours" in html  # unité accordée au pluriel, quantité à droite
     # Placement : le bloc Prestations précède le récapitulatif des transports.
-    assert html.index("Prestations") < html.index("État récapitulatif des transports")
+    assert html.index("<h2>Prestations</h2>") < html.index("<h2>État récapitulatif des transports</h2>")
 
 
 def test_prestations_commentaire_interne_absent():
@@ -74,19 +74,20 @@ def test_prestations_commentaire_interne_absent():
             "quantite": 1,
             "unite": "heure",
             "unite_aff": pdf.unite_label("heure", 1),
+            "qte_txt": pdf.qte_txt("1", pdf.unite_label("heure", 1)),
             "materiel": None,
             "commentaire_interne": secret,
         }
     ]
     html = pdf.render_html(_context(prestations))
     assert "Nettoyage chantier" in html
-    assert "heure" in html
-    assert "—" in html  # matériel absent => tiret
+    assert "1\u00a0heure" in html
+    assert "\u2014" not in html and "Nettoyage chantier," not in html  # matériel absent : rien après le libellé
     assert secret not in html
 
 
 def test_prestations_vides_pas_de_bloc():
     html = pdf.render_html(_context([]))
     # Sans prestation, le titre « Prestations » ne doit pas apparaître.
-    assert "Prestations" not in html
-    assert "État récapitulatif des transports" in html
+    assert "<h2>Prestations</h2>" not in html
+    assert "<h2>État récapitulatif des transports</h2>" in html

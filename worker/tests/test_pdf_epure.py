@@ -1,6 +1,6 @@
-"""Maquette « Filet épurée » (beta.23) : libellés de sites « Société · adresse »,
-quantités au format français sans zéros inutiles (jamais « 12.000 »), nom du site
-au-dessus de l'adresse, absence de la quantité estimée et du cas rattrapage."""
+"""Libellés de sites « Société · adresse », quantités au format français sans zéros
+inutiles (jamais « 12.000 »), nom du site au-dessus de l'adresse, absence de la quantité
+estimée et du cas rattrapage. Adapté à la maquette v12 (10/12/2026)."""
 
 from app import pdf
 
@@ -16,8 +16,10 @@ def _ctx():
             "camion": "GV-398-JH",
             "chauffeur": "Marc Dubreuil",
             "projets_aff": "Régie Franciliane",
-            "heures_aff": "7h00–16h00",
+            "heures_aff": "de 7 h 00 à 16 h 00",
         },
+        "horaires": ["de 7\u00a0h\u00a000 à 16\u00a0h\u00a000"],
+        "date_txt": "16\u00a0novembre\u00a02026",
         "prestations": [],
         "tours": [
             {
@@ -27,10 +29,11 @@ def _ctx():
                 "dechargement_adresse": "2 rue de la Plaine, 93160 Noisy-le-Grand",
                 "lignes": [
                     {"nom": "Grave 0/31.5", "quantite": 12, "unite": "t",
-                     "unite_aff": "t", "quantite_aff": pdf._fmt_qte(12)},
+                     "unite_aff": "t", "quantite_aff": pdf._fmt_qte(12), "qte_txt": pdf.qte_txt(pdf._fmt_qte(12), "t")},
                     {"nom": "Sable", "quantite": 3.5, "unite": "t",
-                     "unite_aff": "t", "quantite_aff": pdf._fmt_qte(3.5)},
+                     "unite_aff": "t", "quantite_aff": pdf._fmt_qte(3.5), "qte_txt": pdf.qte_txt(pdf._fmt_qte(3.5), "t")},
                 ],
+                "rang": 1,
             }
         ],
     }
@@ -66,8 +69,8 @@ def test_fmt_qte_pas_de_zeros():
 
 def test_quantites_francaises_sans_zeros():
     html = pdf.render_html(_ctx())
-    assert "12 t" in html
-    assert "3,5 t" in html
+    assert "12\u00a0t" in html
+    assert "3,5\u00a0t" in html
     # Jamais de zéros inutiles ni de point décimal.
     assert "12.000" not in html
     assert "12,000" not in html
@@ -79,10 +82,11 @@ def test_noms_de_sites_et_adresses():
     # Le NOM du site (société · adresse) apparaît, et l'adresse complète aussi.
     assert "Cemex · Ivry béton" in html
     assert "Veolia · Noisy" in html
-    assert "12 quai Henri Pourchasse, 94200 Ivry-sur-Seine" in html
-    assert "place-name" in html and "place-addr" in html
-    # Flèche de la maquette.
-    assert "→" in html
+    # v12 : code postal et ville insécables (jamais de « 94200 » seul en bout de ligne).
+    assert '12 quai Henri Pourchasse, <span class="nw">94200 Ivry-sur-Seine</span>' in html
+    # v12 : nom du site en gras (lieu), adresse en petit dessous (adr) ; colonnes Chargement / Déchargement.
+    assert 'class="lieu"' in html and 'class="adr"' in html
+    assert ">Chargement<" in html and ">Déchargement<" in html
 
 
 def test_pas_de_quantite_estimee_ni_rattrapage():
@@ -103,7 +107,8 @@ def test_projet_absent_si_vide():
 
 def test_date_sous_le_numero():
     html = pdf.render_html(_ctx())
-    assert "Date : 16/11/2026" in html
+    assert "16\u00a0novembre\u00a02026" in html   # v12 : date en toutes lettres
+    assert "Date :" not in html
     assert "Établie et prise en charge le" not in html
 
 
@@ -115,30 +120,25 @@ def test_aucune_mention_legale_ni_phrase_bas_de_page():
 
 
 def test_expediteur_destinataire_une_colonne_si_identiques():
-    # same_parties True -> une seule colonne « Expéditeur et destinataire » + Transporteur.
+    # same_parties True -> un seul bloc « Expéditeur et destinataire » (v12 : plus de bloc Transporteur).
     ctx = _ctx()
     ctx["same_parties"] = True
     html = pdf.render_html(ctx)
-    assert "Expéditeur et destinataire" in html
-    assert html.count("class=\"party-label\"") == 2  # 1 fusionnée + Transporteur
+    assert ">Expéditeur et destinataire<" in html
+    assert ">Destinataire<" not in html and ">Transporteur<" not in html
 
 
-def test_expediteur_destinataire_trois_colonnes_si_differents():
+def test_expediteur_destinataire_deux_blocs_si_differents():
     ctx = _ctx()
     ctx["same_parties"] = False
     ctx["lv"]["destinataire"] = "Chantier CCPLC\n18 bis Promenade Marx-Dormoy"
     html = pdf.render_html(ctx)
     assert "Expéditeur et destinataire" not in html
-    assert html.count("class=\"party-label\"") == 3  # Expéditeur + Destinataire + Transporteur
+    assert ">Expéditeur<" in html and ">Destinataire<" in html   # deux blocs
+    assert "Chantier CCPLC" in html
 
 
 def test_libelle_heures_seul():
     html = pdf.render_html(_ctx())
-    assert ">Heures<" in html
+    assert ">Horaires<" in html   # v12
     assert "Heures de régie" not in html
-
-
-def test_aucun_tableau():
-    html = pdf.render_html(_ctx())
-    for tag in ("<table", "<th", "<td", "<thead", "<tbody"):
-        assert tag not in html

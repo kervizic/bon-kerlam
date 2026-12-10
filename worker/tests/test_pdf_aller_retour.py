@@ -50,20 +50,29 @@ def _ctx(tours):
     return {
         "transporteur": pdf.TRANSPORTEUR,
         "lv": {"numero": "KER-03999", "date": "01/12/2026", "expediteur": "Client test",
-               "destinataire": "Client test", "projets_aff": "", "heures_aff": "7h00–16h00"},
+               "destinataire": "Client test", "projets_aff": "", "heures_aff": "de 7 h 00 à 16 h 00"},
         "prestations": [], "tours": tours, "signee": False, "same_parties": True,
     }
 
 
+def _numerotes(tours):
+    for rang, t in enumerate(tours, 1):
+        t["rang"] = rang
+    return tours
+
+
 def test_rendu_html_aller_puis_retour():
-    tours = pdf.transports_du_tour(_tour(True, [dict(GRAVATS), dict(SABLE)]))
+    # Maquette v12 : l'aller et le retour sont deux trajets numérotés (1 puis 2), le retour
+    # avec les lieux inversés ; plus de libellé « Aller » / « Retour ».
+    tours = _numerotes(pdf.transports_du_tour(_tour(True, [dict(GRAVATS), dict(SABLE)])))
     html = pdf.render_html(_ctx(tours))
-    i_aller, i_retour = html.index(">Aller<"), html.index(">Retour<")
-    assert i_aller < html.index("Gravats") < i_retour < html.index("Sable")
+    assert html.index("Gravats") < html.index("Sable")
+    assert '<td class="n" rowspan="1">1</td>' in html and '<td class="n" rowspan="1">2</td>' in html
+    assert ">Aller<" not in html and ">Retour<" not in html
 
 
 def test_rendu_html_sans_retour_sans_libelle():
-    html = pdf.render_html(_ctx(pdf.transports_du_tour(_tour(False, [dict(GRAVATS)]))))
+    html = pdf.render_html(_ctx(_numerotes(pdf.transports_du_tour(_tour(False, [dict(GRAVATS)])))))
     assert ">Aller<" not in html and ">Retour<" not in html
     assert 'class="sens"' not in html
 
@@ -96,6 +105,7 @@ def test_build_context_aller_retour(monkeypatch):
     monkeypatch.setattr(pdf.db, "query", fake.query)
     ctx = pdf.build_context(1)  # PDF + récap /worker/lv/{id}/recap
     assert [t["sens_aff"] for t in ctx["tours"]] == ["Aller", "Retour"]
+    assert [t["rang"] for t in ctx["tours"]] == [1, 2]   # v12 : colonne N°
     assert ctx["tours"][1]["chargement_nom"] == "Veolia · Noisy"
     # Ligne vide du retour jamais imprimée (beta.37.1).
     assert [lg["nom"] for lg in ctx["tours"][1]["lignes"]] == ["Sable"]

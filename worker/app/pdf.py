@@ -7,8 +7,10 @@ HTML (et ses tests) ne dépendent pas des bibliothèques système (pango/cairo).
 
 from __future__ import annotations
 
+import base64
 import hashlib
 import json
+import logging
 import os
 from typing import Any
 
@@ -22,6 +24,15 @@ _env = Environment(
     loader=FileSystemLoader(_TPL_DIR),
     autoescape=select_autoescape(["html"]),
 )
+# Maquette v12 (10/12/2026) : logo du site (Sarpanch, SVG vectoriel) résolu par base_url.
+_env.globals["logo"] = "kerlam-logo.svg"
+
+log = logging.getLogger("bon.pdf")
+
+# Espace insécable : jamais de coupure entre un nombre et son unité (« 12 t », « 7 h 00 »).
+NBSP = "\u00a0"
+_MOIS = ("janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août",
+         "septembre", "octobre", "novembre", "décembre")
 
 
 def _template_version() -> str:
@@ -90,37 +101,57 @@ def _fr_date(value) -> str:
     return s
 
 
-def _fr_heure(value) -> str:
-    """Heure « HH:MM » -> « 8h00 » (format court français, sans AM/PM)."""
+def _h_txt(value) -> str:
+    """« 07:00 » -> « 7 h 00 » (espaces insécables, maquette v12)."""
     s = str(value or "").strip()
     if ":" not in s:
         return s
     h, _, m = s.partition(":")
     try:
-        return f"{int(h)}h{int(m):02d}"
+        return f"{int(h)}{NBSP}h{NBSP}{int(m[:2]):02d}"
     except ValueError:
         return s
 
 
-def format_creneaux(heures) -> str:
-    """Liste de créneaux [{debut,fin}, …] -> « 8h00–12h00 · 13h00–17h00 ».
-
-    Chaîne vide si aucun créneau exploitable. Une fin < début (astreinte, passage
-    au lendemain) est rendue telle quelle, sans mention.
-    """
-    if not heures:
-        return ""
-    morceaux = []
-    for cr in heures:
+def horaires_txt(heures) -> list[str]:
+    """Créneaux [{debut,fin}, …] -> [« de 7 h 00 à 12 h 00 », …], un par ligne (maquette v12).
+    Une fin absente : « de 7 h 00 » seul. Liste vide si aucun créneau exploitable."""
+    out = []
+    for cr in heures or []:
         if not isinstance(cr, dict):
             continue
-        debut = _fr_heure(cr.get("debut"))
-        fin = _fr_heure(cr.get("fin"))
+        debut, fin = _h_txt(cr.get("debut")), _h_txt(cr.get("fin"))
         if debut and fin:
-            morceaux.append(f"{debut}–{fin}")
+            out.append(f"de {debut} à {fin}")
         elif debut:
-            morceaux.append(debut)
-    return " · ".join(morceaux)
+            out.append(f"de {debut}")
+    return out
+
+
+def format_creneaux(heures) -> str:
+    """Créneaux sur une ligne (récapitulatif avant signature) : « de 8 h 00 à 12 h 00 ·
+    de 13 h 00 à 17 h 00 ». Plus de tiret long (10/12/2026). Chaîne vide si rien."""
+    return " · ".join(horaires_txt(heures))
+
+
+def date_txt(value) -> str:
+    """Date ISO -> « 9 décembre 2026 » (en toutes lettres, maquette v12). Vide si absente."""
+    parts = str(value or "")[:10].split("-")
+    if len(parts) != 3 or len(parts[0]) != 4:
+        return ""
+    try:
+        y, m, d = int(parts[0]), int(parts[1]), int(parts[2])
+        return f"{d}{NBSP}{_MOIS[m - 1]}{NBSP}{y}"
+    except (ValueError, IndexError):
+        return ""
+
+
+def qte_txt(quantite_aff, unite_aff) -> str:
+    """« 12 t », « 2 bennes » (espace insécable) ; « non renseigné » si aucune quantité."""
+    q = "" if quantite_aff is None else str(quantite_aff).strip()
+    if not q or q == "None":
+        return "non renseigné"
+    return f"{q}{NBSP}{unite_aff}" if unite_aff else q
 
 
 # Le logo KERLAM figure déjà en tête du PDF : l'adresse ne reprend donc PAS le
@@ -196,9 +227,13 @@ def transports_du_tour(tour: dict[str, Any]) -> list[dict[str, Any]]:
     base = dict(tour)
     avec_retour = bool(base.pop("_avec_retour", False))
     lignes = base.pop("lignes", []) or []
+    # Maquette v12 : miniatures (chemins storage) rangées sous LEUR trajet (aller / retour).
+    photos = base.pop("_photos", None) or []
+    aller_p = [p for sens, p in photos if (sens or "aller") != "retour"]
     aller_l = [_sans_sens(lg) for lg in lignes if (lg.get("sens") or "aller") != "retour"]
     if not avec_retour:
-        return [{**base, "lignes": aller_l}]
+        return [{**base, "lignes": aller_l, **({"photos": aller_p} if aller_p else {})}]
+    retour_p = [p for sens, p in photos if sens == "retour"]
     retour_l = [_sans_sens(lg) for lg in lignes if lg.get("sens") == "retour"]
     retour = dict(base)
     for k in _PLACE_KEYS:
@@ -206,8 +241,8 @@ def transports_du_tour(tour: dict[str, Any]) -> list[dict[str, Any]]:
         retour[f"dechargement_{k}"] = base.get(f"chargement_{k}")
     retour["destinataire_nom"] = None
     return [
-        {**base, "lignes": aller_l, "sens_aff": "Aller"},
-        {**retour, "lignes": retour_l, "sens_aff": "Retour"},
+        {**base, "lignes": aller_l, "sens_aff": "Aller", **({"photos": aller_p} if aller_p else {})},
+        {**retour, "lignes": retour_l, "sens_aff": "Retour", **({"photos": retour_p} if retour_p else {})},
     ]
 
 
@@ -295,14 +330,19 @@ def build_context(lv_id: int) -> dict[str, Any]:
 
     # Dates au format français JJ/MM/AAAA (le template ne reformate pas). Une
     # seule date « Établie et prise en charge le … » (le jour du transport).
+    lv_date_txt = date_txt(lv.get("date_etablissement"))
     lv["date_etablissement"] = _fr_date(lv.get("date_etablissement"))
     lv["date_prise_en_charge"] = _fr_date(lv.get("date_prise_en_charge"))
     # beta.23 (maquette épurée) : ligne de date unique. Pas de cas « rattrapage ».
     lv["date"] = lv["date_etablissement"]
 
-    # Heures en créneaux (0017) : chaîne « 8h00–12h00 · 13h00–17h00 ». Repli sur
+    # Heures en créneaux (0017). Repli sur
     # l'ancien texte libre heures_regie pour les lettres antérieures non migrées.
-    lv["heures_aff"] = format_creneaux(lv.get("heures")) or (lv.get("heures_regie") or "")
+    # Maquette v12 : un créneau par ligne (« de 7 h 00 à 16 h 00 »).
+    horaires = horaires_txt(lv.get("heures"))
+    if not horaires and (lv.get("heures_regie") or "").strip():
+        horaires = [lv["heures_regie"].strip()]
+    lv["heures_aff"] = " · ".join(horaires)
 
     # beta.22 (E6) : la « Quantité estimée de la journée » n'est plus imprimée sur
     # la lettre de voiture (colonne conservée en base, plus affichée).
@@ -361,10 +401,31 @@ def build_context(lv_id: int) -> dict[str, Any]:
             ligne["unite_aff"] = unite_label(ligne.get("unite"), ligne.get("quantite"))
             # Quantité au format FR sans zéros inutiles (« 12 », « 3,5 »). Jamais « 12.000 ».
             ligne["quantite_aff"] = _fmt_qte(ligne.get("quantite"))
+            ligne["qte_txt"] = qte_txt(ligne["quantite_aff"] if ligne.get("quantite") is not None else None,
+                                       ligne["unite_aff"])
+        # Maquette v12 : MINIATURES des photos (jamais les originaux), dans l'ordre des
+        # lignes, « avant » puis « après ». Chemins seulement ici (empreinte de contenu) ;
+        # les images sont lues au moment du rendu (embed_photos).
+        tour["_photos"] = [
+            (r["sens"], thumb_path(r["storage_path"]))
+            for r in db.query(
+                """
+                SELECT tl.sens, lp.storage_path
+                  FROM bon.ligne_photos lp
+                  JOIN bon.tour_lignes tl ON tl.id = lp.ligne_id
+                 WHERE lp.tour_id = %s
+                 ORDER BY tl.id, (lp.type = 'apres'), lp.taken_at, lp.id
+                """,
+                (tour["id"],),
+            )
+        ]
 
     # beta.38 : un tour avec retour devient deux transports consécutifs (Aller A -> B
     # puis Retour B -> A, chacun avec ses lignes). Sans retour : rendu inchangé.
     tours = [t for tour in tours for t in transports_du_tour(tour)]
+    # Maquette v12 : numéro de trajet (colonne N°), aller et retour comptés chacun.
+    for rang, t in enumerate(tours, 1):
+        t["rang"] = rang
 
     # Prestations de la lettre (bloc imprimé avant le récapitulatif des tours).
     # Le commentaire interne des prestations n'est JAMAIS chargé ni imprimé.
@@ -382,6 +443,11 @@ def build_context(lv_id: int) -> dict[str, Any]:
     for presta in prestations:
         presta["unite_aff"] = unite_label(presta.get("unite"), presta.get("quantite"))
         presta["quantite_aff"] = _fmt_qte(presta.get("quantite"))
+        presta["qte_txt"] = qte_txt(presta["quantite_aff"] if presta.get("quantite") is not None else None,
+                                    presta["unite_aff"])
+        # Pas de matériel : rien après le libellé (jamais de tiret).
+        if (presta.get("materiel") or "").strip() in ("", "\u2014", "-"):
+            presta["materiel"] = None
 
     # Bandeau « Non signée » tant que la lettre n'est pas au statut signée.
     signee = lv.get("statut") == "signee"
@@ -392,11 +458,68 @@ def build_context(lv_id: int) -> dict[str, Any]:
         "transporteur": TRANSPORTEUR,
         "signee": signee,
         "same_parties": same_parties,
+        "date_txt": lv_date_txt,
+        "horaires": horaires,
     }
 
 
 def render_html(context: dict[str, Any]) -> str:
     return _env.get_template("lv.html").render(**context)
+
+
+# --- Miniatures des photos (maquette v12) -------------------------------------
+PHOTOS_BUCKET = "photos-lignes"
+
+
+def thumb_path(storage_path: str) -> str:
+    """Chemin de la MINIATURE (320 px) stockée par l'appli : « ….jpg » -> « ….thumb.jpg »."""
+    return str(storage_path or "")[:-4] + ".thumb.jpg" if str(storage_path or "").endswith(".jpg") else str(storage_path or "")
+
+
+def _is_jpeg(data: bytes | None) -> bool:
+    return bool(data) and data[:3] == b"\xff\xd8\xff"
+
+
+def fetch_thumbs(paths: list[str]) -> dict[str, str]:
+    """Lit les miniatures dans le Storage (service_role) -> {chemin: data URI}. Une
+    miniature absente, illisible ou trop lourde est IGNORÉE (jamais d'échec du PDF)."""
+    out: dict[str, str] = {}
+    if not paths or not settings.service_role_key:
+        return out
+    import httpx
+
+    base = settings.storage_url.rstrip("/")
+    try:
+        with httpx.Client(headers={"Authorization": f"Bearer {settings.service_role_key}"}, timeout=10) as client:
+            for path in dict.fromkeys(paths):
+                try:
+                    r = client.get(f"{base}/object/{PHOTOS_BUCKET}/{path}")
+                except httpx.HTTPError as exc:
+                    log.warning("miniature %s : %r", path, exc)
+                    continue
+                data = r.content if r.status_code == 200 else None
+                if _is_jpeg(data) and len(data) <= 1_000_000:
+                    out[path] = "data:image/jpeg;base64," + base64.b64encode(data).decode("ascii")
+                else:
+                    log.warning("miniature %s ignorée (HTTP %s)", path, r.status_code)
+    except Exception as exc:  # noqa: BLE001
+        log.warning("miniatures indisponibles : %r", exc)
+    return out
+
+
+def embed_photos(context: dict[str, Any], fetch=fetch_thumbs) -> dict[str, Any]:
+    """Copie du contexte où les chemins de miniatures sont remplacés par leurs images
+    (data URI). Les miniatures introuvables disparaissent sans erreur."""
+    paths = [p for t in context.get("tours") or [] for p in (t.get("photos") or [])]
+    if not paths:
+        return context
+    images = fetch(paths)
+    tours = []
+    for t in context.get("tours") or []:
+        if t.get("photos"):
+            t = {**t, "photos": [images[p] for p in t["photos"] if p in images]}
+        tours.append(t)
+    return {**context, "tours": tours}
 
 
 def render_document(context: dict[str, Any]):
@@ -405,12 +528,11 @@ def render_document(context: dict[str, Any]):
     le placement Documenso mesuré, et `write_pdf()` pour les octets."""
     from weasyprint import HTML  # import paresseux (dépendances système)
 
-    return HTML(string=render_html(context), base_url=_TPL_DIR + os.sep).render()
+    return HTML(string=render_html(embed_photos(context)), base_url=_TPL_DIR + os.sep).render()
 
 
 def render_pdf(context: dict[str, Any]) -> bytes:
-    # base_url = dossier des gabarits : permet au @font-face de résoudre
-    # l'URL relative vers sarpanch-900.woff2 (logo KERLAM du PDF).
+    # base_url = dossier des gabarits : résout les polices Inter et le logo SVG.
     return render_document(context).write_pdf()
 
 
@@ -453,7 +575,7 @@ def _render_and_cache(lv_id: int) -> tuple[bytes, list[dict], int]:
 
     context = build_context(lv_id)
     content_hash = _content_hash(context)
-    html = render_html(context)
+    html = render_html(embed_photos(context))
     document = HTML(string=html, base_url=_TPL_DIR + os.sep).render()
     fields_local = measure_fields(document, 0)
     pdf_bytes = document.write_pdf()
