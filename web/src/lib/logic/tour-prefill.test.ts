@@ -16,7 +16,7 @@ import {
   UNITE_PAR_DEFAUT,
   sensOf,
   lignesDuSens,
-  lieuDeChargement, memesLieuxQuePrecedent, lieuDeDechargement } from "./tour-prefill";
+  lieuDeChargement, lieuxDuTourSuivant, lieuDeDechargement } from "./tour-prefill";
 
 describe("tour-prefill", () => {
   it("isLigneVide : ni article ni quantité = vide", () => {
@@ -167,11 +167,27 @@ describe("tour-prefill", () => {
 });
 
 describe("ajout d'un tour et règle des articles (Manu 09/12/2026)", () => {
-  it("nouveau tour : mêmes lieux que le précédent (chargement ET déchargement), jamais le retour", () => {
+  it("nouveau tour, précédent AVEC retour : lieux de l'aller du précédent (Manu 10/12/2026)", () => {
     const prev = { id: 1, ordre: 1, site_chargement_id: 10, site_dechargement_id: 20, avec_retour: true, projet_id: null, chargement_adresse: null } as never;
-    expect(memesLieuxQuePrecedent(prev)).toEqual({ site_chargement_id: 10, site_dechargement_id: 20 });
-    expect(memesLieuxQuePrecedent({ id: 2, ordre: 1 } as never)).toBeNull();
-    expect(memesLieuxQuePrecedent(null)).toBeNull();
+    expect(lieuxDuTourSuivant(prev)).toEqual({ site_chargement_id: 10, site_dechargement_id: 20 });
+  });
+  it("nouveau tour, précédent SANS retour : lieux inversés (site, adresse et coordonnées)", () => {
+    const prev = {
+      id: 1, ordre: 1, avec_retour: false, projet_id: 7,
+      site_chargement_id: 10, chargement_adresse: "A", chargement_lat: 1, chargement_lon: 2,
+      site_dechargement_id: null, dechargement_adresse: "B", dechargement_lat: 3, dechargement_lon: 4,
+    } as never;
+    expect(lieuxDuTourSuivant(prev)).toEqual({
+      site_dechargement_id: 10, dechargement_adresse: "A", dechargement_lat: 1, dechargement_lon: 2,
+      chargement_adresse: "B", chargement_lat: 3, chargement_lon: 4, projet_id: 7,
+    });
+    // Un seul lieu connu : il change de côté, l'autre reste vide.
+    expect(lieuxDuTourSuivant({ id: 2, ordre: 1, site_dechargement_id: 20 } as never)).toEqual({ site_chargement_id: 20 });
+  });
+  it("nouveau tour : précédent sans aucun lieu, ou premier tour -> rien (comportement inchangé)", () => {
+    expect(lieuxDuTourSuivant({ id: 2, ordre: 1 } as never)).toBeNull();
+    expect(lieuxDuTourSuivant({ id: 2, ordre: 1, avec_retour: true } as never)).toBeNull();
+    expect(lieuxDuTourSuivant(null)).toBeNull();
   });
   it("lieu de déchargement de référence : site, ou adresse d'un chantier nommé seulement", () => {
     expect(lieuDeDechargement({ site_dechargement_id: 5 } as never)).toEqual({ siteId: 5, adresse: null });

@@ -100,7 +100,7 @@ test.describe("Aujourd'hui : tours aller / retour et lignes (mode démo)", () =>
     await expect(tour.getByRole("button", { name: /Lieu de chargement : Cemex Ivry béton/ })).toBeVisible();
   });
 
-  test("règle des articles (site de déchargement) + nouveau tour aux mêmes lieux", async ({ page }) => {
+  test("règle des articles (site de déchargement) + nouveau tour après un tour avec retour", async ({ page }) => {
     await newLetter(page);
     const tour = page.getByRole("article", { name: "Tour n°1" });
     await tour.getByRole("button", { name: /Lieu de chargement/ }).click();
@@ -115,9 +115,12 @@ test.describe("Aujourd'hui : tours aller / retour et lignes (mode démo)", () =>
     // Édition manuelle : la ligne est verrouillée.
     await tour.getByLabel("Quantité de la ligne 1").fill("7");
     await tour.getByLabel("Quantité de la ligne 1").blur();
+    // Tour précédent AVEC retour : le nouveau tour refait l'aller (Manu 10/12/2026), donc même
+    // site de déchargement et mêmes articles. Sans retour : lieux inversés (tour-lieux-suivant.spec).
+    await tour.getByRole("button", { name: /^Ajouter un retour chargé vers / }).click();
+    await expect(tour.getByRole("heading", { name: "Retour" })).toBeVisible();
     await page.getByRole("button", { name: "Ajouter un tour" }).click();
     const t2 = page.getByRole("article", { name: "Tour n°2" });
-    // Mêmes lieux que le tour précédent (chargement ET déchargement).
     await expect(t2.getByRole("button", { name: /Lieu de chargement : Site Nord Valoris/ })).toBeVisible();
     await expect(t2.getByRole("button", { name: /Lieu de déchargement : Plateforme recyclage Démo/ })).toBeVisible();
     // Articles : ceux du dernier aller vers ce site (le tour 1), AVEC leur quantité (rétabli 09/12/2026).
@@ -126,11 +129,11 @@ test.describe("Aujourd'hui : tours aller / retour et lignes (mode démo)", () =>
     // Ancien tour replié d'office, résumé lisible ; un toucher le déplie.
     const toggle = tour.getByRole("button", { name: "Tour n°1 : replier ou déplier" });
     await expect(toggle).toHaveAttribute("aria-expanded", "false");
-    const resume = tour.getByText(/^Site Nord Valoris → Plateforme recyclage Démo · \S.* 7 /);
+    const resume = tour.getByText(/^Site Nord Valoris → Plateforme recyclage Démo/);
     await expect(resume).toBeVisible();
     await resume.click();
     await expect(toggle).toHaveAttribute("aria-expanded", "true");
-    await expect(tour.getByLabel("Quantité de la ligne 1")).toHaveValue("7");
+    await expect(tour.getByLabel("Quantité de la ligne 1").first()).toHaveValue("7"); // aller (le retour a aussi sa ligne 1)
   });
 
   for (const theme of ["clair", "sombre"] as const) {

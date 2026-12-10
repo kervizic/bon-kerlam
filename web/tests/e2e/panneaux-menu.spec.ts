@@ -123,7 +123,7 @@ test("téléphone : panneau à formulaire (motif d'annulation) : changer d'ongle
   await expect(fiche.getByLabel("Motif (facultatif)")).toHaveValue("");
 });
 
-test("téléphone : la signature du client reste en plein écran (jusqu'au bas de l'écran)", async ({ page, isMobile }) => {
+test("téléphone : la signature du client couvre tout l'écran (du haut jusqu'au bas)", async ({ page, isMobile }) => {
   test.skip(!isMobile, "téléphone seulement");
   await page.goto("?demo=1#/mes-lv");
   const signer = await ouvrirSigner(page);
@@ -133,6 +133,11 @@ test("téléphone : la signature du client reste en plein écran (jusqu'au bas d
   await page.waitForTimeout(600);
   const s = (await plein.boundingBox())!;
   expect(Math.abs(s.y + s.height - page.viewportSize()!.height)).toBeLessThanOrEqual(1);
+  // Manu 10/12/2026 : « il ne va pas jusqu'en haut » -> tout l'écran, « Valider » visible.
+  expect(s.y).toBeLessThanOrEqual(1);
+  const valider = (await plein.getByRole("button", { name: /^Valider/ }).boundingBox())!;
+  expect(valider.y + valider.height).toBeLessThanOrEqual(page.viewportSize()!.height);
+  expect(valider.y).toBeGreaterThan(page.viewportSize()!.height / 2);
 });
 
 test("ordinateur : fenêtre centrée inchangée, pas de barre du bas", async ({ page, isMobile }) => {

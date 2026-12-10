@@ -44,7 +44,7 @@ import type {
 } from "@/lib/api/types";
 import { endpointLabel, swapPatch, type Which } from "@/lib/logic/tour-address";
 import {
-  memesLieuxQuePrecedent,
+  lieuxDuTourSuivant,
   lieuDeDechargement,
   cleDechargement,
   cleChargement,
@@ -211,9 +211,9 @@ export function Tours({
 
   const addTour = async () => {
     try {
-      // Mêmes lieux que le tour précédent (chargement ET déchargement, Manu 09/12/2026) ;
-      // les articles suivent la règle du site de déchargement (reprendre « aller »).
-      const patch = memesLieuxQuePrecedent(tourPrecedent(entries));
+      // Lieux du tour précédent (Manu 10/12/2026) : avec retour, ceux de l'aller ; sans retour,
+      // inversés. Les articles suivent la règle du site de déchargement (reprendre « aller »).
+      const patch = lieuxDuTourSuivant(tourPrecedent(entries));
       const created = await createTour((patch ?? {}) as Partial<Tour>);
       if (patch) void reprendre(created.id, "aller");
     } catch {

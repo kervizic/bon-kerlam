@@ -154,7 +154,12 @@ function MobileSheet({
   const max = clavier ? `calc(${visible} - env(safe-area-inset-top))` : `calc(${zone} * 0.8)`;
   // Agrandi : jusque sous l'en-tête de l'appli (3,5 rem + encoche).
   const plein = clavier ? `calc(${visible} - env(safe-area-inset-top))` : `calc(${zone} - 3.5rem - env(safe-area-inset-top))`;
-  const hauteur = fill || agrandi || pleinEcran ? plein : undefined;
+  // Plein écran (signature du client, Manu 10/12/2026 : « il ne va pas jusqu'en haut ») : TOUT
+  // l'écran, zones sûres comprises ; le contenu se décale sous l'encoche (padding), la marge de
+  // sécurité du bas reste portée par le pied (« Valider »). Avant : hauteur « agrandi », arrêtée
+  // sous l'en-tête de l'appli (3,5 rem + encoche). Clavier ouvert : inchangé.
+  const toutEcran = clavier ? plein : visible;
+  const hauteur = pleinEcran ? toutEcran : fill || agrandi ? plein : undefined;
 
   const deplacer = (dy: number) => {
     const el = panneau.current;
@@ -186,11 +191,12 @@ function MobileSheet({
         // La poignée du registre (simple trait décoratif) est remplacée par la nôtre.
         // Posé sur la barre de menu : sans le prolongement de vaul sous le panneau (pseudo-élément
         // de 200 % pour son rebond), qui recouvrait la barre.
-        className={cn("[&>div:first-child]:!hidden", barre ? "after:hidden" : "")}
+        className={cn("[&>div:first-child]:!hidden", barre ? "after:hidden" : "", pleinEcran && !clavier ? "mt-0 rounded-none border-t-0" : "")}
         style={{
           ...(area || barre ? { bottom: (area?.bottomInset ?? 0) + barre } : {}),
           maxHeight: hauteur ?? max,
           ...(hauteur ? { height: hauteur } : {}),
+          ...(pleinEcran && !clavier ? { paddingTop: "env(safe-area-inset-top)" } : {}),
         }}
       >
         {/* data-vaul-no-drag : le contenu DÉFILE toujours au doigt (iOS : le tiroir captait le geste

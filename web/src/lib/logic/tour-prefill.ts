@@ -205,22 +205,24 @@ export function cleChargement(tour: PrefillTour | null | undefined, sens: string
 }
 
 /**
- * « + Ajouter un tour » (Manu 09/12/2026 : « que ça remette les mêmes infos départ / arrivée
- * que celui d'avant ») : chargement ET déchargement du tour précédent (site, adresse, position,
- * chantier). Jamais le retour, ni les lignes. null si le précédent n'a aucun lieu.
+ * « + Ajouter un tour » : lieux préremplis d'après le tour précédent (site, adresse, position,
+ * chantier). Manu 10/12/2026 : « si il y a un retour ça doit être comme l'aller. Si il n'y a pas
+ * de retour ça doit être inversé ». Jamais les lignes. null si le précédent n'a aucun lieu.
  */
-export function memesLieuxQuePrecedent(prev: (PrefillTour & { projet_id?: unknown }) | null | undefined): Record<string, unknown> | null {
+export function lieuxDuTourSuivant(prev: (PrefillTour & { projet_id?: unknown }) | null | undefined): Record<string, unknown> | null {
   if (!prev) return null;
-  const champs = [
-    "site_chargement_id", "chargement_adresse", "chargement_lat", "chargement_lon",
-    "site_dechargement_id", "dechargement_adresse", "dechargement_lat", "dechargement_lon",
-    "projet_id",
-  ] as const;
+  const p = prev as Record<string, unknown>;
+  // Règle Manu 10/12/2026 : précédent AVEC retour -> le camion est revenu en A, le nouveau tour
+  // refait l'aller (mêmes lieux) ; SANS retour -> il repart de B vers A (lieux inversés).
+  const inverse = !prev.avec_retour;
   const out: Record<string, unknown> = {};
-  for (const c of champs) {
-    const v = (prev as Record<string, unknown>)[c];
-    if (v != null && v !== "") out[c] = v;
+  for (const [src, dst] of [["chargement", inverse ? "dechargement" : "chargement"], ["dechargement", inverse ? "chargement" : "dechargement"]] as const) {
+    for (const [from, to] of [[`site_${src}_id`, `site_${dst}_id`], [`${src}_adresse`, `${dst}_adresse`], [`${src}_lat`, `${dst}_lat`], [`${src}_lon`, `${dst}_lon`]]) {
+      const v = p[from];
+      if (v != null && v !== "") out[to] = v;
+    }
   }
+  if (p.projet_id != null && p.projet_id !== "") out.projet_id = p.projet_id;
   const aUnLieu = ["site_chargement_id", "chargement_adresse", "site_dechargement_id", "dechargement_adresse"].some((c) => c in out);
   return aUnLieu ? out : null;
 }
