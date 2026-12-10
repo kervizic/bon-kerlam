@@ -31,7 +31,7 @@ import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { lazy, Suspense, useCallback, useEffect, useRef, useState, type Ref } from "react";
 import { confirm } from "@/components/app/confirm";
 import { Button } from "@/components/ui/button";
-import { deliveryMode, gestureStillActive, saveBlob, shareOrSave } from "@/lib/file-delivery";
+import { deliveryModeFiles, gestureStillActive, partagerOuEnregistrer, saveBlob, shareOrSave } from "@/lib/file-delivery";
 import { spring } from "@/lib/springs";
 import { cn } from "@/lib/utils";
 import { formatText, viewKind, type ViewKind } from "./kind";
@@ -254,13 +254,11 @@ export function Viewer({ open, items, startId, title, noun, zipName, onClose, on
     const files = all.state === "ready" ? all.files : await prepareAll();
     if (!files.length) { setMsg("Documents indisponibles pour le moment. Réessayez plus tard."); return; }
     const asFiles = files.map((f) => new File([f.blob], f.name, { type: f.blob.type || "application/octet-stream" }));
-    const canShare = typeof navigator.share === "function" && typeof navigator.canShare === "function" && navigator.canShare({ files: asFiles });
-    if (canShare && deliveryMode(files[0]!.blob, files[0]!.name) === "share") {
+    // Même décision que « Ce document » (mobile seulement) : sur ordinateur, ZIP téléchargé.
+    if (deliveryModeFiles(asFiles) === "share") {
       if (!gestureStillActive()) return;   // iOS : 2e toucher sur « Partager les n fichiers »
       setMenu(false);
-      navigator.share({ files: asFiles, title: zipName }).catch(async (err: { name?: string }) => {
-        if (err?.name !== "AbortError") await saveZip(files);
-      });
+      partagerOuEnregistrer(asFiles, zipName, () => saveZip(files));
       return;
     }
     setMenu(false);

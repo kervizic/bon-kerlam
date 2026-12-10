@@ -49,7 +49,8 @@ describe("zip", () => {
 
 describe("remise d'un fichier (file-delivery)", () => {
   it("partage seulement avec blob + partage de fichiers, sinon téléchargement", () => {
-    expect(chooseDelivery({ hasBlob: true, hasShare: true, canShareFiles: true })).toBe("share");
+    expect(chooseDelivery({ hasBlob: true, hasShare: true, canShareFiles: true, mobile: true })).toBe("share");
+    expect(chooseDelivery({ hasBlob: true, hasShare: true, canShareFiles: true })).toBe("download");
     expect(chooseDelivery({ hasBlob: true, hasShare: true, canShareFiles: false })).toBe("download");
     expect(chooseDelivery({ hasBlob: true, hasShare: false, canShareFiles: true })).toBe("download");
   });

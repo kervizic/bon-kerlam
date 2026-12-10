@@ -112,22 +112,3 @@ export async function exportLvPdf(
   emit();
 }
 
-/** Partage natif (iOS : « Enregistrer dans Fichiers », AirDrop…) sinon téléchargement. */
-export async function sharePdf({ blob, filename }: PdfView): Promise<void> {
-  const file = new File([blob], filename, { type: "application/pdf" });
-  const nav = navigator as Navigator & { canShare?: (d: ShareData) => boolean };
-  if (nav.canShare?.({ files: [file] })) {
-    try {
-      await nav.share({ files: [file], title: filename });
-      return;
-    } catch {
-      /* annulé : repli téléchargement */
-    }
-  }
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = filename;
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(url), 10_000);
-}

@@ -97,7 +97,8 @@ test.describe("visionneuse", () => {
     await expect(d).toBeVisible();
   });
 
-  test("mobile avec partage de fichiers : feuille de partage, aucun téléchargement", async ({ page }) => {
+  test("mobile avec partage de fichiers : feuille de partage, aucun téléchargement", async ({ page, isMobile }) => {
+    test.skip(!isMobile, "feuille de partage : téléphone / tablette seulement (Manu 10/12/2026)");
     await page.addInitScript(() => {
       const w = window as unknown as { __shared: string[] };
       w.__shared = [];
@@ -147,5 +148,67 @@ test.describe("visionneuse", () => {
     for (let i = 1; i <= 8; i++) await page.mouse.move(cx - i * 20, cy, { steps: 1 });
     await page.mouse.up();
     await expect(page.getByTestId("viewer-position")).toHaveText("2 / 2");
+  });
+});
+
+/**
+ * Correctif « Télécharger » (Manu 10/12/2026) : sur ORDINATEUR, même si le navigateur sait
+ * partager des fichiers (Safari macOS, Chrome Windows), téléchargement direct, jamais la feuille
+ * de partage ; l'iPad (qui se présente en Mac) garde la feuille.
+ */
+const MAC_SAFARI = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Safari/605.1.15";
+const WIN_CHROME = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
+
+/** Navigateur qui SAIT partager des fichiers (canShare vrai) ; points tactiles imposés. */
+async function partageDisponible(page: Page, maxTouchPoints: number) {
+  await page.addInitScript((touch) => {
+    const w = window as unknown as { __shared: string[] };
+    w.__shared = [];
+    Object.defineProperty(Navigator.prototype, "maxTouchPoints", { configurable: true, get: () => touch });
+    Object.defineProperty(Navigator.prototype, "canShare", { configurable: true, value: () => true });
+    Object.defineProperty(Navigator.prototype, "share", {
+      configurable: true,
+      value: (data: { files?: File[] }) => { w.__shared.push(...(data.files ?? []).map((f) => f.name)); return Promise.resolve(); },
+    });
+  }, maxTouchPoints);
+}
+const partages = (page: Page) => page.evaluate(() => (window as unknown as { __shared: string[] }).__shared);
+
+for (const [nom, ua] of [["Mac (Safari)", MAC_SAFARI], ["Windows (Chrome)", WIN_CHROME]] as const)
+  test.describe(`ordinateur ${nom}, partage de fichiers disponible`, () => {
+    test.use({ userAgent: ua });
+    test("« Ce document » puis « Tous » : téléchargés, aucune feuille de partage", async ({ page, isMobile }) => {
+      test.skip(isMobile, "ordinateur");
+      await partageDisponible(page, 0);
+      await ficheMarc(page);
+      await page.getByRole("button", { name: /^Voir Permis/ }).click();
+      const d = dialog(page);
+      await expect.poll(() => d.locator("img").evaluate((el: HTMLImageElement) => el.complete && el.naturalWidth > 1)).toBe(true);
+      await d.getByRole("button", { name: "Télécharger", exact: true }).click();
+      let download = page.waitForEvent("download");
+      await page.getByTestId("download-menu").getByRole("button", { name: "Ce document" }).click();
+      expect((await download).suggestedFilename()).toBe("Permis de conduire - Recto.jpg");
+      await d.getByRole("button", { name: "Télécharger", exact: true }).click();
+      download = page.waitForEvent("download");
+      await page.getByTestId("download-menu").getByRole("button", { name: "Tous (2)" }).click();
+      expect((await download).suggestedFilename()).toMatch(/\.zip$/);
+      expect(await partages(page)).toEqual([]);
+      await expect(d).toBeVisible();
+    });
+  });
+
+test.describe("iPad (se présente en Mac, écran tactile)", () => {
+  test.use({ userAgent: MAC_SAFARI });
+  test("feuille de partage, aucun téléchargement", async ({ page, isMobile }) => {
+    test.skip(isMobile, "émulation iPad sur le projet ordinateur");
+    await partageDisponible(page, 5);
+    await ficheMarc(page);
+    await page.getByRole("button", { name: /^Voir Attestation de formation/ }).click();
+    await expect(dialog(page).getByRole("img", { name: /^Page 1 sur 3$/ })).toBeVisible();
+    let downloads = 0;
+    page.on("download", () => downloads++);
+    await dialog(page).getByRole("button", { name: "Télécharger le document" }).click();
+    await expect.poll(() => partages(page)).toEqual(["Attestation de formation - Recto.pdf"]);
+    expect(downloads).toBe(0);
   });
 });
