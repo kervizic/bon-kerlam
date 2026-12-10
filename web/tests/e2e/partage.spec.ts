@@ -22,8 +22,9 @@ test.describe("partage des documents (chauffeur)", () => {
     await expect(fen.getByText(/^Valable jusqu'à \d\d:\d\d/)).toBeVisible();
     const lien = (await qr.getAttribute("data-qr-texte"))!;
     expect(lien).toMatch(/^http:\/\/localhost:\d+\/partage\.html\?demo=1#[A-Za-z0-9_-]{43}$/); // racine depuis la bascule
-    if (browserName === "chromium") {
-      // Décodage réel du QR (BarcodeDetector de Chromium) : le générateur local est correct.
+    // Décodage réel du QR (BarcodeDetector : Chromium macOS / Android ; absent du Chromium Linux
+    // de la CI, où seul le contenu du lien est vérifié ci-dessus).
+    if (browserName === "chromium" && (await page.evaluate(() => "BarcodeDetector" in window))) {
       const lu = await qr.evaluate(async (svg) => {
         const img = new Image();
         img.src = "data:image/svg+xml;base64," + btoa(new XMLSerializer().serializeToString(svg));

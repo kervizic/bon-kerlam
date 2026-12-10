@@ -315,7 +315,7 @@ jobs:
   web:
     name: front React web/ (typecheck + lint + Vitest + build + Playwright/axe)
     runs-on: ubuntu-24.04  # Playwright ne gère pas encore ubuntu 26.04 (ubuntu-latest)
-    timeout-minutes: 20
+    timeout-minutes: 40  # trois projets Playwright dont iPhone (WebKit)
     defaults:
       run:
         working-directory: web
@@ -337,7 +337,7 @@ jobs:
       - name: Build (base /react/)
         run: npm run build
       - name: Navigateur Playwright (Chromium)
-        run: npx playwright install --with-deps chromium
+        run: npx playwright install --with-deps chromium webkit
       - name: Smoke e2e + axe (mode démo)
         run: npm run test:e2e
       - name: Rapport Playwright
