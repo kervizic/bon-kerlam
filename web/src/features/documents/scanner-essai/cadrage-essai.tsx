@@ -18,7 +18,7 @@ import {
   borner, deplacer, NOMS_COINS, pivoterCoins, placeLoupe, quadValide, versEcran, versImage, vueAjustee, zoomer, type Pt, type Vue,
 } from "@/lib/logic/scanner-essai";
 import { fileToImageData } from "../scanner-engine";
-import { detecter, pivoterImage, redresser } from "./moteur-scanic";
+import { detecter, pivoterImage, redresser, type Etat } from "./moteur-scanic";
 
 const LOUPE = 120;
 const GROSSISSEMENT = 2.5;
@@ -42,7 +42,8 @@ function plafonner(img: ImageData, max = EXPORT_SIDE): ImageData {
 export default function CadrageEssai({ file, onDone, onReprendre }: { file: File; onDone: (img: ImageData | null) => void; onReprendre?: () => void }) {
   const [img, setImg] = useState<ImageData | null>(null);
   const [coins, setCoins] = useState<Pt[]>([]);
-  const [trouve, setTrouve] = useState<boolean | null>(null);
+  /** null : détection en cours. */
+  const [etat, setEtat] = useState<Etat | null>(null);
   const [confiance, setConfiance] = useState<number | null>(null);
   const [vue, setVue] = useState<Vue | null>(null);
   const [minK, setMinK] = useState(1);
@@ -78,7 +79,7 @@ export default function CadrageEssai({ file, onDone, onReprendre }: { file: File
         const d = await detecter(data);
         if (!vivant) return;
         setCoins(d.coins);
-        setTrouve(d.trouve);
+        setEtat(d.etat);
         setConfiance(d.confiance);
       } catch {
         if (vivant) setErreur("Image illisible : reprenez la photo.");
@@ -235,7 +236,7 @@ export default function CadrageEssai({ file, onDone, onReprendre }: { file: File
             data-testid="cadrage-scene"
             data-largeur={img?.width}
             data-hauteur={img?.height}
-            data-detection={trouve === null ? "en-cours" : trouve ? "trouve" : "bords"}
+            data-detection={etat ?? "en-cours"}
             data-confiance={confiance == null ? undefined : confiance.toFixed(2)}
             className="relative min-h-0 flex-1 touch-none overflow-hidden bg-[#000] pt-[env(safe-area-inset-top)]"
             {...surFond}
@@ -286,16 +287,16 @@ export default function CadrageEssai({ file, onDone, onReprendre }: { file: File
                 style={{ left: posLoupe.x, top: posLoupe.y, width: LOUPE, height: LOUPE }}
               />
             )}
-            {(!img || trouve === null || occupe) && !erreur && (
+            {(!img || etat === null || occupe) && !erreur && (
               <p role="status" className="absolute inset-0 flex items-center justify-center text-sm text-white">
                 {occupe ? "Traitement…" : "Recherche des bords du document…"}
               </p>
             )}
           </div>
           <div className="flex shrink-0 flex-col gap-2 border-t bg-surface-3 px-3 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
-            {(erreur || trouve === false) && (
+            {(erreur || etat === "doute" || etat === "bords") && (
               <p role="status" className="text-sm text-muted-foreground">
-                {erreur ?? "Bords non trouvés : placez les coins à la main."}
+                {erreur ?? (etat === "doute" ? "Bords incertains : vérifiez les coins." : "Bords non trouvés : placez les coins à la main.")}
               </p>
             )}
             <div className="grid grid-cols-3 gap-2">
@@ -305,7 +306,7 @@ export default function CadrageEssai({ file, onDone, onReprendre }: { file: File
               <SecondaryButton leadingIcon={RotateCw} disabled={!img || occupe} onClick={pivoter}>
                 Pivoter
               </SecondaryButton>
-              <BrandButton leadingIcon={Check} loading={occupe} disabled={!img || trouve === null} onClick={() => void valider()}>
+              <BrandButton leadingIcon={Check} loading={occupe} disabled={!img || etat === null} onClick={() => void valider()}>
                 Valider
               </BrandButton>
             </div>
