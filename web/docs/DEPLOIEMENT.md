@@ -545,6 +545,6 @@ l'ancien dossier.
 
 ## Menu du bureau : Lettres, Clients, Entreprise, Réglages (10/12/2026, 13 h 15)
 
-- Commits 0e1d0b9..dbcdece, `/opt/bon-kerlam/react-releases/20261210-131531/`, lien basculé.
+- Commits 0d403a0 et dbcdece, `/opt/bon-kerlam/react-releases/20261210-131531/`, lien basculé.
   Interface seule (aucune migration, aucune écriture en base).
 - Retour : `ln -sfn /opt/bon-kerlam/react-releases/20261210-114931 /opt/bon-kerlam/react`
