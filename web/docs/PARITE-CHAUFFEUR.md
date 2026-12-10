@@ -1575,3 +1575,17 @@ barre du bas. La version React (validée par Manu, « ok » aux 4 choix) :
 - [x] Lettres : glisser vers la gauche, plus de « ⋮ » - Test : glisser-tactile.spec
 - [x] Documents : toucher = visionneuse, glisser = Modifier / Supprimer - Test : glisser-tactile.spec, documents.spec
 - [x] Écran d'un document dans la page, un bouton par face - Test : documents.spec
+
+## Écarts voulus du 09 au 10/12/2026 (bascule, PDF, Signer, filtre, documents, téléchargement)
+
+- [x] bon.kerlam.fr sert l'interface React à la racine depuis la bascule du 09/12/2026 ; lien de partage public `partage.html` à la racine - Test : partage.spec « cocher, créer le lien 1 h… » (forme du lien)
+- [x] PDF de la lettre : maquette v12 validée par Manu (logo vectoriel, tours numérotés, articles une ligne chacun, miniatures de photos, signature sous le nom) - Test : worker test_pdf_v12.py
+- [x] Panneau « Signer » : un bloc par signataire, « Sur place » et « Par mail » côte à côte, un toucher envoie, sans dialogue ; sans e-mail : « E-mail manquant » - Test : signature-flow.test « un bloc par signataire… », « « Par mail » : un toucher envoie… »
+- [x] Liste : filtre des états en liste déroulante à cases (KERTEC), au moins un choix, mémorisé par compte ; une lettre cochée qui sort de la liste est décochée - Test : mes-lv.spec « filtre des états… », « filtre : une lettre cochée… »
+- [x] Documents d'entreprise et de clients (0052) sous les documents personnels, lecture seule, hors réseau, albums feuilletés - Test : documents-partages.spec « sections repliables… », « hors réseau… »
+- [x] Attestation de louageur d'un autre chauffeur jamais lisible (0053, base + fichiers + stockage) - Test : supabase test_0053 « chauffeur A lit sa propre attestation, pas celle de B »
+- [x] Partie Clients = seul dossier du client du bon en cours ; aucune partie Clients sans bon en cours ou sans client ; même règle hors réseau - Test : documents-bon-courant.spec « client A, puis B, puis bon sans client », « onglet Bon jamais ouvert… », « hors réseau… » ; doc-partages.test
+- [x] Section Partages tout en bas, repliée par défaut, nombre affiché, dépliage mémorisé - Test : documents-bon-courant.spec « tout en bas, repliée par défaut… »
+- [x] Partage : documents d'entreprise et du client du bon cochables, rien d'un autre client ; page publique : album feuilletable - Test : documents-bon-courant.spec « entreprise et dossier du client du bon… », « page publique… » ; worker test_partage.py
+- [x] Vignette d'un PDF = sa 1re page (chauffeur et bureau) - Test : documents-bon-courant.spec « vignettes des PDF = 1re page »
+- [x] « Télécharger » : téléchargement direct sur ordinateur (Mac, Windows), feuille de partage sur iPhone / iPad / Android, inconnu = téléchargement ; « Ce document » et « Tous » - Test : file-delivery.test ; visionneuse.spec « ordinateur Mac (Safari)… », « ordinateur Windows (Chrome)… », « iPad… », « mobile avec partage de fichiers… »

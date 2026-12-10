@@ -1413,3 +1413,57 @@ section (`routes.ts` REDIRECTIONS). Ordinateur : menus dans la barre du haut, ba
 sommaire à ancres à gauche (bureau). Téléphone : barre du bas à 4 menus, plus de « Plus ».
 Briques : `components/app/page-section.tsx` (sections, repli mémorisé, recherche par morceaux,
 sommaire), `components/app/menu-lien.tsx`.
+
+## Documents d'entreprise et de clients (migration 0052, Manu 10/12/2026)
+
+Accord de Manu le 10/12/2026 (« ne met pas les vieux doc. vas y go »). Tables
+`bon.documents_partages` (portée `entreprise` ou `client`, type, libellé, dates, chauffeur pour
+l'attestation de louageur) et `bon.documents_partages_fichiers` (album de 1 à 30 fichiers,
+feuilletés dans la visionneuse) ; bucket privé `documents-entreprise`, chemin
+`d/<document>/<fichier>.jpg|pdf` (+ `.thumb.jpg`). Écriture : bureau seul. Le dossier d'un client
+suit le client conservé après une fusion (`bon.client_effectif`). Une seule source : Entreprise >
+Documents et la fiche du client lisent les mêmes lignes. Côté chauffeur : onglet Documents, sous
+ses propres documents, en lecture seule et consultable hors réseau (`partages-store.ts`).
+
+## Documents : client du bon, Partages, partage de tout, vignettes PDF (Manu 10/12/2026)
+
+- Lecture (migration 0053, « Je vois aussi les docs des autres chauffeurs ? ») : un document lié
+  à un chauffeur n'est lisible que par CE chauffeur et par le bureau ; sans chauffeur : tout
+  compte actif. Même règle sur la ligne, ses fichiers et les objets du stockage (donc les liens
+  signés). Compte -> fiche : même e-mail, sans tenir compte de la casse ni des espaces (règle des
+  documents chauffeur, 0037). Fonctions `bon.doc_partage_lisible`, `bon.doc_partage_doc_lisible`,
+  `bon.doc_partage_objet_lisible` (toujours vrai ou faux, jamais inconnu).
+- Partie Clients du chauffeur (« si un client est en cours on n'affiche que le client si pas de
+  client on n'affiche rien des clients ! ») : seul le dossier du client du bon ouvert par l'onglet
+  Bon ; sans bon en cours ou bon sans client, la partie Clients disparaît (ni titre ni message).
+  Filtre d'AFFICHAGE, pas une règle de base. L'onglet Bon publie son bon et son client
+  (`lib/offline/bon-courant.ts`), mémorisés par compte comme les vues mémorisées (empreinte de
+  l'e-mail, vidés à la déconnexion) : même règle hors réseau. Bureau : tous les dossiers.
+- Section Partages (« Passe la section partage a la fin et repliee stp. ») : tout en bas, repliée
+  par défaut (`PageSection` + `useRepli(cle, true)` : on mémorise qu'elle a été DÉPLIÉE), nombre de
+  partages affiché une fois repliée.
+- Partage (« Permet de sélectionner tous les docs en partage pas que les chauffeurs. ») : la
+  sélection propose aussi, non cochés, les documents d'entreprise et de clients que l'écran
+  montre (`partagesAffiches`, même liste que l'écran). Worker : `doc_ids` peut mêler les deux
+  sortes ; création refusée si l'auteur ne peut pas lire un document (règle de 0053) ; sans
+  document personnel, le partage est celui de son auteur. Page publique : titre + une face par
+  fichier (`f1`, `f2`… feuilletables), lus dans `documents-entreprise`. Pas de migration 0054
+  (le worker lisait déjà ces tables).
+- Vignettes PDF (« Pourquoi les PDF sont pas de miniature ? ») : 1re page rendue au dépôt par
+  PDF.js, 360 px, JPEG 0,75, enregistrée en `<fichier>.thumb.jpg` comme une photo ; icône
+  seulement pendant le chargement ou sans vignette. Le bureau ne télécharge plus les originaux
+  pour afficher la liste (miniatures seules) ; le chauffeur garde les originaux en cache pour le
+  hors réseau. Rattrapage des 14 PDF déjà déposés : script serveur (pypdfium2, même gabarit),
+  vignettes seules, sans écraser.
+
+## « Télécharger » : téléchargement direct sur ordinateur (Manu 10/12/2026)
+
+Symptôme : sur Mac / Safari, « Télécharger » ouvrait la feuille de partage (aucun « Enregistrer
+sur le Mac »). Cause : « partage de fichiers possible » pris pour « mobile ». Correctif porté de
+kertec.fr (de6042e) dans `lib/file-delivery.ts` : `isMobileDevice(env)` pure, `currentDeviceEnv()`
+seul lecteur de l'appareil, décision unique `deliveryModeFiles` (partage seulement si blob en
+main ET mobile ET partage de fichiers possible ; sinon téléchargement ; inconnu = ordinateur).
+Visionneuse : « Ce document » et « Tous (n) » (ZIP) passent par elle. iOS : partage appelé
+synchroniquement dans le toucher, annulation = rien, autre échec = téléchargement. `sharePdf`
+(inutilisé) retiré. Reste un partage VOLONTAIRE : « Envoyer le lien » du partage de documents
+(lien, pas fichier).

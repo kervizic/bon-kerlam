@@ -249,6 +249,7 @@ l'ancien dossier.
 - /react/ : `20261208-133609`.
 - Retours arrière :
   - worker : `docker tag ghcr.io/kervizic/bon-kerlam-worker:0.1.0-beta.38-avant-0045 ghcr.io/kervizic/bon-kerlam-worker:0.1.0-beta.38 && cd /opt/bon-kerlam/deploy && docker compose up -d --no-deps worker`
+    (Vérifié le 10/12/2026 : cette image n'existe plus sur le serveur, ce retour arrière du worker n'est plus possible ; retour possible : voir la dernière section.)
   - base : `supabase/down/0046_down.sql` puis `0045_down.sql` (et effacer leurs
     lignes de meta.schema_migrations) ; dernier recours : pg_restore de la sauvegarde ;
   - site : lien vers `20261208-122524`.
@@ -352,6 +353,7 @@ l'ancien dossier.
 - Retours arrière :
   - site : `ln -sfn /opt/bon-kerlam/react-releases/20261209-085856 /opt/bon-kerlam/react`
   - worker : `docker tag ghcr.io/kervizic/bon-kerlam-worker:0.1.0-beta.38-avant-0047 ghcr.io/kervizic/bon-kerlam-worker:0.1.0-beta.38 && cd /opt/bon-kerlam/deploy && docker compose up -d --no-deps worker`
+    (Vérifié le 10/12/2026 : cette image n'existe plus sur le serveur, ce retour arrière du worker n'est plus possible ; retour possible : voir la dernière section.)
   - base : `supabase/down/0047_down.sql` (psql dans bon-db) ; dernier recours : pg_restore de la sauvegarde.
 
 ## Retouches icônes / partage / panneaux du bas (09/12/2026, 10 h 11)
@@ -375,6 +377,7 @@ l'ancien dossier.
 - Retours arrière :
   - site : `ln -sfn /opt/bon-kerlam/react-releases/20261209-101055 /opt/bon-kerlam/react`
   - worker : `docker tag ghcr.io/kervizic/bon-kerlam-worker:0.1.0-beta.38-avant-0048 ghcr.io/kervizic/bon-kerlam-worker:0.1.0-beta.38 && cd /opt/bon-kerlam/deploy && docker compose up -d --no-deps worker`
+    (Vérifié le 10/12/2026 : cette image n'existe plus sur le serveur, ce retour arrière du worker n'est plus possible ; retour possible : voir la dernière section.)
   - base : `supabase/down/0048_down.sql` ; dernier recours : pg_restore de la sauvegarde.
 
 ## Uniformisation par briques partagées (09/12/2026, 11 h 38)
@@ -430,6 +433,7 @@ l'ancien dossier.
 - Retours arrière :
   - interface + nginx : `cp /opt/bon-kerlam/backups/20261209-142113-bascule/nginx-bon.kerlam.fr /etc/nginx/sites-available/bon.kerlam.fr && tar -xzf /opt/bon-kerlam/backups/20261209-142113-bascule/front.tgz -C /opt/bon-kerlam && ln -sfn /opt/bon-kerlam/react-releases/20261209-135220 /opt/bon-kerlam/react && nginx -t && systemctl reload nginx`
   - worker : `docker tag ghcr.io/kervizic/bon-kerlam-worker:0.1.0-beta.38-avant-bascule ghcr.io/kervizic/bon-kerlam-worker:0.1.0-beta.38 && cd /opt/bon-kerlam/deploy && docker compose up -d --no-deps worker`
+    (Vérifié le 10/12/2026 : cette image n'existe plus sur le serveur, ce retour arrière du worker n'est plus possible ; retour possible : voir la dernière section.)
   - base : `supabase/down/0049_down.sql` (psql dans bon-db), puis numéros depuis documents-numero.csv ; dernier recours pg_restore de bon-db-avant-0049.dump.
 
 ## Barre de la Liste cliquable (09/12/2026, 14 h 53)
@@ -548,3 +552,26 @@ l'ancien dossier.
 - Commits 0d403a0 et dbcdece, `/opt/bon-kerlam/react-releases/20261210-131531/`, lien basculé.
   Interface seule (aucune migration, aucune écriture en base).
 - Retour : `ln -sfn /opt/bon-kerlam/react-releases/20261210-114931 /opt/bon-kerlam/react`
+
+## Documents (0053, client du bon, Partages, partage de tout, vignettes PDF) et « Télécharger » (10/12/2026, 14 h 43)
+
+- Accords de Manu : 0053 (« 1 oui je pensais qu'on avait deja validé! ») ; partage de tous les
+  documents et vignettes PDF (« go », 10/12/2026). CI : tests SQL, worker, pile réelle verts ;
+  front : 777 tests verts, 3 tests de glisser du projet iPhone en échec sur le WebKit Linux de la
+  CI seulement (verts en local sur WebKit macOS).
+- Sauvegarde : `/opt/bon-kerlam/backups/20261210-140336-0053-partage-vignettes/` (base.dump
+  vérifié par pg_restore -l, comptes avant, objets avant / après, image worker d'avant,
+  RETOUR-ARRIERE.txt).
+- Base : migration `0053_documents_partages_chauffeur` (empreinte 2b064f2b4202). Contrôles par
+  rôle simulé : chauffeur A 10 documents dont sa propre attestation, chauffeur B 9 (aucune
+  attestation d'un autre), bureau 12, sans session 0 ; mêmes résultats sur fichiers et stockage.
+  Comptes inchangés : 33 lettres, 49 tours, 32 clients, 12 documents partagés, 14 fichiers.
+- Worker : image `ghcr.io/kervizic/bon-kerlam-worker:0.1.0-beta.44-partage` (commit 675b1e1),
+  aussi étiquetée `0.1.0-beta.38` ; ancienne image en `0.1.0-beta.38-avant-partage`. Sain.
+- Stockage : 14 vignettes `.thumb.jpg` ajoutées dans `documents-entreprise` (rattrapage des PDF
+  déposés le matin), aucun original modifié ni supprimé ; liste : `vignettes-ecrites.txt`.
+- Interface : commit 42934a1, `/opt/bon-kerlam/react-releases/20261210-144332/`, lien basculé.
+- Retours :
+  - base : `docker exec -i bon-db psql -U postgres -d postgres -v ON_ERROR_STOP=1 < supabase/down/0053_down.sql`
+  - worker : `docker tag ghcr.io/kervizic/bon-kerlam-worker:0.1.0-beta.38-avant-partage ghcr.io/kervizic/bon-kerlam-worker:0.1.0-beta.38 && cd /opt/bon-kerlam/deploy && docker compose up -d --no-deps worker`
+  - interface : `ln -sfn /opt/bon-kerlam/react-releases/20261210-131531 /opt/bon-kerlam/react`

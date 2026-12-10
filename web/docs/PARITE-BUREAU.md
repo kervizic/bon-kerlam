@@ -4,27 +4,35 @@ Liste de contrôle de la migration React (`web/`) contre la source de vérité `
 (`app.js` 1513-1570, 3900-5226, 5786-5877, `index.html`), `CHANGELOG.md` et `README.md`.
 Même méthode que `PARITE-CHAUFFEUR.md` : une ligne = une règle vérifiable ; on coche
 `- [x]` seulement quand un test automatisé la couvre, avec « Test : ».
-Total : 84 items.
+Total : 84 items à l'origine (dont 12 retirés le 10/12/2026 avec Tableau de bord et Planning) + 5 pour le menu du bureau.
 Les numéros de ligne renvoient à `front/` au commit e9229c5 (beta.38.2).
+
+> Mise à jour du 10/12/2026 : le menu du bureau est regroupé (Lettres · Clients · Entreprise ·
+> Réglages, voir « Menu du bureau » en fin de document). Tableau de bord (B02) et Planning (B04)
+> sont RETIRÉS à la demande de Manu ; leurs lignes restent pour mémoire, barrées et décochées.
+> Les autres écrans vivent désormais en sections : Clients > Clients, Articles, Prestations,
+> Sites et chantiers (Sites + Projets) ; Entreprise > Équipe (Chauffeurs + Utilisateurs),
+> Documents, Camions. Leurs règles B05 à B14 restent valables à ce nouvel endroit.
 
 ## B01 Accès, vue Bureau et navigation
 
 - [x] Sélecteur Chauffeur / Bureau visible seulement pour un compte qui a les deux rôles ; un compte bureau seul est en vue Bureau, un chauffeur seul en vue Chauffeur - Source : app.js:613-651 - Test : app-shell.test (coquille) + view-mode
-- [x] Accueil de la vue Bureau = Tableau de bord ; une route bureau ouverte bascule la vue en Bureau et la mémorise - Source : app.js:651 - Test : app-shell.test « une route bureau bascule la vue en Bureau »
-- [x] Menu bureau : Tableau de bord, Lettres de voiture, Planning, Projets, Clients, Sites, Camions, Chauffeurs, Articles, Prestations, Utilisateurs, puis Mes documents et Réglages - Source : app.js:570 - Test : routes.ts ROUTES + capture bureau-dashboard
+- [x] Accueil de la vue Bureau = Lettres (Tableau de bord retiré le 10/12/2026) ; une route bureau ouverte bascule la vue en Bureau et la mémorise - Source : app.js:651 - Test : app-shell.test « une route bureau bascule la vue en Bureau »
+- [x] Menu bureau (10/12/2026) : Lettres, Clients, Entreprise, Réglages ; anciennes adresses redirigées vers leur section - Source : décision Manu 09/12/2026 - Test : menu-bureau.spec « ordinateur : menus en haut à gauche… », « ancienne adresse #/… » ; routes.test
 - [x] Un compte sans rôle bureau ne voit aucun écran bureau (route bureau = retour à l'accueil chauffeur) - Source : app.js:613 - Test : bureau-referentiels.spec « compte chauffeur seul »
-- [x] Barre du bas mobile en vue Bureau : Tableau de bord, Lettres, Planning, puis « Plus » - Source : index.html - Test : routes.ts BOTTOM_BAR + capture bureau-planning-mobile
+- [x] Barre du bas mobile en vue Bureau : Lettres, Clients, Entreprise, Réglages, plus de « Plus » - Source : décision Manu 09/12/2026 - Test : menu-bureau.spec « téléphone : barre du bas… »
 
-## B02 Tableau de bord
+## B02 Tableau de bord (RETIRÉ le 10/12/2026)
 
-- [x] Titre « Bonjour <nom ou e-mail>. » - Source : app.js:1517 - Test : bureau-ecrans.spec « Tableau de bord… »
-- [x] Cartes chauffeur (accès Aujourd'hui / Mes lettres) visibles seulement si le compte a le rôle chauffeur - Source : app.js:1519 - Test : bureau-ecrans.spec « compte bureau seul : pas de cartes chauffeur »
-- [x] Bloc bureau visible seulement avec le rôle bureau - Source : app.js:1520 - Test : dashboard-planning.tsx (enabled: bureau)
-- [x] Trois tuiles : « Lettres de voiture aujourd'hui » (lettres du jour), « Camions actifs », « Chauffeurs actifs » - Source : app.js:1534 - Test : bureau-ecrans.spec « Tableau de bord… »
-- [x] Alertes d'échéance : contrôle technique et chronotachygraphe des camions actifs, FCO / code 95 et carte conducteur des chauffeurs présents (sans date de sortie) - Source : app.js:1541-1557 - Test : bureau-logic.test « alertes du tableau de bord »
-- [x] Seuil d'alerte = réglage `alerte_jours` (60 par défaut) ; échéances triées de la plus urgente à la plus lointaine - Source : app.js:716 / 1563 - Test : bureau-logic.test « alerte_jours »
-- [x] Ligne d'alerte : sujet (« Camion <immat> » ou nom du chauffeur), libellé, date JJ/MM/AAAA et « (N j) » ; expirée en rouge, proche en orange, lisible en clair et en sombre - Source : app.js:1564 - Test : bureau-ecrans.spec axe clair / sombre + capture bureau-dashboard
-- [x] Aucune alerte : « Aucune échéance proche. » - Source : app.js:1559 - Test : dashboard-planning.tsx
+Écran retiré à la demande de Manu (menu du bureau) ; l'ancienne adresse mène à Lettres - Test : menu-bureau.spec « ancienne adresse #/dashboard ».
+- [ ] ~~Titre « Bonjour <nom ou e-mail>. »~~ (retiré)
+- [ ] ~~Cartes chauffeur (accès Aujourd'hui / Mes lettres) visibles seulement si le compte a le rôle chauffeur~~ (retiré)
+- [ ] ~~Bloc bureau visible seulement avec le rôle bureau~~ (retiré)
+- [ ] ~~Trois tuiles : « Lettres de voiture aujourd'hui » (lettres du jour), « Camions actifs », « Chauffeurs actifs »~~ (retiré)
+- [ ] ~~Alertes d'échéance : contrôle technique et chronotachygraphe des camions actifs, FCO / code 95 et carte conducteur des chauffeurs présents (sans date de sortie)~~ (retiré)
+- [ ] ~~Seuil d'alerte = réglage `alerte_jours` (60 par défaut) ; échéances triées de la plus urgente à la plus lointaine~~ (retiré)
+- [ ] ~~Ligne d'alerte : sujet (« Camion <immat> » ou nom du chauffeur), libellé, date JJ/MM/AAAA et « (N j) » ; expirée en rouge, proche en orange, lisible en clair et en sombre~~ (retiré)
+- [ ] ~~Aucune alerte : « Aucune échéance proche. »~~ (retiré)
 
 ## B03 Lettres de voiture (toutes)
 
@@ -35,12 +43,13 @@ Les numéros de ligne renvoient à `front/` au commit e9229c5 (beta.38.2).
 - [x] Lettre signée immuable : ni modification, ni suppression, ni annulation ; seul le PDF est proposé - Source : CHANGELOG beta.6 - Test : lv-list-logic (isSignable) + immutabilité chauffeur
 - [x] Signature déjà en cours : « Renvoyer le lien » / « Annuler et recommencer » - Source : CHANGELOG beta.33 - Test : signature-flow.tsx (même flux)
 
-## B04 Planning
+## B04 Planning (RETIRÉ le 10/12/2026)
 
-- [x] Liste des lettres préparées (`listPlanningLv`) ; vide : « Aucune lettre de voiture préparée. » - Source : app.js:3961-3976 - Test : bureau-ecrans.spec « Planning… »
-- [x] Carte : titre = numéro, sinon « Lettre de voiture préparée - <date> » ; sous-titre = client du projet, sinon « Client non défini » - Source : app.js:3986-3992 - Test : capture bureau-planning
-- [x] Champs enregistrés à la volée : Date, Camion, Chauffeur, Projet - Source : app.js:3995-4012 - Test : capture bureau-planning
-- [x] Case « Envoyer » par lettre, compteur « N sélectionnée(s) », bouton d'envoi groupé désactivé à 0 - Source : app.js:3980-3984 / 4022 - Test : bureau-ecrans.spec « Planning : sélection, compteur, envoi groupé »
+Écran retiré à la demande de Manu (menu du bureau) ; l'ancienne adresse mène à Lettres - Test : menu-bureau.spec « ancienne adresse #/planning ».
+- [ ] ~~Liste des lettres préparées (`listPlanningLv`) ; vide : « Aucune lettre de voiture préparée. »~~ (retiré)
+- [ ] ~~Carte : titre = numéro, sinon « Lettre de voiture préparée - <date> » ; sous-titre = client du projet, sinon « Client non défini »~~ (retiré)
+- [ ] ~~Champs enregistrés à la volée : Date, Camion, Chauffeur, Projet~~ (retiré)
+- [ ] ~~Case « Envoyer » par lettre, compteur « N sélectionnée(s) », bouton d'envoi groupé désactivé à 0~~ (retiré)
 
 ## B05 Projets
 
@@ -176,6 +185,9 @@ Les numéros de ligne renvoient à `front/` au commit e9229c5 (beta.38.2).
 
 ## Navigation bureau après les retouches du 08/12/2026
 
+> Dépassé depuis le 10/12/2026 : voir « Menu du bureau » ci-dessous (plus de Tableau, de Planning
+> ni de « Plus »).
+
 - [x] Barre du bas bureau inchangée : Tableau, Lettres, Planning + « Plus » (menu complet) - Test : coquille.spec « barre du bas bureau »
 - Libellés devenus incohérents, NON renommés (à arbitrer par Manu) : cartes du
   tableau de bord « Lettre de voiture du jour / Ouvrir la lettre de voiture
@@ -184,3 +196,11 @@ Les numéros de ligne renvoient à `front/` au commit e9229c5 (beta.38.2).
 
 - [x] Lettres bureau (mobile) : glisser, plus de « ⋮ » ; tableau : icônes dans la ligne - Test : glisser-tactile.spec, bureau-ecrans.spec
 - [x] Sites terminés : « Rouvrir le site » sans menu flottant - Test : bureau-clients-sites.spec
+
+## Menu du bureau (10/12/2026)
+
+- [x] Pages à sections : sommaire à ancres sur ordinateur, adresse par section (lien direct, retour arrière), repli mémorisé, nombre une fois repliée, recherche par section par morceaux - Test : menu-bureau.spec « ancre = défilement… », « repli mémorisé… », « recherche par section… »
+- [x] Entreprise > Équipe : une ligne par personne (fiche chauffeur + accès du compte rapprochés par e-mail) - Test : menu-bureau.spec « Entreprise : Équipe une ligne par personne… »
+- [x] Entreprise > Documents et fiche client : mêmes documents (0052), ajout / modification / suppression par le bureau - Test : menu-bureau.spec « Documents : même document… » ; documents-partages.spec « nouveau document d'entreprise… »
+- [x] Le bureau voit tous les dossiers clients et toutes les attestations (0053) ; vignette 1re page des PDF, sans télécharger les originaux - Test : documents-bon-courant.spec « bureau : tous les dossiers… », « vignettes des PDF… » ; supabase test_0053 « bureau lit tout »
+- [x] « Télécharger » de la visionneuse : téléchargement direct sur ordinateur - Test : visionneuse.spec « ordinateur Mac (Safari)… »
