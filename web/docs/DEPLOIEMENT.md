@@ -618,3 +618,9 @@ l'ancien dossier.
   inchangés (3,87 Mo).
 - CI (après relance des jobs en échec) : 857 verts ; restent les tests de glisser iPhone connus.
 - Retour : `ln -sfn /opt/bon-kerlam/react-releases/20261210-174855 /opt/bon-kerlam/react`
+
+## Scanner essai : icônes seules, croix discrète (10/12/2026, soir)
+
+- Retour (écrit avant la bascule) : `ln -sfn /opt/bon-kerlam/react-releases/20261210-194414 /opt/bon-kerlam/react`
+- Commit 9a409a0, `/opt/bon-kerlam/react-releases/20261210-202619/`, lien basculé, version.json du 10/12 19:03 UTC. Interface seule, écrans de l'essai seulement. CI : 865 verts ; échecs
+  seulement sur les 3 tests de glisser iPhone connus (WebKit Linux).
