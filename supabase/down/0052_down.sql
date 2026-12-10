@@ -21,6 +21,7 @@ DROP FUNCTION IF EXISTS bon.trg_documents_partages_fichiers_purge();
 DROP FUNCTION IF EXISTS bon.trg_documents_partages_fichiers_check();
 DROP FUNCTION IF EXISTS bon.trg_documents_partages_check();
 DROP FUNCTION IF EXISTS bon.doc_partage_objet_ok(text);
+DROP FUNCTION IF EXISTS bon.client_effectif(bigint);
 DROP FUNCTION IF EXISTS bon.doc_partage_path_ok(text, uuid);
 DELETE FROM meta.schema_migrations WHERE version = '0052_documents_partages';
 NOTIFY pgrst, 'reload schema';

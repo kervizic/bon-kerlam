@@ -85,14 +85,11 @@ def test_chauffeur_ne_peut_pas_ecrire(conn, actors):
     as_user(conn, actors["chauffeur"])
     with conn.cursor() as cur:
         with pytest.raises(psycopg.errors.InsufficientPrivilege):
-            _doc(cur)
-    conn.rollback()
-    as_user(conn, actors["bureau"])
-    with conn.cursor() as cur:
-        doc = _doc(cur)
-        _fichier(cur, doc)
-    as_user(conn, actors["chauffeur"])
-    with conn.cursor() as cur:
+            with conn.transaction():
+                _doc(cur)
+        with pytest.raises(psycopg.errors.InsufficientPrivilege):
+            with conn.transaction():
+                _fichier(cur, doc, 5)
         cur.execute("UPDATE api.documents_partages SET libelle = 'X' WHERE id = %s", (doc,))
         assert cur.rowcount == 0
         cur.execute("DELETE FROM api.documents_partages WHERE id = %s", (doc,))
@@ -133,31 +130,29 @@ def test_album_chemins_plafond_et_ordre(conn, actors):
     with conn.cursor() as cur:
         doc = _doc(cur)
         autre = _doc(cur, type_="duer")
+        # Chemin d'un autre document : refusé.
         with pytest.raises(psycopg.errors.CheckViolation):
-            cur.execute(
-                "INSERT INTO api.documents_partages_fichiers (document_id, path) VALUES (%s, %s)",
-                (doc, f"d/{autre}/{uuid.uuid4()}.jpg"),
-            )
-    conn.rollback()
-    as_user(conn, actors["bureau"])
-    with conn.cursor() as cur:
-        doc = _doc(cur)
-        ids = [_fichier(cur, doc, i)[0] for i in range(30)]
+            with conn.transaction():
+                cur.execute(
+                    "INSERT INTO api.documents_partages_fichiers (document_id, path) VALUES (%s, %s)",
+                    (doc, f"d/{autre}/{uuid.uuid4()}.jpg"),
+                )
+        # 30 fichiers au plus.
+        for i in range(30):
+            _fichier(cur, autre, i)
         with pytest.raises(psycopg.errors.CheckViolation):
-            _fichier(cur, doc, 30)
-    conn.rollback()
-    as_user(conn, actors["bureau"])
-    with conn.cursor() as cur:
-        doc = _doc(cur)
+            with conn.transaction():
+                _fichier(cur, autre, 30)
+        # Ordre modifiable, fichier non déplaçable.
         f1, _ = _fichier(cur, doc, 0)
         f2, _ = _fichier(cur, doc, 1)
         cur.execute("UPDATE api.documents_partages_fichiers SET ordre = 5 WHERE id = %s", (f1,))
         cur.execute("SELECT id FROM api.documents_partages_fichiers WHERE document_id = %s ORDER BY ordre", (doc,))
         assert [r[0] for r in cur.fetchall()] == [uuid.UUID(f2), uuid.UUID(f1)]
         with pytest.raises(psycopg.errors.CheckViolation):
-            cur.execute("UPDATE api.documents_partages_fichiers SET path = %s WHERE id = %s",
-                        (f"d/{doc}/{uuid.uuid4()}.jpg", f1))
-    assert len(ids) == 30
+            with conn.transaction():
+                cur.execute("UPDATE api.documents_partages_fichiers SET path = %s WHERE id = %s",
+                            (f"d/{doc}/{uuid.uuid4()}.jpg", f1))
 
 
 def test_purge_fichier_et_cascade(conn, actors):
