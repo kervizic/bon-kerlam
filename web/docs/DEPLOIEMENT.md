@@ -575,3 +575,21 @@ l'ancien dossier.
   - base : `docker exec -i bon-db psql -U postgres -d postgres -v ON_ERROR_STOP=1 < supabase/down/0053_down.sql`
   - worker : `docker tag ghcr.io/kervizic/bon-kerlam-worker:0.1.0-beta.38-avant-partage ghcr.io/kervizic/bon-kerlam-worker:0.1.0-beta.38 && cd /opt/bon-kerlam/deploy && docker compose up -d --no-deps worker`
   - interface : `ln -sfn /opt/bon-kerlam/react-releases/20261210-131531 /opt/bon-kerlam/react`
+
+## Vue chauffeur : seulement sa propre attestation (10/12/2026, 15 h 26)
+
+- Commit ce01f3e, `/opt/bon-kerlam/react-releases/20261210-152601/`, lien basculé. Interface seule.
+- Retour : `ln -sfn /opt/bon-kerlam/react-releases/20261210-144332 /opt/bon-kerlam/react`
+
+## Bureau en cartes, « Ajouter … », « Ajouter une personne », migration 0054 (10/12/2026, 15 h 59)
+
+- Accord de Manu pour 0054 (« ok »). Sauvegarde : `/opt/bon-kerlam/backups/20261210-152621-0054-utilisateurs-roles/`
+  (base.dump vérifié, comptes avant, RETOUR-ARRIERE.txt).
+- Base : `0054_utilisateurs_roles` (empreinte ff9e449eb312). Contrôles : bureau lit 8 comptes, 8 avec
+  rôles ; un chauffeur ne lit que sa ligne ; 33 lettres, 49 tours, 32 clients, 8 comptes inchangés.
+- Interface : commit 5b051b9, `/opt/bon-kerlam/react-releases/20261210-155945/`, lien basculé.
+  CI : 794 tests verts ; échecs seulement sur les tests de glisser du projet iPhone dans le WebKit
+  Linux de la CI (verts en local sur WebKit macOS, 199/199).
+- Retours :
+  - base : `docker exec -i bon-db psql -U postgres -d postgres -v ON_ERROR_STOP=1 < supabase/down/0054_down.sql`
+  - interface : `ln -sfn /opt/bon-kerlam/react-releases/20261210-152601 /opt/bon-kerlam/react`

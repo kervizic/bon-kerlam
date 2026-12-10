@@ -1467,3 +1467,37 @@ Visionneuse : « Ce document » et « Tous (n) » (ZIP) passent par elle. iOS : 
 synchroniquement dans le toucher, annulation = rien, autre échec = téléchargement. `sharePdf`
 (inutilisé) retiré. Reste un partage VOLONTAIRE : « Envoyer le lien » du partage de documents
 (lien, pas fichier).
+
+## Vue chauffeur : seulement SA propre attestation, même avec le rôle bureau (Manu 10/12/2026)
+
+« dans l'appli chauffeur on est d'accord que les gens qui on bureau ne voient que leur doc ? ».
+La base (0053) renvoie tout à un compte qui a le rôle bureau : dans la vue CHAUFFEUR, l'écran et
+la sélection d'un partage ne gardent une attestation nominative que si c'est celle de la fiche
+chauffeur liée au compte (même e-mail) ; fiche inconnue = aucune. Fiche mémorisée par compte
+(`publierMaFiche` / `useMaFiche`, `lib/offline/bon-courant.ts`) pour le hors réseau. Vue bureau :
+tout, inchangé. Constat sur la version 20261210-144332 : les trois attestations (toutes chez
+Franciliane) restaient visibles, le filtre « client du bon » ne les distinguait pas.
+
+## Bureau en cartes, proposition A (Manu 10/12/2026, après-midi)
+
+- « Saute les menus de gauche il sont inutile » : plus de sommaire ; page centrée, 1 100 px au plus.
+- « Il faut mieux delimiter chaque section » : `PageSection` dans une `SectionsPage` = carte bordée,
+  en-tête entier qui replie (chevron, titre, nombre en pastille), recherche en 1re ligne de la
+  carte ; `SousSection` pour le 2e niveau (Documents : Entreprise puis un dossier par client ;
+  Sites et chantiers : Projets). La section Partages du chauffeur garde l'en-tête Replier / Déplier.
+- « les nouveau et ajouter sont tous diferant !!! » : brique `AjouterButton` (contour, sans « + »),
+  libellé typé `Ajouter ${string}`, dans l'en-tête (droite sur ordinateur, dessous sur téléphone),
+  visible repliée ; la section s'ouvre sur l'élément ajouté (`ouvrirSur`). Sites : bouton placé
+  dans l'en-tête de la carte par un emplacement (`useEmplacementAction`).
+- « C'est pas la meme chause ? » : « Ajouter une personne », fiche unique (nom, prénom, mobile,
+  e-mail, rôle), compte PUIS fiche chauffeur, compte annulé si la fiche échoue, e-mail déjà pris
+  refusé (`personne-logic.ts`). Aucun mail : un compte est une ligne de liste blanche.
+- Migration 0054 : `roles` ajouté à la vue `api.utilisateurs` (colonne Accès vide, création
+  impossible). Lecture : bureau ou son propre compte ; écriture : bureau (inchangé).
+- « Eneleve le titre de la page » : titres de Lettres, Clients, Entreprise, Réglages réservés aux
+  lecteurs d'écran (Documents garde le sien).
+- « Pourquoi le bandeau ne respecete pas la charte graphique ? » : `MenuLien` inactif = icône
+  seule grise 24 px (cible 48 px, nom au survol et lu), menu ouvert = icône + libellé orange ;
+  la bascule Chauffeur / Bureau suivait déjà cette règle.
+- Réglages : blocs déjà bordés, communs à la vue chauffeur, laissés tels quels (la vue chauffeur
+  ne devait pas changer).
