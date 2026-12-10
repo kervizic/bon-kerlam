@@ -609,3 +609,12 @@ l'ancien dossier.
   de prise de vue de l'essai ; « Photothèque » (images) et « Fichiers » (PDF) toujours visibles.
 - Commit afaf506, `/opt/bon-kerlam/react-releases/20261210-174855/`, lien basculé. CI : 853 verts ; échecs seulement sur les 3 tests de glisser iPhone (WebKit Linux).
 - Retour : `ln -sfn /opt/bon-kerlam/react-releases/20261210-165941 /opt/bon-kerlam/react`
+
+## Scanner essai : cartes plastifiées (10/12/2026, 19 h 44)
+
+- Commit 5d21400, `/opt/bon-kerlam/react-releases/20261210-194414/`, lien basculé. Interface seule,
+  derrière l'interrupteur « Nouveau scanner (essai) ». Mesure : 8/48 -> 44/48 cartes fabriquées
+  détectées à 3 % près. Écran de cadrage 95 -> 101 Ko (41 Ko gzip) ; démarrage et précache
+  inchangés (3,87 Mo).
+- CI (après relance des jobs en échec) : 857 verts ; restent les tests de glisser iPhone connus.
+- Retour : `ln -sfn /opt/bon-kerlam/react-releases/20261210-174855 /opt/bon-kerlam/react`

@@ -1522,3 +1522,22 @@ fait ? » puis « ok » ; « la prise de photo ne permet pas de mettre le flash 
 - Caméra dans la page (`camera-essai.tsx`) : bouton Lampe si la piste annonce `torch`.
 - Poids : démarrage inchangé (+1 Ko), précache 3,77 Mo -> 3,87 Mo ; cadrage 94 Ko (39 Ko gzip)
   et caméra 4 Ko, chargés à la demande.
+
+## Scanner essai : cartes plastifiées (Manu 10/12/2026, soir)
+
+« Le calibrage auto a du mal mais ca fonctionne », « carte plastifié ». Mesure sur 48 cartes
+FABRIQUÉES (format 85,6 × 54 mm, coins arrondis, reflet, fond proche, bureau encombré, biais,
+main, faible lumière ; `tests/e2e/helpers/cartes-essai.ts`), sous la CSP du site :
+8/48 coins justes à 3 % près avant, 44/48 après (`tests/e2e/mesure-cartes.spec.ts`, seuils ≥ 40/48,
+≥ 5/8 par scène, écart médian ≤ 1,5 %).
+- Candidats : droites de l'image (Hough orientée par le gradient, contours en COULEUR sur l'image
+  lissée, `lib/logic/scanner-lignes.ts`) assemblées en quadrilatères, plus les passes de Scanic
+  (brute, lissée, faible contraste toujours ; trois autres seulement sans candidat excellent).
+- Note (`lib/logic/scanner-note.ts`) : appui des quatre côtés sur un vrai bord (gradient fort ET
+  changement de couleur de part et d'autre : un trait fin du fond ne compte pas), format carte
+  ou A4 pour départager seulement (poids 0,2, tolérance élargie en biais), taille, côtés
+  cohérents ; classement rapide (16 points par côté) puis note complète des 16 meilleurs.
+- Doute : meilleur candidat rentré de 2 % et « Bords incertains : vérifiez les coins. » ; rien de
+  plausible : coins aux bords, comme avant. Délai maximal inchangé (4 s).
+- Essayé et non retenu : affinage des côtés à quelques pixels (aucun gain mesuré) ; détecteur ML
+  de Scanic et cœur WebAssembly (CSP du site, chargement externe).
