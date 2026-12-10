@@ -23,7 +23,7 @@ export const SCREENS: Screen[] = [
     ready: async (p) => {
       await p.getByRole("listitem").filter({ hasText: "KER-03042" }).getByRole("checkbox").click();
       await p.getByRole("region", { name: "Sélection" }).getByRole("button", { name: "Signer" }).click();
-      await p.getByRole("button", { name: "Signer sur ce téléphone" }).click();
+      await p.getByRole("button", { name: /^Signer sur place/ }).first().click();
       await p.getByRole("dialog", { name: "Signature du client" }).getByText("KER-03042").first().waitFor();
     },
   },
@@ -57,11 +57,20 @@ export function screenUrl(s: Screen, theme: "clair" | "sombre"): string {
 
 /** Liste : affiche exactement ces états (interrupteurs « À signer / Signées / Annulées »). */
 export async function etatsLettres(page: import("@playwright/test").Page, voulus: Array<"À signer" | "Signées" | "Annulées">, opts: { tap?: boolean } = {}) {
-  const groupe = page.getByRole("group", { name: "États affichés" });
-  const appuyer = (n: string) => (opts.tap ? groupe.getByRole("button", { name: n, exact: true }).tap() : groupe.getByRole("button", { name: n, exact: true }).click());
+  // Filtre à choix multiples (Manu 10/12/2026) : champ « États affichés » -> panneau de cases.
+  await page.getByRole("button", { name: /^États affichés : / }).click();
+  const panneau = page.getByRole("dialog", { name: "États affichés" });
+  const cocher = async (n: string) => {
+    const c = panneau.getByRole("checkbox", { name: n, exact: true });
+    if (opts.tap) await c.tap();
+    else await c.click();
+  };
+  const etat = async (n: string) => (await panneau.getByRole("checkbox", { name: n, exact: true }).getAttribute("aria-checked")) === "true";
   const tous = ["À signer", "Signées", "Annulées"] as const;
-  for (const n of voulus) if ((await groupe.getByRole("button", { name: n, exact: true }).getAttribute("aria-pressed")) !== "true") await appuyer(n);
-  for (const n of tous) if (!voulus.includes(n) && (await groupe.getByRole("button", { name: n, exact: true }).getAttribute("aria-pressed")) === "true") await appuyer(n);
+  for (const n of voulus) if (!(await etat(n))) await cocher(n);
+  for (const n of tous) if (!voulus.includes(n) && (await etat(n))) await cocher(n);
+  await page.keyboard.press("Escape");
+  await panneau.waitFor({ state: "hidden" });
 }
 
 /**

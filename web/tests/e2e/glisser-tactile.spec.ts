@@ -71,7 +71,7 @@ test.describe("listes : glisser vers la gauche, sans « ⋮ »", () => {
     await expect(l.locator('[data-action="pdf"]')).toBeInViewport();
     await etatsLettres(page, ["Annulées"], { tap: true });
     await etatsLettres(page, ["À signer"], { tap: true });
-    await expect(page.getByRole("button", { name: "À signer", exact: true })).toHaveAttribute("aria-pressed", "true");
+    await expect(page.getByRole("button", { name: /^États affichés : / })).toHaveText("À signer");
   });
 
   test("lettres bureau à 360 px : états et ⓘ sur une ligne, barre d'outils sur une ligne", async ({ page }) => {
@@ -82,7 +82,7 @@ test.describe("listes : glisser vers la gauche, sans « ⋮ »", () => {
       const b = (await l.boundingBox())!;
       return Math.round(b.y + b.height / 2);
     };
-    const c = await centre(page.getByRole("group", { name: "États affichés" }));
+    const c = await centre(page.getByRole("button", { name: /^États affichés : / }));
     expect(await centre(page.getByRole("button", { name: "Aide : Actions des lettres" }))).toBe(c);
     const bar = page.getByRole("region", { name: "Sélection" });
     await bar.getByRole("checkbox", { name: "Tout sélectionner" }).tap();

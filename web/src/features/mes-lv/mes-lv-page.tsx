@@ -8,7 +8,9 @@
 import { correspond } from "@/lib/logic/recherche";
 import { IconAction } from "@/components/app/icon-action";
 import { InfoPopover } from "@/components/app/info-popover";
-import { ListSearch, ListToolbar, StateToggles } from "@/components/app/list-toolbar";
+import { ListSearch, ListToolbar } from "@/components/app/list-toolbar";
+import { MultiFiltre } from "@/components/app/multi-filtre";
+import { empreinteCompte } from "@/lib/offline/vue-memorisee";
 import { TextAction } from "@/components/app/text-action";
 import { readStorage, writeStorage } from "@/lib/safe-storage";
 import { STORAGE } from "@/lib/storage-keys";
@@ -29,7 +31,7 @@ import { useProfile } from "@/app/session";
 import { useViewMode } from "@/app/view-mode";
 import { exportLvPdf } from "@/features/pdf/lv-pdf";
 import { startSignature } from "@/features/signature/sign-launcher";
-import { basculerEtat, deletionDoneText, estASigner, ETATS_LV, lireEtats, lvClientName, lvRowTitle, plur, rowsForEtats, signatureManageState, type MesLvFilter } from "./lv-list-logic";
+import { deletionDoneText, estASigner, ETATS_LV, lireEtats, lvClientName, lvRowTitle, plur, rowsForEtats, signatureManageState, type MesLvFilter } from "./lv-list-logic";
 import { AnnulationSheet } from "./annulation-sheet";
 import { LvRow, LvStatusText } from "./lv-row";
 import { TABLE_QUERY } from "./lv-tone";
@@ -44,7 +46,16 @@ export function MesLvPage({ bureau = false }: { bureau?: boolean } = {}) {
   const qc = useQueryClient();
   const profile = useProfile();
   const { mode } = useViewMode();
-  const [etats, setEtats] = useState<MesLvFilter[]>(() => lireEtats(readStorage(STORAGE.local.lvEtats)));
+  // Filtre des états (Manu 10/12/2026) : « À signer » seul à la première ouverture, puis le
+  // dernier réglage, mémorisé sur l'appareil PAR COMPTE (clé = empreinte de l'e-mail, comme la
+  // dernière vue mémorisée).
+  const cleEtats = profile?.email ? `${STORAGE.local.lvEtats}:${empreinteCompte(profile.email)}` : null;
+  const [etats, setEtats] = useState<MesLvFilter[]>(() => lireEtats(cleEtats ? readStorage(cleEtats) : null));
+  const [cleLue, setCleLue] = useState(cleEtats);
+  if (cleLue !== cleEtats) {
+    setCleLue(cleEtats);
+    setEtats(lireEtats(cleEtats ? readStorage(cleEtats) : null));
+  }
   const [selection, setSelection] = useState<Map<LettreVoiture["id"], LettreVoiture>>(new Map());
   const [openSwipe, setOpenSwipe] = useState<LettreVoiture["id"] | null>(null);
   const [deletion, setDeletion] = useState<LettreVoiture[] | null>(null);
@@ -92,13 +103,17 @@ export function MesLvPage({ bureau = false }: { bureau?: boolean } = {}) {
   const signables = rows.filter(estASigner);
   const allChecked = signables.length > 0 && signables.every((lv) => selection.has(lv.id));
 
-  const basculer = (id: MesLvFilter) => {
-    const next = basculerEtat(etats, id);
+  const changerEtats = (next: MesLvFilter[]) => {
+    if (!next.length) return;
     setEtats(next);
-    writeStorage(STORAGE.local.lvEtats, JSON.stringify(next));
-    setSelection(new Map()); // recharger la liste vide la sélection
+    if (cleEtats) writeStorage(cleEtats, JSON.stringify(next));
     setOpenSwipe(null);
   };
+  // Une lettre cochée qui disparaît de la liste (filtre, recherche) est décochée.
+  const idsAffiches = new Set(rows.map((lv) => String(lv.id)));
+  if ([...selection.keys()].some((id) => !idsAffiches.has(String(id))) && (lettres.isSuccess || lettres.data)) {
+    setSelection(new Map([...selection].filter(([id]) => idsAffiches.has(String(id)))));
+  }
 
   const toggle = (lv: LettreVoiture, checked: boolean) =>
     setSelection((prev) => {
@@ -160,9 +175,9 @@ export function MesLvPage({ bureau = false }: { bureau?: boolean } = {}) {
         hideTitle={!bureau}
       />
 
-      {/* Ligne des états : trois interrupteurs indépendants, ⓘ tout à droite (Manu 09/12/2026). */}
+      {/* Ligne du filtre : liste déroulante à choix multiples (Manu 10/12/2026), ⓘ tout à droite. */}
       <div className="flex items-center justify-between gap-2">
-        <StateToggles label="États affichés" items={ETATS_LV} actifs={etats} onBasculer={basculer} className="-ml-3 max-[379px]:-ml-2" />
+        <MultiFiltre label="États affichés" options={ETATS_LV} choisis={etats} onChange={changerEtats} />
         <InfoPopover label="Actions des lettres" side="bottom" className="max-[379px]:after:-left-1 max-[379px]:after:-right-4">
           {coarse
             ? "Glissez une lettre vers la gauche pour la signer, l'exporter en PDF ou l'annuler."

@@ -1391,3 +1391,14 @@ Manu : « si il y a un retour ça doit être comme l'aller. Si il n'y a pas de r
 inversé ». `lieuxDuTourSuivant` (tour-prefill) : précédent avec retour = lieux de l'aller ; sans
 retour = inversés (site, adresse, position). Articles : règle inchangée (dernier aller vers le
 site de déchargement du nouveau tour). Premier tour et précédent sans lieu : inchangés.
+
+## Panneau « Signer » à une action, filtre des états (10/12/2026)
+
+Manu : « On clique ça envoie ! », « un bouton signer sur place et signer par mail côte à côte ».
+Plus d'onglets ni de bouton unique : un bloc par signataire, « Sur place » (icône signature) et
+« Par mail » (avion en papier) en deux moitiés égales ; aucun dialogue de confirmation, seul le
+bouton est désactivé pendant l'envoi. Sans e-mail : bloc grisé, « E-mail manquant ».
+Filtre : « liste déroulante comme le filtre de KERTEC » (carte KERTEC : contrôle résumé + cases
+appliquées aussitôt). Brique `components/app/multi-filtre.tsx` : champ à l'apparence d'une liste
+déroulante, panneau commun de cases, au moins un choix, mémorisé par compte (empreinte de
+l'e-mail). Une lettre cochée qui sort de la liste est décochée.

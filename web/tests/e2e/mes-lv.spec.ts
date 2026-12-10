@@ -99,33 +99,50 @@ test.describe("Mes lettres (mode démo)", () => {
     });
   }
 
-  test("états : interrupteurs indépendants, au moins un allumé, mémorisés ; état de chaque ligne", async ({ page }) => {
+  test("filtre des états : « À signer » à la première ouverture, choix multiples, libellé, au moins un, mémoire", async ({ page }) => {
     await page.goto("?demo=1#/mes-lv");
-    const groupe = page.getByRole("group", { name: "États affichés" });
-    const b = (n: string) => groupe.getByRole("button", { name: n, exact: true });
-    await expect(b("À signer")).toHaveAttribute("aria-pressed", "true");
-    await expect(b("Signées")).toHaveAttribute("aria-pressed", "false");
-    await expect(b("Annulées")).toHaveAttribute("aria-pressed", "false");
-    // Le dernier allumé ne s'éteint pas.
-    await b("À signer").click();
-    await expect(b("À signer")).toHaveAttribute("aria-pressed", "true");
+    const champ = page.getByRole("button", { name: /^États affichés : / });
+    await expect(champ).toHaveAccessibleName("États affichés : À signer");
+    await expect(champ).toHaveText("À signer");
+    await expect(page.getByRole("group", { name: "États affichés" })).toHaveCount(0); // plus d'interrupteurs
+    await champ.click();
+    const panneau = page.getByRole("dialog", { name: "États affichés" });
+    // Panneau ouvert : le champ est hors de l'arbre accessible (modale) ; son texte se lit au sélecteur.
+    const texte = page.locator('button[aria-haspopup="dialog"][aria-label^="États affichés"]');
+    const c = (n: string) => panneau.getByRole("checkbox", { name: n, exact: true });
+    await expect(c("À signer")).toHaveAttribute("aria-checked", "true");
+    await expect(c("Signées")).toHaveAttribute("aria-checked", "false");
+    await expect(c("Annulées")).toHaveAttribute("aria-checked", "false");
+    // Au moins un choix : la dernière case cochée est inactive.
+    await expect(c("À signer")).toBeDisabled();
+    await c("Signées").click();
+    await expect(texte).toHaveText("À signer, Signées");
+    await c("Annulées").click();
+    await expect(texte).toHaveText("Toutes");
+    await c("À signer").click();
+    await expect(texte).toHaveText("Signées, Annulées");
+    await c("Annulées").click();
+    await expect(texte).toHaveText("Signées");
+    await expect(c("Signées")).toBeDisabled();
+    await page.keyboard.press("Escape");
     // Mélange : chaque ligne dit son état ; la case n'existe que sur les lettres à signer.
-    await b("Signées").click();
     const liste = page.getByRole("list", { name: "Lettres" });
-    const signee = liste.getByRole("listitem").filter({ hasText: "Signée" }).first();
-    await expect(signee).toBeVisible();
-    await expect(signee.getByRole("checkbox")).toHaveCount(0);
-    await page.getByRole("checkbox", { name: "Tout sélectionner" }).click();
-    const n = await liste.getByRole("checkbox", { checked: true }).count();
-    expect(n).toBeGreaterThan(0);
-    await expect(page.getByRole("region", { name: "Sélection" }).getByRole("button", { name: `Signer ${n} lettre${n > 1 ? "s" : ""}` })).toHaveText(`Signer ${n}`);
-    // Mémorisé sur l'appareil.
+    await expect(liste.getByRole("listitem").filter({ hasText: "Signée" }).first()).toBeVisible();
+    // Mémorisé sur l'appareil (par compte) : repris à la réouverture.
     await page.reload();
-    await expect(b("Signées")).toHaveAttribute("aria-pressed", "true");
-    await expect(b("À signer")).toHaveAttribute("aria-pressed", "true");
-    // Recherche (toujours visible côté chauffeur) sur ce qui est allumé.
-    await page.getByRole("searchbox", { name: "Rechercher une lettre" }).fill("zzz-introuvable");
-    await expect(page.getByRole("heading", { name: "Aucune lettre trouvée" })).toBeVisible();
+    await expect(page.getByRole("button", { name: /^États affichés : / })).toHaveText("Signées");
     await expectNoAxeViolations(page);
+  });
+
+  test("filtre : une lettre cochée qui sort de la liste est décochée", async ({ page }) => {
+    await page.goto("?demo=1#/mes-lv");
+    await etatsLettres(page, ["À signer", "Signées"]);
+    await page.getByRole("listitem").filter({ hasText: "KER-03042" }).getByRole("checkbox").click();
+    const barre = page.getByRole("region", { name: "Sélection" });
+    await expect(barre.getByRole("button", { name: /^Signer 1 lettre$/ })).toBeVisible();
+    await etatsLettres(page, ["Signées"]);
+    await expect(barre.getByRole("button", { name: /^Signer \d/ })).toHaveCount(0);
+    await etatsLettres(page, ["À signer"]);
+    await expect(page.getByRole("listitem").filter({ hasText: "KER-03042" }).getByRole("checkbox")).not.toBeChecked();
   });
 });

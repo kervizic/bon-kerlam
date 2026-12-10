@@ -28,9 +28,8 @@ test.describe("captures polices", () => {
       await shot("02-tours");
       await page.getByRole("group", { name: "Fin du bon" }).getByRole("button", { name: "Signer" }).click();
       const sheet = page.getByRole("dialog", { name: "Signer" });
-      await sheet.getByRole("tab", { name: "Par mail" }).click();
       await sheet.getByRole("checkbox").first().check();
-      await sheet.getByRole("button", { name: "Envoyer par mail" }).click();
+      await sheet.getByRole("button", { name: /^Envoyer par mail pour signature/ }).first().click();
       await page.getByRole("status").filter({ hasText: "Envoyée en signature" }).waitFor();
       await page.waitForTimeout(4500);
       await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));

@@ -18,9 +18,8 @@ async function envoyerDepuisAujourdhui(page: Page) {
   await page.getByRole("article", { name: "Tour n°1" }).waitFor();
   await page.getByRole("group", { name: "Fin du bon" }).getByRole("button", { name: "Signer" }).click();
   const sheet = page.getByRole("dialog", { name: "Signer" });
-  await sheet.getByRole("tab", { name: "Par mail" }).click();
   // Double toucher : un seul envoi.
-  const envoyer = sheet.getByRole("button", { name: "Envoyer par mail" });
+  const envoyer = sheet.getByRole("button", { name: /^Envoyer par mail pour signature/ }).first();
   await envoyer.dblclick();
   return numero;
 }
@@ -76,8 +75,7 @@ test.describe("Envoi en signature par e-mail (incident bêta du 08/12/2026)", ()
     await ligne.getByRole("checkbox").click();
     await page.getByRole("region", { name: "Sélection" }).getByRole("button", { name: "Signer" }).click();
     const sheet = page.getByRole("dialog", { name: "Signer" });
-    await sheet.getByRole("tab", { name: "Par mail" }).click();
-    await sheet.getByRole("button", { name: "Envoyer par mail" }).dblclick();
+    await sheet.getByRole("button", { name: /^Envoyer par mail pour signature/ }).first().dblclick();
     await expect(page.getByText(/1 lot envoyé/).first()).toBeVisible();
     await page.waitForTimeout(800); // un second envoi aurait produit un second message
     await expect(page.getByText(/1 lot envoyé/)).toHaveCount(1);

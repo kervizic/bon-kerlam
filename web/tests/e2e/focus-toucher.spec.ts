@@ -39,8 +39,12 @@ test.describe("anneau de focus : clavier seulement", () => {
       expect(await anneauVisible(page), `après toucher sur ${name}`).toBe(false);
     }
     for (const name of ["Signées", "Annulées", "Signées", "Annulées"]) {
-      await toucher(page, page.getByRole("group", { name: "États affichés" }).getByRole("button", { name, exact: true }));
-      expect(await anneauVisible(page), `après toucher sur l'interrupteur ${name}`).toBe(false);
+      await toucher(page, page.getByRole("button", { name: /^États affichés : / }));
+      const panneau = page.getByRole("dialog", { name: "États affichés" });
+      await toucher(page, panneau.getByRole("checkbox", { name, exact: true }));
+      expect(await anneauVisible(page), `après toucher sur la case ${name}`).toBe(false);
+      await page.keyboard.press("Escape");
+      await panneau.waitFor({ state: "hidden" });
     }
     const vue = page.locator("header").getByRole("tablist", { name: "Changer de vue" });
     await toucher(page, vue.getByRole("tab", { name: "Bureau" }));
