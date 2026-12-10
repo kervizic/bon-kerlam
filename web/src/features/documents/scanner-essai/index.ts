@@ -30,3 +30,8 @@ export function choisir(input: HTMLInputElement | null, sorte: SorteFichier): vo
   input.value = "";
   input.click();
 }
+
+/** Croix de fermeture des écrans de l'essai (Manu 10/12/2026 : croix discrète en haut à droite) :
+ *  style de la croix de la visionneuse, cible de 48 px, sous l'encoche (zone sûre). */
+export const CROIX =
+  "absolute top-[max(0.5rem,env(safe-area-inset-top))] right-[max(0.5rem,env(safe-area-inset-right))] z-10 inline-flex size-12 items-center justify-center rounded-full bg-black/40 text-white outline-none hover:bg-white/15 active:bg-white/25 focus-visible:ring-2 focus-visible:ring-white";

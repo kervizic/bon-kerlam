@@ -11,10 +11,13 @@ import { Camera, FileText, Flashlight, FlashlightOff, Images, X } from "lucide-r
 import { Dialog as DialogPrimitive } from "radix-ui";
 import { useEffect, useRef, useState } from "react";
 import { BrandButton } from "@/components/app/brand-button";
+import { InfoPopover } from "@/components/app/info-popover";
 import { SecondaryButton } from "@/components/app/secondary-button";
 import { toJpegBlob } from "@/lib/logic/photo-watermark";
-import type { SorteFichier } from "./index";
+import { CROIX, type SorteFichier } from "./index";
 
+/** Bouton icône seule : 56 px (cible ≥ 48 px), icône 24 px. */
+const ICONE = "size-14 p-0 [&_svg]:!size-6";
 type Etat = "ouverture" | "pret" | "refusee" | "indisponible";
 
 /** « torch » : capacité de la caméra (spécification Image Capture), absente des types du DOM. */
@@ -103,28 +106,43 @@ export default function CameraEssai({ onPhoto, onFichier, onFermer }: { onPhoto:
           </div>
           <div className="flex shrink-0 flex-col gap-2 border-t bg-surface-3 px-3 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
             {etat === "pret" && !lampeDispo && <p className="text-sm text-muted-foreground">Lampe non disponible sur cet appareil</p>}
-            <div className="grid grid-cols-2 gap-2">
-              <SecondaryButton leadingIcon={Images} onClick={() => onFichier("photos")}>
-                Photothèque
+            {/* Icônes seules (Manu 10/12/2026 : « pas besoin d'ecrir phototeque fichier /// au pire met
+                un i ») : noms conservés pour les lecteurs d'écran et au survol, légende dans le « i ». */}
+            <div className="flex items-center justify-center gap-3">
+              <SecondaryButton aria-label="Photothèque" title="Photothèque" className={ICONE} onClick={() => onFichier("photos")}>
+                <Images aria-hidden="true" />
               </SecondaryButton>
-              <SecondaryButton leadingIcon={FileText} onClick={() => onFichier("fichiers")}>
-                Fichiers
+              <SecondaryButton aria-label="Fichiers" title="Fichiers" className={ICONE} onClick={() => onFichier("fichiers")}>
+                <FileText aria-hidden="true" />
               </SecondaryButton>
-            </div>
-            <div className={etat === "pret" && lampeDispo ? "grid grid-cols-3 gap-2" : "grid grid-cols-2 gap-2"}>
-              <SecondaryButton leadingIcon={X} onClick={onFermer}>
-                Fermer
-              </SecondaryButton>
-              {etat === "pret" && lampeDispo && (
-                <SecondaryButton leadingIcon={lampe ? FlashlightOff : Flashlight} aria-pressed={lampe} onClick={() => void basculerLampe()}>
-                  Lampe
-                </SecondaryButton>
-              )}
-              <BrandButton leadingIcon={Camera} loading={occupe} disabled={etat !== "pret"} onClick={() => void declencher()}>
-                Photo
+              {etat === "pret" && lampeDispo &&
+                // Allumée : bouton de marque (contour) + lampe pleine ; éteinte : lampe barrée (pas que la couleur).
+                (lampe ? (
+                  <BrandButton aria-label="Lampe" title="Lampe allumée" aria-pressed className={ICONE} onClick={() => void basculerLampe()}>
+                    <Flashlight aria-hidden="true" />
+                  </BrandButton>
+                ) : (
+                  <SecondaryButton aria-label="Lampe" title="Lampe éteinte" aria-pressed={false} className={ICONE} onClick={() => void basculerLampe()}>
+                    <FlashlightOff aria-hidden="true" />
+                  </SecondaryButton>
+                ))}
+              <BrandButton aria-label="Photo" title="Photo" loading={occupe} disabled={etat !== "pret"} className="size-16 rounded-full p-0 [&_svg]:!size-7" onClick={() => void declencher()}>
+                <Camera aria-hidden="true" />
               </BrandButton>
+              <InfoPopover label="boutons de la prise de vue" side="top">
+                <ul className="flex flex-col gap-2 text-sm">
+                  <li className="flex items-center gap-2"><Images className="size-5 shrink-0" aria-hidden="true" />Photothèque : choisir une photo existante</li>
+                  <li className="flex items-center gap-2"><FileText className="size-5 shrink-0" aria-hidden="true" />Fichiers : choisir un PDF</li>
+                  <li className="flex items-center gap-2"><Flashlight className="size-5 shrink-0" aria-hidden="true" />Lampe : allumer ou éteindre (si l'appareil le permet)</li>
+                  <li className="flex items-center gap-2"><Camera className="size-5 shrink-0" aria-hidden="true" />Photo : prendre la photo</li>
+                </ul>
+              </InfoPopover>
             </div>
           </div>
+          {/* Croix discrète en haut à droite (même style que la visionneuse), sous l'encoche. */}
+          <DialogPrimitive.Close className={CROIX} aria-label="Fermer" title="Fermer">
+            <X className="size-5" aria-hidden="true" />
+          </DialogPrimitive.Close>
         </DialogPrimitive.Content>
       </DialogPrimitive.Portal>
     </DialogPrimitive.Root>

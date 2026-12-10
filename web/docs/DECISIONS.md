@@ -1541,3 +1541,13 @@ main, faible lumière ; `tests/e2e/helpers/cartes-essai.ts`), sous la CSP du sit
   plausible : coins aux bords, comme avant. Délai maximal inchangé (4 s).
 - Essayé et non retenu : affinage des côtés à quelques pixels (aucun gain mesuré) ; détecteur ML
   de Scanic et cœur WebAssembly (CSP du site, chargement externe).
+
+## Scanner essai : icônes seules et croix discrète (Manu 10/12/2026, soir)
+
+« lampe oui par contre ne laisse que les icone st !! pas besoin d'ecrir phototeque fichier /// au
+pire met un i » ; croix discrète en haut à droite : « non c'est bien ». Prise de vue : Photothèque,
+Fichiers, Lampe, Photo en icônes seules (56 px, noms accessibles inchangés, nom au survol), lampe
+allumée = icône pleine + bouton de marque (contour) + aria-pressed, éteinte = lampe barrée ; « i » (brique
+InfoPopover) = légende des quatre icônes. Prise de vue et cadrage : croix de 48 px en haut à droite
+(style de la visionneuse, sous l'encoche), à la place du bouton « Fermer ». Plein écran conservé ;
+Reprendre, Pivoter, Valider gardent leur texte. Aucun changement de comportement.

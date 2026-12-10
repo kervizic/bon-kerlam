@@ -8,7 +8,7 @@
  * Rend l'image redressée (côté long ≤ 2 000 px, comme le scanner actuel) ; l'appelant la passe
  * ensuite dans le circuit actuel (rendu, JPEG, vignette, enregistrement, hors réseau).
  */
-import { Check, Camera, RotateCw } from "lucide-react";
+import { Check, Camera, RotateCw, X } from "lucide-react";
 import { Dialog as DialogPrimitive } from "radix-ui";
 import { useEffect, useRef, useState, type PointerEvent as RPointerEvent } from "react";
 import { BrandButton } from "@/components/app/brand-button";
@@ -19,6 +19,7 @@ import {
 } from "@/lib/logic/scanner-essai";
 import { fileToImageData } from "../scanner-engine";
 import { detecter, pivoterImage, redresser, type Etat } from "./moteur-scanic";
+import { CROIX } from "./index";
 
 const LOUPE = 120;
 const GROSSISSEMENT = 2.5;
@@ -293,6 +294,10 @@ export default function CadrageEssai({ file, onDone, onReprendre }: { file: File
               </p>
             )}
           </div>
+          {/* Croix discrète en haut à droite (Manu 10/12/2026), comme la visionneuse. */}
+          <DialogPrimitive.Close className={CROIX} aria-label="Fermer" title="Fermer">
+            <X className="size-5" aria-hidden="true" />
+          </DialogPrimitive.Close>
           <div className="flex shrink-0 flex-col gap-2 border-t bg-surface-3 px-3 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
             {(erreur || etat === "doute" || etat === "bords") && (
               <p role="status" className="text-sm text-muted-foreground">

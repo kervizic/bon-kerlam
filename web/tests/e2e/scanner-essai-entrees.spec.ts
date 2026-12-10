@@ -204,3 +204,119 @@ test.describe("interrupteur éteint : comme avant", () => {
     await expect(page.getByRole("dialog", { name: CAMERA })).toHaveCount(0);
   });
 });
+
+/**
+ * Icônes seules et croix discrète (Manu 10/12/2026 : « ne laisse que les icone st !! pas besoin
+ * d'ecrir phototeque fichier /// au pire met un i » ; croix discrète en haut à droite : « non c'est bien »).
+ */
+test.describe("prise de vue et cadrage : icônes seules, croix en haut à droite", () => {
+  test("prise de vue : 4 boutons sans texte visible, noms conservés, 48 px, légende du « i », croix", async ({ page }) => {
+    await essai(page, true);
+    await nouveauDocument(page);
+    await page.getByRole("button", { name: "Ajouter le recto" }).click();
+    const camera = page.getByRole("dialog", { name: CAMERA });
+    await expect(camera).toBeVisible();
+    for (const n of ["Photothèque", "Fichiers", "Photo"]) {
+      const b = camera.getByRole("button", { name: n, exact: true });
+      await expect(b).toBeVisible();
+      expect((await b.innerText()).trim(), `texte visible sur « ${n} »`).toBe("");
+      const r = (await b.boundingBox())!;
+      expect(Math.min(r.width, r.height), `cible de « ${n} »`).toBeGreaterThanOrEqual(48);
+    }
+    // Plus de bouton texte « Fermer » : une croix en haut à droite.
+    await expect(camera.getByText("Fermer", { exact: true })).toHaveCount(0);
+    const croix = camera.getByRole("button", { name: "Fermer", exact: true });
+    const c = (await croix.boundingBox())!;
+    const vp = page.viewportSize()!;
+    expect(c.width).toBeGreaterThanOrEqual(48);
+    expect(c.x + c.width).toBeGreaterThan(vp.width - 80);
+    expect(c.y).toBeLessThan(80);
+    // « i » : légende des icônes.
+    await camera.getByRole("button", { name: "Aide : boutons de la prise de vue" }).click();
+    for (const t of ["Photothèque", "Fichiers", "Lampe", "Photo"]) await expect(page.getByRole("dialog").last().getByText(new RegExp(`^${t} :`))).toBeVisible();
+    await page.keyboard.press("Escape");
+    await croix.click();
+    await expect(camera).toBeHidden();
+  });
+
+  test("cadrage : croix en haut à droite, plus de « Fermer » ; Reprendre, Pivoter, Valider gardent leur texte", async ({ page }) => {
+    await essai(page, true);
+    await nouveauDocument(page);
+    await page.getByRole("button", { name: "Ajouter le recto" }).click();
+    const camera = page.getByRole("dialog", { name: CAMERA });
+    const img = await imageEssai(page, "carte");
+    const chooser = page.waitForEvent("filechooser");
+    await camera.getByRole("button", { name: "Photothèque" }).click();
+    await (await chooser).setFiles({ name: "carte.jpg", mimeType: "image/jpeg", buffer: img.buffer });
+    const cadrage = page.getByRole("dialog", { name: "Cadrer le document", exact: true });
+    await expect(cadrage.getByTestId("cadrage-scene")).not.toHaveAttribute("data-detection", "en-cours", { timeout: 15_000 });
+    for (const n of ["Reprendre", "Pivoter", "Valider"]) await expect(cadrage.getByRole("button", { name: n })).toHaveText(n);
+    await expect(cadrage.getByText("Fermer", { exact: true })).toHaveCount(0);
+    const croix = cadrage.getByRole("button", { name: "Fermer", exact: true });
+    const c = (await croix.boundingBox())!;
+    expect(c.width).toBeGreaterThanOrEqual(48);
+    expect(c.x + c.width).toBeGreaterThan(page.viewportSize()!.width - 80);
+    expect(c.y).toBeLessThan(80);
+    await croix.click();
+    await expect(cadrage).toBeHidden();
+    await expect(page.getByRole("button", { name: "Ajouter le recto" })).toBeVisible(); // rien n'est posé
+  });
+});
+
+test("lampe (caméra simulée qui l'annonce) : icône seule, état allumé visible et annoncé", async ({ page, browserName }) => {
+  test.skip(browserName !== "chromium", "caméra simulée par captureStream (Chromium)");
+  await essai(page, true);
+  if (DIR) await page.addInitScript(() => localStorage.setItem("bon_theme", "sombre"));
+  await page.addInitScript(() => {
+    const c = document.createElement("canvas");
+    c.width = 640;
+    c.height = 480;
+    const x = c.getContext("2d")!;
+    setInterval(() => {
+      x.fillStyle = "#335";
+      x.fillRect(0, 0, 640, 480);
+    }, 50);
+    Object.defineProperty(navigator, "mediaDevices", {
+      configurable: true,
+      value: {
+        getUserMedia: async () => {
+          const s = c.captureStream(10);
+          const t = s.getVideoTracks()[0]! as MediaStreamTrack & { getCapabilities: () => object };
+          t.getCapabilities = () => ({ torch: true });
+          t.applyConstraints = async () => undefined;
+          return s;
+        },
+      },
+    });
+  });
+  await nouveauDocument(page);
+  await page.getByRole("button", { name: "Ajouter le recto" }).click();
+  const camera = page.getByRole("dialog", { name: CAMERA });
+  const lampe = camera.getByRole("button", { name: "Lampe", exact: true });
+  await expect(lampe).toHaveAttribute("aria-pressed", "false");
+  expect((await lampe.innerText()).trim()).toBe("");
+  expect(Math.min(...Object.values((await lampe.boundingBox())!).slice(2))).toBeGreaterThanOrEqual(48);
+  const eteinte = await lampe.innerHTML();
+  await lampe.click();
+  await expect(lampe).toHaveAttribute("aria-pressed", "true");
+  await expect(lampe).toHaveAttribute("title", "Lampe allumée");
+  expect(await lampe.innerHTML()).not.toBe(eteinte); // icône différente, pas seulement la couleur
+  await expect(camera.getByText("Lampe non disponible sur cet appareil")).toHaveCount(0);
+  // Captures (SEE_DIR, téléphone 393 px, sombre) : prise de vue, légende du « i », cadrage.
+  if (!DIR || !test.info().project.name.startsWith("mobile")) return;
+  await page.setViewportSize({ width: 393, height: 852 });
+  await page.waitForTimeout(500);
+  await page.screenshot({ path: `${DIR}/icones-prise-de-vue.png` });
+  await camera.getByRole("button", { name: "Aide : boutons de la prise de vue" }).click();
+  await page.waitForTimeout(400);
+  await page.screenshot({ path: `${DIR}/legende-i.png` });
+  await page.keyboard.press("Escape");
+  const img = await imageEssai(page, "carte");
+  const chooser = page.waitForEvent("filechooser");
+  await camera.getByRole("button", { name: "Photothèque" }).click();
+  await (await chooser).setFiles({ name: "carte.jpg", mimeType: "image/jpeg", buffer: img.buffer });
+  const cadrage = page.getByRole("dialog", { name: "Cadrer le document", exact: true });
+  await expect(cadrage.getByTestId("cadrage-scene")).not.toHaveAttribute("data-detection", "en-cours", { timeout: 15_000 });
+  await page.waitForTimeout(500);
+  await page.screenshot({ path: `${DIR}/icones-cadrage.png` });
+});
