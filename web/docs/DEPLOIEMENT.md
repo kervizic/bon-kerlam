@@ -607,5 +607,5 @@ l'ancien dossier.
 - Manu : « remplacé me revoie sur l'apapreil photo ». Interrupteur allumé : recto, verso, Remplacer,
   documents d'une fiche chauffeur et documents partagés (entreprise, fiche client) ouvrent l'écran
   de prise de vue de l'essai ; « Photothèque » (images) et « Fichiers » (PDF) toujours visibles.
-- Commit afaf506. CI : 853 verts ; échecs seulement sur les 3 tests de glisser iPhone (WebKit Linux).
+- Commit afaf506, `/opt/bon-kerlam/react-releases/20261210-174855/`, lien basculé. CI : 853 verts ; échecs seulement sur les 3 tests de glisser iPhone (WebKit Linux).
 - Retour : `ln -sfn /opt/bon-kerlam/react-releases/20261210-165941 /opt/bon-kerlam/react`
