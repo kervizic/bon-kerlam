@@ -606,6 +606,7 @@ function EditeurPartage({ doc, portee, clientId, choixPortee = false, onFermer }
             <Suspense fallback={null}>
               <CadrageEssai
                 file={cadrage.file}
+                format="a4"
                 onDone={(img) => {
                   const { fin, file } = cadrage;
                   setCadrage(null);

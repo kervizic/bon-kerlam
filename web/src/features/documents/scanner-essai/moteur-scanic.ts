@@ -8,8 +8,10 @@
  * - Doute : meilleur candidat rentré de 2 % ; rien de plausible ou délai dépassé : coins aux bords.
  * Chargé à la demande avec l'écran de cadrage (aucun poids au démarrage).
  */
-import { extractDocument, scanDocument } from "scanic";
-import { aireQuad, coinsBords, coinsDepuisScanic, versScanic, type Pt } from "@/lib/logic/scanner-essai";
+import { scanDocument } from "scanic";
+import { warpPerspective } from "@/lib/logic/doc-scanner";
+import { tailleSortie, type Format } from "@/lib/logic/format-document";
+import { aireQuad, coinsBords, coinsDepuisScanic, type Pt } from "@/lib/logic/scanner-essai";
 import { gradientCouleur, lisser, noter, rentrer } from "@/lib/logic/scanner-note";
 import { droites, quadsDepuisDroites } from "@/lib/logic/scanner-lignes";
 
@@ -112,11 +114,13 @@ export async function detecter(img: ImageData, delai = DELAI_DETECTION_MS): Prom
   }
 }
 
-/** Redresse et recadre l'image selon les 4 coins (perspective). */
-export async function redresser(img: ImageData, coins: Pt[]): Promise<ImageData> {
-  const r = await extractDocument(img, versScanic(coins), { output: "imagedata" });
-  if (!r.success || !(r.output instanceof ImageData)) throw new Error("redressement");
-  return r.output;
+/** Redresse et recadre l'image selon les 4 coins (perspective), AUX PROPORTIONS DU FORMAT du type
+ *  de document (Manu 10/12/2026 : « j'ai l'impression que ca a applati mes docs ! »). La taille
+ *  n'est plus tirée des côtés vus en biais (qui écrasaient le document) : seuls l'orientation et,
+ *  pour un CACES, le choix A4 ou bande viennent de la géométrie (cf. lib/logic/format-document). */
+export async function redresser(img: ImageData, coins: Pt[], format: Format): Promise<ImageData> {
+  const r = warpPerspective(img, coins, tailleSortie(format, coins, img.width, img.height));
+  return new ImageData(new Uint8ClampedArray(r.data), r.width, r.height);
 }
 
 /** Pivot de 90° (sens horaire) d'une image. */

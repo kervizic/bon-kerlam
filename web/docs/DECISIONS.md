@@ -1566,3 +1566,21 @@ pour tout le monde ».
 - DETTE (suppression à décider plus tard) : l'ancien recadrage `ScannerDialog` (scanner.tsx) et
   `engine-choice.ts` ne sont plus appelés nulle part ; laissés en place pour garder ce changement
   petit (`exportScan` et `THUMB_SIDE` de scanner.tsx restent utilisés).
+
+## Scanner : format imposé par le type de document (Manu 10/12/2026, nuit)
+
+« j'ai l'impression que ca a applati mes docs ! », « plus large que haut en proportion ! ».
+Cause : la taille de sortie était tirée des côtés du cadre VUS EN BIAIS (Scanic `extractDocument`,
+comme l'ancien `outputSize`) ; une carte inclinée de 35° sortait à 2,01 au lieu de 1,59.
+Règle (« permis et carte ne garde que le format carte », « cqc carte aipr a4 et autre A4 », CACES
+« soit a4 … soit la bande de 21 de large par 10 de haut », « jamais en 4 bandes ») :
+- permis, carte conducteur, carte CQC : carte 85,6 × 54 ; AIPR, Autre, documents partagés : A4 ;
+  CACES : A4 ou bande 210 × 99, la plus proche du rapport réel.
+- La géométrie ne choisit QUE l'orientation (portrait / paysage, « Pivoter » respecté) et, pour un
+  CACES, A4 ou bande : rapport réel du rectangle estimé depuis la perspective des 4 coins (Zhang et
+  He, point principal au centre ; focale supposée 0,6 diagonale si la photo ne la donne pas).
+  Seuil CACES 1,77 (mesuré : A4 ≤ 1,73, bande ≥ 1,81 jusqu'à 55° de biais).
+- Redressement par notre `warpPerspective` à la taille du format (≤ 2000 px), plus par Scanic.
+- `lib/logic/format-document.ts` ; aucun sélecteur, aucun texte nouveau.
+- Non prévu (question restée sans réponse) : CACES au format carte ; il sortirait en bande.
+- Documents déjà déposés : non régénérés.

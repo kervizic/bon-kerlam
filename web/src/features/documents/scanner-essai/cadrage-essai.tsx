@@ -18,6 +18,7 @@ import { EXPORT_SIDE } from "@/lib/logic/doc-scanner";
 import {
   borner, deplacer, NOMS_COINS, pivoterCoins, placeLoupe, quadValide, versEcran, versImage, vueAjustee, zoomer, type Pt, type Vue,
 } from "@/lib/logic/scanner-essai";
+import type { Format } from "@/lib/logic/format-document";
 import { fileToImageData } from "../scanner-engine";
 import { detecter, pivoterImage, redresser, type Etat } from "./moteur-scanic";
 import { CROIX, ICONE } from "./index";
@@ -41,7 +42,7 @@ function plafonner(img: ImageData, max = EXPORT_SIDE): ImageData {
   return ctx.getImageData(0, 0, c.width, c.height);
 }
 
-export default function CadrageEssai({ file, onDone, onReprendre }: { file: File; onDone: (img: ImageData | null) => void; onReprendre?: () => void }) {
+export default function CadrageEssai({ file, format, onDone, onReprendre }: { file: File; format: Format; onDone: (img: ImageData | null) => void; onReprendre?: () => void }) {
   const [img, setImg] = useState<ImageData | null>(null);
   const [coins, setCoins] = useState<Pt[]>([]);
   /** null : détection en cours. */
@@ -211,7 +212,7 @@ export default function CadrageEssai({ file, onDone, onReprendre }: { file: File
     setErreur(null);
     await new Promise((r) => setTimeout(r, 30)); // laisse s'afficher « Traitement… »
     try {
-      finir(plafonner(await redresser(img, coins)));
+      finir(plafonner(await redresser(img, coins, format)));
     } catch {
       setOccupe(false);
       setErreur("Recadrage impossible : ajustez les coins.");

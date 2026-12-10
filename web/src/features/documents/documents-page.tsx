@@ -63,6 +63,7 @@ import { PartagesJournal } from "./partages-journal";
 import { exportScan } from "./scanner";
 import { CadrageEssai, CameraEssai, choisir } from "./scanner-essai";
 import { enhance } from "@/lib/logic/doc-scanner";
+import { formatDuType } from "@/lib/logic/format-document";
 import { LazyViewer } from "@/features/viewer/viewer-lazy";
 import { docViewerItems } from "@/features/viewer/sources";
 
@@ -599,6 +600,7 @@ export function DocEditor({
         <Suspense fallback={null}>
           <CadrageEssai
             file={scan.file}
+            format={formatDuType(type)}
             onReprendre={() => {
               setScan(null);
               pick(scan.side);

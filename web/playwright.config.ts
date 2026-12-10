@@ -39,6 +39,7 @@ export default defineConfig({
         "documents-bon-courant.spec.ts",
         "scanner-essai.spec.ts",
         "scanner-essai-entrees.spec.ts",
+        "scanner-format.spec.ts",
         "mesure-cartes.spec.ts",
         "recherche-clavier.spec.ts",
         "horaires.spec.ts",
