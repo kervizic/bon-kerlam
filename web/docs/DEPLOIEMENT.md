@@ -662,3 +662,13 @@ l'ancien dossier.
   - interface : `ln -sfn /opt/bon-kerlam/react-releases/20261211-093657 /opt/bon-kerlam/react`
   - base : `docker exec -i bon-db psql -U postgres -d postgres -v ON_ERROR_STOP=1 < /opt/bon-kerlam/backups/20261211-200539-0056-regle-bon-ouvert/0056_down.sql`
   - bon id 12 (si annulé) : `UPDATE bon.lettres_voiture SET statut = 'en_cours', annulation_motif = NULL, annulee_at = NULL, annulee_par = NULL WHERE id = 12 AND statut = 'annulee';`
+- Bon id 12 (sans numéro, 17/11, sans tour, ni signature ni envoi ni PDF, seul de ce type) : annulé par
+  api.lv_supprimer au nom du compte admin, motif « Bon antérieur à la numérotation, annulé à la demande
+  de Manu le 11/12/2026 » ; rien supprimé.
+- Base : `0056_regle_bon_ouvert` appliquée (empreinte 468cda85e42c). Contrôles par rôles simulés
+  (transaction annulée) : Manu ouvre KER-03025, Allan KER-03020, Guillaume KER-03021 ; aucune lettre ni
+  tour créé ; Valider sur KER-03020 refusé (« Client obligatoire pour valider le bon »). Comptes
+  (36 lettres, 53 tours, 32 clients, 28 documents, 12 documents partagés, 8 comptes) inchangés, seul
+  changement : 1 bon passé de « en cours » à « annulé ».
+- Interface : commit 0621b0a (CI 906 verts, 3 échecs iPhone connus), `/opt/bon-kerlam/react-releases/20261211-200650/`,
+  lien basculé, version.json du 11/12 19:06 UTC, / et /partage.html en 200.
