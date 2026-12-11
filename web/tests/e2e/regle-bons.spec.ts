@@ -96,6 +96,10 @@ test("le lendemain : même bon (avec ses tours), date inchangée signalée en or
   await page.evaluate(() => (window.location.hash = "#/today"));
   await expect(numero(page)).toHaveText(n);
   await expect(page.getByRole("article", { name: "Tour n°1" })).toBeVisible();
+  // Téléphone : la fiche peut être repliée (bon avec tours) ; son résumé montre alors la date
+  // en orange. On la déplie pour voir le champ et la mention.
+  const fiche = page.locator("[aria-controls='fiche-contenu']");
+  if ((await fiche.count()) && (await fiche.first().getAttribute("aria-expanded")) === "false") await fiche.first().click();
   await expect(page.locator("#f-date")).toHaveValue("2026-12-11");
   await expect(page.getByText("Ce n'est pas la date du jour.")).toBeVisible();
   await expect(page.locator("#f-date")).toHaveClass(/text-brand-text/);

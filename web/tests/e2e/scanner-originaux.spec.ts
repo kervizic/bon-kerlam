@@ -71,7 +71,10 @@ test.describe("photo d'origine en sauvegarde", () => {
     await expectNoAxeViolations(page);
     // « Remplacer » : nouvel original pour la nouvelle face, l'ancien part avec l'ancienne face.
     await viaPhototheque(page, page.getByRole("button", { name: "Remplacer" }), 1200, 1600);
-    await expect.poll(async () => (await originaux(page)).map((x) => x.path).join(), { timeout: 15_000 }).not.toBe(o!.path);
+    // Attendre le NOUVEL original (l'ancien part avec l'ancienne face, la liste peut être vide un instant).
+    await expect
+      .poll(async () => { const l = await originaux(page); return l.length === 1 && l[0]!.path !== o!.path; }, { timeout: 15_000 })
+      .toBe(true);
     const apres = await originaux(page);
     expect(apres).toHaveLength(1);
     expect(apres[0]!.path).toMatch(CHEMIN_FACE);
