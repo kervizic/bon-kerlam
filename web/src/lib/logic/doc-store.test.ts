@@ -170,7 +170,7 @@ describe("photo d'origine (0055) : jamais affichée ni gardée dans le cache", (
   it("une opération « original » en file ne crée ni document ni fichier visible", () => {
     const b = new Blob(["o"]);
     const cached = [{ id: "d1", owner: "a", row: { id: "d1", type: "permis", recto_path: "u/1/d1/r.jpg", verso_path: null, expiration: null }, files: {} }];
-    const ops = [
+    const ops: DocOp<Blob>[] = [
       { id: "o1", kind: "original", docId: "d1", owner: "a", queuedAt: "2", files: { "u/1/d1/r.jpg": b } },
       { id: "o2", kind: "original", docId: "d2", owner: "a", queuedAt: "3", files: { "u/1/d2/r.jpg": b } },
     ];

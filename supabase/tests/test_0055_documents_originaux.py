@@ -65,7 +65,8 @@ def ctx(conn, actors):
         jpg, pdf = f"d/{doc}/{uuid.uuid4()}.jpg", f"d/{doc}/{uuid.uuid4()}.pdf"
         for i, p in enumerate((jpg, pdf)):
             cur.execute(
-                "INSERT INTO api.documents_partages_fichiers (document_id, ordre, path) VALUES (%s, %s, %s)", (doc, i, p)
+                "INSERT INTO api.documents_partages_fichiers (document_id, ordre, path) VALUES (%s, %s, %s)",
+                (doc, i, p),
             )
         out["album"] = (doc, jpg, pdf)
     return out
@@ -135,7 +136,8 @@ def test_policies_du_stockage_insert_seul(conn):
         if cur.fetchone()[0] is None:
             pytest.skip("schéma storage absent (Postgres nu) : vérifié sur la pile complète")
         cur.execute(
-            "SELECT policyname, cmd, roles::text FROM pg_policies WHERE schemaname = 'storage' AND tablename = 'objects' "
+            "SELECT policyname, cmd, roles::text FROM pg_policies "
+            "WHERE schemaname = 'storage' AND tablename = 'objects' "
             "AND (coalesce(qual, '') || coalesce(with_check, '')) LIKE %s",
             (f"%{BUCKET}%",),
         )
@@ -199,5 +201,7 @@ def test_down(conn, actors, ctx):
     as_postgres(conn)
     with conn.cursor() as cur:
         assert _purge(cur) == []
-        cur.execute("SELECT count(*) FROM bon.storage_purge WHERE bucket = 'documents-chauffeurs' AND path = %s", (recto,))
+        cur.execute(
+            "SELECT count(*) FROM bon.storage_purge WHERE bucket = 'documents-chauffeurs' AND path = %s", (recto,)
+        )
         assert cur.fetchone()[0] == 1
