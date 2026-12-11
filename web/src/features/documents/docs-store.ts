@@ -39,7 +39,9 @@ class DocsStore {
       const sent = (ev as { sent?: Op }).sent;
       if (sent) {
         try {
-          if (sent.kind === "delete") await this.cache.delete(sent.docId);
+          if (sent.kind === "original") {
+            /* sauvegarde serveur seulement : rien dans le cache du téléphone */
+          } else if (sent.kind === "delete") await this.cache.delete(sent.docId);
           else {
             const prev = await this.cache.get(sent.docId);
             await this.cache.put({
@@ -120,7 +122,7 @@ class DocsStore {
     void this.queue.flush().catch(() => {});
   }
 
-  async enqueue(op: Omit<Op, "id" | "owner" | "queuedAt">): Promise<void> {
+  async enqueue(op: Omit<Op, "id" | "owner" | "queuedAt"> & { queuedAt?: string }): Promise<void> {
     const full = { id: crypto.randomUUID(), owner: this.email, queuedAt: new Date().toISOString(), ...op } as Op;
     try {
       await this.queue.enqueue(full);
@@ -130,8 +132,12 @@ class DocsStore {
     this.scheduleRender();
   }
 
-  async upsert(row: DocRow & { id: string }, files: Record<string, Blob>): Promise<void> {
-    await this.enqueue({ kind: "upsert", docId: row.id, row: rowOf(row) as DocRow, files });
+  /** Face(s) en file, puis leurs photos d'origine JUSTE DERRIÈRE (envoyées après, jamais bloquantes). */
+  async upsert(row: DocRow & { id: string }, files: Record<string, Blob>, originaux: Record<string, Blob> = {}): Promise<void> {
+    const t = Date.now();
+    await this.enqueue({ kind: "upsert", docId: row.id, row: rowOf(row) as DocRow, files, queuedAt: new Date(t).toISOString() });
+    if (Object.keys(originaux).length)
+      await this.enqueue({ kind: "original", docId: row.id, files: originaux, queuedAt: new Date(t + 1).toISOString() });
   }
 
   /** Suppression : retire d'abord les opérations en file du document, puis met en file la suppression. */

@@ -34,6 +34,34 @@ describe("data.ts en mode démo (?demo=1)", () => {
     expect(mine.every((d) => String(d.owner_id) === String(DEMO_PROFILE.id))).toBe(true);
   });
 
+  it("photo d'origine (0055) : déposée pour une face existante, refus silencieux sinon, suppression liée", async () => {
+    vi.spyOn(navigator, "onLine", "get").mockReturnValue(true);
+    fetchSpy.mockResolvedValue(new Response("{}", { status: 200 }));
+    const lire = () => new Map((window as unknown as { __originauxDemo: () => Array<[string, Blob]> }).__originauxDemo());
+    const b = new Blob(["o"], { type: "image/jpeg" });
+    const r1 = "u/1/orig-1/11111111-1111-4111-8111-111111111111.jpg";
+    const r2 = "u/1/orig-1/22222222-2222-4222-8222-222222222222.jpg";
+    await data.sendDocumentOp({ kind: "upsert", docId: "orig-1", row: { id: "orig-1", type: "permis", recto_path: r1 } });
+    await data.sendDocumentOp({ kind: "original", docId: "orig-1", files: { [r1]: b } });
+    expect(lire().has(r1)).toBe(true);
+    // Redépôt (409) et face inconnue (refus) : jamais d'erreur.
+    await data.sendDocumentOp({ kind: "original", docId: "orig-1", files: { [r1]: b, "u/1/orig-1/inconnu.jpg": b } });
+    expect(lire().has("u/1/orig-1/inconnu.jpg")).toBe(false);
+    // Face remplacée : l'ancien original part ; puis document supprimé : le nouveau aussi.
+    await data.sendDocumentOp({ kind: "upsert", docId: "orig-1", row: { id: "orig-1", recto_path: r2 } });
+    expect(lire().has(r1)).toBe(false);
+    await data.sendDocumentOp({ kind: "original", docId: "orig-1", files: { [r1]: b } }); // ancienne face : refusé
+    expect(lire().has(r1)).toBe(false);
+    await data.sendDocumentOp({ kind: "original", docId: "orig-1", files: { [r2]: b } });
+    await data.sendDocumentOp({ kind: "delete", docId: "orig-1" });
+    expect(lire().has(r2)).toBe(false);
+  });
+
+  it("photo d'origine hors réseau : l'erreur remonte pour que la file attende", async () => {
+    vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);
+    await expect(data.sendDocumentOp({ kind: "original", docId: "x", files: { "u/1/x/y.jpg": new Blob(["o"]) } })).rejects.toThrow(/Failed to fetch/);
+  });
+
   it("détecte le mode démo et ré-exporte les paramètres d'URL", () => {
     expect(data.isDemoMode()).toBe(true);
     expect(data.demoScreenParam()).toBe("planning");

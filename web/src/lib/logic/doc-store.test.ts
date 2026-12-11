@@ -165,3 +165,18 @@ describe("docShortTitle (liste Documents, 09/12/2026)", () => {
     expect(docShortTitle({ type: "autre" })).toBe("Autre");
   });
 });
+
+describe("photo d'origine (0055) : jamais affichée ni gardée dans le cache", () => {
+  it("une opération « original » en file ne crée ni document ni fichier visible", () => {
+    const b = new Blob(["o"]);
+    const cached = [{ id: "d1", owner: "a", row: { id: "d1", type: "permis", recto_path: "u/1/d1/r.jpg", verso_path: null, expiration: null }, files: {} }];
+    const ops = [
+      { id: "o1", kind: "original", docId: "d1", owner: "a", queuedAt: "2", files: { "u/1/d1/r.jpg": b } },
+      { id: "o2", kind: "original", docId: "d2", owner: "a", queuedAt: "3", files: { "u/1/d2/r.jpg": b } },
+    ];
+    const list = mergeDocs(cached, ops, "a");
+    expect(list.map((d) => d.id)).toEqual(["d1"]);
+    expect(list[0]!.pending).toBe(false);
+    expect(Object.keys(list[0]!.files)).toEqual([]);
+  });
+});

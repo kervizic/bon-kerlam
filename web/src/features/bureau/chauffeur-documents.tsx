@@ -51,9 +51,12 @@ export function ChauffeurDocuments({ chauffeur }: { chauffeur: Chauffeur }) {
   const rafraichir = () => qc.invalidateQueries({ queryKey: cle });
   const adaptateur: DocAdaptateur = {
     chemin: (docId, ext) => filePath(owner ?? 0, docId, crypto.randomUUID(), ext, { chauffeurId: owner == null ? chauffeur.id : null }),
-    enregistrer: async (d, fichiers) => {
+    enregistrer: async (d, fichiers, originaux) => {
       const row = { ...(rowOf(d) as Partial<DocumentChauffeur> & { id: string }), owner_id: owner, chauffeur_id: owner == null ? chauffeur.id : null };
-      await (await loadData()).sendDocumentOp({ kind: "upsert", docId: d.id, row, files: fichiers });
+      const data = await loadData();
+      await data.sendDocumentOp({ kind: "upsert", docId: d.id, row, files: fichiers });
+      // Photo d'origine (0055) : après la face, sans l'attendre ; un échec reste sans effet.
+      if (originaux && Object.keys(originaux).length) void data.sendDocumentOp({ kind: "original", docId: d.id, files: originaux }).catch(() => {});
       await rafraichir();
       return "ok";
     },

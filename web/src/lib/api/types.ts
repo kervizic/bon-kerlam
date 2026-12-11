@@ -426,6 +426,13 @@ export type DocumentOp =
       row: Partial<DocumentChauffeur> & { id: Uuid };
       /** Fichiers à déposer : chemin -> contenu. */
       files?: Record<string, Blob>;
+    }
+  | {
+      /** Photo d'origine (avant cadrage), sauvegarde côté serveur seulement (0055) :
+       *  chemin du fichier cadré -> original. Envoyée APRÈS sa face ; jamais bloquante. */
+      kind: "original";
+      docId: Uuid;
+      files: Record<string, Blob>;
     };
 
 /** api.fusions (journal des fusions réversibles, beta.22). */

@@ -1584,3 +1584,28 @@ Règle (« permis et carte ne garde que le format carte », « cqc carte aipr a4
 - `lib/logic/format-document.ts` ; aucun sélecteur, aucun texte nouveau.
 - Non prévu (question restée sans réponse) : CACES au format carte ; il sortirait en bande.
 - Documents déjà déposés : non régénérés.
+
+## Photo d'origine en sauvegarde (Manu 10-11/12/2026)
+
+« on peut garder aussi la photo d'origine en backup ? », « stockage en BDD uniquement pas sur le
+tel », « oui pas de partage ! backup que pur les developeur », « yes ca me va. . Attaché au doc que le
+chquffeur voit ». Accord migration 0055 : « Oui » (11/12, 0 h 15).
+- Stockage privé « documents-originaux » (0055), au MÊME chemin que le fichier cadré (face recto /
+  verso, ou fichier d'album). Aucune colonne en base. L'appli peut seulement déposer : une règle
+  INSERT, aucune règle de lecture, liste, modification ni suppression ; le partage public ne signe que
+  les deux autres stockages. Lecture technique par la clé de service uniquement.
+- Dépôt accepté seulement pour une face qui existe encore (chauffeur : les siennes ; admin : documents
+  chauffeur et de fiche ; bureau : fichiers d'album). Face remplacée, document supprimé, fichier
+  retiré : l'original part dans bon.storage_purge (déclencheurs), vidée par le worker existant.
+- Choix par défaut (modifiables) : 3000 px au plus, JPEG 85, orientation appliquée, sans métadonnées ;
+  aussi pour les images de la Photothèque ; aucun pour les PDF.
+- Appli : l'original est préparé pendant le cadrage (3 s au plus d'attente, sinon la face part sans
+  lui), mis en file JUSTE APRÈS sa face (même file hors réseau des documents), effacé du téléphone
+  après envoi, doublon (409) ou refus. Seul le réseau absent le fait attendre ; tout autre échec est
+  abandonné en silence : il ne bloque jamais la face ni la suite de la file. Bureau (fiche chauffeur,
+  documents partagés) : envoyé après l'enregistrement, sans l'attendre, sans file hors réseau.
+- Déconnexion : la file est vidée (règle existante), un original encore en attente est perdu.
+- Préalable vérifié avant production : dépôt avec la seule règle INSERT sur storage-api v1.60.4 (même
+  version que la production), par storage-js (upsert false) ; étape CI « Stockage » conservée.
+- Correction d'un rendu précédent : les fichiers ne sont pas sur le disque du serveur mais sur le
+  stockage S3 d'OVH (backend de storage-api) ; la sauvegarde de nuit ne copie que la base.

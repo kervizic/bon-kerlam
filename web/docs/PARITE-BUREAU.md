@@ -208,3 +208,4 @@ Les numéros de ligne renvoient à `front/` au commit e9229c5 (beta.38.2).
 ## Scanner de documents (10/12/2026, soir) : parcours normal
 
 - [x] Documents d'une fiche chauffeur et documents d'entreprise / de clients : « Ajouter le recto », « Ajouter des fichiers »… ouvrent l'écran de prise de vue du scanner (ordinateur sans caméra : message en français, Photothèque et Fichiers) puis le cadrage - Test : scanner-essai-entrees.spec « bureau seul, sans aucun réglage… », « documents partagés… » ; bureau-referentiels.spec ; documents-partages.spec
+- [x] Photo d'origine des images (fiche chauffeur, documents d'entreprise et de clients) déposée en sauvegarde côté serveur après l'enregistrement, illisible dans l'appli - Test : scanner-originaux.spec « bureau… », « documents partagés… »

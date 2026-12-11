@@ -40,6 +40,7 @@ export default defineConfig({
         "scanner-essai.spec.ts",
         "scanner-essai-entrees.spec.ts",
         "scanner-format.spec.ts",
+        "scanner-originaux.spec.ts",
         "mesure-cartes.spec.ts",
         "recherche-clavier.spec.ts",
         "horaires.spec.ts",

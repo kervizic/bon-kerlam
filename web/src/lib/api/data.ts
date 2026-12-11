@@ -21,6 +21,7 @@ import type { UsageHabituel } from "@/lib/logic/usages";
 import { isDemoMode } from "@/lib/demo";
 import { rowOf, thumbPathOf } from "@/lib/logic/photo-queue";
 import * as live from "./supabase-client";
+import { envoyerOriginal } from "@/lib/logic/originaux";
 import * as seed from "./demo-data";
 import type {
   DocumentPartage,
@@ -941,18 +942,57 @@ export async function listDocumentsChauffeur(ownerId: IdLike | null = null, chau
   }
   return live.listDocumentsChauffeur(ownerId, chauffeurId);
 }
+/* Démo : originaux (0055) gardés « côté serveur » fictif ; même règle de dépôt que la base
+   (face existante seulement), suppression liée émulée. Lisibles par les tests seuls. */
+const demoOriginaux = new Map<string, Blob>();
+if (DEMO && typeof window !== "undefined")
+  (window as unknown as { __originauxDemo?: () => Array<[string, Blob]> }).__originauxDemo = () => [...demoOriginaux.entries()];
+function demoFaceExiste(path: string): boolean {
+  const docs = db().documents_chauffeur ?? [];
+  return docs.some((d) => d.recto_path === path || d.verso_path === path) || demoPartagesFaces().has(path);
+}
+function demoPartagesFaces(): Set<string> {
+  return new Set(demoDocsPartages().flatMap((x) => x.fichiers.map((f) => f.path)));
+}
+function demoPurgerOriginaux(chemins: Array<string | null | undefined>) {
+  for (const p of chemins) if (p) demoOriginaux.delete(p);
+}
+
+/** Photo d'origine (0055) : dépôt seul ; refus si la face n'existe plus ; 409 si déjà déposée. */
+export async function deposerOriginal(path: string, blob: Blob): Promise<void> {
+  if (DEMO) {
+    await demoRequireNetwork();
+    if (!demoFaceExiste(path)) throw { message: "new row violates row-level security policy", statusCode: "403" };
+    if (demoOriginaux.has(path)) throw { message: "The resource already exists", status: 400, statusCode: "409" };
+    demoOriginaux.set(path, blob);
+    return;
+  }
+  return live.deposerOriginal(path, blob);
+}
+
 export async function sendDocumentOp(op: DocumentOp): Promise<void> {
+  if (op.kind === "original") {
+    if (!DEMO) return live.sendDocumentOp(op);
+    for (const [p, b] of Object.entries(op.files)) await envoyerOriginal(deposerOriginal, p, b);
+    return;
+  }
   if (DEMO) {
     await demoRequireNetwork();
     const d = db();
     if (!d.documents_chauffeur) d.documents_chauffeur = demoDocsSeed();
     const list = d.documents_chauffeur;
     if (op.kind === "delete") {
+      const parti = list.find((doc) => doc.id === op.docId);
+      demoPurgerOriginaux([parti?.recto_path, parti?.verso_path]);
       d.documents_chauffeur = list.filter((doc) => doc.id !== op.docId);
       return;
     }
     for (const [p, b] of Object.entries(op.files || {})) demoDocBlobs.set(p, b);
     const row = list.find((doc) => doc.id === op.docId);
+    if (row) {
+      if ("recto_path" in op.row && op.row.recto_path !== row.recto_path) demoPurgerOriginaux([row.recto_path]);
+      if ("verso_path" in op.row && op.row.verso_path !== row.verso_path) demoPurgerOriginaux([row.verso_path]);
+    }
     if (row) Object.assign(row, op.row);
     else list.push({ owner_id: seed.DEMO_PROFILE.id, created_at: new Date().toISOString(), ...op.row } as DocumentChauffeur);
     return;
@@ -1025,6 +1065,7 @@ export async function enregistrerDocumentPartage(envoi: DocumentPartageEnvoi): P
       list.push(row);
     } else Object.assign(row, envoi.doc);
     row.updated_at = new Date().toISOString();
+    demoPurgerOriginaux(row.fichiers.filter((f) => envoi.retires.includes(f.id)).map((f) => f.path));
     row.fichiers = row.fichiers.filter((f) => !envoi.retires.includes(f.id)).concat(envoi.nouveaux.map((n) => ({ ...n.fichier })));
     for (const o of envoi.ordre) {
       const f = row.fichiers.find((x) => x.id === o.id);
@@ -1038,6 +1079,7 @@ export async function supprimerDocumentPartage(id: string): Promise<void> {
   if (DEMO) {
     await demoRequireNetwork();
     const d = db();
+    demoPurgerOriginaux(demoDocsPartages().find((x) => x.id === id)?.fichiers.map((f) => f.path) ?? []);
     d.documents_partages = demoDocsPartages().filter((x) => x.id !== id);
     return;
   }

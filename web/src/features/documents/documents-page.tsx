@@ -64,6 +64,8 @@ import { exportScan } from "./scanner";
 import { CadrageEssai, CameraEssai, choisir } from "./scanner-essai";
 import { enhance } from "@/lib/logic/doc-scanner";
 import { formatDuType } from "@/lib/logic/format-document";
+import { originalAuPlusTard, prendreOriginaux } from "@/lib/logic/originaux";
+import { preparerOriginal } from "./original";
 import { LazyViewer } from "@/features/viewer/viewer-lazy";
 import { docViewerItems } from "@/features/viewer/sources";
 
@@ -379,15 +381,15 @@ export interface DocAdaptateur {
   /** Chemin d'un nouveau fichier ; null si le propriétaire est inconnu. */
   chemin: (docId: string, ext: "jpg" | "pdf") => string | null;
   /** Enregistre ; « attente » = gardé sur le téléphone, envoi au retour du réseau. */
-  enregistrer: (d: DocRow & { id: string; files: Record<string, Blob> }, fichiers: Record<string, Blob>) => Promise<"ok" | "attente">;
+  enregistrer: (d: DocRow & { id: string; files: Record<string, Blob> }, fichiers: Record<string, Blob>, originaux?: Record<string, Blob>) => Promise<"ok" | "attente">;
   supprimer: (id: string) => Promise<void>;
 }
 
 export function adaptateurChauffeur(userId: string | number | null): DocAdaptateur {
   return {
     chemin: (docId, ext) => (userId == null ? null : filePath(userId, docId, crypto.randomUUID(), ext)),
-    enregistrer: async (d, fichiers) => {
-      await docsStore.upsert(d, fichiers);
+    enregistrer: async (d, fichiers, originaux) => {
+      await docsStore.upsert(d, fichiers, originaux);
       return navigator.onLine === false ? "attente" : "ok";
     },
     supprimer: (id) => docsStore.remove(id, true),
@@ -413,7 +415,9 @@ export function DocEditor({
   );
   const [exists, setExists] = useState(!!doc);
   const [state, setState] = useState(doc?.pending ? "Enregistré sur le téléphone, envoi au retour du réseau." : "");
-  const [scan, setScan] = useState<{ file: File; side: "recto" | "verso" } | null>(null);
+  const [scan, setScan] = useState<{ file: File; side: "recto" | "verso"; original: Promise<Blob | null> } | null>(null);
+  // Photos d'origine en attente d'envoi (chemin du fichier cadré -> original), le temps que la face parte.
+  const originaux = useRef<Record<string, Blob>>({});
   // Essai du nouveau scanner (Réglages, rôle bureau) : caméra dans la page puis cadrage Scanic.
   const [camera, setCamera] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -426,7 +430,7 @@ export function DocEditor({
     setExists(true);
     setState("Enregistrement…");
     try {
-      const r = await adaptateur.enregistrer(d, files);
+      const r = await adaptateur.enregistrer(d, files, prendreOriginaux(originaux.current, files));
       setState(r === "attente" ? "Enregistré sur le téléphone, envoi au retour du réseau." : "Enregistré.");
     } catch {
       setState("");
@@ -442,9 +446,10 @@ export function DocEditor({
     else timer.current = setTimeout(() => void persist(next), 700);
   };
 
-  const setFace = async (s: "recto" | "verso", blob: Blob, thumb: Blob | null, ext: "jpg" | "pdf") => {
+  const setFace = async (s: "recto" | "verso", blob: Blob, thumb: Blob | null, ext: "jpg" | "pdf", original: Blob | null = null) => {
     const path = adaptateur.chemin(draft.id, ext);
     if (path == null) return notifyError("Profil indisponible.");
+    if (original && ext === "jpg") originaux.current[path] = original;
     const files: Record<string, Blob> = { [path]: blob };
     if (thumb) files[thumbOf(path)!] = thumb;
     const next: Draft = { ...draft, [`${s}_path`]: path, files: { ...draft.files, ...files } };
@@ -467,7 +472,8 @@ export function DocEditor({
       await setFace(side.current, pdfBlob, await vignettePdf(pdfBlob), "pdf");
       return;
     }
-    setScan({ file, side: side.current }); // une image passe toujours par le recadrage
+    // Une image passe toujours par le recadrage ; sa photo d'origine se prépare pendant ce temps.
+    setScan({ file, side: side.current, original: preparerOriginal(file) });
   };
 
   // Recto, verso, « Remplacer » : TOUJOURS l'écran de prise de vue du scanner (parcours normal pour
@@ -609,7 +615,8 @@ export function DocEditor({
               const s = scan.side;
               setScan(null);
               // Même circuit que le scanner actuel : rendu couleur, JPEG 0,85, vignette 360 px.
-              if (img) void exportScan(enhance(img, "couleur")).then((r) => setFace(s, r.blob, r.thumb, "jpg"));
+              const original = scan.original;
+              if (img) void exportScan(enhance(img, "couleur")).then(async (r) => setFace(s, r.blob, r.thumb, "jpg", await originalAuPlusTard(original)));
             }}
           />
         </Suspense>

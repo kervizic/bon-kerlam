@@ -20,6 +20,7 @@ import { createClient as createSupabaseClient } from "@supabase/supabase-js";
 import type { AuthChangeEvent, Session } from "@supabase/supabase-js";
 import { isDemoMode } from "@/lib/demo";
 import { photoPaths, rowOf, isDuplicate } from "@/lib/logic/photo-queue";
+import { envoyerOriginal } from "@/lib/logic/originaux";
 import { STORAGE } from "@/lib/storage-keys";
 import { readConfig } from "./config";
 import type {
@@ -746,6 +747,10 @@ export function documentRowPermis<T extends object>(row: T): Partial<T> {
 
 export async function sendDocumentOp(op: DocumentOp): Promise<void> {
   const c = requireClient();
+  if (op.kind === "original") {
+    for (const [p, b] of Object.entries(op.files)) await envoyerOriginal(deposerOriginal, p, b);
+    return;
+  }
   if (op.kind === "delete") {
     const { error } = await c.from("documents_chauffeur").delete().eq("id", op.docId);
     if (error) throw error;
@@ -766,6 +771,13 @@ export async function sendDocumentOp(op: DocumentOp): Promise<void> {
   if (data && data.length) return;
   const ins = await c.from("documents_chauffeur").insert(row);
   if (ins.error && !isDuplicate(ins.error)) throw ins.error;
+}
+
+/** Photo d'origine (0055) : dépôt seul, jamais d'écrasement ; aucune lecture possible par l'appli. */
+const ORIGINAUX_BUCKET = "documents-originaux";
+export async function deposerOriginal(path: string, blob: Blob): Promise<void> {
+  const { error } = await requireClient().storage.from(ORIGINAUX_BUCKET).upload(path, blob, { contentType: "image/jpeg", upsert: false });
+  if (error) throw error;
 }
 
 /** { chemin: URL signée } (une seule requête). */

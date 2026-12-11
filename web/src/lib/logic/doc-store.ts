@@ -269,6 +269,7 @@ export function mergeDocs<F = Blob>(
   const ordered = (ops || []).slice().sort((a, b) => String(a.queuedAt).localeCompare(String(b.queuedAt)));
   for (const op of ordered) {
     if (owner != null && op.owner && op.owner !== owner) continue;
+    if (op.kind === "original") continue; // sauvegarde serveur seulement : jamais affichée
     if (op.kind === "delete") { map.delete(op.docId); continue; }
     const prev = map.get(op.docId);
     map.set(op.docId, {

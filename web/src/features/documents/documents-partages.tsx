@@ -42,6 +42,8 @@ import { useMediaQuery } from "@/lib/use-media-query";
 import { cn } from "@/lib/utils";
 import { vignettePdf } from "./pdf-vignette";
 import { CadrageEssai, CameraEssai, choisir, versFichier } from "./scanner-essai";
+import { envoyerOriginal, originalAuPlusTard } from "@/lib/logic/originaux";
+import { preparerOriginal } from "./original";
 import { partagesStore, usePartages, usePartagesCharges, type PartageLocal } from "./partages-store";
 
 const MAX_OCTETS = 10 * 1024 * 1024;
@@ -392,7 +394,7 @@ export function DocumentsDuClient({ clientId, nomClient }: { clientId: IdLike; n
 
 /* --------------------------------------------------------------- Éditeur (bureau) */
 
-type FichierBrouillon = DocumentPartageFichier & { nouveau?: Record<string, Blob>; apercu?: Blob | null };
+type FichierBrouillon = DocumentPartageFichier & { nouveau?: Record<string, Blob>; apercu?: Blob | null; original?: Blob | null };
 
 /** Image -> JPEG (2000 px au plus) + miniature 320 px ; PDF tel quel + vignette 1re page. */
 async function preparer(file: File): Promise<{ ext: "jpg" | "pdf"; blob: Blob; thumb: Blob | null } | null> {
@@ -447,6 +449,8 @@ function EditeurPartage({ doc, portee, clientId, choixPortee = false, onFermer }
     const ajoutes: FichierBrouillon[] = [];
     for (const brut of files.slice(0, Math.max(0, MAX_FICHIERS - fichiers.length))) {
       const image = !(brut.type === "application/pdf" || /\.pdf$/i.test(brut.name));
+      // Photo d'origine (avant cadrage) préparée pendant le cadrage ; PDF : aucune.
+      const original = image ? preparerOriginal(brut) : null;
       const f = image ? await cadrer(brut) : brut;
       if (!f) continue;
       const r = await preparer(f);
@@ -456,7 +460,7 @@ function EditeurPartage({ doc, portee, clientId, choixPortee = false, onFermer }
       const nouveau: Record<string, Blob> = { [path]: r.blob };
       // Vignette (image réduite, ou 1re page d'un PDF) : enregistrée à côté, comme une photo.
       if (r.thumb) nouveau[thumbOf(path)!] = r.thumb;
-      ajoutes.push({ id, document_id: docId, ordre: 0, path, nouveau, apercu: r.thumb });
+      ajoutes.push({ id, document_id: docId, ordre: 0, path, nouveau, apercu: r.thumb, original: original && r.ext === "jpg" ? await originalAuPlusTard(original) : null });
     }
     setFichiers((l) => [...l, ...ajoutes].map((f, k) => ({ ...f, ordre: k })));
   };
@@ -473,6 +477,10 @@ function EditeurPartage({ doc, portee, clientId, choixPortee = false, onFermer }
         ordre: fichiers.filter((f) => !f.nouveau).map((f) => ({ id: f.id, ordre: f.ordre })),
         retires: [...initiaux].filter((id) => !gardes.has(id)),
       });
+      // Photos d'origine (0055) : après l'album, sans les attendre ; un échec reste sans effet.
+      const originaux = Object.fromEntries(fichiers.filter((f) => f.nouveau && f.original).map((f) => [f.path, f.original!]));
+      if (Object.keys(originaux).length)
+        void loadData().then((data) => Promise.all(Object.entries(originaux).map(([p, b]) => envoyerOriginal(data.deposerOriginal, p, b)))).catch(() => {});
       await partagesStore.load();
       notifySuccess("Document enregistré.");
       onFermer();
