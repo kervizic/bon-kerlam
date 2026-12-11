@@ -642,3 +642,4 @@ l'ancien dossier.
   (base.dump vérifié, comptes avant, RETOUR-ARRIERE.txt, copie de 0055_down.sql).
 - Retours (écrits avant l'application) :
   - base : `docker exec -i bon-db psql -U postgres -d postgres -v ON_ERROR_STOP=1 < /opt/bon-kerlam/backups/20261211-081644-0055-documents-originaux/0055_down.sql`
+  - interface (écrit avant la bascule) : `ln -sfn /opt/bon-kerlam/react-releases/20261210-235114 /opt/bon-kerlam/react`
