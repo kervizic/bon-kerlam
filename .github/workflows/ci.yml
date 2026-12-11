@@ -219,6 +219,8 @@ jobs:
           done
           curl -fsS http://127.0.0.1:5000/status || (docker logs bon-storage | tail -40; exit 1)
           docker exec -i bon-db psql -U postgres -v ON_ERROR_STOP=1 <<'SQL'
+          -- Même droit que la production (deploy/volumes/db/zz-fix.sql, point 3).
+          GRANT anon, authenticated, service_role TO supabase_storage_admin;
           INSERT INTO storage.buckets (id, name, public) VALUES ('essai-depot', 'essai-depot', false);
           CREATE POLICY essai_depot_insert ON storage.objects FOR INSERT TO authenticated
             WITH CHECK (bucket_id = 'essai-depot');
