@@ -643,3 +643,13 @@ l'ancien dossier.
 - Retours (écrits avant l'application) :
   - base : `docker exec -i bon-db psql -U postgres -d postgres -v ON_ERROR_STOP=1 < /opt/bon-kerlam/backups/20261211-081644-0055-documents-originaux/0055_down.sql`
   - interface (écrit avant la bascule) : `ln -sfn /opt/bon-kerlam/react-releases/20261210-235114 /opt/bon-kerlam/react`
+- Base : `0055_documents_originaux` appliquée (empreinte b1092569e74a). Contrôles par rôles simulés
+  (transaction annulée) : chauffeur 0 original visible, dépôt accepté pour sa face, refusé pour celle
+  d'un autre ; bureau sans admin 0 visible, refusé sur une face chauffeur ; anon 0 visible, aucun accès
+  au schéma bon. 33 lettres, 49 tours, 32 clients, 8 comptes, 28 documents, 12 documents partagés,
+  14 fichiers, 133 objets : inchangés.
+- Interface : commit ab33859 (+ correctifs de test), `/opt/bon-kerlam/react-releases/20261211-093657/`,
+  lien basculé, version.json du 11/12 07:33 UTC. Démarrage inchangé (814 Ko), précache 3,87 Mo.
+  CI (après relance des jobs en échec) : 890 verts ; échecs seulement sur les tests iPhone instables
+  connus (poignée, ligne glissée, signature, glisser).
+- Production, sans dépôt : dépôt anon refusé (403, règle de sécurité), liste anon vide, 0 original.
