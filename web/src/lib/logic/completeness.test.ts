@@ -79,3 +79,13 @@ describe("phrase « il manquera » (Terminer, Manu 08/12/2026)", () => {
     expect(phraseManquePourSigner([{ code: "client" }, { code: "contact" }, { code: "date" }])).toBe("Il manquera le client, le contact et la date pour signer.");
   });
 });
+
+describe("manquePourValider (0056) : client et date obligatoires, contact et tours facultatifs", () => {
+  it("client absent puis date absente ; complet sans contact : rien", async () => {
+    const { manquePourValider } = await import("./completeness");
+    expect(manquePourValider({ client_id: null, date_etablissement: "2026-12-11" })).toBe("client");
+    expect(manquePourValider({ client_id: 3, date_etablissement: "" })).toBe("date");
+    expect(manquePourValider({ client_id: 3, date_etablissement: null })).toBe("date");
+    expect(manquePourValider({ client_id: 3, date_etablissement: "2026-12-10" })).toBeNull();
+  });
+});

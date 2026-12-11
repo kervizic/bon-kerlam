@@ -60,7 +60,7 @@ test.describe("captures lot midi", () => {
         await page.screenshot({ path: nom("01-panneau-annulation") });
         await page.goto(`${t}&n=1#/mes-lv`);
         await page.getByRole("listitem").filter({ hasText: "KER-03042" }).getByRole("button", { name: /^KER-03042/ }).click();
-        await page.getByText(/Bon terminé, à signer/).waitFor();
+        await page.getByText(/Bon validé, à signer/).waitFor();
         await page.waitForTimeout(500);
         await page.screenshot({ path: nom("02-tete-bon-termine"), clip: { x: 0, y: 0, width: largeur, height: 300 } });
         await page.goto(`${t}#/mes-documents?doc=nouveau`);

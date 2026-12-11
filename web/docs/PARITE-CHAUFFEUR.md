@@ -1596,3 +1596,10 @@ barre du bas. La version React (validée par Manu, « ok » aux 4 choix) :
 - [x] Plus d'interrupteur « Nouveau scanner (essai) » dans Réglages - Test : scanner-essai.spec « Réglages : plus d'interrupteur… »
 - [x] Sortie aux proportions du format du type (permis, carte conducteur, carte CQC : carte ; AIPR, Autre, documents partagés : A4 ; CACES : A4 ou bande 210 × 99), même photo en biais, « Pivoter » respecté - Test : format-document.test ; scanner-format.spec
 - [x] Photo d'origine (avant cadrage) déposée en sauvegarde côté serveur, au chemin de la face, illisible dans l'appli ; hors réseau : envoyée après la face ; PDF : aucune - Test : originaux.test, doc-store.test, data.test ; scanner-originaux.spec ; CI « Stockage - originaux (0055) »
+
+## Règle des bons (11/12/2026, migration 0056 non appliquée)
+
+- [x] « Valider » à la place de « Terminer » (barre de fin, confirmation, bon envoyé ou signé) - Test : regle-bons.spec « bouton Valider » ; fiche.spec ; today.spec
+- [x] Valider refusé sans client ou sans date (message, fiche ouverte sur le champ), accepté sans tour ni contact - Test : regle-bons.spec ; completeness.test manquePourValider ; test_0056 valider_exige_client_et_date
+- [x] Ouverture : bon en cours le plus ancien, même d'un autre jour et avec tours ; aucun bon neuf le lendemain ; date inchangée signalée en orange - Test : regle-bons.spec « le lendemain » ; test_0056
+- [x] Bon préparé par le bureau : dans la liste, jamais ouvert d'office - Test : test_0056 bon_prepare_par_le_bureau

@@ -69,7 +69,7 @@ test.describe("Fiche du bon repliable (mobile)", () => {
     await expect(resume(page).getByText("à renseigner")).toHaveCount(0);
   });
 
-  test("champ manquant : Terminer passe (information neutre) ; Signer déplie la fiche sur le champ, en rouge", async ({ page }) => {
+  test("champ manquant (pas le client) : Valider passe (information neutre) ; Signer déplie la fiche sur le champ, en rouge", async ({ page }) => {
     await nouveauBon(page);
     await page.locator("#f-dest-mode").selectOption("autre_client");
     await page.locator("#f-dest-mode").blur();
@@ -79,8 +79,8 @@ test.describe("Fiche du bon repliable (mobile)", () => {
     await expect(manque).toBeVisible();
     await expect(manque).not.toHaveClass(/text-destructive/);
     // Terminer : jamais refusé (Manu 08/12/2026), une ligne d'information sans alerte.
-    await page.getByRole("button", { name: "Terminer le bon" }).click();
-    const conf = page.getByRole("dialog", { name: /^Terminer KER-/ });
+    await page.getByRole("button", { name: "Valider le bon" }).click();
+    const conf = page.getByRole("dialog", { name: /^Valider KER-/ });
     await expect(conf.getByText("Il manquera le destinataire pour signer.")).toBeVisible();
     await expect(conf.getByRole("alert")).toHaveCount(0);
     await conf.getByRole("button", { name: "Fermer" }).click(); // la croix pour renoncer (Manu 09/12/2026)
@@ -94,14 +94,14 @@ test.describe("Fiche du bon repliable (mobile)", () => {
     await expect(resume(page).getByText("à renseigner")).toHaveClass(/text-destructive/);
   });
 
-  test("bon terminé incomplet : Signer propose « Rouvrir pour corriger » ; groupé, il est écarté", async ({ page }) => {
+  test("bon validé incomplet : Signer propose « Rouvrir pour corriger » ; groupé, il est écarté", async ({ page }) => {
     await nouveauBon(page);
     const numero = (await page.locator("#page-title > span:not(.sr-only)").textContent()) ?? "";
     await page.locator("#f-dest-mode").selectOption("autre_client");
     await page.locator("#f-dest-mode").blur();
-    await page.getByRole("button", { name: "Terminer le bon" }).click();
-    await page.getByRole("dialog").getByRole("button", { name: "Terminer", exact: true }).click();
-    await expect(page.getByText(`${numero} terminé : à signer quand vous voulez.`)).toBeVisible();
+    await page.getByRole("button", { name: "Valider le bon" }).click();
+    await page.getByRole("dialog").getByRole("button", { name: "Valider", exact: true }).click();
+    await expect(page.getByText(`${numero} validé : à signer quand vous voulez.`)).toBeVisible();
     // Mes lettres : marquée « à compléter » ; signée avec une lettre complète, elle est écartée.
     await page.evaluate(() => (window.location.hash = "#/mes-lv"));
     const liste = page.getByRole("list", { name: "Lettres à signer" });
@@ -134,24 +134,24 @@ test.describe("Fiche du bon repliable (mobile)", () => {
     // Signée : « Terminer » seul (ouvre le bon suivant), jamais « Signer » (Manu 08/12/2026).
     const fin = page.getByRole("group", { name: "Fin du bon" });
     await expect(fin.getByRole("button")).toHaveCount(1);
-    await expect(fin.getByRole("button", { name: /^Terminer/ })).toBeVisible();
+    await expect(fin.getByRole("button", { name: /^Valider/ })).toBeVisible();
     await ouvrirFiche(page);
     await expect(page.locator("#f-date")).toBeDisabled();
   });
 });
 
 test.describe("Bon sans tour, prestations dans la fiche (Manu 08/12/2026)", () => {
-  test("bon sans tour : « Terminer le bon » et « Signer » dans la barre ; terminer ouvre un bon neuf", async ({ page }) => {
+  test("bon sans tour : « Valider le bon » et « Signer » dans la barre ; valider ouvre un bon neuf", async ({ page }) => {
     await nouveauBon(page);
     const bar = page.getByRole("group", { name: "Fin du bon" });
-    await expect(bar.getByRole("button", { name: "Terminer le bon" })).toBeVisible();
+    await expect(bar.getByRole("button", { name: "Valider le bon" })).toBeVisible();
     await expect(bar.getByRole("button", { name: "Signer" })).toBeVisible();
     await expect(bar.getByRole("button", { name: "Ajouter un tour" })).toHaveCount(0);
     await expect(page.getByRole("region", { name: "Tours" }).getByRole("button", { name: "Ajouter un tour" })).toBeVisible();
     const numero = await page.locator("#page-title > span:not(.sr-only)").textContent();
-    await bar.getByRole("button", { name: "Terminer le bon" }).click();
-    await page.getByRole("dialog").getByRole("button", { name: "Terminer", exact: true }).click();
-    await expect(page.getByText(`${numero} terminé : à signer quand vous voulez.`)).toBeVisible();
+    await bar.getByRole("button", { name: "Valider le bon" }).click();
+    await page.getByRole("dialog").getByRole("button", { name: "Valider", exact: true }).click();
+    await expect(page.getByText(`${numero} validé : à signer quand vous voulez.`)).toBeVisible();
   });
 
   test("bon sans tour : « Signer » ouvre le choix de signature", async ({ page }) => {
@@ -224,16 +224,16 @@ test.describe("Fin du bon : deux boutons côte à côte, sans titre (Manu 08/12/
       await nouveauBon(page);
       await expect(page.getByRole("heading", { name: "Fin du bon" })).toHaveCount(0);
       const groupe = page.getByRole("group", { name: "Fin du bon" });
-      const terminer = groupe.getByRole("button", { name: "Terminer le bon" });
+      const terminer = groupe.getByRole("button", { name: "Valider le bon" });
       const signer = groupe.getByRole("button", { name: "Signer" });
       await terminer.scrollIntoViewIfNeeded();
       await page.waitForTimeout(400); // fin du rendu (enregistrement, polices)
       const t = (await terminer.boundingBox())!;
       const s = (await signer.boundingBox())!;
       expect(Math.abs(t.y - s.y)).toBeLessThan(1); // même ligne
-      expect(t.x).toBeLessThan(s.x); // « Terminer » à gauche, « Signer » à droite
+      expect(t.x).toBeLessThan(s.x); // « Valider » à gauche, « Signer » à droite
       expect(Math.abs(t.width - s.width)).toBeLessThanOrEqual(1); // moitié / moitié (Manu 08/12/2026)
-      await expect(terminer).toHaveText("Terminer");
+      await expect(terminer).toHaveText("Valider");
       expect(Math.round(t.height)).toBeGreaterThanOrEqual(48);
       expect(Math.round(s.height)).toBeGreaterThanOrEqual(48);
       for (const b of [terminer, signer]) {
@@ -244,14 +244,14 @@ test.describe("Fin du bon : deux boutons côte à côte, sans titre (Manu 08/12/
   }
 });
 
-test("bon terminé : « Rouvrir » et « Signer » de même largeur à 320 px", async ({ page, isMobile }) => {
+test("bon validé : « Rouvrir » et « Signer » de même largeur à 320 px", async ({ page, isMobile }) => {
   test.skip(!isMobile, "mobile");
   await page.setViewportSize({ width: 320, height: 800 });
   await nouveauBon(page);
   const numero = (await page.locator("#page-title > span:not(.sr-only)").textContent()) ?? "";
-  await page.getByRole("group", { name: "Fin du bon" }).getByRole("button", { name: "Terminer le bon" }).click();
-  await page.getByRole("dialog").getByRole("button", { name: "Terminer", exact: true }).click();
-  await expect(page.getByText(`${numero} terminé : à signer quand vous voulez.`)).toBeVisible();
+  await page.getByRole("group", { name: "Fin du bon" }).getByRole("button", { name: "Valider le bon" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Valider", exact: true }).click();
+  await expect(page.getByText(`${numero} validé : à signer quand vous voulez.`)).toBeVisible();
   await page.evaluate(() => (window.location.hash = "#/mes-lv"));
   await page.getByRole("list", { name: "Lettres à signer" }).getByRole("listitem").filter({ hasText: numero }).getByRole("button", { name: new RegExp(`^${numero}`) }).click();
   const groupe = page.getByRole("group", { name: "Fin du bon" });

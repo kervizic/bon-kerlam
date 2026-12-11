@@ -74,8 +74,9 @@ export async function etatsLettres(page: import("@playwright/test").Page, voulus
 
 /**
  * Ouvre une lettre NEUVE (tests). Le bouton « Nouvelle lettre de voiture » de la Liste est
- * retiré (Manu 09/12/2026) : on emprunte le même chemin interne que « Terminer le bon »
- * (navigation vers #/today avec l'état { nouvelle: true }).
+ * retiré (Manu 09/12/2026) : navigation vers #/today avec l'état { nouvelle: true }, raccourci
+ * gardé par la DÉMO seulement ; en vrai (0056, Manu 11/12/2026) un bon neuf ne s'ouvre qu'après
+ * « Valider » ou la signature du bon en cours (cf. regle-bons.spec).
  */
 export async function nouvelleLettre(page: import("@playwright/test").Page) {
   await page.evaluate(() => {

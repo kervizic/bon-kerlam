@@ -162,3 +162,13 @@ export function phraseManquePourSigner(missing: Pick<Missing, "code">[]): string
   const liste = mots.length === 1 ? mots[0] : `${mots.slice(0, -1).join(", ")} et ${mots[mots.length - 1]}`;
   return `Il manquera ${liste} pour signer.`;
 }
+
+/**
+ * « Valider » (ex « Terminer », Manu 11/12/2026 : « pas possible de valider sans client date.
+ * Ok sans contact complet ou tour. ») : premier manque bloquant, ou null.
+ */
+export function manquePourValider(lv: { client_id?: unknown; date_etablissement?: string | null }): "client" | "date" | null {
+  if (lv.client_id == null || lv.client_id === "") return "client";
+  if (!lv.date_etablissement) return "date";
+  return null;
+}

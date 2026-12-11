@@ -1481,7 +1481,7 @@ export function todayIso(): string {
 /* ---------------------------------------------- Chantier numérotation (0039-0043) */
 const demoAvecTours = (lvId: IdLike) => db().tours.some((t) => String(t.lv_id) === String(lvId) && !t.deleted_at);
 
-/** api.ouvrir_bon (0039) : bon en cours du chauffeur, numéroté, ou nouveau bon. */
+/** api.ouvrir_bon (0039, règle 0056) : bon en cours le plus ancien du chauffeur, numéroté, sinon nouveau bon. */
 export async function rpcOuvrirBon(chauffeurId: IdLike | null, nouvelle = false): Promise<BonOuvert> {
   if (DEMO) {
     const d = db();
@@ -1491,16 +1491,16 @@ export async function rpcOuvrirBon(chauffeurId: IdLike | null, nouvelle = false)
     let lv: LettreVoiture | undefined;
     let source: BonOuvert["source"] | null = null;
     if (!nouvelle) {
-      lv = miens.find((x) => x.preparee && x.date_etablissement === today && (x.statut === "preparee" || x.statut === "en_cours"));
-      if (lv) source = "preparee";
-      else {
-        lv = miens.find((x) => x.statut === "en_cours" && x.date_etablissement === today && demoAvecTours(x.id));
-        if (lv) source = "en_cours";
-      }
-    }
-    if (!source) {
+      // 0056 (Manu 11/12/2026) : bon en cours le plus ancien (hors préparés), quelle que
+      // soit sa date, avec ou sans tour.
+      lv = miens
+        .filter((x) => x.statut === "en_cours" && !x.preparee)
+        .sort((a, b) => String(a.created_at ?? "").localeCompare(String(b.created_at ?? "")) || Number(a.id) - Number(b.id))[0];
+      if (lv) source = demoAvecTours(lv.id) ? "en_cours" : "vierge";
+    } else {
+      // Raccourci des TESTS seulement (« nouvelle », plus atteignable dans l'appli depuis le
+      // 09/12/2026) : comportement d'avant (un seul bon vierge). Le serveur (0056) l'ignore.
       lv = miens.find((x) => x.statut === "en_cours" && !x.preparee && !demoAvecTours(x.id));
-      // Bon vierge : rendu tel quel (décision Manu 07/12 : la date est signalée à l'écran).
       if (lv) source = "vierge";
     }
     if (!source) {
@@ -1529,12 +1529,15 @@ export async function rpcOuvrirBon(chauffeurId: IdLike | null, nouvelle = false)
   return live.rpcOuvrirBon(chauffeurId, nouvelle);
 }
 
-/** api.lv_terminer (0040) : saisie close, statut « à signer », rien envoyé. */
+/** api.lv_terminer (0040, « Valider » depuis 0056) : saisie close, statut « à signer », rien envoyé. */
 export async function rpcLvTerminer(lvId: IdLike): Promise<JsonObject> {
   if (DEMO) {
     const lv = byId(db().lettres_voiture, lvId);
     if (!lv) throw new Error("Lettre introuvable");
-    if (lv.statut !== "en_cours" && lv.statut !== "preparee") throw new Error("Seule une lettre en cours peut être terminée");
+    if (lv.statut !== "en_cours" && lv.statut !== "preparee") throw new Error("Seule une lettre en cours peut être validée");
+    // 0056 : client et date obligatoires pour valider (contact et tours facultatifs).
+    if (lv.client_id == null) throw Object.assign(new Error("Client obligatoire pour valider le bon"), { code: "23514" });
+    if (!lv.date_etablissement) throw Object.assign(new Error("Date obligatoire pour valider le bon"), { code: "23514" });
     // 0044 (Manu 08/12/2026) : un bon sans tour se termine aussi (journée en régie).
     lv.statut = "a_signer";
     return { lv_id: lvId, numero: lv.numero, statut: "a_signer" };

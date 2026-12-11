@@ -25,7 +25,7 @@ async function envoyerDepuisAujourdhui(page: Page) {
 }
 
 test.describe("Envoi en signature par e-mail (incident bêta du 08/12/2026)", () => {
-  test("Aujourd'hui : relue, lecture seule, état « Envoyée », plus de Terminer / Signer", async ({ page }) => {
+  test("Aujourd'hui : relue, lecture seule, état « Envoyée », plus de Valider / Signer", async ({ page }) => {
     const numero = await envoyerDepuisAujourdhui(page);
     await expect(page.getByText(/1 lot envoyé/).first()).toBeVisible();
     await page.waitForTimeout(800); // un second envoi aurait produit un second message
@@ -36,8 +36,8 @@ test.describe("Envoi en signature par e-mail (incident bêta du 08/12/2026)", ()
     // Manu 08/12/2026 : à la place de « Terminer » / « Signer », même largeur : « Terminer » + « Relancer ou annuler ».
     const fin = page.getByRole("group", { name: "Fin du bon" });
     await expect(fin.getByRole("button", { name: "Signer" })).toHaveCount(0);
-    await expect(fin.getByRole("button", { name: /^Terminer/ })).toBeVisible();
-    const tb = (await fin.getByRole("button", { name: /^Terminer/ }).boundingBox())!;
+    await expect(fin.getByRole("button", { name: /^Valider/ })).toBeVisible();
+    const tb = (await fin.getByRole("button", { name: /^Valider/ }).boundingBox())!;
     const rb = (await fin.getByRole("button", { name: "Relancer ou annuler" }).boundingBox())!;
     expect(Math.abs(tb.width - rb.width)).toBeLessThanOrEqual(1);
     expect(tb.x).toBeLessThan(rb.x);
@@ -96,10 +96,10 @@ test.describe("Envoi en signature par e-mail (incident bêta du 08/12/2026)", ()
     await expect(page.getByRole("article", { name: "Tour n°1" }).getByLabel("Quantité de la ligne 1")).toBeEnabled();
   });
 
-  test("bon envoyé : « Terminer » ouvre le bon suivant sans rien modifier", async ({ page }) => {
+  test("bon envoyé : « Valider » ouvre le bon suivant sans rien modifier", async ({ page }) => {
     const numero = await envoyerDepuisAujourdhui(page);
     await page.getByRole("status").filter({ hasText: "Envoyée en signature" }).waitFor();
-    await page.getByRole("group", { name: "Fin du bon" }).getByRole("button", { name: /^Terminer/ }).click();
+    await page.getByRole("group", { name: "Fin du bon" }).getByRole("button", { name: /^Valider/ }).click();
     const sousTitre = page.locator("#page-title > span:not(.sr-only)");
     await expect(sousTitre).toHaveText(/^KER-\d+$/);
     await expect(sousTitre).not.toHaveText(numero);

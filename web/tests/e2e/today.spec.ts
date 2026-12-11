@@ -41,23 +41,23 @@ test.describe("Aujourd'hui : en-tête de lettre (mode démo)", () => {
     await expect(date).toHaveValue(iso);
   });
 
-  test("Terminer le bon : à signer, rien envoyé, nouveau bon ; Rouvrir pour corriger (0040)", async ({ page }) => {
+  test("Valider le bon : à signer, rien envoyé, nouveau bon ; Rouvrir pour corriger (0040)", async ({ page }) => {
     await page.goto("?demo=1#/mes-lv");
     await nouvelleLettre(page);
     const sousTitre = page.locator("#page-title > span:not(.sr-only)");
     await expect(sousTitre).toHaveText(/^KER-\d+$/);
     const numero = (await sousTitre.textContent()) ?? "";
     // Sans tour : « Terminer le bon » présent (0044, journée en régie).
-    await expect(page.getByRole("button", { name: "Terminer le bon" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Valider le bon" })).toBeVisible();
     const tour = page.getByRole("article", { name: "Tour n°1" });
     await tour.getByRole("button", { name: /Lieu de chargement/ }).click();
     await page.getByRole("dialog").getByRole("listitem").first().getByRole("button").first().click();
-    await page.getByRole("button", { name: "Terminer le bon" }).click();
-    const fiche = page.getByRole("dialog", { name: `Terminer ${numero} ?` });
+    await page.getByRole("button", { name: "Valider le bon" }).click();
+    const fiche = page.getByRole("dialog", { name: `Valider ${numero} ?` });
     await expect(fiche).toContainText("rien n'est envoyé au client");
     await expectNoAxeViolations(page);
-    await fiche.getByRole("button", { name: "Terminer", exact: true }).click();
-    await expect(page.getByText(`${numero} terminé : à signer quand vous voulez.`)).toBeVisible();
+    await fiche.getByRole("button", { name: "Valider", exact: true }).click();
+    await expect(page.getByText(`${numero} validé : à signer quand vous voulez.`)).toBeVisible();
     // Bon suivant : un autre numéro.
     await expect(sousTitre).toHaveText(/^KER-\d+$/);
     await expect(sousTitre).not.toHaveText(numero);
@@ -66,7 +66,7 @@ test.describe("Aujourd'hui : en-tête de lettre (mode démo)", () => {
     const ligne = page.getByRole("list", { name: "Lettres à signer" }).getByRole("listitem").filter({ hasText: numero });
     await expect(ligne).toContainText("À signer");
     await ligne.getByRole("button", { name: new RegExp(`^${numero}`) }).click();
-    await expect(page.getByText("Bon terminé, à signer. Rien n'a été envoyé au client.")).toBeVisible();
+    await expect(page.getByText("Bon validé, à signer. Rien n'a été envoyé au client.")).toBeVisible();
     await expect(page.locator("#f-date")).toBeDisabled();
     await page.getByRole("button", { name: "Rouvrir pour corriger" }).click();
     await expect(page.getByText(`${numero} rouvert : vous pouvez le corriger.`)).toBeVisible();

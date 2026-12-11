@@ -25,8 +25,8 @@ test.describe("captures numérotation", () => {
       const tour = page.getByRole("article", { name: "Tour n°1" });
       await tour.getByRole("button", { name: /Lieu de chargement/ }).click();
       await page.getByRole("dialog").getByRole("listitem").first().getByRole("button").first().click();
-      await page.getByRole("button", { name: "Terminer le bon" }).click();
-      await page.getByRole("dialog", { name: /^Terminer KER-/ }).waitFor();
+      await page.getByRole("button", { name: "Valider le bon" }).click();
+      await page.getByRole("dialog", { name: /^Valider KER-/ }).waitFor();
       await page.waitForTimeout(450);
       await page.screenshot({ path: `${DIR}/terminer-confirmation-mobile-${theme}.png` });
     });

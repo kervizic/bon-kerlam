@@ -1609,3 +1609,25 @@ chquffeur voit ». Accord migration 0055 : « Oui » (11/12, 0 h 15).
   version que la production), par storage-js (upsert false) ; étape CI « Stockage » conservée.
 - Correction d'un rendu précédent : les fichiers ne sont pas sur le disque du serveur mais sur le
   stockage S3 d'OVH (backend de storage-api) ; la sauvegarde de nuit ne copie que la base.
+
+## Règle des bons : « Valider », un seul bon ouvert (Manu 11/12/2026), migration 0056 (non appliquée)
+
+« A la place de terminer on met vailder. Et tant qu'on a pas cliqué sur valider ou signer pas de
+nouveaux bon meme si on change de jours. », « on retombe indéfiniment sur le meme bon tant qu'il
+n'est pas signe ou validé », « le bon prepare arrive dans la liste et on peut l'ouvrir en cliquant
+dessus », « pas possible de valider sans client date. Ok sans contact complet ou tour. », « La date
+ne bouge pas mais est signalée en orange. », « 2 bons ouvert, il faut valider le plus ancien. »
+- Ouverture (bon.ouvrir_bon, 0056) : le bon « en cours » le PLUS ANCIEN du chauffeur (ordre de
+  création), quelle que soit sa date, avec ou sans tour, hors bons préparés par le bureau ; sinon un
+  bon neuf daté du jour à l'heure de Paris (bon.date_paris). Plus de bon neuf le lendemain. Un bon
+  préparé n'est plus ouvert d'office : il reste dans la liste du chauffeur. Le paramètre « nouvelle »
+  de l'API ne crée plus de bon en plus (la démo le garde comme raccourci des tests seulement, chemin
+  absent de l'appli depuis le 09/12).
+- « Terminer » devient « Valider » partout où le chauffeur le lit. Valider exige client et date
+  (contrôle dans l'écran, puis en base) ; contact et tours facultatifs. Après Valider, le bon suivant
+  s'ouvre (comportement conservé). Un bon validé se rouvre pour correction (« Rouvrir pour corriger »,
+  inchangé) tant qu'aucune signature n'est engagée ; signé : immuable (inchangé).
+- Inchangés : date jamais modifiée automatiquement, mention orange et bouton « Aujourd'hui », annulation
+  d'un bon par la poubelle, verrou par chauffeur, numérotation.
+- Non traité : la valeur par défaut de la colonne date_etablissement reste en heure universelle (seul
+  bon.ouvrir_bon utilise l'heure de Paris).

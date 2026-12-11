@@ -26,10 +26,10 @@ function pdfUnePage(): Buffer {
   return Buffer.from(out, "latin1");
 }
 
-test("bon terminé : poubelle en tête ; bon signé : aucune", async ({ page }) => {
+test("bon validé : poubelle en tête ; bon signé : aucune", async ({ page }) => {
   await page.goto("?demo=1#/mes-lv");
   await page.getByRole("listitem").filter({ hasText: "KER-03042" }).getByRole("button", { name: /^KER-03042/ }).click();
-  await expect(page.getByText(/Bon terminé, à signer/)).toBeVisible();
+  await expect(page.getByText(/Bon validé, à signer/)).toBeVisible();
   await expect(page.getByRole("button", { name: "Annuler la lettre" })).toBeVisible();
   await page.goto("?demo=1#/mes-lv");
   await etatsLettres(page, ["Signées"]);

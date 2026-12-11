@@ -25,7 +25,7 @@ import { AnnulationSheet } from "@/features/mes-lv/annulation-sheet";
 import { SyncBadge } from "@/components/app/sync-badge";
 import { DisclosurePanel } from "@/components/app/disclosure-panel";
 import { useMediaQuery } from "@/lib/use-media-query";
-import { lvCompleteness, phraseManquePourSigner } from "@/lib/logic/completeness";
+import { lvCompleteness, manquePourValider, phraseManquePourSigner } from "@/lib/logic/completeness";
 import { notifyInfo, notifyError, notifySuccess } from "@/lib/notify";
 import {
   loadData,
@@ -438,11 +438,20 @@ export function TodayPage() {
   };
 
   /**
-   * « Terminer le bon » n'est JAMAIS refusé (Manu 08/12/2026 : « On peut terminer
-   * mais pas signer sans les infos. ») ; la confirmation dit, sans alerte, ce qui
-   * manquera pour signer.
+   * « Valider » (ex « Terminer », Manu 11/12/2026 : « pas possible de valider sans client
+   * date. Ok sans contact complet ou tour. ») : sans client ou sans date, refus et la
+   * fiche s'ouvre sur le champ ; sinon la confirmation dit, sans alerte, ce qui manquera
+   * pour signer.
    */
-  const demanderFin = () => setTerminerOpen(true);
+  const demanderFin = () => {
+    const manque = manquePourValider({ client_id: clientId, date_etablissement: draft.date_etablissement });
+    if (manque) {
+      notifyError(manque === "client" ? "Choisissez le client avant de valider." : "Indiquez la date avant de valider.");
+      montrerManque(manque);
+      return;
+    }
+    setTerminerOpen(true);
+  };
 
   /** Bon suivant sans rien modifier (bon envoyé ou signé) : la règle du bon en cours le fournit. */
   const ouvrirBonSuivant = () => {
@@ -450,7 +459,7 @@ export function TodayPage() {
     else void editor.reload();
   };
 
-  /** « Terminer le bon » (0040) : statut « à signer », rien envoyé ; puis bon suivant. */
+  /** « Valider » (0040, ex « Terminer ») : statut « à signer », rien envoyé ; puis bon suivant. */
   const terminer = async () => {
     if (!lv) return;
     setAction(true);
@@ -458,12 +467,12 @@ export function TodayPage() {
       await (await loadData()).rpcLvTerminer(lv.id);
       setTerminerOpen(false);
       await qc.invalidateQueries({ queryKey: queryKeys.lettres });
-      notifySuccess(`${lv.numero ?? "Bon"} terminé : à signer quand vous voulez.`);
+      notifySuccess(`${lv.numero ?? "Bon"} validé : à signer quand vous voulez.`);
       // Bon suivant : le serveur rend le bon en cours (ou en ouvre un neuf).
       if (request.lvId != null || request.nouvelle) navigate("/today", { replace: true, state: {} });
       else void editor.reload();
     } catch {
-      notifyError("Impossible de terminer le bon. Vérifiez le réseau puis réessayez.");
+      notifyError("Impossible de valider le bon. Vérifiez le réseau puis réessayez.");
     } finally {
       setAction(false);
     }
@@ -535,7 +544,7 @@ export function TodayPage() {
         <div role="status" className="flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-card px-4 py-3">
           <p className="flex items-center gap-2 text-sm">
             <CheckCheck className="size-4 shrink-0 text-brand-text" aria-hidden="true" />
-            Bon terminé, à signer. Rien n'a été envoyé au client.
+            Bon validé, à signer. Rien n'a été envoyé au client.
           </p>
         </div>
       )}
@@ -554,7 +563,7 @@ export function TodayPage() {
           </ul>
           {termine && (
             <div className="mt-3 flex flex-wrap items-center gap-3">
-              <p className="text-foreground">Le bon est terminé : rouvrez-le pour compléter ces informations, puis signez.</p>
+              <p className="text-foreground">Le bon est validé : rouvrez-le pour compléter ces informations, puis signez.</p>
               <SecondaryButton leadingIcon={RotateCcw} loading={action} onClick={() => void rouvrir()}>
                 Rouvrir pour corriger
               </SecondaryButton>
@@ -943,8 +952,8 @@ export function TodayPage() {
         // « Terminer » / « Signer ». « Terminer » ne modifie RIEN : il ouvre le bon
         // suivant. Signé : « Terminer » seul.
         <div role="group" aria-label="Fin du bon" className={cn("mt-2 grid gap-2 md:ml-auto md:w-[22rem]", lv.statut !== "signee" && "grid-cols-2")}>
-          <SecondaryButton leadingIcon={CheckCheck} aria-label="Terminer : ouvrir le bon suivant" className="w-full" onClick={ouvrirBonSuivant}>
-            Terminer
+          <SecondaryButton leadingIcon={CheckCheck} aria-label="Valider : ouvrir le bon suivant" className="w-full" onClick={ouvrirBonSuivant}>
+            Valider
           </SecondaryButton>
           {lv.statut === "envoyee" ? (
             <BrandButton className="w-full" onClick={() => startSignature([lv])}>
@@ -968,8 +977,8 @@ export function TodayPage() {
         // différentes ? »), libellés courts ; noms accessibles complets.
         <div role="group" aria-label="Fin du bon" className="mt-2 grid grid-cols-2 gap-2 md:ml-auto md:w-[22rem]">
           {peutTerminer && (
-            <SecondaryButton leadingIcon={CheckCheck} aria-label="Terminer le bon" className="w-full" onClick={demanderFin}>
-              Terminer
+            <SecondaryButton leadingIcon={CheckCheck} aria-label="Valider le bon" className="w-full" onClick={demanderFin}>
+              Valider
             </SecondaryButton>
           )}
           {termine && (
@@ -1000,14 +1009,14 @@ export function TodayPage() {
       <Sheet
         open={terminerOpen}
         onOpenChange={setTerminerOpen}
-        title={`Terminer ${lv?.numero ?? "le bon"} ?`}
+        title={`Valider ${lv?.numero ?? "le bon"} ?`}
         description="La saisie est close et rien n'est envoyé au client. Vous le signerez plus tard, seul ou avec d'autres lettres, ou le rouvrirez pour corriger."
         // Information non bloquante, sans alerte (Manu 08/12/2026).
         children={phraseManquePourSigner(missing) ? <p className="text-sm text-muted-foreground">{phraseManquePourSigner(missing)}</p> : undefined}
         // Manu 09/12/2026 : la croix pour renoncer, un seul bouton d'action.
         footer={
           <BrandButton leadingIcon={CheckCheck} loading={action} onClick={() => void terminer()}>
-            Terminer
+            Valider
           </BrandButton>
         }
       />
