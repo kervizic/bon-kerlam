@@ -635,3 +635,10 @@ l'ancien dossier.
 
 - Retour (écrit avant la bascule) : `ln -sfn /opt/bon-kerlam/react-releases/20261210-223303 /opt/bon-kerlam/react`
 - Commit 1b940c7, `/opt/bon-kerlam/react-releases/20261210-235114/`, lien basculé, version.json du 10/12 22:38 UTC. Démarrage et précache inchangés (3,87 Mo). CI (après relance des jobs en échec) : 876 verts ; échecs seulement sur les 4 tests iPhone instables connus (glisser, signature, poignée, ligne glissée).
+
+## Photo d'origine en sauvegarde, migration 0055 (11/12/2026)
+
+- Accord de Manu pour 0055 (« Oui », 11/12 à 0 h 15). Sauvegarde : `/opt/bon-kerlam/backups/20261211-081644-0055-documents-originaux/`
+  (base.dump vérifié, comptes avant, RETOUR-ARRIERE.txt, copie de 0055_down.sql).
+- Retours (écrits avant l'application) :
+  - base : `docker exec -i bon-db psql -U postgres -d postgres -v ON_ERROR_STOP=1 < /opt/bon-kerlam/backups/20261211-081644-0055-documents-originaux/0055_down.sql`
