@@ -653,3 +653,12 @@ l'ancien dossier.
   CI (après relance des jobs en échec) : 890 verts ; échecs seulement sur les tests iPhone instables
   connus (poignée, ligne glissée, signature, glisser).
 - Production, sans dépôt : dépôt anon refusé (403, règle de sécurité), liste anon vide, 0 original.
+
+## Règle des bons, migration 0056 (11/12/2026, soir)
+
+- Accord de Manu (« Oui go », 11/12) pour appliquer 0056, publier, annuler le bon sans numéro du 17/11.
+  Sauvegarde : `/opt/bon-kerlam/backups/20261211-200539-0056-regle-bon-ouvert/` (base.dump vérifié, état des bons en cours, 0056_down.sql, RETOUR-ARRIERE.txt).
+- Retours (écrits avant d'agir) :
+  - interface : `ln -sfn /opt/bon-kerlam/react-releases/20261211-093657 /opt/bon-kerlam/react`
+  - base : `docker exec -i bon-db psql -U postgres -d postgres -v ON_ERROR_STOP=1 < /opt/bon-kerlam/backups/20261211-200539-0056-regle-bon-ouvert/0056_down.sql`
+  - bon id 12 (si annulé) : `UPDATE bon.lettres_voiture SET statut = 'en_cours', annulation_motif = NULL, annulee_at = NULL, annulee_par = NULL WHERE id = 12 AND statut = 'annulee';`
