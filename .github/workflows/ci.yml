@@ -202,6 +202,31 @@ jobs:
             sleep 3
           done
           curl -fsS http://127.0.0.1:9999/health || (echo "auth KO"; docker logs bon-auth | tail -40; exit 1)
+      - name: Stockage (fichiers locaux) - dépôt avec la seule règle INSERT (préalable 0055)
+        working-directory: deploy
+        run: |
+          # Même image storage-api que la production, fichiers en local (pas de S3 en CI).
+          cat >> docker-compose.override.yml <<'OVR'
+            storage:
+              environment:
+                STORAGE_BACKEND: file
+                FILE_STORAGE_BACKEND_PATH: /tmp/storage
+          OVR
+          docker compose up -d --no-deps storage
+          for i in $(seq 1 40); do
+            if curl -fsS http://127.0.0.1:5000/status >/dev/null 2>&1; then echo "storage ok"; break; fi
+            sleep 3
+          done
+          curl -fsS http://127.0.0.1:5000/status || (docker logs bon-storage | tail -40; exit 1)
+          docker exec -i bon-db psql -U postgres -v ON_ERROR_STOP=1 <<'SQL'
+          INSERT INTO storage.buckets (id, name, public) VALUES ('essai-depot', 'essai-depot', false);
+          CREATE POLICY essai_depot_insert ON storage.objects FOR INSERT TO authenticated
+            WITH CHECK (bucket_id = 'essai-depot');
+          SQL
+          mkdir -p /tmp/sj && cp ../supabase/tests/storage/depot_sans_lecture.mjs /tmp/sj/
+          cd /tmp/sj && npm init -y >/dev/null && npm i --silent @supabase/storage-js@2.119.0
+          STORAGE_URL=http://127.0.0.1:5000 JWT_SECRET=ci-secret-ci-secret-ci-secret-32 BUCKET=essai-depot \
+            node depot_sans_lecture.mjs || (docker logs bon-storage | tail -60; exit 1)
       - name: Mémoire par service (docker stats)
         run: |
           docker stats --no-stream --format "table {{.Name}}\t{{.MemUsage}}\t{{.MemPerc}}" \
