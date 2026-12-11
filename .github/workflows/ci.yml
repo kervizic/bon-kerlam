@@ -233,6 +233,11 @@ jobs:
         run: |
           # Deux chauffeurs, un bureau sans admin, un document chacun (A : recto remplacé une fois).
           docker exec -i bon-db psql -U postgres -v ON_ERROR_STOP=1 -At > /tmp/faces.txt <<'SQL'
+          -- Pile neuve : la 0055 a tourné avant les migrations de l'API de stockage (stockage
+          -- non créé, cf. NOTICE) ; en production il l'est par la 0055 elle-même. Mêmes valeurs.
+          INSERT INTO storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+            VALUES ('documents-originaux', 'documents-originaux', false, 10485760, ARRAY['image/jpeg'])
+            ON CONFLICT (id) DO NOTHING;
           INSERT INTO bon.utilisateurs (email, role, nom, actif) VALUES
             ('ci-a@kerlam.fr', 'chauffeur', 'CI A', true), ('ci-b@kerlam.fr', 'chauffeur', 'CI B', true),
             ('ci-bureau@kerlam.fr', 'bureau', 'CI Bureau', true);

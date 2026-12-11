@@ -13,9 +13,10 @@
 -- @down:          voir supabase/down/0055_down.sql
 
 -- 1. Dépôt autorisé seulement pour une face qui EXISTE ENCORE en base, par un ayant droit.
+-- Résultat toujours vrai ou faux (jamais inconnu), y compris sans session.
 CREATE OR REPLACE FUNCTION bon.doc_original_ok(p_name text) RETURNS boolean
   LANGUAGE sql STABLE SECURITY DEFINER SET search_path = bon, pg_temp AS $$
-  SELECT CASE
+  SELECT COALESCE(CASE
     WHEN COALESCE(p_name, '') ~ '^u/[0-9]{1,18}/[0-9a-f-]{36}/[0-9a-f-]{36}\.jpg$' THEN
       (bon.doc_chauffeur_path_owner(p_name) = bon.my_user_id() OR COALESCE(bon.is_admin(), false))
       AND EXISTS (SELECT 1 FROM bon.documents_chauffeur d WHERE p_name IN (d.recto_path, d.verso_path))
@@ -25,7 +26,7 @@ CREATE OR REPLACE FUNCTION bon.doc_original_ok(p_name text) RETURNS boolean
     WHEN COALESCE(p_name, '') ~ '^d/[0-9a-f-]{36}/[0-9a-f-]{36}\.jpg$' THEN
       COALESCE(bon.is_bureau(), false)
       AND EXISTS (SELECT 1 FROM bon.documents_partages_fichiers f WHERE f.path = p_name)
-    ELSE false END
+    ELSE false END, false)
 $$;
 REVOKE ALL ON FUNCTION bon.doc_original_ok(text) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION bon.doc_original_ok(text) TO authenticated, service_role;
@@ -34,10 +35,16 @@ GRANT EXECUTE ON FUNCTION bon.doc_original_ok(text) TO authenticated, service_ro
 DO $$
 BEGIN
   IF EXISTS (SELECT 1 FROM information_schema.schemata WHERE schema_name = 'storage') THEN
-    INSERT INTO storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
-      VALUES ('documents-originaux', 'documents-originaux', false, 10485760, ARRAY['image/jpeg'])
-      ON CONFLICT (id) DO UPDATE SET public = false, file_size_limit = 10485760,
-                                     allowed_mime_types = ARRAY['image/jpeg'];
+    -- Tolérant (comme 0052) : sur une pile neuve, l'API de stockage n'a pas encore ajouté
+    -- ses colonnes ; le stockage est alors à créer par l'API Storage.
+    BEGIN
+      INSERT INTO storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+        VALUES ('documents-originaux', 'documents-originaux', false, 10485760, ARRAY['image/jpeg'])
+        ON CONFLICT (id) DO UPDATE SET public = false, file_size_limit = 10485760,
+                                       allowed_mime_types = ARRAY['image/jpeg'];
+    EXCEPTION WHEN OTHERS THEN
+      RAISE NOTICE 'Stockage documents-originaux non créé (%) : à créer via l''API Storage.', SQLERRM;
+    END;
     DROP POLICY IF EXISTS documents_originaux_insert ON storage.objects;
     CREATE POLICY documents_originaux_insert ON storage.objects FOR INSERT TO authenticated
       WITH CHECK (bucket_id = 'documents-originaux' AND bon.doc_original_ok(name));

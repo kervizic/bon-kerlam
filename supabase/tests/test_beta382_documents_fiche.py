@@ -124,8 +124,13 @@ def test_suppression_fiche_purge_et_plafond(conn, actors, ctx):
         cur.execute("DELETE FROM bon.chauffeurs WHERE id = %s", (ctx["fiche"],))
         cur.execute("SELECT count(*) FROM bon.documents_chauffeur WHERE chauffeur_id = %s", (ctx["fiche"],))
         assert cur.fetchone()[0] == 0
-        cur.execute("SELECT count(*) FROM bon.storage_purge WHERE path LIKE %s", (f"c/{ctx['fiche']}/%",))
+        cur.execute("SELECT count(*) FROM bon.storage_purge WHERE bucket = 'documents-chauffeurs' AND path LIKE %s",
+                    (f"c/{ctx['fiche']}/%",))
         assert cur.fetchone()[0] == 80 and before >= 0  # image + miniature par document
+        # 0055 : et la photo d'origine de chaque document (stockage séparé).
+        cur.execute("SELECT count(*) FROM bon.storage_purge WHERE bucket = 'documents-originaux' AND path LIKE %s",
+                    (f"c/{ctx['fiche']}/%",))
+        assert cur.fetchone()[0] == 40
     conn.rollback()
 
 
