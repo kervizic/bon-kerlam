@@ -58,7 +58,8 @@ def test_ouverture_cree_un_bon_numerote_puis_le_rend(conn, actors):
 
 def test_bon_vierge_d_un_autre_jour_rendu_tel_quel(conn, actors):
     # Décision Manu 07/12 : « on laisse tel que et on met en évidence la mauvaise date ».
-    _lv(conn, actors, date_offset=-5, tours=1, client=actors["client_id"])
+    # 0056 : le bon en cours le plus ancien s'ouvre ; celui de -5 j est donc validé ici.
+    _lv(conn, actors, date_offset=-5, tours=1, client=actors["client_id"], statut="a_signer")
     vierge = _lv(conn, actors, date_offset=-3)
     as_postgres(conn)
     with conn.cursor() as cur:
@@ -82,7 +83,8 @@ def test_bon_vierge_d_un_autre_jour_rendu_tel_quel(conn, actors):
 
 
 def test_bon_neuf_reprend_horaires_camion_client_projets(conn, actors):
-    dernier = _lv(conn, actors, date_offset=-1, tours=1, client=actors["client_id"])
+    # 0056 : un bon en cours serait repris ; le dernier bon est donc validé.
+    dernier = _lv(conn, actors, date_offset=-1, tours=1, client=actors["client_id"], statut="a_signer")
     as_postgres(conn)
     with conn.cursor() as cur:
         cur.execute(
@@ -109,14 +111,11 @@ def test_bon_neuf_reprend_horaires_camion_client_projets(conn, actors):
         assert [x[0] for x in cur.fetchall()] == [actors["projet_id"]]
 
 
-def test_bon_avec_tours_d_hier_donne_un_nouveau_bon(conn, actors):
+def test_bon_avec_tours_d_hier_est_repris(conn, actors):
+    # 0056 (Manu 11/12/2026) : « pas de nouveaux bon meme si on change de jours ».
     hier = _lv(conn, actors, date_offset=-1, tours=2)
     r = _ouvrir(conn, actors["chauffeur"])
-    assert r["id"] != hier and r["source"] == "nouveau"
-    as_postgres(conn)
-    with conn.cursor() as cur:
-        cur.execute("SELECT statut FROM bon.lettres_voiture WHERE id = %s", (hier,))
-        assert cur.fetchone()[0] == "en_cours"         # reste dans « Mes lettres »
+    assert r["id"] == hier and r["source"] == "en_cours"
 
 
 def test_bon_avec_tours_du_jour_est_rouvert(conn, actors):
@@ -125,19 +124,21 @@ def test_bon_avec_tours_du_jour_est_rouvert(conn, actors):
     assert r["id"] == jour and r["source"] == "en_cours"
 
 
-def test_lettre_preparee_du_jour_prioritaire(conn, actors):
-    _lv(conn, actors, date_offset=-2)                  # un bon vierge existe
+def test_lettre_preparee_du_jour_pas_ouverte_d_office(conn, actors):
+    # 0056 : le bon préparé arrive dans la liste ; le bon ouvert reste le bon ouvert.
+    vierge = _lv(conn, actors, date_offset=-2)
     prep = _lv(conn, actors, preparee=True, statut="preparee")
     r = _ouvrir(conn, actors["chauffeur"])
-    assert r["id"] == prep and r["source"] == "preparee" and r["numero"]
+    assert r["id"] == vierge and r["id"] != prep
 
 
-def test_nouvelle_lettre_un_seul_bon_vierge(conn, actors):
+def test_nouvelle_lettre_rend_le_bon_ouvert(conn, actors):
+    # 0056 : tant que le bon n'est ni validé ni signé, pas de bon en plus.
     jour = _lv(conn, actors, tours=1)
     n1 = _ouvrir(conn, actors["chauffeur"], nouvelle=True)
-    assert n1["id"] != jour and n1["source"] == "nouveau"
+    assert n1["id"] == jour
     n2 = _ouvrir(conn, actors["chauffeur"], nouvelle=True)
-    assert n2["id"] == n1["id"] and n2["source"] == "vierge"   # pas de 2e numéro
+    assert n2["id"] == jour   # pas de 2e numéro
 
 
 def test_lettre_ancienne_sans_numero_numerotee_a_l_ouverture(conn, actors):
@@ -170,7 +171,7 @@ def _appel(conn, email, fn, lv_id):
 
 
 def test_terminer_puis_nouveau_bon_puis_rouvrir(conn, actors):
-    jour = _lv(conn, actors, tours=1)
+    jour = _lv(conn, actors, tours=1, client=actors["client_id"])  # 0056 : client obligatoire
     assert _appel(conn, actors["chauffeur"], "lv_terminer", jour)["statut"] == "a_signer"
     r = _ouvrir(conn, actors["chauffeur"])
     assert r["id"] != jour and r["source"] == "nouveau"
@@ -180,7 +181,7 @@ def test_terminer_puis_nouveau_bon_puis_rouvrir(conn, actors):
 def test_terminer_sans_tour_accepte_puis_bon_neuf(conn, actors):
     """0044 (Manu 08/12/2026) : journée en régie, aucun tour : le bon se termine,
     et n'est plus « le bon vierge à reprendre » : l'ouverture suivante en crée un neuf."""
-    vierge = _lv(conn, actors)
+    vierge = _lv(conn, actors, client=actors["client_id"])  # 0056 : client obligatoire
     assert _appel(conn, actors["chauffeur"], "lv_terminer", vierge)["statut"] == "a_signer"
     r = _ouvrir(conn, actors["chauffeur"])
     assert r["id"] != vierge and r["source"] == "nouveau"
