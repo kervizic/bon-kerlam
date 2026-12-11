@@ -229,6 +229,30 @@ jobs:
           cd /tmp/sj && npm init -y >/dev/null && npm i --silent @supabase/storage-js@2.119.0
           STORAGE_URL=http://127.0.0.1:5000 JWT_SECRET=ci-secret-ci-secret-ci-secret-32 BUCKET=essai-depot \
             node depot_sans_lecture.mjs || (docker logs bon-storage | tail -60; exit 1)
+      - name: Stockage - originaux (0055) par rôle, chemin exact de l'appli
+        run: |
+          # Deux chauffeurs, un bureau sans admin, un document chacun (A : recto remplacé une fois).
+          docker exec -i bon-db psql -U postgres -v ON_ERROR_STOP=1 -At > /tmp/faces.txt <<'SQL'
+          INSERT INTO bon.utilisateurs (email, role, nom, actif) VALUES
+            ('ci-a@kerlam.fr', 'chauffeur', 'CI A', true), ('ci-b@kerlam.fr', 'chauffeur', 'CI B', true),
+            ('ci-bureau@kerlam.fr', 'bureau', 'CI Bureau', true);
+          WITH u AS (SELECT id, email FROM bon.utilisateurs WHERE email IN ('ci-a@kerlam.fr', 'ci-b@kerlam.fr')),
+               d AS (SELECT u.id AS owner, u.email, gen_random_uuid() AS doc FROM u)
+          INSERT INTO bon.documents_chauffeur (id, owner_id, type, recto_path)
+            SELECT doc, owner, 'permis', format('u/%s/%s/%s.jpg', owner, doc, gen_random_uuid()) FROM d;
+          SELECT 'ANCIENNE_A=' || recto_path FROM bon.documents_chauffeur d JOIN bon.utilisateurs u ON u.id = d.owner_id WHERE u.email = 'ci-a@kerlam.fr';
+          UPDATE bon.documents_chauffeur d SET recto_path = format('u/%s/%s/%s.jpg', d.owner_id, d.id, gen_random_uuid())
+            FROM bon.utilisateurs u WHERE u.id = d.owner_id AND u.email = 'ci-a@kerlam.fr';
+          SELECT 'FACE_A=' || recto_path FROM bon.documents_chauffeur d JOIN bon.utilisateurs u ON u.id = d.owner_id WHERE u.email = 'ci-a@kerlam.fr';
+          SELECT 'FACE_B=' || recto_path FROM bon.documents_chauffeur d JOIN bon.utilisateurs u ON u.id = d.owner_id WHERE u.email = 'ci-b@kerlam.fr';
+          SQL
+          grep -E '^(ANCIENNE_A|FACE_A|FACE_B)=' /tmp/faces.txt > /tmp/faces.env
+          cp supabase/tests/storage/depot_originaux.mjs /tmp/sj/
+          cd /tmp/sj && set -a && . /tmp/faces.env && set +a
+          STORAGE_URL=http://127.0.0.1:5000 JWT_SECRET=ci-secret-ci-secret-ci-secret-32 \
+            A=ci-a@kerlam.fr BUREAU=ci-bureau@kerlam.fr node depot_originaux.mjs || (docker logs bon-storage | tail -60; exit 1)
+          docker exec bon-db psql -U postgres -tAc "SELECT count(*) FROM bon.storage_purge WHERE bucket = 'documents-originaux'" | grep -qx 1
+          echo "face remplacée : original en file de suppression (1)"
       - name: Mémoire par service (docker stats)
         run: |
           docker stats --no-stream --format "table {{.Name}}\t{{.MemUsage}}\t{{.MemPerc}}" \
