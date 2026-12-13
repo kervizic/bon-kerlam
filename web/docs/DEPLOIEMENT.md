@@ -677,9 +677,22 @@ l'ancien dossier.
 
 - Accord de Manu : « Go pour les 2 » (appli, puis compression du serveur).
 - Retour interface (écrit avant la bascule) : `ln -sfn /opt/bon-kerlam/react-releases/20261211-200650 /opt/bon-kerlam/react`
+- Commit a9324d4 (CI 921 verts, 3 échecs iPhone connus), `/opt/bon-kerlam/react-releases/20261213-095515/`, lien
+  basculé, version.json du 13/12 08:30 UTC. Précache 3,89 Mo, démarrage 815 Ko.
+- Rejoué en ligne (Pixel 7 simulé, sans compte) : configuration muette en première visite : écran de
+  démarrage à 1,1 s, « réseau lent » et « Réessayer » à 7 s, rien d'effacé ; appli installée et
+  configuration muette : ouverte en 0,4 s ; hors ligne : ouverte en 0,4 s, plus de « Configuration
+  indisponible », caches identiques.
 
 ## Compression nginx (13/12/2026)
 
 - Fichier : `/etc/nginx/nginx.conf` (nginx de l'hôte, bloc http, commun à tous les sites ; non suivi dans le dépôt).
   Sauvegarde : `/etc/nginx/nginx.conf.bak-gzip-20261213-095644`.
 - Retour (écrit avant) : `cp -p /etc/nginx/nginx.conf.bak-gzip-20261213-095644 /etc/nginx/nginx.conf && nginx -t && systemctl reload nginx`
+- Modifié : `gzip_vary on`, `gzip_min_length 1024`, `gzip_types text/css application/javascript text/javascript
+  image/svg+xml application/manifest+json` (pas de JSON : l'API api.kerlam.fr reste non compressée). `nginx -t` OK,
+  reload (pas de restart).
+- Contrôles : JS, CSS, SVG, sw.js compressés (Vary: Accept-Encoding) ; version.json, images, police, API inchangés ;
+  bon.kerlam.fr, /partage.html, kerlam.fr 200, sign.kerlam.fr et kervic.fr 302 (comme avant). Copie hors réseau :
+  4 062 927 -> 1 560 164 octets transférés (82 fichiers). Installation et ouverture hors ligne rejouées après : OK.
+- Effet de bord : réglage commun à tous les sites du serveur ; leurs JS, CSS et SVG sont désormais compressés aussi.
