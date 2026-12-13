@@ -178,6 +178,35 @@ describe("bon sur le téléphone : journal et envoi", () => {
     expect(m.enAttente()).toBe(0);
   });
 
+  it("pas de session (clé anonyme) : rien n'est lu ni envoyé, rien n'est mis de côté ; tout part quand la session revient", async () => {
+    const { s, distant } = serveur();
+    s.lvs.set(42, bonDe(42));
+    let session = true;
+    let u = 0;
+    const m = creerBonLocal({
+      stockage: stockageMemoire(),
+      distant: { ...distant, creerTour: (uid, c) => (session ? distant.creerTour(uid, c) : Promise.reject(Object.assign(new Error("permission denied"), { code: "42501" }))) },
+      enLigne: () => s.reseau,
+      estReseau: (e) => e instanceof TypeError,
+      delaiLecture: () => 50,
+      uuid: () => `uid-${++u}`,
+      reessais: [],
+      session: async () => session,
+    });
+    await m.setCompte(MOI, "c1");
+    await m.getLv(42);
+    session = false;
+    await m.createTour({ lv_id: 42 } as Partial<Tour>);
+    await m.envoyer();
+    expect(m.enAttente()).toBe(1);
+    expect(m.misesDeCote()).toHaveLength(0);
+    expect(s.appels.filter((a) => !a.startsWith("get"))).toEqual([]);
+    session = true;
+    await m.envoyer();
+    expect(s.tours.size).toBe(1);
+    expect(m.enAttente()).toBe(0);
+  });
+
   it("rejeu en double (réponse perdue) : aucun doublon de tour ni de ligne", async () => {
     const { s, distant } = serveur();
     s.lvs.set(42, bonDe(42));

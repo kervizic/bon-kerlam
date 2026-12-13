@@ -16,6 +16,7 @@ export const bonLocal = creerBonLocal({
   stockage: typeof indexedDB === "undefined" ? stockageMemoire() : stockageIdb,
   estReseau: isNetworkError,
   delaiLecture: () => delaiAppel(),
+  session: async () => !!(await live.getSession().catch(() => null))?.access_token,
   distant: {
     getLv: (id) => live.getLv(id),
     getTours: (id) => live.getTours(id),

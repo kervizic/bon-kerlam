@@ -68,6 +68,10 @@ export interface Distant {
 /** Erreur « le serveur a refusé » (pas une panne réseau) : la saisie est mise de côté. */
 export class RefusServeur extends Error {}
 
+/** Pas de session ouverte : rien n'est lu ni envoyé (sinon la clé anonyme partirait à la place du
+ *  compte et le serveur refuserait la saisie à tort). La saisie attend, comme sans réseau. */
+export class SessionAbsente extends Error {}
+
 const CHAMPS_LIGNE = ["article_id", "quantite", "unite", "sens"] as const;
 
 export interface Options {
@@ -81,6 +85,8 @@ export interface Options {
   aujourdhui?: () => string;
   /** Délais des nouveaux essais après une panne réseau ([] : aucun). */
   reessais?: number[];
+  /** Une session de ce compte est-elle ouverte ? (défaut : oui). */
+  session?: () => Promise<boolean>;
 }
 
 export type Evenement = { liens?: Record<string, number>; envoye?: boolean };
@@ -88,6 +94,9 @@ export type Evenement = { liens?: Record<string, number>; envoye?: boolean };
 export function creerBonLocal(o: Options) {
   const enLigne = o.enLigne ?? (() => (typeof navigator === "undefined" ? true : navigator.onLine !== false));
   const delaiLecture = o.delaiLecture ?? (() => 6000);
+  const exigerSession = async () => {
+    if (o.session && !(await o.session())) throw new SessionAbsente("Session indisponible.");
+  };
   const uuid = o.uuid ?? (() => crypto.randomUUID());
   let compte: string | null = null;
   let email: string | null = null;
@@ -129,13 +138,18 @@ export function creerBonLocal(o: Options) {
   const auPlusVite = async <T>(p: () => Promise<T>): Promise<T | null> => {
     if (!enLigne() || muet() || enAttente().length) return null;
     try {
-      const r = await Promise.race([p(), new Promise<"delai">((ok) => setTimeout(() => ok("delai"), delaiLecture()))]);
+      const lecture = async () => {
+        await exigerSession();
+        return p();
+      };
+      const r = await Promise.race([lecture(), new Promise<"delai">((ok) => setTimeout(() => ok("delai"), delaiLecture()))]);
       if (r === "delai") {
         constaterPanne();
         return null;
       }
       return r;
     } catch (e) {
+      if (e instanceof SessionAbsente) return null;
       if (o.estReseau(e)) {
         constaterPanne();
         return null;
@@ -262,6 +276,13 @@ export function creerBonLocal(o: Options) {
       toursGardes.clear();
       if (!compte || !enLigne()) return false;
       let panne = false;
+      if (enAttente().length) {
+        try {
+          await exigerSession();
+        } catch {
+          return true; // nouvel essai rapproché, la session revient
+        }
+      }
       const liensAvant = JSON.stringify(etat.liens);
       let envoye = false;
       for (const e of [...entrees]) {
@@ -276,6 +297,11 @@ export function creerBonLocal(o: Options) {
         } catch (err) {
           if (!(err instanceof RefusServeur) && o.estReseau(err)) {
             constaterPanne();
+            panne = true;
+            break;
+          }
+          // Session perdue en cours d'envoi : le refus vient de là, pas de la saisie ; elle attend.
+          if (o.session && !(await o.session().catch(() => false))) {
             panne = true;
             break;
           }

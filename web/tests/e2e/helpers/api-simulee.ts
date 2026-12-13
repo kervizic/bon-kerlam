@@ -135,6 +135,8 @@ export async function apiSimulee(req: Req, res: Res): Promise<void> {
   const refuser = (message: string, code = "23514") => reponse({ code, message, details: null, hint: null }, 400);
 
   // Compte de la session (e-mail du jeton) : le chauffeur de test (fiche 6) ou un autre chauffeur (fiche 7).
+  // Sans session (clé anonyme), comme en production : rien n'est lu ni écrit.
+  if (path.includes("/rest/v1/") && !charge.email) return reponse({ code: "42501", message: "permission denied", details: null, hint: null }, 401);
   const emailJeton: string = charge.email ?? E2E.email;
   const fiche = emailJeton === E2E.email ? 6 : 7;
   const s = sessionE2E(3600, emailJeton, charge.e2e);
