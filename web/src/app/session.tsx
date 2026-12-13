@@ -26,6 +26,7 @@ const sessionPresenteAuDemarrage = (() => {
   }
 })();
 import { writeStorage } from "@/lib/safe-storage";
+import { avecDelai, sessionLocale } from "@/lib/delai-demarrage";
 import { STORAGE } from "@/lib/storage-keys";
 import { cachedProfil, demoForcedRoles, rememberProfil, rolesOf } from "@/features/auth/auth-logic";
 
@@ -116,7 +117,14 @@ export function SessionProvider({
     let cancelled = false;
     let unsubscribe: (() => void) | undefined;
 
-    const handle = async (a: AuthApi, session: { user: { id: string; email?: string | null } } | null, demarrage?: { erreur: boolean }) => {
+    const pret = (profil: Profil, email: string | null) =>
+      setState({ status: "ready", profile: { id: profil.id, email: profil.email, nom: profil.nom, roles: rolesOf(profil) }, email });
+
+    const handle = async (
+      a: AuthApi,
+      session: { user: { id: string; email?: string | null } } | null,
+      demarrage?: { erreur: boolean; locale?: boolean },
+    ) => {
       const userId = session?.user.id ?? null;
       if (userId === lastUserId.current) return; // simple rafraîchissement de jeton
       const avant = lastUserId.current;
@@ -132,12 +140,41 @@ export function SessionProvider({
         return;
       }
       let profil: Profil | null;
+      // Réseau faible (13/12/2026) : au-delà de 6 s, dernier profil connu de CET utilisateur,
+      // puis le profil du serveur dès qu'il arrive. Sans profil connu : on attend le serveur
+      // (jamais « non autorisé » à tort).
+      const connu = cachedProfil(session.user.email);
+      const duServeur = a.getProfil();
+      const plusTard = () =>
+        void duServeur
+          .then((p) => {
+            rememberProfil(p);
+            if (cancelled || lastUserId.current !== userId) return;
+            if (p) pret(p, p.email ?? session.user.email ?? null);
+            else setState({ status: "unauthorized", profile: null, email: session.user.email ?? null });
+          })
+          .catch(() => undefined);
       try {
-        profil = await a.getProfil();
-        rememberProfil(profil);
+        if (demarrage?.locale && connu) {
+          // Session lue sur le téléphone (serveur muet) : pas de seconde attente.
+          profil = connu;
+          plusTard();
+        } else {
+          const r = await avecDelai(duServeur);
+          if (r.ok) {
+            profil = r.valeur;
+            rememberProfil(profil);
+          } else if (connu) {
+            profil = connu;
+            plusTard();
+          } else {
+            profil = await duServeur;
+            rememberProfil(profil);
+          }
+        }
       } catch {
         // Démarrage sans réseau (contrôle routier) : dernier profil de CET utilisateur.
-        profil = cachedProfil(session.user.email);
+        profil = connu;
       }
       if (cancelled) return;
       const email = profil?.email ?? session.user.email ?? null;
@@ -145,7 +182,7 @@ export function SessionProvider({
         setState({ status: "unauthorized", profile: null, email });
         return;
       }
-      setState({ status: "ready", profile: { id: profil.id, email: profil.email, nom: profil.nom, roles: rolesOf(profil) }, email });
+      pret(profil, email);
       if (otpJustNow.current) {
         otpJustNow.current = false;
         setOfferPasskey(true);
@@ -158,12 +195,20 @@ export function SessionProvider({
         unsubscribe = () => sub.data.subscription.unsubscribe();
         let session = null;
         let erreur = false;
+        let locale = false;
         try {
-          session = await a.getSession();
+          const r = await avecDelai(a.getSession());
+          if (r.ok) session = r.valeur;
+          else {
+            // Serveur muet (jeton à rafraîchir sur réseau faible) : session enregistrée sur le
+            // téléphone ; la vraie session suivra par onAuthStateChange.
+            session = sessionLocale();
+            locale = session != null;
+          }
         } catch {
           erreur = true; // traité comme non connecté
         }
-        await handle(a, session, { erreur });
+        await handle(a, session, { erreur, locale });
       })
       .catch(() => {
         if (!cancelled) setState({ status: "config-error", profile: null, email: null });

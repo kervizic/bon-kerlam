@@ -1631,3 +1631,34 @@ ne bouge pas mais est signalée en orange. », « 2 bons ouvert, il faut valider
   d'un bon par la poubelle, verrou par chauffeur, numérotation.
 - Non traité : la valeur par défaut de la colonne date_etablissement reste en heure universelle (seul
   bon.ouvrir_bon utilise l'heure de Paris).
+
+## Démarrage sur réseau faible ou absent (Manu 13/12/2026)
+
+« Le site n'etait pas censé fonctionner sans reseau ? Avec un faible reseau data j'ai une page
+blanche », « Ou noir ». Accord : « Go pour les 2 » (appli, puis compression du serveur).
+Causes vérifiées : /assets/config.js demandé au réseau à chaque ouverture et bloquant (ni en cache
+ni précaché) ; au bout de 8 s, le garde-fou supprimait service worker et cache puis rechargeait (4 Mo
+à retélécharger sur le même réseau) ; hors réseau, « Configuration indisponible » ; appels de
+démarrage sans délai maximal.
+- Configuration : gardée par le service worker (cache d'abord, rafraîchie en arrière-plan ; une
+  configuration changée est prise à l'ouverture suivante). Retenu plutôt que l'intégrer à la
+  version : elle reste la propriété du serveur (aucun risque de publier une mauvaise configuration
+  construite sur le Mac). Téléphone déjà installé : tant que l'ancien service worker est actif, la
+  configuration vient du réseau comme avant ; dès la nouvelle version active, elle est gardée.
+- Garde-fou (boot-guard.js) : plus JAMAIS d'effacement parce que le réseau traîne ou manque. Au bout
+  de 6 s sans démarrage : « Le réseau est lent. L'application s'ouvrira dès qu'il répondra. » et
+  « Réessayer » (simple rechargement). Effacement (service worker + nos caches, un seul rechargement)
+  seulement sur une vraie erreur d'un de nos fichiers d'appli (introuvable ou erreur d'exécution) ;
+  la configuration n'en fait pas partie.
+- Écran de démarrage écrit dans index.html (logo KER gris, LAM orange, « Ouverture… », fond clair ou
+  sombre selon le thème), sans script en ligne (CSP) ; police du logo copiée dans public/fonts.
+- Délai maximal de 6 s (lib/delai-demarrage) : au-delà, sur le terrain, l'utilisateur croit l'appli
+  plantée ; en dessous, une 4G chargée (2 à 4 s) basculerait à tort.
+  - session : jeton à rafraîchir qui traîne : session enregistrée sur le téléphone ;
+  - profil : dernier profil connu de ce compte, puis celui du serveur dès qu'il répond ; sans profil
+    connu, on attend (jamais « non autorisé » à tort) ;
+  - ouverture du bon : bon local « Numéro attribué à la connexion » (pré-remplissage et horaires
+    1,5 s au plus), RIEN créé par l'appli ; la réponse du serveur, quand elle arrive, est reprise (le
+    bon en cours connu du serveur, règle 0056) et la saisie faite entre-temps lui est rattachée.
+    Aucun bon en plus. Afficher hors réseau le bon en cours connu (avec ses tours) : non fait,
+    question ouverte (les tours ne sont pas gardés sur le téléphone).

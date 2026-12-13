@@ -11,11 +11,30 @@
     <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" data-theme-color="clair" />
     <meta name="theme-color" content="#292928" media="(prefers-color-scheme: dark)" data-theme-color="sombre" />
     <title>Lettres de voiture KERLAM</title>
+    <!-- Écran de démarrage (Manu 13/12/2026 : « page blanche », « Ou noir ») : visible dès la
+         première peinture, sans JS ni réseau ; remplacé par l'appli. Styles en ligne permis par
+         la CSP (style-src 'unsafe-inline') ; aucun script en ligne. -->
+    <style>
+      @font-face { font-family: "Sarpanch"; font-style: normal; font-weight: 900; font-display: block; src: url("/fonts/sarpanch-900.woff2") format("woff2"); }
+      :root { --demarrage-fond: #f4f4f2; --demarrage-texte: #595959; --demarrage-bord: #b9b9b6; }
+      @media (prefers-color-scheme: dark) { :root:not([data-theme="clair"]) { --demarrage-fond: #1b1b1a; --demarrage-texte: #b8b6b2; --demarrage-bord: #5c5b58; } }
+      :root[data-theme="sombre"] { --demarrage-fond: #1b1b1a; --demarrage-texte: #b8b6b2; --demarrage-bord: #5c5b58; }
+      html { background: var(--demarrage-fond); }
+      .demarrage { box-sizing: border-box; min-height: 100svh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 20px; padding: 24px; background: var(--demarrage-fond); color: var(--demarrage-texte); font: 16px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; text-align: center; }
+      .demarrage-logo { font-family: "Sarpanch", system-ui, sans-serif; font-weight: 900; font-size: 44px; line-height: 1; }
+      .demarrage-logo .k { color: #808080; }
+      .demarrage-logo .l { color: #fd8008; }
+      .demarrage p { margin: 0; }
+      .demarrage-lent { display: flex; flex-direction: column; align-items: center; gap: 12px; max-width: 20rem; }
+      .demarrage-lent[hidden] { display: none; }
+      .demarrage button { min-height: 48px; padding: 0 20px; border-radius: 12px; border: 1px solid var(--demarrage-bord); background: transparent; color: inherit; font: inherit; cursor: pointer; }
+    </style>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root"><div class="demarrage" role="status"><span class="demarrage-logo" data-logo="" role="img" aria-label="KERLAM"><span class="k" aria-hidden="true">KER</span><span class="l" aria-hidden="true">LAM</span></span><p>Ouverture…</p><div id="demarrage-lent" class="demarrage-lent" hidden><p>Le réseau est lent. L'application s'ouvrira dès qu'il répondra.</p><button type="button" id="demarrage-reessayer">Réessayer</button></div></div></div>
     <!-- Configuration de déploiement lue à l'exécution (window.BON_CFG), servie à la
-         racine par nginx, hors bundle et hors précache : NE PAS l'importer. -->
+         racine par nginx, hors bundle et hors précache : NE PAS l'importer. Le service worker
+         la garde (cache, puis rafraîchie en arrière-plan) : disponible hors réseau. -->
     <script src="/assets/config.js"></script>
     <script type="module" src="/src/main.tsx"></script>
   </body>

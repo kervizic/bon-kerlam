@@ -25,12 +25,20 @@ function setup() {
     value: { keys: async () => [`${STORAGE.cachePrefix}-precache-v2-https://bon.kerlam.fr/`, "bon-kerlam-0.1.0-beta.38.2", "autre-cache"], delete: del },
     configurable: true,
   });
+  // Écran de démarrage écrit dans la page (index.html) : message « réseau lent » caché.
+  document.body.innerHTML = `<div id="root"><div id="demarrage"><p>Ouverture…</p><div id="demarrage-lent" hidden><p>Le réseau est lent.</p><button type="button" id="demarrage-reessayer">Réessayer</button></div></div></div>`;
   // Après la bascule (09/12/2026) l'appli vit à la racine : portée « / ».
-  new Function(bootGuardScript({ recoverKey: KEY, scope: "/", cachePrefix: STORAGE.cachePrefix, delayMs: 8000 }))();
+  new Function(bootGuardScript({ recoverKey: KEY, scope: "/", cachePrefix: STORAGE.cachePrefix, delayMs: 6000 }))();
   return { reload, unregisterReact, unregisterBeta, del };
 }
 
-describe("garde-fou anti page blanche (front/index.html, beta.25)", () => {
+const erreurFichier = (src: string) => {
+  const ev = new Event("error");
+  Object.defineProperty(ev, "target", { value: { src } });
+  window.dispatchEvent(ev);
+};
+
+describe("garde-fou au démarrage (13/12/2026 : plus jamais d'effacement parce que le réseau traîne)", () => {
   beforeEach(() => {
     vi.useFakeTimers();
     sessionStorage.clear();
@@ -38,39 +46,71 @@ describe("garde-fou anti page blanche (front/index.html, beta.25)", () => {
   });
   afterEach(() => vi.useRealTimers());
 
-  it("pas démarré sous 8 s : désinscrit le SW de l'appli, vide NOS caches (bêta comprise), recharge une fois", async () => {
+  it("pas démarré sous 6 s : RIEN n'est supprimé ni rechargé ; message « réseau lent » et bouton", async () => {
     const m = setup();
-    await vi.advanceTimersByTimeAsync(8000);
+    expect(document.getElementById("demarrage-lent")!.hidden).toBe(true);
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(m.unregisterReact).not.toHaveBeenCalled();
+    expect(m.del).not.toHaveBeenCalled();
+    expect(m.reload).not.toHaveBeenCalled();
+    expect(document.getElementById("demarrage-lent")!.hidden).toBe(false);
+  });
+
+  it("« Réessayer » recharge la page, sans rien vider", async () => {
+    const m = setup();
+    await vi.advanceTimersByTimeAsync(6000);
+    document.getElementById("demarrage-reessayer")!.click();
+    await vi.advanceTimersByTimeAsync(2000);
+    expect(m.reload).toHaveBeenCalledOnce();
+    expect(m.del).not.toHaveBeenCalled();
+    expect(m.unregisterReact).not.toHaveBeenCalled();
+  });
+
+  it("configuration injoignable (hors ligne) : rien n'est supprimé", async () => {
+    const m = setup();
+    erreurFichier("https://bon.kerlam.fr/assets/config.js");
+    await vi.advanceTimersByTimeAsync(10_000);
+    expect(m.del).not.toHaveBeenCalled();
+    expect(m.reload).not.toHaveBeenCalled();
+  });
+
+  it("vraie erreur sur un de nos fichiers d'appli : désinscrit le SW, vide NOS caches, recharge une fois", async () => {
+    const m = setup();
+    erreurFichier("https://bon.kerlam.fr/assets/index-abc.js");
+    await vi.advanceTimersByTimeAsync(1200);
     expect(m.unregisterReact).toHaveBeenCalledOnce();
-    expect(m.unregisterBeta).toHaveBeenCalledOnce(); // à la racine, tout SW de l'origine est le nôtre
+    expect(m.unregisterBeta).toHaveBeenCalledOnce();
     expect(m.del).toHaveBeenCalledTimes(2); // precache Workbox + ancien cache de la bêta, jamais « autre-cache »
     expect(m.reload).toHaveBeenCalledOnce();
     expect(sessionStorage.getItem(KEY)).toBe("1");
   });
 
-  it("anti-boucle : déjà tenté dans cet onglet -> aucun second rechargement", async () => {
-    sessionStorage.setItem(KEY, "1");
+  it("erreur d'exécution d'un de nos scripts au démarrage : même récupération", async () => {
     const m = setup();
-    await vi.advanceTimersByTimeAsync(8000);
-    expect(m.reload).not.toHaveBeenCalled();
-  });
-
-  it("démarrage réussi : rien n'est fait et le drapeau est effacé", async () => {
-    const m = setup();
-    markBooted();
-    sessionStorage.setItem(KEY, "1");
-    await vi.advanceTimersByTimeAsync(8000);
-    expect(m.reload).not.toHaveBeenCalled();
-    expect(sessionStorage.getItem(KEY)).toBeNull();
-  });
-
-  it("un de nos fichiers échoue avant le démarrage : récupération après 1,2 s", async () => {
-    const m = setup();
-    const ev = new Event("error");
-    Object.defineProperty(ev, "target", { value: { src: "https://bon.kerlam.fr/react/assets/index-abc.js" } });
+    const ev = new ErrorEvent("error", { filename: "https://bon.kerlam.fr/assets/index-abc.js", message: "boom" });
     window.dispatchEvent(ev);
     await vi.advanceTimersByTimeAsync(1200);
     expect(m.reload).toHaveBeenCalledOnce();
+    expect(m.del).toHaveBeenCalledTimes(2);
+  });
+
+  it("anti-boucle : déjà tenté dans cet onglet -> aucun second rechargement", async () => {
+    sessionStorage.setItem(KEY, "1");
+    const m = setup();
+    erreurFichier("https://bon.kerlam.fr/assets/index-abc.js");
+    await vi.advanceTimersByTimeAsync(2000);
+    expect(m.reload).not.toHaveBeenCalled();
+  });
+
+  it("démarrage réussi : rien n'est fait, message jamais montré, drapeau effacé", async () => {
+    const m = setup();
+    markBooted();
+    sessionStorage.setItem(KEY, "1");
+    erreurFichier("https://bon.kerlam.fr/assets/index-abc.js");
+    await vi.advanceTimersByTimeAsync(8000);
+    expect(m.reload).not.toHaveBeenCalled();
+    expect(sessionStorage.getItem(KEY)).toBeNull();
+    expect(document.getElementById("demarrage-lent")!.hidden).toBe(true);
   });
 });
 

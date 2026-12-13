@@ -42,6 +42,7 @@ export default defineConfig({
         "scanner-format.spec.ts",
         "scanner-originaux.spec.ts",
         "regle-bons.spec.ts",
+        "demarrage-reseau.spec.ts",
         "mesure-cartes.spec.ts",
         "recherche-clavier.spec.ts",
         "horaires.spec.ts",

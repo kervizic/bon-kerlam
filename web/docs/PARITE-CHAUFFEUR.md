@@ -1603,3 +1603,10 @@ barre du bas. La version React (validée par Manu, « ok » aux 4 choix) :
 - [x] Valider refusé sans client ou sans date (message, fiche ouverte sur le champ), accepté sans tour ni contact - Test : regle-bons.spec ; completeness.test manquePourValider ; test_0056 valider_exige_client_et_date
 - [x] Ouverture : bon en cours le plus ancien, même d'un autre jour et avec tours ; aucun bon neuf le lendemain ; date inchangée signalée en orange - Test : regle-bons.spec « le lendemain » ; test_0056
 - [x] Bon préparé par le bureau : dans la liste, jamais ouvert d'office - Test : test_0056 bon_prepare_par_le_bureau
+
+## Démarrage sur réseau faible ou absent (13/12/2026)
+
+- [x] Écran de démarrage (logo, « Ouverture… ») visible tout de suite, clair et sombre - Test : demarrage-reseau.spec
+- [x] Configuration gardée sur le téléphone : ouverture immédiate quand le serveur ne répond pas, et hors réseau - Test : demarrage-reseau.spec « appli déjà installée… »
+- [x] Au-delà de 6 s : « réseau lent » et « Réessayer », jamais d'effacement ; effacement seulement sur une vraie erreur de fichier - Test : boot-guard.test ; demarrage-reseau.spec
+- [x] Session, profil et ouverture du bon : 6 s au plus, puis données du téléphone ; aucun bon créé en plus - Test : session.test ; use-lv-editor.test ; delai-demarrage.test

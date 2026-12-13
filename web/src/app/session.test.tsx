@@ -1,5 +1,5 @@
 import { render, screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Profil } from "@/lib/api/types";
 import { SessionProvider, useSession, type AuthApi } from "./session";
 
@@ -38,5 +38,58 @@ describe("session (hors démo, API simulée)", () => {
     rememberProfil(P);
     render(<SessionProvider api={api(new Error("Failed to fetch"))}><Status /></SessionProvider>);
     expect((await screen.findByText(/^ready/)).textContent).toContain("ready|marc@kerlam.fr");
+  });
+});
+
+describe("serveur qui traîne (13/12/2026) : repli sur le téléphone au bout de 6 s", () => {
+  afterEach(() => vi.useRealTimers());
+  const jamais = () => new Promise<never>(() => {});
+
+  function apiLente(opts: { session?: "lente"; profil?: "lent" | Profil; profilTardif?: Profil }) {
+    let livrer: ((p: Profil) => void) | null = null;
+    const a = {
+      getSession: async () => (opts.session === "lente" ? jamais() : { user: { id: "u1", email: "marc@kerlam.fr" } }),
+      onAuthStateChange: () => ({ data: { subscription: { unsubscribe() {} } } }),
+      getProfil: () => (opts.profil === "lent" ? new Promise<Profil>((r) => (livrer = r)) : Promise.resolve(opts.profil as Profil)),
+    } as unknown as AuthApi;
+    return { api: async () => a, livrer: (p: Profil) => livrer?.(p) };
+  }
+
+  it("profil qui ne répond pas, profil connu sur le téléphone : prêt au bout de 6 s, puis mis à jour quand il arrive", async () => {
+    localStorage.clear();
+    const { rememberProfil } = await import("@/features/auth/auth-logic");
+    rememberProfil(P);
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const x = apiLente({ profil: "lent" });
+    render(<SessionProvider api={x.api}><Status /></SessionProvider>);
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(screen.getByTestId("s").textContent).toMatch(/^loading/);
+    await vi.advanceTimersByTimeAsync(1100);
+    expect((await screen.findByText(/^ready/)).textContent).toBe("ready|marc@kerlam.fr|chauffeur");
+    x.livrer({ ...P, roles: ["bureau", "chauffeur"] });
+    expect((await screen.findByText(/bureau\+chauffeur/)).textContent).toBe("ready|marc@kerlam.fr|bureau+chauffeur");
+  });
+
+  it("profil qui ne répond pas et AUCUN profil connu : on attend (jamais « non autorisé » à tort)", async () => {
+    localStorage.clear();
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const x = apiLente({ profil: "lent" });
+    render(<SessionProvider api={x.api}><Status /></SessionProvider>);
+    await vi.advanceTimersByTimeAsync(20_000);
+    expect(screen.getByTestId("s").textContent).toMatch(/^loading/);
+    x.livrer(P);
+    expect((await screen.findByText(/^ready/)).textContent).toBe("ready|marc@kerlam.fr|chauffeur");
+  });
+
+  it("session qui ne répond pas (jeton à rafraîchir) : session et profil du téléphone au bout de 6 s", async () => {
+    localStorage.clear();
+    localStorage.setItem("sb-api-auth-token", JSON.stringify({ user: { id: "u1", email: "marc@kerlam.fr" } }));
+    const { rememberProfil } = await import("@/features/auth/auth-logic");
+    rememberProfil(P);
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const x = apiLente({ session: "lente", profil: "lent" });
+    render(<SessionProvider api={x.api}><Status /></SessionProvider>);
+    await vi.advanceTimersByTimeAsync(6100); // 6 s en tout, pas 6 + 6
+    expect((await screen.findByText(/^ready/)).textContent).toBe("ready|marc@kerlam.fr|chauffeur");
   });
 });

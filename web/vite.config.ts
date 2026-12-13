@@ -190,8 +190,16 @@ export default defineConfig(({ mode }) => ({
         // (redirigée par nginx).
         navigateFallbackDenylist: [/\/partage\.html/, /^\/(conditions|confidentialite|installer|pages|worker|react)(\/|$)/, /^\/version\.json/, /\.txt$/],
         cleanupOutdatedCaches: true,
-        // Jamais de mise en cache de config.js, version.json ni des API (cross-origin).
-        runtimeCaching: [],
+        // Configuration (13/12/2026, réseau faible) : servie depuis le cache du téléphone puis
+        // rafraîchie en arrière-plan (prise en compte à l'ouverture suivante) ; disponible hors
+        // réseau. Jamais de mise en cache de version.json ni des API (cross-origin).
+        runtimeCaching: [
+          {
+            urlPattern: ({ url, sameOrigin }) => sameOrigin && url.pathname === "/assets/config.js",
+            handler: "StaleWhileRevalidate",
+            options: { cacheName: `${STORAGE.cachePrefix}-config`, cacheableResponse: { statuses: [200] } },
+          },
+        ],
       },
     }),
   ],

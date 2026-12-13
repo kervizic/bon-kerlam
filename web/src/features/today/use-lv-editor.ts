@@ -20,8 +20,22 @@ import { loadData } from "@/lib/api/queries";
 import { patchRemote } from "@/lib/offline/sync";
 import { todayLocalIso } from "@/lib/format";
 import { defaultCreneaux } from "./today-logic";
+import { avecDelai } from "@/lib/delai-demarrage";
 
 export type LvDraft = Partial<LettreVoiture> & { heures?: Creneau[] | null };
+
+/** Compléments du bon local (pré-remplissage, horaires), demandés ensemble : 1,5 s au plus. */
+const DELAI_COMPLEMENT_MS = 1500;
+async function auPlusVite<T>(p: Promise<T>): Promise<T | null> {
+  try {
+    const r = await avecDelai(p, DELAI_COMPLEMENT_MS);
+    return r.ok ? r.valeur : null;
+  } catch {
+    return null;
+  }
+}
+const prefillAuPlusVite = (d: { rpcPrefill(id: number): Promise<Partial<Prefill> | null> }, chauffeurId: number) =>
+  auPlusVite(d.rpcPrefill(chauffeurId));
 
 export interface OpenRequest {
   lvId?: LettreVoiture["id"];
@@ -43,7 +57,27 @@ export function useLvEditor({ chauffeurId, ownerEmail, request }: { chauffeurId:
     lvRef.current = lv;
   }, [lv]);
 
+  /** Numéro du chargement en cours : une réponse tardive d'un chargement remplacé est ignorée. */
+  const generation = useRef(0);
+
+  /** Bon du serveur arrivé APRÈS le délai (réseau faible) : il remplace le bon local en attente ;
+   *  la saisie faite entre-temps lui est rattachée. Toujours le même bon (règle 0056). */
+  const adopter = useCallback((bon: BonOuvert, gen: number) => {
+    if (gen !== generation.current || lvRef.current) return;
+    const { source: src, ...reste } = bon;
+    const lettre = reste as LettreVoiture;
+    lvRef.current = lettre;
+    setLv(lettre);
+    setSource(src);
+    setEnAttente(false);
+    const envoi = pending.current;
+    pending.current = {};
+    setDraft({ ...lettre, ...envoi });
+    if (Object.keys(envoi).length) void patchRemote("lettres_voiture", lettre.id, envoi as Record<string, unknown>).catch(() => undefined);
+  }, []);
+
   const load = useCallback(async () => {
+    const gen = ++generation.current;
     setLoading(true);
     setError(false);
     creating.current = null;
@@ -52,27 +86,41 @@ export function useLvEditor({ chauffeurId, ownerEmail, request }: { chauffeurId:
       let opened: LettreVoiture | null = null;
       let prefill: Partial<Prefill> = {};
       let neuf = false;
+      // Horaires du dernier bon (bon neuf ou bon local) : demandés au plus tôt, en parallèle.
+      let dernieres: Promise<Awaited<ReturnType<typeof d.rpcDernieresHeures>> | null> | null = null;
       setEnAttente(false);
       pending.current = {};
       if (request.lvId != null) {
         opened = await d.getLv(request.lvId).catch(() => null);
       } else if (chauffeurId != null) {
         try {
-          const bon = await d.rpcOuvrirBon(chauffeurId, !!request.nouvelle);
-          setSource(bon.source);
-          neuf = bon.source === "nouveau";
-          const { source: _source, ...lettre } = bon;
-          opened = lettre as LettreVoiture;
+          // Réseau faible (13/12/2026) : 6 s au plus, puis bon local en attente ; la réponse du
+          // serveur, si elle arrive, est reprise ensuite (adopter). Rien n'est créé par l'appli.
+          const ouverture = d.rpcOuvrirBon(chauffeurId, !!request.nouvelle);
+          const r = await avecDelai(ouverture);
+          if (r.ok) {
+            const bon = r.valeur;
+            setSource(bon.source);
+            neuf = bon.source === "nouveau";
+            const { source: _source, ...lettre } = bon;
+            opened = lettre as LettreVoiture;
+          } else {
+            setEnAttente(true);
+            void ouverture.then((bon) => adopter(bon, gen)).catch(() => undefined);
+            dernieres = auPlusVite(d.rpcDernieresHeures(chauffeurId));
+            prefill = (await prefillAuPlusVite(d, chauffeurId)) ?? {};
+          }
         } catch (e) {
           if (!isNetworkError(e) && navigator.onLine !== false) throw e;
           // Hors ligne : bon local, numéro attribué à la reconnexion.
           setEnAttente(true);
-          prefill = (await d.rpcPrefill(chauffeurId).catch(() => null)) ?? {};
+          dernieres = auPlusVite(d.rpcDernieresHeures(chauffeurId));
+          prefill = (await prefillAuPlusVite(d, chauffeurId)) ?? {};
         }
       }
       let heures: Creneau[] | null = null;
       if (!opened || (neuf && !(Array.isArray(opened.heures) && opened.heures.length))) {
-        const last = chauffeurId != null ? await d.rpcDernieresHeures(chauffeurId).catch(() => null) : null;
+        const last = chauffeurId != null ? await (dernieres ?? auPlusVite(d.rpcDernieresHeures(chauffeurId))) : null;
         heures = defaultCreneaux(last);
       }
       if (opened && neuf && heures) {
@@ -99,7 +147,7 @@ export function useLvEditor({ chauffeurId, ownerEmail, request }: { chauffeurId:
     } finally {
       setLoading(false);
     }
-  }, [chauffeurId, request.lvId, request.nouvelle]);
+  }, [chauffeurId, request.lvId, request.nouvelle, adopter]);
 
   useEffect(() => {
     // Chargement de données à l'ouverture : l'état « chargement » est voulu ici.
