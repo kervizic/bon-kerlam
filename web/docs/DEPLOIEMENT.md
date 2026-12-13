@@ -696,3 +696,7 @@ l'ancien dossier.
   bon.kerlam.fr, /partage.html, kerlam.fr 200, sign.kerlam.fr et kervic.fr 302 (comme avant). Copie hors réseau :
   4 062 927 -> 1 560 164 octets transférés (82 fichiers). Installation et ouverture hors ligne rejouées après : OK.
 - Effet de bord : réglage commun à tous les sites du serveur ; leurs JS, CSS et SVG sont désormais compressés aussi.
+
+## iPhone en mode avion : plus de chargement sans fin (13/12/2026, après-midi)
+
+- Retour interface (écrit avant la bascule) : `ln -sfn /opt/bon-kerlam/react-releases/20261213-095515 /opt/bon-kerlam/react`
