@@ -74,7 +74,9 @@ def test_chauffeur_ne_supprime_pas_lettre_autrui(conn, actors):
 
 
 def test_bureau_supprime_toute_lettre(conn, actors):
-    lv_id = _insert_lv(conn, actors, owner=actors["chauffeur2"])
+    # 0057 (Manu 13/12/2026) : le bureau annule toute lettre SAUF le bon en cours d'un chauffeur
+    # (ce cas est couvert par test_0057_bon_sur_telephone) ; ici, une lettre validée.
+    lv_id = _insert_lv(conn, actors, owner=actors["chauffeur2"], statut="a_signer")
     as_user(conn, actors["bureau"])
     with conn.cursor() as cur:
         cur.execute("SELECT api.lv_supprimer(%s, NULL, NULL)", (lv_id,))
