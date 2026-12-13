@@ -3,11 +3,12 @@
  * lignes), servie par le serveur de prévisualisation des tests sous /e2e-api quand BON_E2E_CONFIG
  * est défini. Servie par le serveur (et non par Playwright) : sous WebKit, les appels d'une page
  * contrôlée par le service worker échappent aux interceptions de Playwright.
- * État PAR TEST (cookie e2e_id) : un bon en cours (KER-03042), ses tours et lignes, avec les mêmes
+ * État PAR TEST (jeton ou cookie e2e_id) : un bon en cours (KER-03042), ses tours et lignes, avec les mêmes
  * règles que la base (ouverture du plus ancien bon en cours, Valider idempotent avec client
  * obligatoire, création idempotente par uid, 0056 / 0057).
  * Pilotage des tests : GET /e2e-api/__etat, POST /e2e-api/__bureau (le bureau modifie la lettre),
- * GET /e2e-api/__journal (écritures reçues). Coupure : cookie e2e_coupure=1 (connexion fermée).
+ * GET /e2e-api/__journal (écritures reçues). Coupure : POST /e2e-api/__coupure?id=…&on=1|0, ou cookie e2e_coupure=1 (connexion fermée).
+ * Identifiant de l'état : jeton de session (claim e2e) en priorité, sinon cookie e2e_id.
  */
 export const E2E = {
   email: "chauffeur.e2e@kerlam.fr",
@@ -16,13 +17,16 @@ export const E2E = {
 } as const;
 
 const b64 = (o: unknown) => Buffer.from(JSON.stringify(o)).toString("base64url");
-export function jetonE2E(exp: number, email: string = E2E.email): string {
-  return [b64({ alg: "HS256", typ: "JWT" }), b64({ sub: E2E.userId, email, role: "authenticated", exp }), "c2ln"].join(".");
+/** `banc` : identifiant de l'état du test, porté par le jeton (sous WebKit, une page rouverte
+ *  n'envoie pas toujours les cookies du contexte : le jeton, lui, part à chaque appel). */
+export function jetonE2E(exp: number, email: string = E2E.email, banc?: string): string {
+  return [b64({ alg: "HS256", typ: "JWT" }), b64({ sub: E2E.userId, email, role: "authenticated", exp, ...(banc ? { e2e: banc } : {}) }), "c2ln"].join(".");
 }
-export function sessionE2E(dansS: number, email: string = E2E.email) {
+export function sessionE2E(dansS: number, email: string = E2E.email, banc?: string) {
   const exp = Math.floor(Date.now() / 1000) + dansS;
   const user = { id: email === E2E.email ? E2E.userId : "22222222-2222-4222-8222-222222222222", email, aud: "authenticated", role: "authenticated" };
-  return { access_token: jetonE2E(exp, email), refresh_token: `refresh-e2e:${email}`, token_type: "bearer", expires_in: dansS, expires_at: exp, user };
+  const refresh = banc ? `refresh-e2e:${banc}:${email}` : `refresh-e2e:${email}`;
+  return { access_token: jetonE2E(exp, email, banc), refresh_token: refresh, token_type: "bearer", expires_in: dansS, expires_at: exp, user };
 }
 
 type Ligne = Record<string, unknown> & { id: number };
@@ -45,6 +49,8 @@ function etatInitial(): Etat {
   return { n: 500, lvs: new Map([[42, lv]]), tours: new Map(), lignes: new Map(), journal: [], refus: [] };
 }
 const etats = new Map<string, Etat>();
+/** États coupés côté serveur (POST /__coupure) : indépendant des cookies. */
+const coupes = new Set<string>();
 const etatDe = (id: string | null) => {
   const k = id ?? "-";
   if (!etats.has(k)) etats.set(k, etatInitial());
@@ -89,9 +95,29 @@ export async function apiSimulee(req: Req, res: Res): Promise<void> {
     res.setHeader("Cache-Control", "no-store");
     res.end(JSON.stringify(body));
   };
-  const id = url.searchParams.get("id") && path.endsWith("/__etat") ? url.searchParams.get("id") : cookie(req, "e2e_id");
-  const e = etatDe(path.includes("/__") ? (url.searchParams.get("id") ?? id) : id);
+  // Jeton de la session : e-mail du compte et, le cas échéant, identifiant de l'état du test.
+  const jwt = String(req.headers?.authorization ?? "").replace(/^Bearer /, "").split(".")[1];
+  let charge: { email?: string; e2e?: string } = {};
+  try {
+    charge = JSON.parse(Buffer.from(jwt ?? "", "base64url").toString()) as typeof charge;
+  } catch {
+    /* jeton anonyme */
+  }
+  const methode = req.method ?? "GET";
+  const corps = methode === "GET" || methode === "HEAD" || path.includes("/__") ? null : await lireCorps(req);
+  // Renouvellement de session : l'état du test voyage dans le jeton de renouvellement.
+  const rt = String(((corps ?? {}) as { refresh_token?: string }).refresh_token ?? "");
+  const rtParts = rt.startsWith("refresh-e2e:") ? rt.slice(12).split(":") : [];
+  const rtBanc = rtParts.length === 2 ? rtParts[0]! : undefined;
+  const rtEmail = rtParts.length ? rtParts[rtParts.length - 1]! : undefined;
+  const id = path.includes("/__") ? url.searchParams.get("id") : (charge.e2e ?? rtBanc ?? cookie(req, "e2e_id"));
+  const e = etatDe(id);
   if (path.endsWith("/__journal")) return reponse(e.journal);
+  if (path.endsWith("/__coupure")) {
+    if (url.searchParams.get("on") === "1") coupes.add(String(id));
+    else coupes.delete(String(id));
+    return reponse({ ok: true });
+  }
   if (path.endsWith("/__etat")) return reponse({ lvs: [...e.lvs.values()], tours: [...e.tours.values()], lignes: [...e.lignes.values()], refus: e.refus });
   if (path.endsWith("/__bureau")) {
     const p = (await lireCorps(req)) as { lv?: Record<string, unknown>; supprimerTours?: boolean; lignes?: Record<string, unknown> } | null;
@@ -102,28 +128,17 @@ export async function apiSimulee(req: Req, res: Res): Promise<void> {
     return reponse({ ok: true });
   }
   // Coupure : connexion fermée sans réponse, comme un réseau absent.
-  if (cookie(req, "e2e_coupure") === "1") return req.socket?.destroy();
-  const methode = req.method ?? "GET";
-  const corps = methode === "GET" || methode === "HEAD" ? null : await lireCorps(req);
+  if (cookie(req, "e2e_coupure") === "1" || (id != null && coupes.has(id))) return req.socket?.destroy();
   if (methode !== "GET" && methode !== "HEAD" && !path.endsWith("/auth/v1/token")) e.journal.push(`${methode} ${path.replace(/^.*\/(rest|auth)\/v1\//, "")}`);
   const objet = String(req.headers?.accept ?? "").includes("vnd.pgrst.object");
   const rendre = (rows: Ligne[]) => (objet ? (rows[0] ? reponse(rows[0]) : reponse({ code: "PGRST116", message: "0 lignes" }, 406)) : reponse(rows));
   const refuser = (message: string, code = "23514") => reponse({ code, message, details: null, hint: null }, 400);
 
   // Compte de la session (e-mail du jeton) : le chauffeur de test (fiche 6) ou un autre chauffeur (fiche 7).
-  const jwt = String(req.headers?.authorization ?? "").replace(/^Bearer /, "").split(".")[1];
-  let emailJeton: string = E2E.email;
-  try {
-    emailJeton = (JSON.parse(Buffer.from(jwt ?? "", "base64url").toString()) as { email?: string }).email ?? E2E.email;
-  } catch {
-    /* jeton anonyme */
-  }
+  const emailJeton: string = charge.email ?? E2E.email;
   const fiche = emailJeton === E2E.email ? 6 : 7;
-  const s = sessionE2E(3600, emailJeton);
-  if (path.endsWith("/auth/v1/token")) {
-    const rt = String(((corps ?? {}) as { refresh_token?: string }).refresh_token ?? "");
-    return reponse(sessionE2E(3600, rt.startsWith("refresh-e2e:") ? rt.slice(12) : E2E.email));
-  }
+  const s = sessionE2E(3600, emailJeton, charge.e2e);
+  if (path.endsWith("/auth/v1/token")) return reponse(sessionE2E(3600, rtEmail ?? E2E.email, rtBanc));
   if (path.endsWith("/auth/v1/user")) return reponse(s.user);
   if (path.endsWith("/auth/v1/logout")) return reponse({});
   const table = /\/rest\/v1\/([a-z_]+)$/.exec(path)?.[1];

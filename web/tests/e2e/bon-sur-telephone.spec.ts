@@ -24,13 +24,15 @@ async function ouvrirContexte(context: BrowserContext, theme = "clair") {
       if (!localStorage.getItem(k) && !sessionStorage.getItem("deconnecte")) localStorage.setItem(k, s);
       localStorage.setItem("bon_theme", t);
     },
-    [CLE_SESSION, JSON.stringify(sessionE2E(3600)), theme] as const,
+    [CLE_SESSION, JSON.stringify(sessionE2E(3600, E2E.email, id)), theme] as const,
   );
   const serveur = {
     etat: async (): Promise<EtatServeur> => (await context.request.get(`${BASE}/e2e-api/__etat?id=${id}`)).json(),
     bureau: async (p: unknown) => context.request.post(`${BASE}/e2e-api/__bureau?id=${id}`, { data: p }),
-    couper: () => context.addCookies([{ name: "e2e_coupure", value: "1", url: BASE }]),
-    retablir: () => context.clearCookies({ name: "e2e_coupure" }),
+    // Coupure côté serveur, par état (sous WebKit, les cookies d'une page rouverte ne partent pas toujours).
+    couper: async () => void (await context.request.post(`${BASE}/e2e-api/__coupure?id=${id}&on=1`)),
+    retablir: async () => void (await context.request.post(`${BASE}/e2e-api/__coupure?id=${id}&on=0`)),
+    id,
   };
   return serveur;
 }
@@ -160,13 +162,13 @@ test.describe("bon sur le téléphone, sans réseau", () => {
     await page.getByRole("button", { name: "Ajouter un tour" }).first().click();
     await expect(page.getByRole("article", { name: "Tour n°1" })).toBeVisible();
     // Un autre chauffeur se connecte sur ce téléphone (réseau revenu).
-    await page.evaluate(([k, autre]) => localStorage.setItem(k, autre), [CLE_SESSION, JSON.stringify(sessionE2E(3600, "autre.chauffeur@kerlam.fr"))] as const);
+    await page.evaluate(([k, autre]) => localStorage.setItem(k, autre), [CLE_SESSION, JSON.stringify(sessionE2E(3600, "autre.chauffeur@kerlam.fr", s.id))] as const);
     await s.retablir();
     page = await rouvrir(context, page);
     await page.waitForTimeout(2000);
     expect((await s.etat()).tours).toHaveLength(0);
     // Le premier chauffeur revient : sa saisie part.
-    await page.evaluate(([k, moi]) => localStorage.setItem(k, moi), [CLE_SESSION, JSON.stringify(sessionE2E(3600))] as const);
+    await page.evaluate(([k, moi]) => localStorage.setItem(k, moi), [CLE_SESSION, JSON.stringify(sessionE2E(3600, E2E.email, s.id))] as const);
     await rouvrir(context, page);
     await expect.poll(async () => (await s.etat()).tours.map((t) => t.lv_id), { timeout: 15_000 }).toEqual([42]);
   });
