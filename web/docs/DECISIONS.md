@@ -1662,3 +1662,29 @@ démarrage sans délai maximal.
     bon en cours connu du serveur, règle 0056) et la saisie faite entre-temps lui est rattachée.
     Aucun bon en plus. Afficher hors réseau le bon en cours connu (avec ses tours) : non fait,
     question ouverte (les tours ne sont pas gardés sur le téléphone).
+
+## iPhone en mode avion : plus de chargement sans fin (Manu 13/12/2026, 11 h 03)
+
+« Ca ne fonctionne pas hors reseau » (capture : deux cartes grises, sans en-tête ni barre du bas).
+- Écran vu : `SessionLoading` (app/router.tsx, état de session « loading », deux lignes de
+  `LoadingState`), présent dans l'ancienne et la nouvelle version.
+- Cause 1 : la session supabase est rangée sous la clé « undefined » (supabase-client.ts,
+  `storageKey: STORAGE.supabaseAuth ?? undefined` : un undefined explicite remplace la clé par
+  défaut). Le repli local du matin cherchait `sb-…-auth-token` : jamais trouvé. Avec un jeton expiré,
+  supabase-js tente de le rafraîchir (jusqu'à 30 s) : squelette, puis écran de connexion.
+  La clé n'est PAS changée (sinon tout le monde serait déconnecté) : le repli lit la clé réelle
+  (`cleSession`). À traiter un jour avec une migration des sessions.
+- Cause 2 : sans réseau, supabase-js émet « INITIAL_SESSION » sans session ; l'appli le prenait
+  pour une déconnexion. Ignoré quand une session est enregistrée sur le téléphone ; seul
+  « SIGNED_OUT » déconnecte. La session est rafraîchie au retour du réseau.
+- Cause 3 (onglet Bon) : la fiche chauffeur attend une requête mise en pause hors réseau
+  (« Ouverture de la lettre… » sans fin). Repli sur la fiche connue du téléphone (mémorisée par
+  l'onglet Bon et l'onglet Documents) ; inconnue : message, jamais de bon créé sans chauffeur.
+- Délais : mode avion déclaré (navigator.onLine faux) : session du téléphone tout de suite ; serveur
+  muet : 3 s si une session est enregistrée (6 s sinon) ; ensuite « démarrage dégradé » : les
+  appels suivants n'attendent plus que 0,3 s. Rien de connu : « Pas de réseau. Ouvrez
+  l'application une première fois avec du réseau. » et « Réessayer ».
+- Inchangé : la règle des bons (0056) ; hors réseau, le bon affiché reste le bon local « Numéro
+  attribué à la connexion » (garder le bon complet et ses tours : en attente des choix de Manu).
+- Tests : API simulée servie par le serveur de prévisualisation des tests (tests/e2e/helpers/
+  api-simulee.ts, uniquement si BON_E2E_CONFIG) pour un démarrage réel hors démo, WebKit compris.

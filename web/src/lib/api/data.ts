@@ -262,6 +262,10 @@ export async function getSession(): Promise<SessionLike | null> {
   if (DEMO) return { user: { id: "demo-user", email: seed.DEMO_PROFILE.email } };
   return live.getSession();
 }
+/** Clé de stockage de la session (lecture hors réseau) ; démo : aucune. */
+export function cleSession(): string | null {
+  return DEMO ? null : live.cleSession();
+}
 type AuthCallback = Parameters<typeof live.onAuthStateChange>[0];
 export function onAuthStateChange(callback: AuthCallback): { data: { subscription: { unsubscribe(): void } } } {
   if (DEMO) return { data: { subscription: { unsubscribe() {} } } };

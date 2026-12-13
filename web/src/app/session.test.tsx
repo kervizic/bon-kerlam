@@ -51,6 +51,7 @@ describe("serveur qui traîne (13/12/2026) : repli sur le téléphone au bout de
       getSession: async () => (opts.session === "lente" ? jamais() : { user: { id: "u1", email: "marc@kerlam.fr" } }),
       onAuthStateChange: () => ({ data: { subscription: { unsubscribe() {} } } }),
       getProfil: () => (opts.profil === "lent" ? new Promise<Profil>((r) => (livrer = r)) : Promise.resolve(opts.profil as Profil)),
+      cleSession: () => "undefined",
     } as unknown as AuthApi;
     return { api: async () => a, livrer: (p: Profil) => livrer?.(p) };
   }
@@ -70,20 +71,23 @@ describe("serveur qui traîne (13/12/2026) : repli sur le téléphone au bout de
     expect((await screen.findByText(/bureau\+chauffeur/)).textContent).toBe("ready|marc@kerlam.fr|bureau+chauffeur");
   });
 
-  it("profil qui ne répond pas et AUCUN profil connu : on attend (jamais « non autorisé » à tort)", async () => {
+  it("profil qui ne répond pas et AUCUN profil connu : message « Pas de réseau » à 6 s (jamais « non autorisé » à tort), puis prêt quand il répond", async () => {
     localStorage.clear();
     vi.useFakeTimers({ shouldAdvanceTime: true });
     const x = apiLente({ profil: "lent" });
     render(<SessionProvider api={x.api}><Status /></SessionProvider>);
-    await vi.advanceTimersByTimeAsync(20_000);
+    await vi.advanceTimersByTimeAsync(5000);
     expect(screen.getByTestId("s").textContent).toMatch(/^loading/);
+    await vi.advanceTimersByTimeAsync(1100);
+    expect((await screen.findByText(/^hors-ligne/)).textContent).toMatch(/^hors-ligne/);
     x.livrer(P);
     expect((await screen.findByText(/^ready/)).textContent).toBe("ready|marc@kerlam.fr|chauffeur");
   });
 
   it("session qui ne répond pas (jeton à rafraîchir) : session et profil du téléphone au bout de 6 s", async () => {
     localStorage.clear();
-    localStorage.setItem("sb-api-auth-token", JSON.stringify({ user: { id: "u1", email: "marc@kerlam.fr" } }));
+    // Clé réelle en production : « undefined » (storageKey undefined explicite à la création du client).
+    localStorage.setItem("undefined", JSON.stringify({ user: { id: "u1", email: "marc@kerlam.fr" } }));
     const { rememberProfil } = await import("@/features/auth/auth-logic");
     rememberProfil(P);
     vi.useFakeTimers({ shouldAdvanceTime: true });
@@ -91,5 +95,64 @@ describe("serveur qui traîne (13/12/2026) : repli sur le téléphone au bout de
     render(<SessionProvider api={x.api}><Status /></SessionProvider>);
     await vi.advanceTimersByTimeAsync(6100); // 6 s en tout, pas 6 + 6
     expect((await screen.findByText(/^ready/)).textContent).toBe("ready|marc@kerlam.fr|chauffeur");
+  });
+});
+
+describe("iPhone hors réseau (13/12/2026)", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+  });
+  const jamais = () => new Promise<never>(() => {});
+  const apiMuette = () =>
+    (async () =>
+      ({
+        getSession: jamais,
+        onAuthStateChange: () => ({ data: { subscription: { unsubscribe() {} } } }),
+        getProfil: jamais,
+        cleSession: () => "undefined",
+      }) as unknown as AuthApi);
+
+  it("mode avion : session et profil du téléphone tout de suite, sans attendre 6 s, jamais déconnecté", async () => {
+    localStorage.clear();
+    localStorage.setItem("undefined", JSON.stringify({ user: { id: "u1", email: "marc@kerlam.fr" } }));
+    const { rememberProfil } = await import("@/features/auth/auth-logic");
+    rememberProfil(P);
+    vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    render(<SessionProvider api={apiMuette()}><Status /></SessionProvider>);
+    await vi.advanceTimersByTimeAsync(300);
+    expect((await screen.findByText(/^ready/)).textContent).toBe("ready|marc@kerlam.fr|chauffeur");
+  });
+
+  it("serveur muet, aucune session sur le téléphone : « Pas de réseau » à 6 s, pas l'écran de connexion", async () => {
+    localStorage.clear();
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    render(<SessionProvider api={apiMuette()}><Status /></SessionProvider>);
+    await vi.advanceTimersByTimeAsync(6100);
+    expect((await screen.findByText(/^hors-ligne/)).textContent).toMatch(/^hors-ligne/);
+  });
+});
+
+describe("jeton expiré hors réseau : pas de déconnexion (13/12/2026)", () => {
+  it("« INITIAL_SESSION » sans session (rafraîchissement impossible) ignoré si une session est sur le téléphone ; « SIGNED_OUT » déconnecte", async () => {
+    localStorage.clear();
+    localStorage.setItem("undefined", JSON.stringify({ user: { id: "u1", email: "marc@kerlam.fr" } }));
+    const { rememberProfil } = await import("@/features/auth/auth-logic");
+    rememberProfil(P);
+    let emettre!: (e: string, s: null) => void;
+    const a = {
+      getSession: async () => ({ user: { id: "u1", email: "marc@kerlam.fr" } }),
+      onAuthStateChange: (cb: (e: string, s: null) => void) => ((emettre = cb), { data: { subscription: { unsubscribe() {} } } }),
+      getProfil: async () => P,
+      cleSession: () => "undefined",
+    } as unknown as AuthApi;
+    render(<SessionProvider api={async () => a}><Status /></SessionProvider>);
+    await screen.findByText(/^ready/);
+    emettre("INITIAL_SESSION", null);
+    await new Promise((r) => setTimeout(r, 50));
+    expect(screen.getByTestId("s").textContent).toMatch(/^ready/);
+    emettre("SIGNED_OUT", null);
+    expect((await screen.findByText(/^signed-out/)).textContent).toMatch(/^signed-out/);
   });
 });

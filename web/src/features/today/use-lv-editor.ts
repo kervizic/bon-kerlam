@@ -20,7 +20,7 @@ import { loadData } from "@/lib/api/queries";
 import { patchRemote } from "@/lib/offline/sync";
 import { todayLocalIso } from "@/lib/format";
 import { defaultCreneaux } from "./today-logic";
-import { avecDelai } from "@/lib/delai-demarrage";
+import { avecDelai, delaiAppel } from "@/lib/delai-demarrage";
 
 export type LvDraft = Partial<LettreVoiture> & { heures?: Creneau[] | null };
 
@@ -28,7 +28,7 @@ export type LvDraft = Partial<LettreVoiture> & { heures?: Creneau[] | null };
 const DELAI_COMPLEMENT_MS = 1500;
 async function auPlusVite<T>(p: Promise<T>): Promise<T | null> {
   try {
-    const r = await avecDelai(p, DELAI_COMPLEMENT_MS);
+    const r = await avecDelai(p, Math.min(DELAI_COMPLEMENT_MS, delaiAppel()));
     return r.ok ? r.valeur : null;
   } catch {
     return null;
@@ -97,7 +97,7 @@ export function useLvEditor({ chauffeurId, ownerEmail, request }: { chauffeurId:
           // Réseau faible (13/12/2026) : 6 s au plus, puis bon local en attente ; la réponse du
           // serveur, si elle arrive, est reprise ensuite (adopter). Rien n'est créé par l'appli.
           const ouverture = d.rpcOuvrirBon(chauffeurId, !!request.nouvelle);
-          const r = await avecDelai(ouverture);
+          const r = await avecDelai(ouverture, delaiAppel());
           if (r.ok) {
             const bon = r.valeur;
             setSource(bon.source);

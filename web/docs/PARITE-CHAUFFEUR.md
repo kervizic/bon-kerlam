@@ -1610,3 +1610,4 @@ barre du bas. La version React (validée par Manu, « ok » aux 4 choix) :
 - [x] Configuration gardée sur le téléphone : ouverture immédiate quand le serveur ne répond pas, et hors réseau - Test : demarrage-reseau.spec « appli déjà installée… »
 - [x] Au-delà de 6 s : « réseau lent » et « Réessayer », jamais d'effacement ; effacement seulement sur une vraie erreur de fichier - Test : boot-guard.test ; demarrage-reseau.spec
 - [x] Session, profil et ouverture du bon : 6 s au plus, puis données du téléphone ; aucun bon créé en plus - Test : session.test ; use-lv-editor.test ; delai-demarrage.test
+- [x] iPhone en mode avion, appli déjà ouverte avec réseau, jeton expiré : onglet Bon en moins de 7 s, jamais déconnecté, aucun bon créé ; rien de connu : « Pas de réseau » et « Réessayer » - Test : hors-reseau-iphone.spec (WebKit et Chromium) ; session.test ; delai-demarrage.test

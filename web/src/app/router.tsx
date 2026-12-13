@@ -65,6 +65,8 @@ const UnauthorizedScreen = screen(
   () => import("@/features/auth/unauthorized-screen"),
   "UnauthorizedScreen",
 );
+// Rien de connu sur ce téléphone et pas de réseau (13/12/2026) : un message, jamais un chargement sans fin.
+const HorsReseauScreen = screen(() => import("@/features/auth/config-error-screen"), "HorsReseauScreen");
 const ConfigErrorScreen = screen(
   () => import("@/features/auth/config-error-screen"),
   "ConfigErrorScreen",
@@ -166,6 +168,12 @@ export function AppRouter() {
   }
   if (status === "loading")
     return <SessionLoading label="Ouverture de la session…" />;
+  if (status === "hors-ligne")
+    return (
+      <Suspense fallback={<SessionLoading label="Chargement…" />}>
+        <HorsReseauScreen />
+      </Suspense>
+    );
   if (status !== "ready") {
     const Screen =
       status === "config-error"

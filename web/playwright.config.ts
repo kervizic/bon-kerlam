@@ -43,6 +43,7 @@ export default defineConfig({
         "scanner-originaux.spec.ts",
         "regle-bons.spec.ts",
         "demarrage-reseau.spec.ts",
+        "hors-reseau-iphone.spec.ts",
         "mesure-cartes.spec.ts",
         "recherche-clavier.spec.ts",
         "horaires.spec.ts",
@@ -102,7 +103,9 @@ export default defineConfig({
   ],
   webServer: {
     // Build de TEST (démo interne), distinct du build de production servi sous /react/.
-    command: `npx vite build --mode demo --outDir dist-demo --emptyOutDir >/dev/null && npx vite preview --mode demo --outDir dist-demo --port ${PORT} --strictPort`,
+    // Hors démo (sans ?demo=1), la configuration pointe vers une API simulée par les tests
+    // (/e2e-api, interceptée par Playwright) : démarrage réel (session, profil, bon).
+    command: `npx vite build --mode demo --outDir dist-demo --emptyOutDir >/dev/null && BON_E2E_CONFIG='window.BON_CFG={API_URL:"http://localhost:${PORT}/e2e-api",ANON_KEY:"anon-e2e",GOOGLE_ENABLED:false};' npx vite preview --mode demo --outDir dist-demo --port ${PORT} --strictPort`,
     url: `http://localhost:${PORT}/`,
     reuseExistingServer: !process.env.CI,
     timeout: 180_000,

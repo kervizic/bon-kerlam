@@ -44,3 +44,27 @@ describe("session enregistrée sur le téléphone (repli quand le serveur traîn
     expect(sessionLocale()).toBeNull();
   });
 });
+
+describe("session enregistrée sous la clé réelle du client (13/12/2026, iPhone hors réseau)", () => {
+  beforeEach(() => localStorage.clear());
+  it("clé donnée par le client (en production : « undefined ») : lue en priorité", () => {
+    localStorage.setItem("undefined", JSON.stringify({ user: { id: "u2", email: "manu@kerlam.fr" } }));
+    expect(sessionLocale("undefined")).toEqual({ user: { id: "u2", email: "manu@kerlam.fr" } });
+  });
+  it("clé inconnue : repli sur les clés sb-…-auth-token", () => {
+    localStorage.setItem("sb-api-auth-token", JSON.stringify({ user: { id: "u3", email: null } }));
+    expect(sessionLocale(null)).toEqual({ user: { id: "u3", email: null } });
+  });
+});
+
+describe("démarrage dégradé : une seule attente, pas une par appel", () => {
+  it("drapeau posé une fois, relu partout", async () => {
+    const m = await import("./delai-demarrage");
+    expect(m.demarrageDegrade()).toBe(false);
+    m.marquerDemarrageDegrade();
+    expect(m.demarrageDegrade()).toBe(true);
+    expect(m.delaiAppel()).toBeLessThan(1000);
+    m.reinitialiserDemarrage();
+    expect(m.delaiAppel()).toBe(6000);
+  });
+});

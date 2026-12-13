@@ -109,6 +109,17 @@ export async function getSession(): Promise<Session | null> {
   return data.session;
 }
 
+/**
+ * Clé de stockage réellement utilisée par supabase-js pour la session. En production elle vaut
+ * « undefined » (storageKey undefined explicite ci-dessus, qui remplace la clé par défaut) : ne
+ * pas la changer sans migrer les sessions (sinon tout le monde est déconnecté).
+ */
+export function cleSession(): string | null {
+  if (!sb) return null;
+  // Le stockage convertit la clé en texte (undefined -> « undefined ») : même conversion ici.
+  return String((sb.auth as unknown as { storageKey?: unknown }).storageKey);
+}
+
 export function onAuthStateChange(callback: (event: AuthChangeEvent, session: Session | null) => void) {
   return requireClient().auth.onAuthStateChange(callback);
 }

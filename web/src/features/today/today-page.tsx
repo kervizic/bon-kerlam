@@ -10,7 +10,8 @@ import { SectionHeader } from "@/components/app/section-header";
 import { TextAction } from "@/components/app/text-action";
 import { IconAction } from "@/components/app/icon-action";
 import { useQueryClient } from "@tanstack/react-query";
-import { publierBonCourant } from "@/lib/offline/bon-courant";
+import { publierBonCourant, publierMaFiche, useMaFiche } from "@/lib/offline/bon-courant";
+import { demarrageDegrade, useDelaiDepasse } from "@/lib/delai-demarrage";
 import { Ban, CalendarCheck, CheckCheck, ChevronDown, ChevronUp, Clock, FileDown, Lock, PenLine, Pencil, RotateCcw, Trash2, X } from "lucide-react";
 import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router";
@@ -91,7 +92,18 @@ export function TodayPage() {
   const profile = useProfile();
   const request = (location.state ?? {}) as OpenRequest;
   const chauffeur = useChauffeurQuery(profile?.email);
-  const chauffeurReady = !profile?.email || chauffeur.isFetched;
+  // Hors réseau (13/12/2026, iPhone en mode avion) : la requête de la fiche reste en pause ou
+  // traîne. Au plus 6 s (aucune en démarrage dégradé), puis la fiche connue du téléphone ; si elle
+  // est inconnue, un message clair, jamais un chargement sans fin ni un bon créé sans chauffeur.
+  const ficheLocale = useMaFiche(profile?.email);
+  const delaiFiche = useDelaiDepasse();
+  const fichePasDuServeur = !chauffeur.isSuccess && (chauffeur.isError || chauffeur.fetchStatus === "paused" || demarrageDegrade() || delaiFiche);
+  const chauffeurId = (chauffeur.data?.id as number | undefined) ?? (fichePasDuServeur && ficheLocale != null ? Number(ficheLocale) : null);
+  const chauffeurReady = !profile?.email || chauffeur.isFetched || fichePasDuServeur;
+  const ficheInconnue = fichePasDuServeur && ficheLocale == null && !!profile?.roles.includes("chauffeur");
+  useEffect(() => {
+    if (chauffeur.isSuccess) publierMaFiche(profile?.email, (chauffeur.data?.id as number | undefined) ?? null);
+  }, [chauffeur.isSuccess, chauffeur.data?.id, profile?.email]);
   const camions = useCamionsQuery();
   const clients = useClientsQuery();
   const contacts = useContactsQuery();
@@ -101,9 +113,9 @@ export function TodayPage() {
   const prestationsRef = usePrestationsQuery();
   const materiels = useMaterielsQuery();
 
-  const driverKey = (chauffeur.data?.id as number | undefined) ?? null;
+  const driverKey = chauffeurId;
   const editor = useLvEditor({
-    chauffeurId: (chauffeur.data?.id as number | undefined) ?? null,
+    chauffeurId,
     ownerEmail: profile?.email ?? null,
     request,
   });
@@ -284,6 +296,8 @@ export function TodayPage() {
     );
   };
 
+  if (ficheInconnue)
+    return <ErrorState title="Pas de réseau" description="Ouvrez l'application une première fois avec du réseau." onRetry={() => window.location.reload()} />;
   if (!chauffeurReady || editor.loading) return <LoadingState label="Ouverture de la lettre…" />;
   if (editor.error) return <ErrorState title="Impossible d'ouvrir la lettre" onRetry={() => void editor.reload()} />;
 
@@ -514,7 +528,7 @@ export function TodayPage() {
         </div>
         <div className="flex items-center gap-1 max-[379px]:gap-0">
           <SyncBadge />
-          <IconAction icon={FileDown} label="Exporter en PDF" disabled={!lv} onClick={() => void exportLvPdf(lv, (chauffeur.data?.id as number | undefined) ?? null)} />
+          <IconAction icon={FileDown} label="Exporter en PDF" disabled={!lv} onClick={() => void exportLvPdf(lv, chauffeurId)} />
           {lv && !enSignature && lv.statut !== "signee" && lv.statut !== "annulee" && (!readOnly || termine) && (
             // Manu 08/12/2026 : le menu « … » n'avait qu'« Annuler la lettre » dans tous les
             // états : action directe, poubelle (Manu 09/12/2026, même dessin que dans la liste), annulation avec motif
@@ -906,7 +920,7 @@ export function TodayPage() {
         key={`p-${blocks.key}`}
         lv={lv}
         camionId={draft.camion_id}
-        chauffeurId={(chauffeur.data?.id as number | undefined) ?? null}
+        chauffeurId={chauffeurId}
         readOnly={readOnly}
         ensureLv={editor.ensureLv}
         prestations={prestationsRef.data ?? []}

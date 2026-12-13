@@ -7,6 +7,7 @@ import { VitePWA } from "vite-plugin-pwa";
 import { STORAGE } from "./src/lib/storage-keys.ts";
 import { themeBootScript } from "./src/lib/theme-boot.ts";
 import { bootGuardScript } from "./src/lib/boot-guard.ts";
+import { apiSimulee } from "./tests/e2e/helpers/api-simulee.ts";
 
 // Bascule du 09/12/2026 : l'appli React remplace la bêta à la racine de bon.kerlam.fr
 // (/react/… est redirigé par nginx vers /…).
@@ -125,12 +126,18 @@ function runtimeConfigLocal(): Plugin {
     const local = new URL("./config.local.js", import.meta.url);
     res.setHeader("Content-Type", "text/javascript; charset=utf-8");
     res.setHeader("Cache-Control", "no-store");
+    // Tests e2e hors démo (API simulée par Playwright) : configuration passée par l'environnement.
+    if (process.env.BON_E2E_CONFIG) return res.end(process.env.BON_E2E_CONFIG);
     res.end(existsSync(local) ? readFileSync(local, "utf8") : "/* config.js absent en local */\n");
   };
   return {
     name: "kerlam-runtime-config-local",
     configureServer: (server) => void server.middlewares.use("/assets/config.js", serve),
-    configurePreviewServer: (server) => void server.middlewares.use("/assets/config.js", serve),
+    configurePreviewServer: (server) => {
+      server.middlewares.use("/assets/config.js", serve);
+      // Tests e2e hors démo : API simulée (tests/e2e/helpers/api-simulee.ts), jamais en production.
+      if (process.env.BON_E2E_CONFIG) server.middlewares.use("/e2e-api", (req, res) => apiSimulee(req, res));
+    },
   };
 }
 

@@ -26,7 +26,8 @@ const sessionPresenteAuDemarrage = (() => {
   }
 })();
 import { writeStorage } from "@/lib/safe-storage";
-import { avecDelai, sessionLocale } from "@/lib/delai-demarrage";
+import { DELAI_SESSION_CONNUE_MS, avecDelai, delaiAppel, horsReseauDeclare, marquerDemarrageDegrade, reinitialiserDemarrage, sessionLocale } from "@/lib/delai-demarrage";
+import { estErreurReseau } from "@/lib/logic/originaux";
 import { STORAGE } from "@/lib/storage-keys";
 import { cachedProfil, demoForcedRoles, rememberProfil, rolesOf } from "@/features/auth/auth-logic";
 
@@ -44,6 +45,8 @@ export interface AuthApi {
   sendEmailOtp(email: string): Promise<void>;
   verifyEmailOtp(email: string, code: string): Promise<unknown>;
   signInWithPasskey(): Promise<unknown>;
+  /** Clé de stockage réellement utilisée par le client supabase (session lue hors réseau). */
+  cleSession?(): string | null;
   webauthnSupported(): boolean;
   listPasskeys(): Promise<unknown[]>;
   registerPasskey(): Promise<unknown>;
@@ -52,7 +55,8 @@ export interface AuthApi {
 
 export const loadAuthApi = (): Promise<AuthApi> => import("@/lib/api/data") as unknown as Promise<AuthApi>;
 
-export type SessionStatus = "loading" | "signed-out" | "unauthorized" | "ready" | "config-error";
+/** « hors-ligne » : rien de connu sur ce téléphone et le serveur ne répond pas (13/12/2026). */
+export type SessionStatus = "loading" | "signed-out" | "unauthorized" | "ready" | "config-error" | "hors-ligne";
 
 interface SessionValue {
   status: SessionStatus;
@@ -114,6 +118,7 @@ export function SessionProvider({
 
   useEffect(() => {
     if (demo || forcedProfile !== undefined) return;
+    reinitialiserDemarrage();
     let cancelled = false;
     let unsubscribe: (() => void) | undefined;
 
@@ -160,16 +165,21 @@ export function SessionProvider({
           profil = connu;
           plusTard();
         } else {
-          const r = await avecDelai(duServeur);
+          const r = await avecDelai(duServeur, delaiAppel());
           if (r.ok) {
             profil = r.valeur;
             rememberProfil(profil);
           } else if (connu) {
+            marquerDemarrageDegrade();
             profil = connu;
             plusTard();
           } else {
-            profil = await duServeur;
-            rememberProfil(profil);
+            // Rien de connu sur ce téléphone et serveur muet : message clair (« Pas de réseau »),
+            // jamais un chargement sans fin ; le profil du serveur, s'il arrive, ouvre l'appli.
+            marquerDemarrageDegrade();
+            setState({ status: "hors-ligne", profile: null, email: session.user.email ?? null });
+            plusTard();
+            return;
           }
         }
       } catch {
@@ -191,22 +201,54 @@ export function SessionProvider({
 
     api()
       .then(async (a) => {
-        const sub = a.onAuthStateChange((_e, s) => void handle(a, s));
+        const sub = a.onAuthStateChange((evenement, s) => {
+          // Rafraîchissement du jeton impossible (pas de réseau) : supabase-js émet un
+          // « INITIAL_SESSION » SANS session. Ce n'est pas une déconnexion : on garde la session du
+          // téléphone (rafraîchie au retour du réseau). Seul « SIGNED_OUT » déconnecte.
+          if (!s && evenement === "INITIAL_SESSION" && sessionLocale(a.cleSession?.() ?? null)) return;
+          void handle(a, s);
+        });
         unsubscribe = () => sub.data.subscription.unsubscribe();
         let session = null;
         let erreur = false;
         let locale = false;
-        try {
-          const r = await avecDelai(a.getSession());
-          if (r.ok) session = r.valeur;
-          else {
-            // Serveur muet (jeton à rafraîchir sur réseau faible) : session enregistrée sur le
-            // téléphone ; la vraie session suivra par onAuthStateChange.
-            session = sessionLocale();
-            locale = session != null;
+        const cle = a.cleSession?.() ?? null;
+        // Mode avion (13/12/2026, iPhone) : la session du téléphone tout de suite, sans attendre
+        // un rafraîchissement de jeton impossible. Jamais de déconnexion faute de réseau : la
+        // session est rafraîchie au retour du réseau (supabase-js).
+        const enAvion = horsReseauDeclare() ? sessionLocale(cle) : null;
+        if (enAvion) {
+          session = enAvion;
+          locale = true;
+          marquerDemarrageDegrade();
+        } else {
+          const demande = a.getSession();
+          const delaiSession = sessionLocale(cle) ? DELAI_SESSION_CONNUE_MS : delaiAppel();
+          try {
+            const r = await avecDelai(demande, delaiSession);
+            if (r.ok) session = r.valeur;
+            else {
+              // Serveur muet (jeton à rafraîchir sur réseau faible) : session enregistrée sur le
+              // téléphone ; la vraie session suivra par onAuthStateChange.
+              marquerDemarrageDegrade();
+              session = sessionLocale(cle);
+              locale = session != null;
+              if (!session) {
+                // Rien sur le téléphone : « Pas de réseau » ; la réponse du serveur reprend la main.
+                if (!cancelled) setState({ status: "hors-ligne", profile: null, email: null });
+                void demande.then((s) => handle(a, s, { erreur: false }), () => handle(a, null, { erreur: true }));
+                return;
+              }
+            }
+          } catch (e) {
+            // Échec réseau du rafraîchissement : la session du téléphone, pas la déconnexion.
+            const loc = estErreurReseau(e) ? sessionLocale(cle) : null;
+            if (loc) {
+              session = loc;
+              locale = true;
+              marquerDemarrageDegrade();
+            } else erreur = true; // traité comme non connecté
           }
-        } catch {
-          erreur = true; // traité comme non connecté
         }
         await handle(a, session, { erreur, locale });
       })
