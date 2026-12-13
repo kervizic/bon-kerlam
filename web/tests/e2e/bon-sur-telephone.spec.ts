@@ -5,9 +5,30 @@
  * (WebKit compris : réseau « présent » mais muet). Captures : BT_DIR=/chemin … --project=iphone
  */
 import { randomUUID } from "node:crypto";
-import { expect, test, type BrowserContext, type Page } from "@playwright/test";
+import { mkdtemp, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { expect, test as base, type BrowserContext, type Page } from "@playwright/test";
 import { expectNoAxeViolations } from "./helpers/axe";
 import { E2E, sessionE2E } from "./helpers/api-simulee";
+
+/**
+ * Contexte à stockage PERSISTANT (sur disque), comme un vrai téléphone. En CI, le processus réseau
+ * de WebKit plante parfois (« WebKit encountered an internal error ») ; dans un contexte éphémère,
+ * il emporte alors tout le stockage en mémoire (session, copie du bon, journal), ce qu'un téléphone
+ * ne vit jamais : les tests échouaient pour une raison étrangère à l'appli.
+ */
+const test = base.extend({
+  context: async ({ playwright, browserName, viewport, userAgent, isMobile, hasTouch, deviceScaleFactor, baseURL, locale, timezoneId, colorScheme }, fournir) => {
+    const dossier = await mkdtemp(join(tmpdir(), "bon-tel-"));
+    const ctx = await playwright[browserName].launchPersistentContext(dossier, {
+      viewport, userAgent, isMobile, hasTouch, deviceScaleFactor, baseURL, locale, timezoneId, colorScheme,
+    });
+    await fournir(ctx);
+    await ctx.close();
+    await rm(dossier, { recursive: true, force: true });
+  },
+});
 
 const DIR = process.env.BT_DIR;
 const BASE = "http://localhost:" + (process.env.PW_PORT ?? 4180);
@@ -56,6 +77,25 @@ async function rouvrir(context: BrowserContext, avant: Page): Promise<Page> {
 }
 
 const quantite = (page: Page, n = 1) => page.getByLabel(`Quantité de la ligne ${n}`).first();
+/** Saisies au journal du téléphone (base IndexedDB « …-bon », magasin « entrees »). */
+const saisiesAuJournal = (page: Page) =>
+  page.evaluate(async () => {
+    const nom = (await indexedDB.databases()).map((d) => d.name ?? "").find((n) => n.endsWith("-bon"));
+    if (!nom) return 0;
+    return new Promise<number>((ok) => {
+      const r = indexedDB.open(nom);
+      r.onsuccess = () => {
+        const db = r.result;
+        if (!db.objectStoreNames.contains("entrees")) return ok(0);
+        const c = db.transaction("entrees").objectStore("entrees").count();
+        c.onsuccess = () => {
+          ok(c.result);
+          db.close();
+        };
+      };
+      r.onerror = () => ok(0);
+    });
+  });
 /** Saisie d'une quantité, puis le temps de l'écrire au journal du téléphone. */
 async function saisirQuantite(page: Page, v: string) {
   await quantite(page).fill(v);
@@ -72,6 +112,8 @@ test.describe("bon sur le téléphone, sans réseau", () => {
     await expect(page.locator("#page-title")).toContainText(E2E.numero); // le bon complet du téléphone
     await page.getByRole("button", { name: "Ajouter un tour" }).first().click();
     await expect(page.getByRole("article", { name: "Tour n°1" })).toBeVisible();
+    // Le tour et sa ligne sont créés (au journal) avant la saisie, au rythme d'un humain.
+    await expect.poll(() => saisiesAuJournal(page), { timeout: 10_000 }).toBeGreaterThanOrEqual(2);
     await saisirQuantite(page, "3");
     // Appli fermée puis rouverte, toujours sans réseau : la saisie est là.
     page = await rouvrir(context, page);
