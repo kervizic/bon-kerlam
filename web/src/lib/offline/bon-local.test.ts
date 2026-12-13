@@ -101,9 +101,9 @@ function serveur() {
   return { s, distant };
 }
 
-function moteur(distant: Distant, s: { reseau: boolean }, stockage: StockageBon = stockageMemoire()) {
+function moteur(distant: Distant, s: { reseau: boolean }, stockage: StockageBon = stockageMemoire(), reessais: number[] = []) {
   let u = 0;
-  return creerBonLocal({ stockage, distant, enLigne: () => s.reseau, estReseau: (e) => e instanceof TypeError, delaiLecture: () => 50, uuid: () => `uid-${++u}` });
+  return creerBonLocal({ stockage, distant, enLigne: () => s.reseau, estReseau: (e) => e instanceof TypeError, delaiLecture: () => 50, uuid: () => `uid-${++u}`, reessais });
 }
 
 const bonDe = (id: number, champs: Partial<LettreVoiture> = {}) =>
@@ -139,6 +139,43 @@ describe("bon sur le téléphone : journal et envoi", () => {
     expect(s.lvs.get(42)!.client_id).toBe(9);
     expect(m2.enAttente()).toBe(0);
     expect(m2.resoudre(t.id)).toBeGreaterThan(0);
+  });
+
+  it("serveur muet pendant un envoi : la saisie suivante est sur le téléphone TOUT DE SUITE (appli fermée aussitôt : rien de perdu)", async () => {
+    const { s, distant } = serveur();
+    s.lvs.set(42, bonDe(42));
+    const stockage = stockageMemoire();
+    let debloquer: () => void = () => undefined;
+    const m = moteur({ ...distant, creerTour: () => new Promise((_, ko) => (debloquer = () => ko(RESEAU()))) }, s, stockage);
+    await m.setCompte(MOI, "c1");
+    await m.getLv(42);
+    const t = await m.createTour({ lv_id: 42 } as Partial<Tour>); // l'envoi part et reste sans réponse
+    const l = await Promise.race([
+      m.createLigne({ tour_id: t.id, quantite: 3 } as Partial<TourLigne>),
+      new Promise<null>((ok) => setTimeout(() => ok(null), 200)),
+    ]);
+    expect(l).not.toBeNull(); // pas d'attente derrière l'envoi bloqué
+    const m2 = moteur(distant, s, stockage); // appli fermée puis rouverte
+    await m2.setCompte(MOI, "c1");
+    expect(m2.enAttente()).toBe(2);
+    debloquer();
+  });
+
+  it("panne isolée au retour du réseau : nouvel essai rapproché, sans attendre 30 s", async () => {
+    const { s, distant } = serveur();
+    s.lvs.set(42, bonDe(42));
+    let essais = 0;
+    const m = moteur(
+      { ...distant, creerTour: (uid, c) => (++essais === 1 ? Promise.reject(RESEAU()) : distant.creerTour(uid, c)) },
+      s,
+      stockageMemoire(),
+      [20],
+    );
+    await m.setCompte(MOI, "c1");
+    await m.createTour({ lv_id: 42 } as Partial<Tour>); // 1er envoi : panne ; personne ne relance
+    await expect.poll(() => s.tours.size, { timeout: 1000 }).toBe(1);
+    expect(essais).toBe(2);
+    expect(m.enAttente()).toBe(0);
   });
 
   it("rejeu en double (réponse perdue) : aucun doublon de tour ni de ligne", async () => {

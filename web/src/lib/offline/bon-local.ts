@@ -79,6 +79,8 @@ export interface Options {
   delaiLecture?: () => number;
   uuid?: () => string;
   aujourdhui?: () => string;
+  /** Délais des nouveaux essais après une panne réseau ([] : aucun). */
+  reessais?: number[];
 }
 
 export type Evenement = { liens?: Record<string, number>; envoye?: boolean };
@@ -99,6 +101,14 @@ export function creerBonLocal(o: Options) {
   const enFile = <T>(f: () => Promise<T>): Promise<T> => {
     const p = file.then(f, f);
     file = p.catch(() => undefined);
+    return p;
+  };
+  /** Écritures au journal : file À PART, jamais derrière un envoi (un serveur muet peut le tenir
+   *  longtemps) ; une saisie est sur le téléphone tout de suite, même si l'appli est fermée aussitôt. */
+  let fileJournal: Promise<unknown> = Promise.resolve();
+  const enJournal = <T>(f: () => Promise<T>): Promise<T> => {
+    const p = fileJournal.then(f, f);
+    fileJournal = p.catch(() => undefined);
     return p;
   };
   const emettre = (e: Evenement = {}) => abonnes.forEach((f) => f(e));
@@ -135,7 +145,7 @@ export function creerBonLocal(o: Options) {
   };
 
   const ecrire = (op: OpBon) =>
-    enFile(async () => {
+    enJournal(async () => {
       if (!compte) throw new Error("Aucun compte : saisie impossible.");
       const e: Entree = { compte, op, creeLe: Date.now(), etat: "attente" };
       e.seq = await o.stockage.ajouter(e);
@@ -245,11 +255,13 @@ export function creerBonLocal(o: Options) {
     return m.slice(0, 300) || "Refusé par le serveur.";
   };
 
-  /** Un passage d'envoi : les saisies en attente, dans l'ordre ; arrêt à la première panne réseau. */
+  /** Un passage d'envoi : les saisies en attente, dans l'ordre ; arrêt à la première panne réseau.
+   *  Rend true si une panne réseau l'a arrêté. */
   const passe = () =>
-    enFile(async () => {
+    enFile(async (): Promise<boolean> => {
       toursGardes.clear();
-      if (!compte || !enLigne()) return;
+      if (!compte || !enLigne()) return false;
+      let panne = false;
       const liensAvant = JSON.stringify(etat.liens);
       let envoye = false;
       for (const e of [...entrees]) {
@@ -264,6 +276,7 @@ export function creerBonLocal(o: Options) {
         } catch (err) {
           if (!(err instanceof RefusServeur) && o.estReseau(err)) {
             constaterPanne();
+            panne = true;
             break;
           }
           // Refus : mise de côté, jamais bloquant ; le bureau en est informé.
@@ -278,22 +291,50 @@ export function creerBonLocal(o: Options) {
       await sauver();
       const liensChanges = JSON.stringify(etat.liens) !== liensAvant;
       if (envoye || liensChanges) emettre({ envoye, liens: liensChanges ? etat.liens : undefined });
+      return panne;
     });
+
+  /** Après une panne, nouvel essai rapproché (2 s, 5 s, 10 s, 20 s, puis toutes les 30 s), en plus
+   *  du retour du réseau : un échec isolé au retour du réseau ne retarde pas l'envoi de 30 s. */
+  const reessais = o.reessais ?? [2000, 5000, 10_000, 20_000, 30_000];
+  let rangReessai = 0;
+  let minuterie: ReturnType<typeof setTimeout> | null = null;
+  const planifierReessai = (panne: boolean) => {
+    if (minuterie) clearTimeout(minuterie);
+    minuterie = null;
+    if (!panne || !enAttente().length || !reessais.length) {
+      rangReessai = 0;
+      return;
+    }
+    const d = reessais[Math.min(rangReessai, reessais.length - 1)]!;
+    rangReessai++;
+    minuterie = setTimeout(() => {
+      minuterie = null;
+      void envoyer();
+    }, d);
+  };
 
   let redemande = false;
   /** Envoie les saisies en attente ; une demande arrivée pendant un envoi relance un passage complet. */
   const envoyer = (): Promise<void> => {
     redemande = true;
-    if (!envoiEnCours)
-      envoiEnCours = (async () => {
+    if (envoiEnCours) return envoiEnCours;
+    const p = (async () => {
+      let panne = false;
+      try {
         while (redemande) {
           redemande = false;
-          await passe();
+          panne = await passe();
         }
-      })().finally(() => {
+      } finally {
+        // Libéré DANS le même tour que le dernier test de `redemande` : une demande arrivée
+        // ensuite lance un nouvel envoi au lieu d'être perdue.
         envoiEnCours = null;
-      });
-    return envoiEnCours;
+      }
+      planifierReessai(panne);
+    })();
+    envoiEnCours = p;
+    return p;
   };
 
   const lire = async <T>(f: () => Promise<T>, garder: (r: T) => void): Promise<void> => {
@@ -309,14 +350,16 @@ export function creerBonLocal(o: Options) {
   return {
     /** Compte connecté (e-mail) ; null : personne, rien n'est envoyé. */
     async setCompte(nouvelEmail: string | null, empreinte: string | null) {
-      await enFile(async () => {
-        email = nouvelEmail ? nouvelEmail.trim().toLowerCase() : null;
-        if (empreinte === compte) return;
-        compte = empreinte;
-        entrees = compte ? await o.stockage.entrees(compte).catch(() => []) : [];
-        etat = (compte ? await o.stockage.lireEtat(compte).catch(() => undefined) : undefined) ?? { base: vueVide(), liens: {} };
-        emettre();
-      });
+      await enFile(() =>
+        enJournal(async () => {
+          email = nouvelEmail ? nouvelEmail.trim().toLowerCase() : null;
+          if (empreinte === compte) return;
+          compte = empreinte;
+          entrees = compte ? await o.stockage.entrees(compte).catch(() => []) : [];
+          etat = (compte ? await o.stockage.lireEtat(compte).catch(() => undefined) : undefined) ?? { base: vueVide(), liens: {} };
+          emettre();
+        }),
+      );
       void envoyer();
     },
     resoudre,
