@@ -11,6 +11,7 @@ import { Sheet } from "@/components/app/sheet";
 import { loadData } from "@/lib/api/queries";
 import type { LettreVoiture, LvSupprimerLotResult } from "@/lib/api/types";
 import { notifyError } from "@/lib/notify";
+import { isNetworkError } from "@/lib/offline/outbox";
 import { describeSelectionDeletion } from "./lv-list-logic";
 
 export function AnnulationSheet({
@@ -41,8 +42,10 @@ export function AnnulationSheet({
       const res = await (await loadData()).rpcLvSupprimerLot(plan.annulee.map((lv) => lv.id), null, precision.trim() || null);
       setPrecision("");
       await onDone(res);
-    } catch {
-      notifyError("Annulation impossible. Vérifiez le réseau puis réessayez.");
+    } catch (e) {
+      // Refus du serveur (ex. 0057 : le bureau n'annule pas le bon en cours d'un chauffeur) : son message.
+      const m = !isNetworkError(e) && e && typeof e === "object" && "message" in e ? String((e as { message: unknown }).message) : "";
+      notifyError(m || "Annulation impossible. Vérifiez le réseau puis réessayez.");
     } finally {
       setBusy(false);
     }

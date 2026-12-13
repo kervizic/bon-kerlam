@@ -59,3 +59,5 @@ export const idbAdd = (store: StoreName, value: unknown) => request<IDBValidKey>
 export const idbDelete = (store: StoreName, key: IDBValidKey) => request<undefined>(store, "readwrite", (s) => s.delete(key)).then(() => undefined);
 export const idbAll = <T>(store: StoreName) => request<T[]>(store, "readonly", (s) => s.getAll()).then((r) => r ?? []);
 export const idbKeys = (store: StoreName) => request<IDBValidKey[]>(store, "readonly", (s) => s.getAllKeys()).then((r) => r ?? []);
+/** Réécrit un élément d'un magasin à clé interne (keyPath) : file d'écritures. */
+export const idbSetKeyPath = (store: StoreName, _key: IDBValidKey, value: unknown) => request<IDBValidKey>(store, "readwrite", (s) => s.put(value)).then(() => undefined);

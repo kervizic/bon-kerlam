@@ -61,6 +61,8 @@ import { siteNavUrl } from "@/lib/nav-app";
 import { cn } from "@/lib/utils";
 import { notifyDeleted, notifyError } from "@/lib/notify";
 import { patchRemote } from "@/lib/offline/sync";
+import { surEnvoiDuBon } from "@/lib/offline/bon-evenements";
+import { isDemoMode } from "@/lib/demo";
 import { trackSave } from "@/lib/sync-status";
 import { LieuSheet } from "./lieu-sheet";
 import { HELP } from "@/lib/help-texts";
@@ -171,7 +173,13 @@ export function Tours({
   useEffect(() => {
     const reload = () => void load();
     toursBus.addEventListener("changed", reload);
-    return () => toursBus.removeEventListener("changed", reload);
+    // Bon sur le téléphone (13/12/2026) : saisies parties ou identifiants provisoires remplacés
+    // par ceux du serveur : relecture (copie du téléphone, immédiate).
+    const quitter = isDemoMode() ? () => {} : surEnvoiDuBon(() => reload());
+    return () => {
+      toursBus.removeEventListener("changed", reload);
+      quitter();
+    };
   }, [load]);
 
   const siteLabel = useCallback(

@@ -21,6 +21,7 @@ import type { UsageHabituel } from "@/lib/logic/usages";
 import { isDemoMode } from "@/lib/demo";
 import { rowOf, thumbPathOf } from "@/lib/logic/photo-queue";
 import * as live from "./supabase-client";
+import { bonLocal } from "@/lib/offline/bon-local-instance";
 import { envoyerOriginal } from "@/lib/logic/originaux";
 import * as seed from "./demo-data";
 import type {
@@ -262,6 +263,16 @@ export async function getSession(): Promise<SessionLike | null> {
   if (DEMO) return { user: { id: "demo-user", email: seed.DEMO_PROFILE.email } };
   return live.getSession();
 }
+/** Saisie refusée par le serveur, signalée pour le bureau (0057) ; démo : rien. */
+export async function signalerSaisieRefusee(lvId: IdLike | null, op: unknown, erreur: string): Promise<void> {
+  if (DEMO) return;
+  return live.signalerSaisieRefusee(lvId, op, erreur);
+}
+/** Saisies du chauffeur refusées pour une lettre (0057) ; démo : aucune. */
+export async function listSaisiesRefusees(lvId: IdLike): Promise<Awaited<ReturnType<typeof live.listSaisiesRefusees>>> {
+  if (DEMO || Number(lvId) < 0) return [];
+  return live.listSaisiesRefusees(lvId);
+}
 /** Clé de stockage de la session (lecture hors réseau) ; démo : aucune. */
 export function cleSession(): string | null {
   return DEMO ? null : live.cleSession();
@@ -340,7 +351,7 @@ export async function getLvDuJour(chauffeurId: IdLike, date: string = todayIso()
 }
 export async function getLv(lvId: IdLike): Promise<LettreVoiture | null> {
   if (DEMO) return byId(db().lettres_voiture, lvId);
-  return live.getLv(lvId);
+  return bonLocal.getLv(Number(lvId));
 }
 export async function createLv(fields: Partial<LettreVoiture>): Promise<LettreVoiture> {
   if (DEMO) {
@@ -358,7 +369,9 @@ export async function updateLv(lvId: IdLike, patch: Partial<LettreVoiture>): Pro
     if (row) Object.assign(row, patch);
     return row;
   }
-  return live.updateLv(lvId, patch);
+  // Bon sur le téléphone (13/12/2026) : au journal, envoyé dès que le réseau répond.
+  await bonLocal.patchLv(Number(lvId), patch as Record<string, unknown>);
+  return bonLocal.vue().lvs[bonLocal.resoudre(Number(lvId))] ?? null;
 }
 export async function listLettresVoiture(opts?: ListLettresOptions): Promise<LettreVoiture[]> {
   if (DEMO) {
@@ -439,7 +452,7 @@ export async function rpcDernieresHeures(chauffeurId: IdLike): Promise<Creneau[]
 /* --------------------------------------------------------------------- Tours == */
 export async function getTours(lvId: IdLike): Promise<Tour[]> {
   if (DEMO) return db().tours.filter((t) => String(t.lv_id) === String(lvId) && !t.deleted_at).sort((a, b) => a.ordre - b.ordre);
-  return live.getTours(lvId);
+  return bonLocal.getTours(Number(lvId));
 }
 export async function createTour(fields: Partial<Tour>): Promise<Tour> {
   if (DEMO) {
@@ -464,7 +477,7 @@ export async function createTour(fields: Partial<Tour>): Promise<Tour> {
     if (lv && !lv.numero) lv.numero = "KER-0" + (3000 + seed.nextId("lv"));
     return row;
   }
-  return live.createTour(fields);
+  return bonLocal.createTour(fields);
 }
 export async function updateTour(tourId: IdLike, patch: Partial<Tour>): Promise<Tour | null> {
   if (DEMO) {
@@ -472,7 +485,7 @@ export async function updateTour(tourId: IdLike, patch: Partial<Tour>): Promise<
     if (row) Object.assign(row, patch);
     return row;
   }
-  return live.updateTour(tourId, patch);
+  return bonLocal.updateTour(Number(tourId), patch as Record<string, unknown>);
 }
 export async function deleteTour(tourId: IdLike): Promise<void> {
   if (DEMO) {
@@ -480,13 +493,13 @@ export async function deleteTour(tourId: IdLike): Promise<void> {
     if (row) row.deleted_at = new Date().toISOString();
     return;
   }
-  return live.deleteTour(tourId);
+  return bonLocal.deleteTour(Number(tourId));
 }
 
 /* ------------------------------------------------------------- Lignes d'article */
 export async function getLignes(tourId: IdLike): Promise<TourLigne[]> {
   if (DEMO) return db().tour_lignes.filter((l) => String(l.tour_id) === String(tourId));
-  return live.getLignes(tourId);
+  return bonLocal.getLignes(Number(tourId));
 }
 export async function createLigne(fields: Partial<TourLigne>): Promise<TourLigne> {
   if (DEMO) {
@@ -495,7 +508,7 @@ export async function createLigne(fields: Partial<TourLigne>): Promise<TourLigne
     demoMemoriserMesure(row);
     return row;
   }
-  return live.createLigne(fields);
+  return bonLocal.createLigne(fields);
 }
 export async function updateLigne(ligneId: IdLike, patch: Partial<TourLigne>): Promise<TourLigne | null> {
   if (DEMO) {
@@ -506,14 +519,14 @@ export async function updateLigne(ligneId: IdLike, patch: Partial<TourLigne>): P
     }
     return row;
   }
-  return live.updateLigne(ligneId, patch);
+  return bonLocal.updateLigne(Number(ligneId), patch as Record<string, unknown>);
 }
 export async function deleteLigne(ligneId: IdLike): Promise<void> {
   if (DEMO) {
     db().tour_lignes = db().tour_lignes.filter((l) => String(l.id) !== String(ligneId));
     return;
   }
-  return live.deleteLigne(ligneId);
+  return bonLocal.deleteLigne(Number(ligneId));
 }
 
 /* ------------------------------------------------------------------ Référentiels */
@@ -819,7 +832,10 @@ export async function uploadLignePhoto(item: PhotoUploadItem): Promise<void> {
     d.ligne_photos.push({ ...row, created_by: seed.DEMO_PROFILE.email, created_at: new Date().toISOString() } as LignePhoto);
     return;
   }
-  return live.uploadLignePhoto(item);
+  // Photo d'une ligne créée hors réseau : elle attend que la ligne soit enregistrée.
+  const ids = { ligneId: bonLocal.resoudre(Number(item.ligneId)), tourId: bonLocal.resoudre(Number(item.tourId)), lvId: bonLocal.resoudre(Number(item.lvId)) };
+  if (ids.ligneId < 0 || ids.tourId < 0 || ids.lvId < 0) throw new TypeError("Failed to fetch : ligne pas encore enregistrée");
+  return live.uploadLignePhoto({ ...item, ...ids });
 }
 export async function deleteLignePhoto(id: string): Promise<void> {
   if (DEMO) {
@@ -1530,7 +1546,9 @@ export async function rpcOuvrirBon(chauffeurId: IdLike | null, nouvelle = false)
     if (lv && !lv.numero) lv.numero = "KER-0" + (3000 + Number(lv.id));
     return { ...(lv as LettreVoiture), source };
   }
-  return live.rpcOuvrirBon(chauffeurId, nouvelle);
+  void nouvelle; // ignoré par le serveur depuis 0056
+  if (chauffeurId == null) return live.rpcOuvrirBon(chauffeurId, false);
+  return bonLocal.ouvrirBon(Number(chauffeurId)) as Promise<BonOuvert>;
 }
 
 /** api.lv_terminer (0040, « Valider » depuis 0056) : saisie close, statut « à signer », rien envoyé. */
@@ -1546,7 +1564,8 @@ export async function rpcLvTerminer(lvId: IdLike): Promise<JsonObject> {
     lv.statut = "a_signer";
     return { lv_id: lvId, numero: lv.numero, statut: "a_signer" };
   }
-  return live.rpcLvTerminer(lvId);
+  // « Valider » possible sans réseau (Manu 13/12/2026) : au journal, envoyé avant le bon suivant.
+  return bonLocal.valider(Number(lvId)) as unknown as Promise<JsonObject>;
 }
 
 /** api.lv_rouvrir (0040) : « à signer » -> en cours, si aucune signature engagée. */

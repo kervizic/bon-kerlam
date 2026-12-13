@@ -13,7 +13,9 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { DEMO_PROFILE } from "@/lib/api/demo-data";
 import type { Profil } from "@/lib/api/types";
 import { demoScreenParam, isDemoMode } from "@/lib/demo";
-import { viderVuesMemorisees } from "@/lib/offline/vue-memorisee";
+import { empreinteCompte, viderVuesMemorisees } from "@/lib/offline/vue-memorisee";
+import { fixerCompteCourant } from "@/lib/offline/compte-courant";
+import { fixerContexteSignature } from "@/features/signature/sign-launcher";
 import { markBusy } from "@/lib/app-update";
 import { consommerDeconnexionVolontaire, noterArriveeConnexion, noterDeconnexionVolontaire } from "@/lib/journal-connexion";
 
@@ -260,6 +262,27 @@ export function SessionProvider({
       unsubscribe?.();
     };
   }, [demo, forcedProfile, api]);
+
+  // Bon sur le téléphone (13/12/2026) : les saisies sont rattachées au compte connecté (jamais
+  // envoyées sous un autre) ; données du téléphone protégées par le navigateur (sans message).
+  const compteEmail = state.status === "ready" ? (state.profile?.email ?? null) : null;
+  const estBureau = !!state.profile?.roles.includes("bureau");
+  useEffect(() => fixerContexteSignature({ email: compteEmail, bureau: estBureau }), [compteEmail, estBureau]);
+  useEffect(() => {
+    if (demo || forcedProfile !== undefined) return;
+    const e = compteEmail ? empreinteCompte(compteEmail) : null;
+    fixerCompteCourant(e);
+    void import("@/lib/offline/bon-local-instance")
+      .then(({ bonLocal, demarrerEnvois }) => {
+        demarrerEnvois();
+        void bonLocal.setCompte(compteEmail, e);
+      })
+      .catch(() => undefined);
+    if (e) {
+      void import("@/lib/offline/sync").then(({ outbox }) => outbox.flush()).catch(() => undefined);
+      void navigator.storage?.persist?.().catch(() => false);
+    }
+  }, [compteEmail, demo, forcedProfile]);
 
   const onOtpSignedIn = useCallback(() => {
     otpJustNow.current = true;

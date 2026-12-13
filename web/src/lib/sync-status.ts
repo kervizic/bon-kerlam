@@ -53,8 +53,17 @@ export function setOnline(online: boolean): void {
   update({ online });
 }
 
+// Deux files alimentent le même compteur : l'ancienne file (autres fiches) et le journal du bon.
+let fileAncienne = 0;
+let journal = 0;
 export function setQueueLength(queueLength: number): void {
-  update({ queueLength: Math.max(0, queueLength) });
+  fileAncienne = Math.max(0, queueLength);
+  update({ queueLength: fileAncienne + journal });
+}
+/** Saisies du bon pas encore parties (journal du bon sur le téléphone, 13/12/2026). */
+export function setJournalLength(n: number): void {
+  journal = Math.max(0, n);
+  update({ queueLength: fileAncienne + journal });
 }
 
 /** Suit un enregistrement : « Envoi… » le temps de la promesse. */
@@ -69,6 +78,8 @@ export async function trackSave<T>(work: Promise<T>): Promise<T> {
 
 /** Remet l'état à zéro (tests). */
 export function resetSyncStatus(online = true): void {
+  fileAncienne = 0;
+  journal = 0;
   snapshot = { online, queueLength: 0, pendingSaves: 0 };
   for (const l of listeners) l();
 }

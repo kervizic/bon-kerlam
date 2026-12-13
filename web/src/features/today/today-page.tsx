@@ -11,6 +11,7 @@ import { TextAction } from "@/components/app/text-action";
 import { IconAction } from "@/components/app/icon-action";
 import { useQueryClient } from "@tanstack/react-query";
 import { publierBonCourant, publierMaFiche, useMaFiche } from "@/lib/offline/bon-courant";
+import { SaisiesNonEnregistrees } from "./saisies-non-enregistrees";
 import { demarrageDegrade, useDelaiDepasse } from "@/lib/delai-demarrage";
 import { Ban, CalendarCheck, CheckCheck, ChevronDown, ChevronUp, Clock, FileDown, Lock, PenLine, Pencil, RotateCcw, Trash2, X } from "lucide-react";
 import { Fragment, useEffect, useMemo, useRef, useState } from "react";
@@ -47,7 +48,7 @@ import { useProfile } from "@/app/session";
 import { schedulePdfCacheRefresh } from "@/features/pdf/lv-pdf";
 import { getSyncSnapshot, subscribeSync } from "@/lib/sync-status";
 import { exportLvPdf } from "@/features/pdf/lv-pdf";
-import { annulerDemandeSignature, onSignatureChange, startSignature } from "@/features/signature/sign-launcher";
+import { annulerDemandeSignature, onSignatureChange, signaturePossible, startSignature } from "@/features/signature/sign-launcher";
 import { signatureManageState } from "@/features/mes-lv/lv-list-logic";
 import { todayLocalIso } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -369,6 +370,8 @@ export function TodayPage() {
 
   const sign = () => {
     if (!lv) return;
+    // Sans réseau (Manu 13/12/2026 : « Pas envoyer en signature ») : le dire avant tout le reste.
+    if (!signaturePossible([lv])) return;
     if (signatureManageState(lv)) return startSignature([lv]);
     if (missing.length) return montrerManque();
     startSignature([lv]);
@@ -562,6 +565,8 @@ export function TodayPage() {
           </p>
         </div>
       )}
+
+      <SaisiesNonEnregistrees lv={lv} monEmail={profile?.email ?? null} />
 
       {showMissing && missing.length > 0 && (
         <div id="lv-completeness" role="alert" className="rounded-xl border border-destructive/40 bg-status-expired-bg px-4 py-3 text-sm text-status-expired">

@@ -115,6 +115,17 @@ describe("data.ts hors démo", () => {
     await expect(loadData("/react/")).rejects.toThrow(/supabaseUrl is required/);
   });
 
+  it("photo d'une ligne créée hors réseau : elle attend que la ligne soit enregistrée (erreur réseau = reste en file)", async () => {
+    vi.spyOn(globalThis, "fetch").mockRejectedValue(new TypeError("Failed to fetch"));
+    window.BON_CFG = { API_URL: "https://api.example.test", ANON_KEY: "anon-test", GOOGLE_ENABLED: false };
+    const data = await loadData("/react/");
+    const { isPermanentError } = await import("@/lib/logic/photo-queue");
+    const item = { id: "p1", ligneId: -1797000000000001, tourId: -1797000000000000, lvId: 42, type: "avant", blob: new Blob(["x"]), thumb: new Blob(["y"]) };
+    const err = await data.uploadLignePhoto(item as never).catch((e: unknown) => e);
+    expect(err).toBeInstanceOf(TypeError);
+    expect(isPermanentError(err)).toBe(false);
+  });
+
   it("avec window.BON_CFG : client créé, mode démo inactif, aucun appel réseau au chargement", async () => {
     const fetchSpy = vi.spyOn(globalThis, "fetch").mockRejectedValue(new Error("réseau coupé (test)"));
     window.BON_CFG = { API_URL: "https://api.example.test", ANON_KEY: "anon-test", GOOGLE_ENABLED: false };

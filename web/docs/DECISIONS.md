@@ -1688,3 +1688,40 @@ démarrage sans délai maximal.
   attribué à la connexion » (garder le bon complet et ses tours : en attente des choix de Manu).
 - Tests : API simulée servie par le serveur de prévisualisation des tests (tests/e2e/helpers/
   api-simulee.ts, uniquement si BON_E2E_CONFIG) pour un démarrage réel hors démo, WebKit compris.
+
+## Bon sur le téléphone : une journée sans réseau (Manu 13/12/2026), migration 0057 (non appliquée)
+
+Décisions : « le chauffeur a raison ! Le bureau est sur le futur et le chauffeur sur le present. » ;
+« Il peut valider sans reseau. Pas envoyer en signature » ; « le bureau ne peut pas annuler un bon en
+cours d'un chauffeur » et « le bureau ne peut pas envoyer a signer un bon non validé! » ; « on a deja
+le bandeau en haut qui previent si pas enregistré! » ; « max le jour. ».
+- Moteur (lib/offline/bon-journal.ts pur, bon-local.ts, stockage IndexedDB `<base>-bon`) : copie du bon
+  (lettre, tours, lignes) par compte, mise à jour à chaque réponse du serveur ; journal persistant des
+  saisies (création, modification, suppression, validation, ouverture du bon suivant), par compte, y
+  compris le bon provisoire. Écran = copie + saisies en attente (rebasage). Envoi dans l'ordre au retour
+  du réseau, toutes les 30 s et à la connexion. Couche de données (data.ts, hors démo) branchée dessus :
+  l'écran des tours n'a pas été réécrit.
+- Identifiants : tour, ligne et bon créés sur le téléphone = identifiant NÉGATIF provisoire (jamais
+  confondu avec ceux du serveur) + uid ; créations idempotentes côté base (api.creer_tour / creer_ligne,
+  0057) : un envoi rejoué ne crée jamais de doublon. Correspondances gardées sur le téléphone.
+- « Le chauffeur a raison » : ses modifications sont rejouées APRÈS celles du bureau (champ par champ :
+  le bureau garde ce que le chauffeur n'a pas touché). Un tour supprimé par le bureau que le chauffeur
+  modifie (ou dont il modifie une ligne) est rétabli ; une ligne supprimée par le bureau qu'il modifie
+  est recréée.
+- Valider sans réseau : au journal ; le bon suivant s'ouvre en provisoire (« Numéro attribué à la
+  connexion ») ; au retour : validation, puis bon.ouvrir_bon (règle 0056), puis la saisie provisoire
+  rattachée, dans l'ordre (plusieurs validations dans la journée : dans l'ordre). Aucun bon en plus.
+- Saisie refusée par le serveur : mise de côté (jamais bloquante), dite au chauffeur (bandeau, avec le
+  numéro du bon, « J'ai noté »), signalée au serveur (bon.saisies_refusees) ; le bureau la voit dans le
+  bon concerné (même bandeau, sans nouvel écran). L'ancienne file (autres fiches) ne bloque plus non plus.
+- Compte : saisies rattachées à l'empreinte du compte ; jamais envoyées sous un autre ; reprises à son
+  retour. Les écritures d'avant cette version (sans compte) sont reprises par le premier compte connecté.
+- Un seul écran actif par navigateur (Web Locks) : « Application ouverte ailleurs », « Utiliser ici ».
+- navigator.storage.persist() demandé à la connexion, sans message.
+- Photo d'une ligne créée sans réseau : reste en file jusqu'à l'enregistrement de la ligne.
+- Signature : refusée sans réseau, ou si des saisies du bon ne sont pas parties, avec un message ; le
+  bureau ne peut pas envoyer un bon en cours de chauffeur (contrôle de l'appli ; voir question worker).
+- Lectures : tant que des saisies attendent, ou 30 s après une panne constatée, la copie du téléphone
+  répond tout de suite (pas d'attente du serveur muet). « Load failed » (Safari) reconnu comme panne.
+- Questions ouvertes : voir le rendu (worker pour la règle de signature, bon préparé, durée de vie des
+  saisies mises de côté).

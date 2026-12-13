@@ -5,9 +5,20 @@
  */
 import { loadData } from "@/lib/api/queries";
 import { trackSave } from "@/lib/sync-status";
+import { notifyError } from "@/lib/notify";
+import { compteCourant } from "./compte-courant";
 import { createOutbox, type Updater } from "./outbox";
 
 export const outbox = createOutbox({
+  compte: compteCourant,
+  // Écriture refusée par le serveur (13/12/2026) : retirée de la file, dite en clair, tracée pour le bureau.
+  onRefus: (op, err) => {
+    const m = err && typeof err === "object" && "message" in err ? String((err as { message: unknown }).message) : "";
+    notifyError(`Une modification n'a pas pu être enregistrée${m ? ` : ${m.slice(0, 160)}` : "."}`);
+    void loadData()
+      .then((d) => d.signalerSaisieRefusee(null, { table: op.table, rid: op.rid, patch: op.patch }, m || "Refusée"))
+      .catch(() => undefined);
+  },
   updaters: async () => {
     const d = await loadData();
     return {

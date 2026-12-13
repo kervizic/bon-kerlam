@@ -4,6 +4,7 @@
  * abonné unique reçoit la demande (store minimal sans dépendance React).
  */
 import type { LettreVoiture } from "@/lib/api/types";
+import { notifyError } from "@/lib/notify";
 
 type Handler = (lvs: LettreVoiture[]) => void;
 let handler: Handler | null = null;
@@ -12,9 +13,52 @@ export function setSignHandler(h: Handler | null): void {
   handler = h;
 }
 
+/* ---------------------------------------------------------- garde-fous (13/12/2026) -- */
+export interface ContexteSignature {
+  /** E-mail du compte connecté (minuscules). */
+  email: string | null;
+  bureau: boolean;
+}
+let contexte: ContexteSignature = { email: null, bureau: false };
+let saisiesEnAttente: (lvId: number) => number = () => 0;
+export function fixerContexteSignature(c: ContexteSignature): void {
+  contexte = { email: c.email ? c.email.trim().toLowerCase() : null, bureau: c.bureau };
+}
+/** Branché par le bon sur le téléphone : saisies pas encore parties pour une lettre. */
+export function fixerSaisiesEnAttente(f: (lvId: number) => number): void {
+  saisiesEnAttente = f;
+}
+
+/**
+ * Raison de refuser l'envoi en signature, ou null (Manu 13/12/2026 : « Il peut valider sans
+ * reseau. Pas envoyer en signature » ; « le bureau ne peut pas envoyer a signer un bon non
+ * validé ! »). La base refuse aussi l'annulation ; l'envoi passe par le service de signature.
+ */
+export function refusSignature(
+  lvs: Pick<LettreVoiture, "id" | "statut" | "owner_email">[],
+  c: ContexteSignature,
+  enLigne: boolean,
+  enAttente: (lvId: number) => number,
+): string | null {
+  if (!enLigne) return "L'envoi en signature demande du réseau. Réessayez une fois connecté.";
+  if (lvs.some((lv) => Number(lv.id) < 0 || enAttente(Number(lv.id)) > 0))
+    return "Ce bon a des saisies pas encore enregistrées sur le serveur. Réessayez une fois connecté.";
+  if (c.bureau && lvs.some((lv) => lv.statut === "en_cours" && String(lv.owner_email ?? "").toLowerCase() !== c.email))
+    return "Ce bon est en cours chez le chauffeur : il ne peut être envoyé en signature qu'une fois validé.";
+  return null;
+}
+
+/** Vrai si l'envoi en signature peut commencer ; sinon le message est affiché. */
+export function signaturePossible(lvs: Pick<LettreVoiture, "id" | "statut" | "owner_email">[]): boolean {
+  const refus = refusSignature(lvs, contexte, typeof navigator === "undefined" || navigator.onLine !== false, saisiesEnAttente);
+  if (refus) notifyError(refus);
+  return !refus;
+}
+
 /** Lance la signature des lettres données (choix du signataire, sur place / par mail). */
 export function startSignature(lvs: LettreVoiture[]): boolean {
   if (!handler || lvs.length === 0) return false;
+  if (!signaturePossible(lvs)) return true;
   handler(lvs);
   return true;
 }

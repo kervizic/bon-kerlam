@@ -136,7 +136,7 @@ function runtimeConfigLocal(): Plugin {
     configurePreviewServer: (server) => {
       server.middlewares.use("/assets/config.js", serve);
       // Tests e2e hors démo : API simulée (tests/e2e/helpers/api-simulee.ts), jamais en production.
-      if (process.env.BON_E2E_CONFIG) server.middlewares.use("/e2e-api", (req, res) => apiSimulee(req, res));
+      if (process.env.BON_E2E_CONFIG) server.middlewares.use("/e2e-api", (req, res) => void apiSimulee(req, res));
     },
   };
 }

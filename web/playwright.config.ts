@@ -44,6 +44,7 @@ export default defineConfig({
         "regle-bons.spec.ts",
         "demarrage-reseau.spec.ts",
         "hors-reseau-iphone.spec.ts",
+        "bon-sur-telephone.spec.ts",
         "mesure-cartes.spec.ts",
         "recherche-clavier.spec.ts",
         "horaires.spec.ts",

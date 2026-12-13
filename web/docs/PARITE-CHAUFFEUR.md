@@ -1611,3 +1611,14 @@ barre du bas. La version React (validée par Manu, « ok » aux 4 choix) :
 - [x] Au-delà de 6 s : « réseau lent » et « Réessayer », jamais d'effacement ; effacement seulement sur une vraie erreur de fichier - Test : boot-guard.test ; demarrage-reseau.spec
 - [x] Session, profil et ouverture du bon : 6 s au plus, puis données du téléphone ; aucun bon créé en plus - Test : session.test ; use-lv-editor.test ; delai-demarrage.test
 - [x] iPhone en mode avion, appli déjà ouverte avec réseau, jeton expiré : onglet Bon en moins de 7 s, jamais déconnecté, aucun bon créé ; rien de connu : « Pas de réseau » et « Réessayer » - Test : hors-reseau-iphone.spec (WebKit et Chromium) ; session.test ; delai-demarrage.test
+
+## Bon sur le téléphone (13/12/2026, migration 0057 non appliquée)
+
+- [x] Bon en cours complet (fiche, tours, lignes) sans réseau, après fermeture de l'appli - Test : bon-sur-telephone.spec ; bon-local.test
+- [x] Création, modification, suppression de tours et de lignes sans réseau, envoyées au retour sans doublon - Test : bon-sur-telephone.spec ; bon-local.test « rejeu en double »
+- [x] Valider sans réseau, bon suivant provisoire, rattachement dans l'ordre - Test : bon-sur-telephone.spec ; bon-local.test
+- [x] Le chauffeur a raison sur le bureau - Test : bon-sur-telephone.spec ; bon-local.test
+- [x] Saisie refusée mise de côté et dite en clair, jamais bloquante - Test : bon-sur-telephone.spec ; bon-local.test ; outbox.test
+- [x] Saisies jamais envoyées sous un autre compte - Test : bon-sur-telephone.spec ; bon-local.test ; outbox.test
+- [x] Un seul écran actif - Test : bon-sur-telephone.spec
+- [x] Envoi en signature refusé sans réseau - Test : bon-sur-telephone.spec ; sign-launcher.test

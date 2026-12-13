@@ -21,6 +21,7 @@ import { patchRemote } from "@/lib/offline/sync";
 import { todayLocalIso } from "@/lib/format";
 import { defaultCreneaux } from "./today-logic";
 import { avecDelai, delaiAppel } from "@/lib/delai-demarrage";
+import { surEnvoiDuBon } from "@/lib/offline/bon-evenements";
 
 export type LvDraft = Partial<LettreVoiture> & { heures?: Creneau[] | null };
 
@@ -128,6 +129,8 @@ export function useLvEditor({ chauffeurId, ownerEmail, request }: { chauffeurId:
         opened = { ...opened, heures } as LettreVoiture;
         void patchRemote("lettres_voiture", opened.id, { heures }).catch(() => undefined);
       }
+      // Bon provisoire (ouvert sans réseau, identifiant négatif) : numéro attribué à la connexion.
+      if (opened && Number(opened.id) < 0) setEnAttente(true);
       setLv(opened);
       setDraft(
         opened
@@ -237,6 +240,17 @@ export function useLvEditor({ chauffeurId, ownerEmail, request }: { chauffeurId:
       setLv((prev) => (prev ? ({ ...prev, ...patch } as LettreVoiture) : prev));
     },
     [ensureLv, readOnly],
+  );
+
+  // Bon sur le téléphone (13/12/2026) : le bon provisoire est relié au bon du serveur à l'envoi
+  // (validation puis bon.ouvrir_bon) : on relit alors le bon (même saisie, vrai numéro).
+  useEffect(
+    () =>
+      surEnvoiDuBon((e) => {
+        const id = lvRef.current?.id;
+        if (id != null && Number(id) < 0 && e.liens?.[String(id)] != null) void load();
+      }),
+    [load],
   );
 
   // Reconnexion : la saisie faite hors ligne est rattachée au bon du serveur.

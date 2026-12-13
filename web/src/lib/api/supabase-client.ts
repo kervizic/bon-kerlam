@@ -287,6 +287,13 @@ export async function deleteTour(tourId: IdLike): Promise<void> {
   if (error) throw error;
 }
 
+/** Création IDEMPOTENTE d'un tour (0057) : rejouée avec le même uid, elle rend le même tour. */
+export async function creerTour(clientUid: string, champs: Record<string, unknown>): Promise<Tour> {
+  const { data, error } = await requireClient().rpc("creer_tour", { p_client_uid: clientUid, p_champs: champs });
+  if (error) throw error;
+  return data as Tour;
+}
+
 // ------------------------------------------------------------- Lignes d'article --
 
 export async function getLignes(tourId: IdLike): Promise<TourLigne[]> {
@@ -305,6 +312,26 @@ export async function updateLigne(ligneId: IdLike, patch: Partial<TourLigne>): P
   const { data, error } = await requireClient().from("tour_lignes").update(patch).eq("id", ligneId).select().maybeSingle();
   if (error) throw error;
   return data;
+}
+
+/** Création IDEMPOTENTE d'une ligne d'article (0057). */
+export async function creerLigne(clientUid: string, champs: Record<string, unknown>): Promise<TourLigne> {
+  const { data, error } = await requireClient().rpc("creer_ligne", { p_client_uid: clientUid, p_champs: champs });
+  if (error) throw error;
+  return data as TourLigne;
+}
+
+/** Saisie du téléphone refusée par le serveur (0057) : signalée pour que le bureau la voie. */
+export async function signalerSaisieRefusee(lvId: IdLike | null, op: unknown, erreur: string): Promise<void> {
+  const { error } = await requireClient().rpc("signaler_saisie_refusee", { p_lv_id: lvId, p_op: op, p_erreur: erreur });
+  if (error) throw error;
+}
+
+/** Saisies du chauffeur refusées pour une lettre (bureau ; le chauffeur voit les siennes). */
+export async function listSaisiesRefusees(lvId: IdLike): Promise<Array<{ id: number; op: unknown; erreur: string | null; created_at: string; owner_email: string }>> {
+  const { data, error } = await requireClient().from("saisies_refusees").select("*").eq("lv_id", lvId).order("created_at", { ascending: true });
+  if (error) throw error;
+  return data || [];
 }
 
 export async function deleteLigne(ligneId: IdLike): Promise<void> {
