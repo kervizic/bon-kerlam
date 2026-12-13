@@ -677,3 +677,9 @@ l'ancien dossier.
 
 - Accord de Manu : « Go pour les 2 » (appli, puis compression du serveur).
 - Retour interface (écrit avant la bascule) : `ln -sfn /opt/bon-kerlam/react-releases/20261211-200650 /opt/bon-kerlam/react`
+
+## Compression nginx (13/12/2026)
+
+- Fichier : `/etc/nginx/nginx.conf` (nginx de l'hôte, bloc http, commun à tous les sites ; non suivi dans le dépôt).
+  Sauvegarde : `/etc/nginx/nginx.conf.bak-gzip-20261213-095644`.
+- Retour (écrit avant) : `cp -p /etc/nginx/nginx.conf.bak-gzip-20261213-095644 /etc/nginx/nginx.conf && nginx -t && systemctl reload nginx`
