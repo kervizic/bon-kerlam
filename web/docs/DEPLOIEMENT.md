@@ -672,3 +672,8 @@ l'ancien dossier.
   changement : 1 bon passé de « en cours » à « annulé ».
 - Interface : commit 0621b0a (CI 906 verts, 3 échecs iPhone connus), `/opt/bon-kerlam/react-releases/20261211-200650/`,
   lien basculé, version.json du 11/12 19:06 UTC, / et /partage.html en 200.
+
+## Démarrage sur réseau faible, configuration hors réseau (13/12/2026)
+
+- Accord de Manu : « Go pour les 2 » (appli, puis compression du serveur).
+- Retour interface (écrit avant la bascule) : `ln -sfn /opt/bon-kerlam/react-releases/20261211-200650 /opt/bon-kerlam/react`
