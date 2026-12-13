@@ -700,3 +700,9 @@ l'ancien dossier.
 ## iPhone en mode avion : plus de chargement sans fin (13/12/2026, après-midi)
 
 - Retour interface (écrit avant la bascule) : `ln -sfn /opt/bon-kerlam/react-releases/20261213-095515 /opt/bon-kerlam/react`
+- Commit 0c5c2a3 (CI 935 verts, 3 échecs iPhone connus), `/opt/bon-kerlam/react-releases/20261213-121133/`, lien
+  basculé, version.json du 13/12 10:43 UTC. Précache 3,89 Mo, démarrage 816 Ko.
+- Rejoué en ligne (Chromium, profil Pixel 7, session factice, appels à l'API coupés) : téléphone connu,
+  jeton expiré : onglet Bon en 5 s ; rien de connu : « Pas de réseau » en 4 s. WebKit en ligne : non
+  rejouable sans vrai compte (une partie des appels échappe au blocage de Playwright, le serveur refuse
+  la session factice et déconnecte, ce qui est attendu) ; WebKit couvert par la CI (API simulée).
